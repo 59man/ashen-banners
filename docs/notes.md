@@ -46,13 +46,6 @@ Added 2026-12-24 ("do every note, in order"):
   also pay bones and have a cap on their men), but nobody has measured whether the whole price is fair. To do: fights at equal price, every
   troop against the same few opponents, both sides swapped; a price for a bone in gold; upkeep and regiment size beside it; then a table by faction with
   the troops that are too cheap or too dear, shown to the owner before a price changes. Prices only in `data/`.
-- [ ] **69. More units for the Briarhorn Kin and the Sallow Covenant; they have fewer than the Humans and the Hollow Host** (owner, 2026-12-24). Looked up (`GameData.UNITS`, without heroes): Humans 16, Hollow Host 16, Covenant 14 (with the
-  ash fiend and the bound horror), Briarhorn Kin 11. The Kin have no third rank on foot, one engine and no foot shooters but the rock thrower; the Covenant have no third rank of shooters and one engine. Recommendation: bring
-  both to about 16 with kinds of their own, never copies of the Humans' tree: the Kin stay without mages, the Covenant without cavalry (his rule). First a list of proposed units with their role for him to choose from, then models
-  (skill `blender-asset-check`), animations, cards, prices (with note 29) and a balance measurement.
-  **His answers, 2026-12-25:** the Kin get a Horned Axe-lord (third rank on foot, two-handed axe, breaks shield walls), Thorn Thrower (foot shooter, short range, heavy javelins), Boar Rider pack (boars without riders, strong
-  charge, weak afterwards), Tusk Ram beast (second engine, breaks gates) and one more foot unit of our choice. The Covenant get an Ash Arbalest (third-rank shooter, burning bolts), Ember Censer (second engine, burning
-  coals over walls), Chained Penitents (cannot flee) and two sea-horror units with tentacles, "Cthulhu-like" (our own beings and names). Some of the cultists should look as if they slowly change into strange creatures.
 - [ ] **71. New faction: a cannibal people from the depths of the jungle** (owner, 2026-12-25). His words: they ride spiders, and have jungle creatures, fantastic and mysterious, "like big snakes or snake hybrids", Amazon-like.
   Looked up: a faction is a block in `GameData.FACTIONS` with its troops in `UNITS`, four heroes, `recruits` for the four recruit buildings, a town look (`town_style`), two rival names, `CampaignData.HOME` / `START` / `AI`, a menu
   picture and victory and defeat scenes. The rigs of `GameData.GAITS` are man, rider, beast, giant and engine: a spider (eight legs) and a snake each need a new rig and new clips. An invented people, not a real one (`docs/design.md`, setting).
@@ -72,21 +65,3 @@ Added 2026-12-24 ("do every note, in order"):
   0.70 of 1.00), worst the Beasts' tracks, `battle_music_2`, `campaign_music_dead`, `victory_music`. Two were remade as a trial, neither good enough yet: `battle_music` 0.69 (before 0.61), `battle_music_2` 0.68 (before 0.15) with four gaps;
   they lie in `build/music` of the worktree `select`, not in the game. The check cannot judge drums alone or choirs, so the owner's ears decide. First thing to try: more takes, and orders with fewer drums; old orders are lists of words, which
   gave 0.00 in the test.
-- [ ] **84. Every faction has at least 15 different units, built by tiers: infantry, cavalry, ranged and so on each with their steps, and some special units** (owner, 2026-12-26). Widens note 69. Looked up (`GameData.UNITS`, without
-  the four heroes of each): Humans 16, Hollow Host 16, Covenant 14, Briarhorn Kin 11, Sun-Forged Crown 10. So at least 1 more for the Covenant, 4 for the Kin and 5 for the Crown. Tiers today: only the Humans and the Hollow Host
-  have several third-tier units (three each); the Kin and the Covenant have one, the Crown has none. Factions stay different (the Covenant has no cavalry, the Kin no mages): a missing line is replaced by something of their own.
-  First a list for him to choose from, as with 69.
-  **His answer (2026-12-26): yes to the lists for 69 and 84 in `docs/suggestions/README.md`, the Bone Giant and the Lamp Wagon too.** Read as the recommended ones: Kin: the four chosen before and the Antler Warden (K1); Covenant: the three chosen before, the
-  Drowned Brother (S1) and the Thing from the Well (S2); Crown: Sun Guard, Longshot, Gilded Lancer, Mortar, Buckler Man, Boiler Wagon (N1 to N6); Lamp Wagon (L1); Bone Giant (H1). Not taken: Moss Stalker (K2), Tide Maw (S3).
-- [ ] **117. Town screen: the buildings hover over the ground, and the night must be brighter** (owner, 2026-12-26, picture `docs/refs/2026-12-26_town_houses_hover.jpg`). Seen in it: the houses' stone feet end in a straight cut line with no
-  dark edge or earth against them, there is no path to the doors, and the shadow starts beside the house. Looked up: each building is its own layer drawn over the land (`tools/blender/town.py`); whether it also stands too high is to be
-  measured first. The night's light (`TownPicture.LIGHT`) falls to about 0.13 to 0.35 of the day's colour from 21:30 to 4:30. Way: every foot sunk into the ground, a dark contact edge, some earth, grass and stones against it, a worn path to
-  the door, for all four towns; the night light raised until every building can be told apart, still clearly night. Before and after pictures for him.
-- [ ] **118. Town screen: the people behave like people** (owner, 2026-12-26). They walk from place to place chosen by lot and vanish into the buildings; guards stand on the wall, before the gates and before the keep. Looked up: a walker goes up
-  and down one road for ever and turns round at its end (`TownPicture._walk`), four to a road, and nobody stands still. Way: the roads joined into one net with the doors of the standing buildings and the gate as goals; a walker picks one by
-  lot, goes in, is gone for a while and comes out there or elsewhere; guards at fixed posts that depend on the level of wall and keep, with a standing picture of their own. Fewer people at night, the guards stay. With 117.
-- [ ] **119. Something special for each faction, like the cultists worshipping some deity there** (owner, 2026-12-26). Read as: a scene of its own in each faction's town screen, since it came right after 118; if he means a rule of the game or
-  the battle, he will say. Looked up: the towns differ in buildings and in who walks there (`assets/ui/town/folk`), nobody does anything; the Covenant has a Temple. Way, first ideas for him to choose from: the Covenant kneels in a ring round
-  the idol of its deity, a priest before it, by night with fires; the Hollow Host summons skeletons (his own idea, 2026-12-26), which climb out of open graves; the Kin dance and drum round a great fire; the Crown's gunners load cannons (his own idea, 2026-12-26), a smoking forge behind them; the Lantern
-  Holds light the lamps at dusk and hold a procession. All our own inventions, no deity or symbol taken from Warhammer. With 118.
-  **His answer (2026-12-26): yes to all five scenes (T1 to T5).**

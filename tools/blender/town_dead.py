@@ -41,6 +41,9 @@ def grave(x, y, k=1.0):
         blob((x, y - .8, -.05), .55, SOIL)
 
 
+OPEN = [(8.8, -1.4), (12.0, -2.4), (15.0, -1.0), (10.2, -5.9), (13.6, -6.3)]  # graves the necromancer has opened
+
+
 def land_and_roads():
     ground()
     road([(0, -34), (0, -10), (0, 14), (0, 32), (0, 44), (0, 53.5)], 6.2)
@@ -75,11 +78,19 @@ def land_and_roads():
             beam(tip * .45, tip * .45 + V((R.uniform(-2.5, 2.5), 0, 3)), .2, WOOD)
     for i in range(16):
         s = 1 if i % 2 else -1
-        if abs(-18 + i * 1.1 + 11) > 2.4:  # not on the paths
+        if abs(-18 + i * 1.1 + 11) > 2.4 and (s < 0 or i < 8):  # not on the paths, nor among the open graves
             grave(s * R.uniform(7.6, 10.4), -18 + i * 1.1)
     for s in (-1, 1):
         with Spot(s * 4.6, 14.6):
             torch(0, 0, 2.8)
+    for x, y in OPEN:
+        with Spot(x, y):
+            mesh([(-.55, -1.1, .07), (.55, -1.1, .07), (.55, 1.0, .07), (-.55, 1.0, .07)], [(0, 1, 2, 3)], DARK, smooth=False)
+            for i in range(16):  # the earth thrown out round it
+                q = (-.75, -1.1 + i * .3) if i < 7 else (.75, -1.1 + (i - 7) * .3) if i < 14 else (-.3 + (i - 14) * .6, 1.2)
+                blob((q[0] + R.uniform(-.08, .08), q[1], .02), R.uniform(.16, .3), SOIL)
+            blob((1.25, .1, .05), .6, SOIL), blob((1.35, -.6, 0), .42, SOIL)
+            box((0, 1.5, .5), (.7, .18, 1.1), ROUGH, (R.uniform(-.2, .1), R.uniform(-.14, .14), 0), .05)
 
 
 def hovels(spots):
@@ -394,8 +405,7 @@ BUILDINGS = {
     "graveyard": (-22, -8, 5, (19, 13, 6), 3, graveyard),
 }
 FOLK = [{"pic": "shroud", "pace": .7}, {"pic": "bones", "pace": 1.0}, {"pic": "gravedigger", "pace": .8}, {"pic": "bones", "pace": .9}, {"pic": "rat", "pace": 2.4}]
-WALKS = [
-    {"after": "barracks", "at": [(0, -22), (0, -4), (0, 14), (0, 30), (0, 46)]},
-    {"after": "barracks", "at": [(-32, 11), (-14, 9), (0, 10), (14, 8), (34, 15)]},
-    {"after": "smithy", "at": [(-2, 34.5), (-13, 37.5), (-25, 49), (-32, 66), (-33, 80)]},
+SCENES = [  # what one sees them do (owner note 119)
+    {"do": "climb", "pic": "climb", "then": "bones", "spots": [(x, y - .2) for x, y in OPEN], "every": 5},
+    {"do": "act", "pic": "raiser", "at": (11.6, 1.6)},
 ]

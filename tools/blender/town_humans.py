@@ -401,9 +401,11 @@ BUILDINGS = {
 }
 FOLK = [{"pic": "townsman", "pace": 1.2}, {"pic": "townswoman", "pace": 1.1, "night": False}, {"pic": "guard", "pace": 1.0}, {"pic": "dog", "pace": 2.0},
         {"pic": "sheep", "pace": .7, "night": False}]
-WALKS = [
-    {"after": "market", "at": [(2, -20), (1.2, -10), (4, 0), (-8, 4), (-20, 3.6), (-34, 8)]},
-    {"after": "stable", "at": [(9.5, 28), (9, 50), (12, 76)]},
-    {"after": "stable", "at": [(10, 34), (18, 37.5), (28, 40), (40, 43)]},
-    {"after": "market", "at": [(-14, 3), (0, 5), (24, 3), (35, 5.6), (45, 14)]},
+SCENES = [  # what one sees them do (owner note 119)
+    {"do": "act", "pic": "lighter", "at": (-9.2, 1.0), "flip": True, "hours": [17.6, 19.2]},  # the lamps are lit at dusk
+    {"do": "act", "pic": "lighter", "at": (13.2, .4), "hours": [17.6, 19.2]},
+    {"do": "act", "pic": "lighter", "at": (13.0, 30.8), "hours": [17.6, 19.2]},
+    {"do": "act", "pic": "lighter", "at": (5.4, 33.6), "flip": True, "hours": [17.6, 19.2]},
+    {"do": "route", "pic": "lampbearer", "pace": .9, "n": 12, "gap": 1.7, "hours": [18.6, 23.6],  # and carried round the town
+     "at": [(29, 41), (18, 37.5), (10.5, 33), (9.3, 20), (8, 8), (2, 4.5), (-16, 3), (-32, 6), (-41, 16), (-54, 22.5), (-72, 22)]},
 ]

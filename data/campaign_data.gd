@@ -539,6 +539,7 @@ static var FACTION_BUILDINGS := {
 			levels = [
 				{ cost = 150, turns = 2, effect = "Hires {troops}" },
 				{ cost = 300, turns = 3, effect = "Promote troops to the next type" },
+				{ cost = 500, turns = 4, effect = "Promote to veteran troops" },
 			],
 		},
 		"range": {

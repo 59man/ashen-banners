@@ -150,6 +150,17 @@ func test_every_building_level_has_a_picture_and_an_effect() -> void:
 				T.ok(places.layers.has(name) and places.hit.has(name), "%s: %s has a place and an outline" % [kind, name])
 				for part in ["", "_lamp"]:
 					T.ok(ResourceLoader.exists(TownPicture.art_of(kind) + name + part + ".webp"), "%s: the picture %s%s" % [kind, name, part])
+		var roads := AStar2D.new()
+		for i in places.net.at.size():
+			roads.add_point(i, Vector2(places.net.at[i][0], places.net.at[i][1]))
+		for l: Array in places.net.links:
+			roads.connect_points(int(l[0]), int(l[1]))
+		for name: String in places.layers:
+			for d: Dictionary in places.layers[name].get("doors", []):
+				T.ok(roads.get_id_path(int(d.node), int(places.net.exits[0])).size() > 0, "%s: from a door of %s one gets out of the town" % [kind, name])
+		for scene: Dictionary in places.scenes:
+			if scene.has("pic"):
+				T.ok(ResourceLoader.exists(TownPicture.FOLK % scene.pic), "%s: the scene's %s" % [kind, scene.pic])
 		for sort: Dictionary in places.folk:
 			T.ok(ResourceLoader.exists(TownPicture.FOLK % sort.pic), "%s: walkers %s" % [kind, sort.pic])
 	T.eq(CampaignData.effect_text("market", 2), "+%d gold a turn" % CampaignData.BUILDINGS.market.income[2], "market income from the data")
@@ -297,7 +308,8 @@ func test_a_building_is_clicked_on_its_outline() -> void:
 ## Morning, noon, evening and night by the turn, and the hours go by while one looks.
 func test_the_hour_changes_the_light() -> void:
 	T.ok(TownPicture.light_at(0.0)[1] > 0.9 and TownPicture.light_at(12.0)[1] < 0.1, "lamps by night, not at noon")
-	T.ok(TownPicture.light_at(12.0)[0].get_luminance() > TownPicture.light_at(0.0)[0].get_luminance() * 3.0, "and noon is far brighter")
+	T.ok(TownPicture.light_at(12.0)[0].get_luminance() > TownPicture.light_at(0.0)[0].get_luminance() * 2.0, "and noon is far brighter")
+	T.ok(TownPicture.light_at(0.0)[0].get_luminance() > 0.35, "but the buildings can be told apart at midnight (note 117)")
 	T.eq(TownPicture.light_at(0.0), TownPicture.light_at(24.0), "midnight is midnight")
 	var s := _screen(Campaign.create(1))
 	var h: float = s._picture.hour
@@ -305,6 +317,31 @@ func test_the_hour_changes_the_light() -> void:
 	T.ok(absf(fposmod(s._picture.hour - h, 24.0) - 1.0) < 0.01, "an hour goes by")
 	for kind: String in GameData.WEATHER:
 		T.ok(TownPicture.WEATHER.has(kind), "the picture knows the weather " + kind)
+
+
+## Note 118: people go from door to door and are gone in between; the guards stay at the gate and on the wall.
+func test_people_come_and_go_and_guards_stay() -> void:
+	for kind: String in GameData.campaign_factions():
+		var t := TownPicture.new()
+		(Engine.get_main_loop() as SceneTree).root.add_child(t)
+		var all := { }
+		var set := CampaignData.buildings_of(kind)
+		for key: String in set:
+			all[key] = set[key].levels.size()
+		t.lay_out(kind, "city", all, { }, 0, true)
+		t.hour = 10.0
+		var gone := 0
+		var out := 0
+		for i in 900:
+			t._process(0.1)
+			for w in t._walkers:
+				gone += int(w.wait > 0.0)
+				out += int(w.wait <= 0.0)
+		T.ok(gone > 0 and out > gone, "%s: some inside, more outside (%d, %d)" % [kind, gone, out])
+		var guards := t._acts.filter(func(a: Dictionary) -> bool: return a.node is Sprite2D and a.node.visible and a.node.texture.resource_path.contains("_post"))
+		T.ok(guards.size() >= 2, "%s: guards at their posts (%d)" % [kind, guards.size()])
+		T.ok(guards.any(func(g: Dictionary) -> bool: return g.node.get_parent().get_index() > t._lit[t._lit.keys()[-1]].get_index()), kind + ": they stand before their wall or keep, not behind its picture")
+		t.queue_free()
 
 
 ## What is being built rises behind a scaffold; when it is done the scaffold is gone.
@@ -833,7 +870,7 @@ func test_upkeep_is_explained_in_tooltips() -> void:
 	T.ok("troops %d / support %d" % [roundi(c.feed(0)), c.support(0)] in tip, "the bar: " + tip)
 	T.ok("x%d" % CampaignData.OVER_SUPPORT_UPKEEP in tip, "x3 above the support: " + tip)
 	T.eq(s._bar_upkeep.mouse_filter, Control.MOUSE_FILTER_STOP, "the label takes the pointer")
-	T.ok(s._bar_upkeep.get_index() < s._bar_converts_icon.get_index(), "the income stands by the gold, not by the converts")
+	T.ok(s._bar_upkeep.get_index() < s._bar_store_icon.get_index(), "the income stands by the gold, not by the converts")
 	s.open_panel()
 	var card := s.recruit_card("recruit")
 	var gold := ceili(Regiments.size_of("recruit") / 10.0) * float(GameData.UNITS.recruit.upkeep)

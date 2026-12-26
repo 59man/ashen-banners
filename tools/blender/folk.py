@@ -143,6 +143,216 @@ def beast(t, l=.6, h=.5, r=.14, coat="fur", head=.1, neck=.18, tail=.3, snout=.1
         limb((-l / 2 - r * .6, 0, z + r * .3), (-l / 2 - r * .6 - tail * .7, .04 * sin(2 * w), z + r * .3 + tail * (.5 if not tusk else -.2)), .03, C[coat], .015)
 
 
+def turned(old, deg, dz=0.0):
+    """Turns what was made since `old`: 0 looks right, -90 to us, 90 away from us."""
+    m = Matrix.Translation((0, 0, dz)) @ Matrix.Rotation(rad(deg), 4, "Z")
+    for o in MADE[old:]:
+        o.matrix_basis = m @ o.matrix_basis
+
+
+def pose(coat="brown", legs="black", skirt=0.0, hood=None, skin="skin", k=1.0, lean=0.0, thin=1.0, horns=False, left=(.1, -.05, -.62), right=(.1, .05, -.62),
+         kneel=False, step=0.0, lift=(0, 0), nod=0.0, turn=0, dz=0.0, hold=None):
+    """A body in one place, looking to +x. `left`, `right`: where the hands are, from the middle of the shoulders; `step`: how far the feet are apart fore
+    and aft; `lift`: how high each foot is raised; `hold(l, r)` makes what the hands hold; `nod`: how far the head hangs. Returns nothing."""
+    old = len(MADE)
+    hip = V((0, 0, (.5 if kneel else .92) * k))
+    neck = hip + V((sin(lean) * .58, 0, .56 * cos(lean))) * k
+    walked = []
+    for i, s in enumerate((-1, 1)):
+        h = hip + V((0, s * .1, 0)) * k
+        if kneel:
+            knee, foot = V((.2 * k, h.y, .08)), V((-.26 * k, h.y, .07))
+        else:
+            foot = V((s * step / 2 * k, h.y * 1.15, .06 + lift[i]))
+            knee = (h + foot) / 2 + V((.06 + lift[i] * .7, 0, lift[i] * .25)) * k
+        walked.append((h, knee, foot))
+        limb(h, knee, .085 * thin * k, C[legs], .065 * thin * k)
+        limb(knee, foot, .062 * thin * k, C[legs], .045 * thin * k)
+        box(foot + V((.05, 0, 0)) * k, (.24 * k, .1 * k, .09 * k), C[legs if legs == "bone" else "black"], (0, 0, 0), .02)
+    hands = []
+    for s, h in ((-1, left), (1, right)):
+        sh, hand = neck + V((0, s * .2, -.06)) * k, neck + V(h) * k + V((0, s * .2, 0)) * k
+        d = hand - sh
+        if d.length > .53 * k:
+            hand = sh + d.normalized() * .53 * k
+        bend = max(0, (.27 * k) ** 2 - ((hand - sh).length / 2) ** 2) ** .5
+        el = (sh + hand) / 2 + V((-.35, s * .5, -.75)).normalized() * bend
+        limb(sh, el, .058 * thin * k, C[coat], .05 * thin * k)
+        limb(el, hand, .046 * thin * k, C[coat], .042 * thin * k)
+        ball(hand, .052 * thin ** .5 * k, C[skin], 8, 6)
+        hands.append(hand)
+    cyl(hip + V((0, 0, -.1)) * k, neck, .155 * thin * k, C[coat], .19 * thin * k, 12)
+    if skirt and kneel:  # the coat lies on the ground round him
+        cyl((-.06, 0, .0), hip + V((0, 0, .1)) * k, .36 * k, C[coat], .17 * k, 14)
+    elif skirt:
+        skirt_cone(hip, k, skirt, walked, coat, 0)
+    cyl(hip + V((0, 0, .02)) * k, hip + V((0, 0, .08)) * k, (.19 if skirt else .172) * thin * k, C["black"], n=14)
+    head = neck + V((.05 + sin(lean + nod) * .14, 0, .17 * cos(nod))) * k
+    limb(neck + V((0, 0, -.03)) * k, head, .05 * k * thin, C[skin])
+    ball(head, .115 * k, C[skin], 12, 8)
+    if hood:
+        ball(head + V((-.025, 0, .02)) * k, .14 * k, C[hood], 12, 8)
+        cyl(neck + V((0, 0, -.12)) * k, neck + V((0, 0, .1)) * k, .24 * k, C[hood], .12 * k, 12)
+        ball(head + V((.06, 0, -.005)) * k, .095 * k, C[skin], 10, 8)
+    if horns:
+        for s in (-1, 1):
+            cyl(head + V((0, s * .08, .07)), head + V((-.14, s * .2, .24)), .035, C["bone"], .006, 7)
+        limb(head, head + V((.15, 0, -.05)), .07, C[skin], .05)
+    if hold:
+        hold(*hands)
+    turned(old, turn, dz)
+
+
+def pike(l, r):
+    """A spear with its butt on the ground, upright in the hand."""
+    cyl((r.x, r.y, .03), (r.x, r.y, 2.05), .022, WOOD, n=6)
+    cyl((r.x, r.y, 2.05), (r.x, r.y, 2.32), .05, STEEL, .004, 6)
+
+
+def shield(l, r):
+    pike(l, r)
+    cyl(l + V((.05, 0, .05)), l + V((.1, 0, .05)), .26, C["blue"], .24, 14)
+    ball(l + V((.1, 0, .05)), .06, STEEL, 8, 6)
+
+
+def guard(t, **k):
+    """Stands at his post, breathes, shifts his weight and looks to both sides."""
+    w = sin(2 * pi * t)
+    pose(right=(.2, .1, -.3 + .008 * w), turn=-90 + 14 * w, **k)
+
+
+def rod_of(a, b, r, m, r2=None):
+    cyl(a, b, r, m, r2, 8)
+
+
+def torch_of(at, h=.5):
+    cyl(at + V((0, 0, -.12)), at + V((0, 0, h)), .025, WOOD, n=6)
+    cyl(at + V((0, 0, h - .02)), at + V((0, 0, h + .24)), .07, TORCH, .004, 8)
+
+
+def lantern(l, r):
+    cyl(r + V((0, 0, .5)), r + V((0, 0, -.45)), .02, WOOD, n=6)  # a staff with a lamp hung on it
+    cyl(r + V((0, 0, .5)), r + V((.24, 0, .54)), .016, WOOD, n=6)
+    cyl(r + V((.24, 0, .3)), r + V((.24, 0, .46)), .075, TORCH, .06, 8)
+    cyl(r + V((.24, 0, .46)), r + V((.24, 0, .54)), .085, IRON, .01, 8)
+
+
+def kneeler(t):
+    """Down to the earth before the idol and up again."""
+    b = (1 - cos(2 * pi * t)) / 2
+    pose("ash", "black", .8, "ash", kneel=True, lean=.15 + .95 * b, nod=.5 * b, turn=62, left=(.3 + .1 * b, .1, -.12 - .28 * b), right=(.3 + .1 * b, -.1, -.12 - .28 * b))
+
+
+def priest(t):
+    """Lifts his arms to the idol, his back to us."""
+    b = (1 - cos(2 * pi * t)) / 2
+    pose("red", "black", .85, "black", k=1.08, turn=80, lean=-.08 * b, nod=-.3 * b, left=(.18, -.12 - .1 * b, -.2 + .62 * b), right=(.18, .12 + .1 * b, -.2 + .62 * b))
+
+
+def raiser(t):
+    """The necromancer: his staff goes up over the graves, his free hand draws the dead out."""
+    b = (1 - cos(2 * pi * t)) / 2
+    def staff(l, r):
+        cyl((r.x, r.y, r.z - 1.12), (r.x, r.y, r.z + .5), .024, WOOD, n=6)
+        ball((r.x, r.y, r.z + .57), .09, GREEN, 10, 8)
+        ball(l + V((.04, 0, .06)), .05 + .03 * b, GREEN, 8, 6)
+    pose("black", "black", .85, "black", "bone", k=1.06, turn=-70, lean=.1 - .12 * b, left=(.34, -.08, -.42 + .5 * b), right=(.2, .1, -.27 + .22 * b), hold=staff)
+
+
+def climb(t):
+    """A skeleton out of its grave: a hand, the skull, the whole body, and it stands. The ground hides what is still below it."""
+    u = t * STEPS / (STEPS - 1)
+    up = min(1, u / .8) ** .8
+    reach = max(0, 1 - u * 1.35)
+    pose("bone", "bone", skin="bone", thin=.55, turn=-80, dz=-1.72 * (1 - up), lean=.5 * (1 - up) + .1, lift=(.3 * max(0, sin(pi * u)), 0),
+         left=(.22 * (1 - u) + .06, -.02, .42 * reach - .5 * (1 - reach)), right=(.16 * (1 - u) + .06, .02, .3 * reach - .5 * (1 - reach)))
+    ground = mesh([(-1.2, -3, 0), (1.2, -3, 0), (1.2, .3, 0), (-1.2, .3, 0)], [(0, 1, 2, 3)], C["black"], smooth=False)
+    ground.is_holdout = True
+
+
+def dancer(t):
+    """Round the fire: hops from hoof to hoof, arms flung up."""
+    w = 2 * pi * t
+    pose("fur", "fur", .2, None, "fur", 1.05, .12 + .12 * sin(2 * w), horns=True, dz=.1 * abs(sin(w)), step=.34 * cos(w), lift=(.3 * max(0, sin(w)), .3 * max(0, -sin(w))),
+         left=(.14, -.14, .18 + .26 * sin(w)), right=(.14, .14, .18 - .26 * sin(w)))
+
+
+def drummer(t):
+    """A great drum before him, a blow with each hand in turn."""
+    w = 2 * pi * t
+    def drum(l, r):
+        for h, q in ((l, .18), (r, .18)):
+            cyl(h, h + V((q, 0, -.1)), .018, WOOD, n=6), ball(h + V((q, 0, -.1)), .04, C["bone"], 8, 6)
+        cyl((.46, 0, .02), (.46, 0, .74), .27, C["rust"], .34, 14), cyl((.46, 0, .74), (.46, 0, .78), .35, C["bone"], .34, 14)
+        for z in (.2, .55):
+            cyl((.46, 0, z), (.46, 0, z + .04), .3 + z * .07, C["black"], n=14)
+    pose("hog", "fur", .15, None, "hog", .95, .16, horns=True, turn=-8, left=(.36, .02, -.2 + .24 * max(0, sin(w))), right=(.36, -.02, -.2 + .24 * max(0, -sin(w))), hold=drum)
+
+
+def rammer(t):
+    """Drives the charge down the barrel: the rod goes in and comes out."""
+    b = (1 + cos(2 * pi * t)) / 2  # 1: drawn out
+    def rod(l, r):
+        a = (l + r) / 2
+        d = V((.98, 0, -.05)).normalized()
+        cyl(a - d * .6, a + d * .72, .022, WOOD, n=6), cyl(a + d * .6, a + d * .77, .07, C["wool"], .07, 10)
+    pose("ochre", "brown", .2, None, k=1.02, lean=.32 - .3 * b, step=.5, left=(.42 - .2 * b, .14, -.2), right=(.3 - .26 * b, -.14, -.22), hold=rod)
+    hat("rust", 1.02, .32 - .3 * b)
+
+
+def hat(m, k, lean):
+    """A broad hat with a feather, the Crown's gunners wear it."""
+    q = V((sin(lean) * .58 + .05 + sin(lean) * .14, 0, .92 + .56 * cos(lean) + .27)) * k
+    cyl(q, q + V((0, 0, .03)), .25 * k, C[m], .24 * k, 14), cyl(q + V((0, 0, .02)), q + V((0, 0, .15)), .13 * k, C[m], .11 * k, 12)
+    cyl(q + V((0, .12, .05)), q + V((-.26, .16, .22)), .035, C["wool"], .008, 6)
+
+
+def gunner(t):
+    """Carries the ball in both arms and leans to look down the barrel."""
+    b = (1 - cos(2 * pi * t)) / 2
+    pose("ochre", "brown", .2, None, lean=.05 + .22 * b, step=.2, turn=35, left=(.3, .16, -.3), right=(.3, -.16, -.3), hold=lambda l, r: ball((l + r) / 2 + V((.06, 0, .06)), .16, IRON, 12, 8))
+
+
+def matchman(t):
+    """Holds the burning match on its staff ready, and blows on it."""
+    b = (1 - cos(2 * pi * t)) / 2
+    def match(l, r):
+        cyl(r + V((-.1, 0, -.55)), r + V((.12, 0, .55)), .02, WOOD, n=6), cyl(r + V((.12, 0, .55)), r + V((.15, 0, .72)), .035, TORCH, .006, 6)
+    pose("ochre", "black", .3, None, lean=.04 + .1 * b, turn=20, left=(.05, -.12, -.5), right=(.32, .02, -.24 + .14 * b), hold=match)
+    hat("ochre", 1, .04)
+
+
+def lighter(t):
+    """The lamplighter: his long pole with a flame goes up to the lamp."""
+    b = .5 + .5 * sin(2 * pi * t)
+    def pole_(l, r):
+        d = V((.32, 0, .95)).normalized()
+        a = (l + r) / 2
+        cyl(a - d * .5, a + d * .8, .018, WOOD, n=6), cyl(a + d * .78, a + d * .92, .045, TORCH, .004, 8)
+    pose("blue", "grey", .5, "grey", lean=-.05, left=(.26, .12, -.02 + .1 * b), right=(.22, -.1, -.26 + .1 * b), hold=pole_)
+
+
+def lampbearer(t):
+    man(t, "wool", "grey", .82, "blue", k=.97)
+    w = 2 * pi * t
+    neck = V((0, 0, .92 * .97 + .025 * cos(2 * w) + .54))
+    hand = neck + V((.34, .14, -.12))
+    limb(neck + V((0, .2, -.06)), hand, .052, C["wool"], .042)
+    lantern(None, hand)
+
+
+GREEN = mat("corpse light", (.10, 1, .32), var=.3, emit=2.0)
+STILL = {  # those who stay in one place
+    "guard_post": lambda t: guard(t, coat="blue", legs="grey", skirt=.24, hood="grey", k=1.04, left=(.2, 0, -.3), hold=shield),
+    "crownguard_post": lambda t: guard(t, coat="ochre", legs="rust", skirt=.3, hood="grey", k=1.04, hold=pike),
+    "bones_post": lambda t: guard(t, coat="bone", legs="bone", skin="bone", thin=.55, hold=pike),
+    "zealot_post": lambda t: guard(t, coat="red", legs="black", skirt=.5, hood="red", hold=pike),
+    "goatman_post": lambda t: guard(t, coat="fur", legs="fur", skirt=.2, skin="fur", horns=True, k=1.08, hold=pike),
+    "kneeler": kneeler, "priest": priest, "raiser": raiser, "climb": climb, "dancer": dancer, "drummer": drummer,
+    "rammer": rammer, "gunner": gunner, "matchman": matchman, "lighter": lighter, "lampbearer": lampbearer,
+    "crownguard": lambda t: man(t, "ochre", "rust", .3, "grey", hold="spear", k=1.04),
+}
+
 FOLK = {
     "townsman": lambda t: man(t, "ochre", "brown", .22, "brown", hold="sack"),
     "townswoman": lambda t: man(t, "green", "brown", .78, "wool", hold="basket", k=.94),
@@ -183,7 +393,7 @@ def main():
     S.view_settings.view_transform, S.view_settings.look, S.view_settings.exposure = "AgX", "AgX - Medium High Contrast", .25
     S.render.film_transparent = True
     S.render.image_settings.file_format, S.render.image_settings.quality = "WEBP", 92
-    for name, fn in FOLK.items():
+    for name, fn in (FOLK | STILL).items():
         if A.only and name not in A.only.split(","):
             continue
         for i in range(STEPS):

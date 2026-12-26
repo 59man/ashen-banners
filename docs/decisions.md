@@ -1672,3 +1672,20 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
   (`REFILL_GOLD`) and his price x `per_gold` in the resource, plus his own bones or coal. What the next round needs (meat to eat, coal to march) is never spent on it. The computer wants a farm, graveyard or mine first when it runs short.
 - Measured, 20 campaigns by the computer (5 factions, 2 seeds, medium and large), mean men on turn 80 before and after: Lantern Holds 846 and 1067, Crown 346 and 481, Hollow Host 5428 and 6891, Kin 102 and 99, Covenant 1330 and 2160. All grow by about a
   quarter to a third because refilling costs less gold; the Covenant grew more, so its price went from 0.04 to 0.06 converts a gold afterwards (not measured again: that comes with the prices of note 29).
+
+## Towns that live, and 18 new troops (notes 117 to 119, 69, 84), 2026-12-26
+
+- Ground (117): every building of the painted towns has a sunk foot, a dark edge and earth or grass against its wall, a path to its door and a shadow that begins at the foot; the moonlit night went from 0.13 to about 0.4 of the day's light.
+- People (118): `tools/blender/town_net.py` writes the roads, the ways from every door, the guards' posts and the wall walks of a town into `places.json`; walkers go from one place chosen by lot to another, stay in the house for 4 to 22 s and are hidden by
+  the buildings before them. Guards stand at the gate and the keep and walk the wall. Two faults found by looking at the pictures: people on roofs (the levels of a building share faces and a ray met only one of them; now each layer has its own tree)
+  and guards drawn behind their own wall (now placed after all layers are laid).
+- Scenes (119), `SCENES` in `town_<kind>.py`: lamplighters and a procession of lamps at dusk (Lantern Holds), gunners at drill (Crown), skeletons climbing out of the graves (Hollow Host), worship before the idol (Covenant), a dance with drums round the fire (Kin).
+- The Crown's Drill Yard has a level 3 (500 gold, promotes to its veterans); its picture has a higher tower and an armoury.
+- New troops (69, 84). Every faction now has 16 to 19 kinds. Kin: Antler Warden, Horned Axe-lord, Thorn Thrower, Boar pack, Tusk Ram. Covenant: Ash Arbalest, Chained Penitent, Drowned Brother, Thing from the Well, Ember Censer. Crown: Sun Guard,
+  Longshot, Gilded Lancer, Buckler Man, Mortar, Boiler Wagon. Lantern Holds: Lamp Wagon. Hollow Host: Bone Giant.
+- What is new in the rules is data in the troop's block: `undoes` (his blows ignore a shield wall or a spear wall), `vs.brace`, `inflicts` ("burning" hurts on, "held" roots), `hunts` (shoots at these first), `breaks = "never"`,
+  `remains` (what stands up where it fell). Lamplight now also gives back half of what fog hides.
+- Price check (`tests/price_check.gd`, equal whole price, read within a class): Boar pack 0.24 as the War Hound 0.24, Thorn Thrower -0.22, Antler Warden -0.20 and Chained Penitent -0.18 as the Ashguard -0.18, Sun Guard -0.10, Axe-lord -0.36 (Halberdier -0.22),
+  Gilded Lancer -0.51 (Doom Rider -0.64), Ash Arbalest -0.73 and Longshot -0.77 (Longbowman -0.74). The Buckler Man was far too cheap (0.71 at 17 gold): 22 gold, as the Pikeman. Not measured again after that.
+- The big ones, 1500 gold of foot with and without one of them, mean value left: Bone Giant better than its price (-0.02 against -0.28 without it, with Ossuary Guards), Mortar and Tusk Ram a little under it, as the older Volley Cart and Colossus; the Ember Censer
+  and the Boiler Wagon were well under it: Censer 230 to 190 gold and its burst 70 to 100, Wagon 430 to 340. The Censer stayed weak in the open (0.07 against 0.29 without): it is made for sieges, and belongs to the price round (29) with the others.

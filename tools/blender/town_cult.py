@@ -12,6 +12,8 @@ WALL_Y = 90
 SIDE = 82  # the wall turns here and comes forward out of the picture
 TOWN.update(mound=(34, 58, 15, 5), edge=WALL_Y + 4, soil=MUD, grass=TURF)
 
+IDOL = (-13.4, 19.5)
+
 
 def land_and_roads():
     ground()
@@ -51,6 +53,29 @@ def land_and_roads():
             tree_far(x, y, R.uniform(7, 11))
     for x, y in ((-40, 150), (52, 190), (8, 240)):
         smoke((x, y, land(x, y) + 2), 5)
+    with Spot(*IDOL, z=land(*IDOL) + .3):
+        idol()
+
+
+def idol():
+    """Their deity: a veiled figure without a face, a crown of thorns behind it, that holds out a bowl of fire."""
+    cyl((0, 0, -.3), (0, 0, .4), 1.75, ROUGH, 1.65, 8), cyl((0, 0, .4), (0, 0, .95), 1.2, ROUGH, 1.1, 8)
+    n = 14
+    rings = [(.95, .86), (1.5, .66), (2.4, .5), (3.2, .46), (3.75, .5), (4.0, .3)]  # the robe, in folds
+    v = [(cos(2 * pi * i / n) * r * (1.0 if i % 2 else .8), sin(2 * pi * i / n) * r * (1.0 if i % 2 else .8) * .85, z) for z, r in rings for i in range(n)]
+    mesh(v, [(j * n + i, j * n + (i + 1) % n, j * n + n + (i + 1) % n, j * n + n + i) for j in range(len(rings) - 1) for i in range(n)] + [tuple(range(len(v) - n, len(v)))], IRON, smooth=False)
+    for s in (-1, 1):  # wide sleeves down to the bowl
+        cyl((s * .42, -.05, 3.6), (s * .5, -.55, 2.95), .2, IRON, .24, 8), cyl((s * .5, -.55, 2.95), (s * .2, -1.0, 2.8), .24, IRON, .13, 8)
+    cyl((0, -1.05, 2.62), (0, -1.05, 2.95), .2, IRON, .44, 12), cyl((0, -1.05, 2.9), (0, -1.05, 2.97), .38, COALS, .34, 12)
+    ball((0, 0, 4.3), .4, IRON, 12, 10), ball((0, -.13, 4.27), .32, DARK, 12, 10)  # the hood, and nothing in it
+    ring((0, .3, 4.35), .85, .06, IRON)
+    for i in range(12):
+        a = 2 * pi * i / 12
+        cyl((cos(a) * .85, .3, 4.35 + sin(a) * .85), (cos(a) * (1.3 if i % 2 else 1.65), .3, 4.35 + sin(a) * (1.3 if i % 2 else 1.65)), .06, IRON, .008, 6)
+    beam((0, .1, 3.6), (0, .3, 4.3), .1, IRON), beam((0, .3, 3.5), (0, .3, 5.2), .07, IRON)  # what holds the crown
+    fire((0, -1.05, 2.97), .75, 160)
+    for s in (-1, 1):
+        firepot(s * 2.3, .4, 1.0)
 
 
 def tenement(w, d, floors, c=0):
@@ -364,8 +389,7 @@ BUILDINGS = {
     "farm": (-24, -9, 6, (18, 12, 6), 3, farm),
 }
 FOLK = [{"pic": "penitent", "pace": .7}, {"pic": "pilgrim", "pace": .9}, {"pic": "zealot", "pace": 1.1}, {"pic": "penitent", "pace": .75}, {"pic": "dog", "pace": 1.8, "night": False}]
-WALKS = [
-    {"after": "pyre_yard", "at": [(-25, 17), (-20, 6), (-9, 1), (0, 0), (9, 1), (20, 6), (25, 17)]},
-    {"after": "pyre_yard", "at": [(0, -22), (-1, -12), (0, -1)]},
-    {"after": "keep", "at": [(-20, 30), (-8, 33), (0, 34), (8, 33), (20, 30)]},
-]
+SCENES = [  # what one sees them do (owner note 119)
+    {"do": "act", "pic": "kneeler", "at": (IDOL[0] + cos(rad(a)) * r, IDOL[1] + sin(rad(a)) * r * .85), "flip": a > 270, "back": 1}
+    for r, angles in ((3.4, (205, 235, 305, 335)), (4.9, (200, 222, 246, 294, 318, 340))) for a in angles
+] + [{"do": "act", "pic": "priest", "at": (IDOL[0], IDOL[1] - 2.5)}]

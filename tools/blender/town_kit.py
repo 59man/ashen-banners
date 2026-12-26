@@ -95,7 +95,7 @@ ASH = mat("ash", (.17, .16, .155), .95, scale=3, var=.5, bump=.9)
 GROUND = set()     # what a shadow falls on
 ROADS = []         # (points, width), for the scene check
 PLACES = []        # the objects of everything built in an outermost Spot, for the scene check
-MARKS = {"fire": [], "torch": [], "smoke": [], "flag": [], "door": [], "front": [], "yard": []}  # (place, size); the game draws what moves; doors and yards are for the check
+MARKS = {"fire": [], "torch": [], "smoke": [], "flag": [], "door": [], "front": [], "yard": [], "beat": []}  # (place, size); the game draws what moves; doors and yards are for the check and for town_net.py; beat: the points of a wall's walk, 1 at the first
 
 
 # ---- placing ----
@@ -121,7 +121,140 @@ class Spot:
         for o in MADE[self.old:]:
             o.matrix_basis = self.m @ o.matrix_basis
         for k, v in MARKS.items():
-            v[self.n[k]:] = [(self.m @ p, s * self.k) for p, s in v[self.n[k]:]]
+            v[self.n[k]:] = [(self.m @ p, s * self.k if k != "beat" else s) for p, s in v[self.n[k]:]]
+        if not Spot.depth:
+            settle(MADE[self.old:], {k: MARKS[k][self.n[k]:] for k in ("door", "front", "yard")})
+
+
+# ---- how a building meets the ground (owner note 117) ----
+
+_mud, _turf = (TINTS.get(KIND, {}).get(k, (c,))[0] for k, c in (("mud", (.125, .095, .066)), ("turf", (.085, .095, .045))))
+DAMP = mat("damp earth", tuple(c * .42 for c in _mud), .95, scale=3, var=.5, bump=1.2)
+BANK = mat("bank", tuple(c * .66 for c in _mud), .95, scale=2.2, var=.55, bump=1.2, blotch=(tuple(c * .8 for c in _turf), .25))
+BLADES = mat("blades", tuple(c * .85 for c in _turf), .95, scale=6, var=.6)
+FEET = []          # the outline of everything that stands on the ground, for the paths to the doors
+
+
+def hull_2d(pts):
+    pts = sorted(set((round(p.x, 2), round(p.y, 2)) for p in pts))
+    def half(ps):
+        out = []
+        for p in ps:
+            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) <= 1e-6:
+                out.pop()
+            out.append(p)
+        return out[:-1]
+    return [V(p) for p in half(pts) + half(pts[::-1])]
+
+
+def inside(p, poly, gap=0.0):
+    """Is p in the polygon (its corners go round to the left), or less than `gap` outside it?"""
+    return all((b - a).x * (p.y - a.y) - (b - a).y * (p.x - a.x) >= -gap * (b - a).length for a, b in zip(poly, poly[1:] + poly[:1]))
+
+
+def settle(objs, marks):
+    """Earth against the foot of all that stands there, dark where it touches, with grass and stones in it, a step before each house door and
+    a worn path from it to the road: without them a building seems to hover, its foot a straight cut on the grass."""
+    import random
+    rnd = random.Random(int(sum(p.x * 7 + p.y * 13 for p, _ in marks["door"]) * 10) + len(objs))
+    yards = [[p for p, _ in marks["yard"][i:i + 4]] for i in range(0, len(marks["yard"]), 4)]
+    def floor(x, y):
+        return max([land(x, y)] + [q[0].z + .2 for q in yards if inside(V((x, y)), [c.to_2d() for c in q], -.3)])
+    feet = []
+    for o in objs:
+        if o.type != "MESH" or not o.data.vertices:
+            continue
+        c = [o.matrix_basis @ V(b) for b in o.bound_box]
+        lo, hi = min(p.z for p in c), max(p.z for p in c)
+        mid = sum(c, V((0, 0, 0))) / 8
+        g = floor(mid.x, mid.y)
+        if hi - max(lo, g) < 1.2 or lo > g + .6:
+            continue
+        low = hull_2d([p for p in (o.matrix_basis @ v.co for v in o.data.vertices) if p.z < max(lo, g) + .7])
+        if len(low) < 3 or max((a - b).length for a in low for b in low) < 2.4:
+            continue
+        feet.append((low, max(lo, g - .4)))
+    feet.sort(key=lambda f: -max((a - b).length for a in f[0] for b in f[0]))
+    kept = []
+    for low, z in feet:
+        if not any(all(inside(p, q, .12) for p in low) for q, _ in kept):
+            kept.append((low, z))
+    FEET.extend(q for q, _ in kept)
+    doors = [(a, (b - a).normalized(), w) for (a, w), (b, _) in zip(marks["door"], marks["front"])]
+    at_door = lambda p: any((p - a.to_2d()).length < w / 2 + .35 for a, _, w in doors)
+    blades = []
+    for low, z in kept:
+        n = []
+        for a, b in zip(low, low[1:] + low[:1]):
+            m = max(1, round((b - a).length / .55))
+            out = V(((b - a).y, -(b - a).x)).normalized()
+            n += [(a.lerp(b, i / m), out) for i in range(m)]
+        k, rings = len(n), ([], [], [], [])
+        phase = rnd.uniform(0, 6)
+        for i, (p, out) in enumerate(n):
+            out = (n[i - 1][1] + out + n[(i + 1) % k][1]).normalized()
+            free = at_door(p)
+            f = floor(p.x, p.y)
+            up = 0 if free else rnd.uniform(.3, .6)
+            wide = (1 + .35 * sin(i * .55 + phase) + .25 * sin(i * 1.7 + phase * 2) + rnd.uniform(-.12, .12))
+            for ring_, (q, h) in zip(rings, ((-.25, up), (.35, up * .6), (1.0 * wide, .1 if not free else .03), (2.0 * wide + .2, -.12))):
+                c = p + out * q
+                ring_.append((c.x, c.y, (f if q < 0 else floor(c.x, c.y)) + h))
+            c = p + out * rnd.uniform(.25, 1.7)
+            if free or any(inside(c, q) for q, _ in kept):
+                continue
+            g = floor(c.x, c.y)
+            if rnd.random() < .62:
+                for _ in range(rnd.randint(7, 13)):
+                    d, t = V((rnd.uniform(-.24, .24), rnd.uniform(-.24, .24))), rnd.uniform(.3, .75)
+                    s = rnd.uniform(-.045, .045)
+                    blades.append(((c.x + d.x - .045, c.y + d.y - s, g - .05), (c.x + d.x + .045, c.y + d.y + s, g - .05), (c.x + d.x * 1.9, c.y + d.y * 1.9, g + t)))
+            elif rnd.random() < .22:
+                r = rnd.uniform(.15, .38)
+                q = [V((c.x, c.y, g + r * .2)) + V((cos(2 * pi * j / 6) * sin(pi * e / 4), sin(2 * pi * j / 6) * sin(pi * e / 4), cos(pi * e / 4) * .8)) * r * rnd.uniform(.8, 1.15) for e in range(5) for j in range(6)]
+                mesh(q, [(e * 6 + j, e * 6 + (j + 1) % 6, e * 6 + 6 + (j + 1) % 6, e * 6 + 6 + j) for e in range(4) for j in range(6)], ROUGH, smooth=False)
+        gap = [z + .12 - r_[2] + .5 for r_ in rings[0]]
+        if max(gap) > .3:  # the land falls away under it: it stands on masonry that goes down to the ground
+            top = [(p.x + out.x * .06, p.y + out.y * .06, z + .12) for p, out in n]
+            mesh(top + [(x, y, min(z, r_[2] - .8)) for (x, y, _), r_ in zip(top, rings[0])], [(i, k + i, k + (i + 1) % k, (i + 1) % k) for i in range(k)], ROUGH, smooth=False).name = "earth"
+        for a, b, m in ((0, 1, DAMP), (1, 2, DAMP), (2, 3, BANK)):
+            mesh(rings[a] + rings[b], [(i, k + i, k + (i + 1) % k, (i + 1) % k) for i in range(k)], m).name = "earth"
+    if blades:
+        mesh([p for t in blades for p in t], [(i * 3, i * 3 + 1, i * 3 + 2) for i in range(len(blades))], BLADES, smooth=False).name = "earth"
+    for a, d, w in doors:
+        if w > 1.6:
+            continue  # a gate has its road
+        s = KIND != "beasts" and box(a + d * .42 + V((0, 0, floor(a.x, a.y) - a.z + .06)), (w * 1.35, .75, .3), ROUGH, (0, 0, atan2(d.y, d.x) + pi / 2), .03)
+        if s:  # tents have none
+            s.name = "step"
+        if not yards:
+            path(a + d * .8, d, rnd)
+
+
+def path(p, d, rnd):
+    """A worn path from a house door to the nearest road that can be reached without going through a house."""
+    p, d = p.to_2d(), d.to_2d()
+    p.freeze()
+    found = sorted((((q - p).length * 1.6 - (q - p).dot(d) * .6), i, (q.x, q.y), w) for i, (line, w) in enumerate(ROADS) for q in line if (q - p).dot(d) > 0)
+    for far, _, q, w in found[:80]:
+        q = V(q)
+        far = (q - p).length
+        if far < w / 2:
+            return
+        if far > 16:
+            return
+        line = curve([p, p + d * min(1.6, far * .4), q], .7)
+        if any(inside(c, f, .5) for c in line[2:] for f in FEET):
+            continue
+        v = []
+        for i, c in enumerate(line):
+            t = (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]).normalized()
+            nrm = V((t.y, -t.x))
+            for s in (-1, -.55, 0, .55, 1):
+                e = c + nrm * s * (.85 + .15 * sin(i * 1.3 + p.x) + rnd.uniform(-.07, .07))
+                v.append((e.x, e.y, land(e.x, e.y) + (-.1 if abs(s) == 1 else .12)))
+        mesh(v, [(j * 5 + i, j * 5 + i + 1, j * 5 + 6 + i, j * 5 + 5 + i) for j in range(len(line) - 1) for i in range(4)], SOIL)
+        return
 
 
 def fire(p, size, e=130, kind="fire"):
@@ -323,6 +456,8 @@ def wall_between(a, b, h, m, walk=True, stairs=()):
             for i in range(c):
                 box((x + (i + .5) * bay / c, 1.05, t + .5), (.95, .5, 1.0), m, bev=.05)
             if walk:  # the walk behind the battlements on the town's side: posts carry it and its rail
+                if n > 2:
+                    MARKS["beat"].append((V((x + bay / 2, -1.9, t - .8)), k == 0))
                 box((x + bay / 2, -1.9, t - .9), (bay + .05, 1.5, .18), PLANK, bev=0)
                 for i in range(4):
                     q = x + (i + .5) * bay / 4

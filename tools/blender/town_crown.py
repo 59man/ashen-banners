@@ -50,6 +50,17 @@ def land_and_roads():
     for x, y in ((10, 1.2), (-14, .6), (-13.8, 31), (-4.6, 33.8)):
         with Spot(x, y):
             torch(0, 0, 2.6)
+    with Spot(7.6, -4.6, -90):  # the gun of the gunners' drill, a barrel of their own making on a field carriage
+        axle(0, .95, .8)
+        for s in (-1, 1):
+            beam((s * .3, .6, .95), (s * .26, -2.9, .2), .22, FRESH)
+        barrel_of((0, -1.1, 1.05), (0, 2.5, 1.7), .36)
+    with Spot(7.2, -2.3):  # shot in a heap, powder kegs well away from it
+        for z, c in ((.18, [(x * .36, y * .36) for x in (-1, 0, 1) for y in (-1, 0, 1)]), (.44, [(x * .36 - .18, y * .36 - .18) for x in (0, 1) for y in (0, 1)]), (.7, [(0, 0)])):
+            for x, y in c:
+                ball((x, y, z), .18, IRON, 10, 8)
+    with Spot(4.6, -2.4):
+        keg(0, 0, .8, .32), keg(.75, .15, .8, .32), keg(.35, .7, .8, .32)
 
 
 # ---- parts ----
@@ -170,7 +181,7 @@ def barracks(lv):
     """The drill yard: a long arcaded hall behind an open square of trodden earth."""
     yard(17, 14, SOIL)
     with Spot(-1, 3.8, z=0):
-        hall(12, 5, lv, .6, 2)
+        hall(12, 5, min(lv, 2), .6, 2)
         for i in range(6):  # the arcade before it
             x = -5.6 + i * 2.24
             cyl((x, -3.9, 0), (x, -3.9, 2.45), .2, ASHLAR, n=10)
@@ -179,9 +190,16 @@ def barracks(lv):
         box((0, -3.2, 2.86), (12.4, 1.9, .16), SHINGLE, (.17, 0, 0), 0)
     if lv > 1:
         with Spot(-6.4, 5.3, z=0):
-            tower(3.4, 9.5, ASHLAR, 2, crown=False)
-            dome(0, 0, 9.4, 1.5)
-        hang(1.4, 1.2, 5.6, 1.2, 2)
+            high = 9.5 if lv == 2 else 12.5  # for the veterans: the tower a storey higher, a gallery over the arcade
+            tower(3.4, high, ASHLAR, 2, crown=False)
+            dome(0, 0, high - .1, 1.5)
+        hang(2.2, 1.2, 5.6, 1.1, 2)  # between two windows
+    if lv > 2:
+        hang(-4.35, 1.2, 5.6, 1.1, 2)
+        with Spot(6.6, 4.4, z=0):  # an armoury at the right end, lower than the hall
+            tower(3.2, 6.2, ASHLAR, 1, crown=False)
+            dome(0, 0, 6.1, 1.35)
+        pole((-8.2, -6.2, 0), 6.5, 2.4)
     pikes(5.6, -1.6)
     for i in range(1 + lv * 2):
         straw_man(-5.6 + i * 1.7, -3.4 - (i % 2) * 1.1)
@@ -464,16 +482,16 @@ BUILDINGS = {
     "sanctum": (-29, 50, 10, (16, 14, 11), 2, sanctum),
     "smithy": (43, 29.5, -12, (13, 10, 7), 2, old.smithy),
     "stable": (-45.8, 33, 12, (17, 12, 6), 1, lambda lv: old.stable(2)),
-    "barracks": (25, 19.5, -6, (16, 13, 7), 2, barracks),
+    "barracks": (25, 19.5, -6, (16, 13, 7), 3, barracks),
     "market": (3.5, 14, 0, (17, 11, 8), 2, market),
     "workshop": (-28.5, 18.5, 6, (17, 12, 7), 2, workshop),
     "range": (23, -8.5, -5, (16, 10, 5), 1, range_),
     "farm": (-24.5, -10, 3, (21, 12, 7), 3, old.farm),
 }
 FOLK = [{"pic": "townsman", "pace": 1.2}, {"pic": "townswoman", "pace": 1.1, "night": False}, {"pic": "dog", "pace": 2.0}]
-WALKS = [
-    {"after": "market", "at": [(-2, -20), (-1.2, -10), (-4, 0), (8, 4), (20, 3.6), (34, 8)]},
-    {"after": "stable", "at": [(-9.5, 28), (-9, 50), (-12, 76)]},
-    {"after": "stable", "at": [(-10, 34), (-18, 37.5), (-28, 40), (-40, 43)]},
-    {"after": "market", "at": [(14, 3), (0, 5), (-24, 3), (-35, 5.6), (-45, 14)]},
+SCENES = [  # what one sees them do (owner note 119): the gunners at drill
+    {"do": "act", "pic": "rammer", "at": (11.75, -4.75), "flip": True, "rest": [11, 16]},
+    {"do": "act", "pic": "matchman", "at": (6.6, -5.7)},
+    {"do": "act", "pic": "gunner", "at": (9.6, -6.5), "flip": True},
+    {"do": "puff", "at": (10.3, -4.6, 2.0), "every": 16, "when": 13},
 ]

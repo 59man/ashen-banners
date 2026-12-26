@@ -16,16 +16,16 @@ const DAY_SECONDS := 300.0 # a day and a night, while one looks
 const START_HOURS: Array[float] = [8.0, 12.5, 17.8, 21.5] # by the turn
 ## Hour, the light's colour, how strong the lamps are.
 const LIGHT := [
-	[0.0, Color(0.13, 0.17, 0.30), 1.0],
-	[4.5, Color(0.15, 0.19, 0.33), 1.0],
+	[0.0, Color(0.36, 0.43, 0.62), 1.0], # a moonlit night: every building can still be told apart (owner note 117; 0.13 before)
+	[4.5, Color(0.37, 0.44, 0.62), 1.0],
 	[6.3, Color(0.72, 0.55, 0.52), 0.7],
 	[8.0, Color(1.0, 0.94, 0.86), 0.12],
 	[12.0, Color(1.06, 1.05, 1.0), 0.0],
 	[16.5, Color(1.05, 0.96, 0.82), 0.05],
 	[18.6, Color(0.95, 0.62, 0.42), 0.55],
-	[20.0, Color(0.42, 0.34, 0.45), 0.95],
-	[21.5, Color(0.16, 0.20, 0.35), 1.0],
-	[24.0, Color(0.13, 0.17, 0.30), 1.0],
+	[20.0, Color(0.52, 0.45, 0.56), 0.95],
+	[21.5, Color(0.38, 0.44, 0.63), 1.0],
+	[24.0, Color(0.36, 0.43, 0.62), 1.0],
 ]
 const WEATHER := { # how the weather dims the day, how thick the clouds are, what falls
 	clear = { dim = Color(1, 1, 1), cloud = 0.35, fall = 0, mist = 0.0 },
@@ -37,6 +37,9 @@ const BEHIND := ["wall", "towers"]
 const COLD := Color(0.28, 1.5, 2.6) # the Dead's corpse-light: what turns a flame green
 const CELL := 128.0 # one drawing of a walker's sheet, 2.4 m high and wide
 const STEPS := 8
+const WALKERS := { village = 9, town = 15, city = 22 } # how many are out by day
+const INDOORS := Vector2(4.0, 22.0) # seconds somebody stays in a house or out of the picture
+const GUARDS := { humans = ["guard_post", "guard"], crown = ["crownguard_post", "crownguard"], dead = ["bones_post", "bones"], cult = ["zealot_post", "zealot"], beasts = ["goatman_post", "goatman"] } # at his post, on his round
 
 ## A building's or a plot's place: a Button that is as large as its picture and takes the mouse only on its outline.
 class Spot:
@@ -68,6 +71,14 @@ var _days: Array[CanvasItem] = [] # lit by the hour
 var _lamps: Array[CanvasItem] = [] # shine by the hour
 var _lit := { } # building key to its layer, to brighten under the mouse
 var _walkers: Array[Dictionary] = []
+var _acts: Array[Dictionary] = [] # those who do something in one place (guards too)
+var _roads := AStar2D.new() # the town's roads, `net` of places.json
+var _doors: Array[Dictionary] = [] # {at, node}: the ways from the doors of what stands to the roads
+var _here := { } # layer name to its place in the order of the picture
+var _posts: Array[Dictionary] = [] # the guards at the gate and the keep
+var _gaps: Array[Control] = [] # people behind the n-th building are drawn in the n-th of these
+var _behind: Control # people behind the fires of the land
+var _clock := 0.0
 var _fall: CPUParticles2D
 var _mist: ColorRect
 var _hot := ""
@@ -104,8 +115,9 @@ func lay_out(kind: String, size_class: String, buildings: Dictionary, work: Dict
 	for ch in get_children():
 		remove_child(ch)
 		ch.queue_free()
-	for list: Array in [_days, _lamps, _walkers]:
+	for list: Array in [_days, _lamps, _walkers, _acts, _doors, _posts, _gaps]:
 		list.clear()
+	_here.clear()
 	spots.clear()
 	_lit.clear()
 	_rng.seed = hash(kind + size_class)
@@ -126,24 +138,33 @@ func lay_out(kind: String, size_class: String, buildings: Dictionary, work: Dict
 	sky.material = _sky
 	_view.add_child(sky)
 	_layer("base")
+	_roads.clear()
+	for i in _places.net.at.size():
+		_roads.add_point(i, Vector2(_places.net.at[i][0], _places.net.at[i][1]))
+	for l: Array in _places.net.links:
+		_roads.connect_points(int(l[0]), int(l[1]))
 	var housed := false
 	for key: String in _places.order:
 		if not housed and not BEHIND.has(key): # the houses stand before the wall and behind everything else
 			housed = true
 			for n in { "village": 0, "town": 1, "city": 2 }[size_class]:
 				if _places.layers.has("houses_%d" % (n + 1)):
-					_layer("houses_%d" % (n + 1))
+					_stand("houses_%d" % (n + 1))
 		var level: int = buildings.get(key, 0)
 		var name := "%s_%d" % [key, level]
 		var rising: bool = work.get("key", "") == key
 		if _places.layers.has(name) and (level > 0 or rising or open_plots):
-			_lit[key] = _layer(name)
+			_lit[key] = _stand(name)
 			_spot(key, name)
 		if rising:
 			_rise(key, level + 1, 1.0 - float(work.get("turns_left", 1)) / float(maxi(turns, 1) + 1))
-		for w: Dictionary in _places.walks:
-			if w.after == key:
-				_folk(w.at)
+	_gap()
+	for post in _posts: # only now it is known what stands before them
+		_act(post)
+	for i in WALKERS[size_class]:
+		_walker(i)
+	for scene: Dictionary in _places.scenes:
+		_scene(scene)
 	_weather_nodes()
 	_fit()
 	_light()
@@ -189,6 +210,8 @@ func _layer(name: String, parent: Control = null, off := Vector2.ZERO) -> Textur
 	var lamp := _image(load(art + "_lamp.webp"), at, on)
 	lamp.material = _material("lamp")
 	_lamps.append(lamp)
+	if name == "base":
+		_behind = _sheet(on)
 	for p: Array in info.get("smoke", []):
 		_smoke(Vector2(p[0], p[1]) - off, p[2], on)
 	for p: Array in info.get("flag", []):
@@ -339,49 +362,280 @@ func _flag(top: Vector2, w: float, on: Control) -> void:
 	_days.append(f)
 
 
-## People and animals along a road: [x, y, pixels in a metre] for each point.
-func _folk(road: Array) -> void:
+static func _sheet(on: Control) -> Control:
+	var layer := Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	on.add_child(layer)
+	return layer
+
+
+## People who stand behind all that is laid down after this.
+func _gap() -> void:
+	_gaps.append(_sheet(_view))
+
+
+## A layer that people walk behind and before: its doors, its guards, its place in the order.
+func _stand(name: String) -> TextureRect:
+	_gap()
+	_here[name] = _gaps.size() - 1
+	var t := _layer(name)
+	var info: Dictionary = _places.layers[name]
+	for d: Dictionary in info.get("doors", []):
+		_doors.append(d)
+	var pics: Array = GUARDS.get(_kind, GUARDS.humans)
+	var beats: Array = info.get("beats", [])
+	if not beats.is_empty():
+		var walk := _sheet(_view) # on the wall: before it, behind the towers and all else
+		for beat: Array in beats:
+			var n := maxi(1, beat.size() / 6)
+			for i in n:
+				_rounds(beat.slice(i * beat.size() / n, (i + 1) * beat.size() / n), pics, walk)
+	for p: Array in info.get("guards", []):
+		_posts.append({ pic = pics[0], at = p, pace = 0.12 })
+	return t
+
+
+## The sheet a point's people are drawn in: under the first building that stands before them.
+func _sheet_at(p: Array) -> Control:
+	var at := _gaps.size() - 1
+	if p.size() > 3:
+		for name: String in p[3]:
+			at = mini(at, _here.get(name, at))
+	return _gaps[at]
+
+
+func _figure(pic: String, on: Control) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = load(FOLK % pic)
+	s.hframes = STEPS
+	s.centered = false
+	s.offset = Vector2(-CELL * 0.5, -CELL * 0.94)
+	on.add_child(s)
+	_days.append(s)
+	return s
+
+
+## Somebody of the town's people: he comes out of a door or in by a road, goes to another place chosen by lot, and is gone for a while.
+func _walker(i: int) -> void:
 	var sorts: Array = _places.get("folk", [])
 	if sorts.is_empty():
 		return
-	var line := Curve2D.new()
-	for p: Array in road:
-		line.add_point(Vector2(p[0], p[1]))
-	var layer := Control.new()
-	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_view.add_child(layer)
-	for i in 4:
-		var sort: Dictionary = sorts[_rng.randi() % sorts.size()]
-		var s := Sprite2D.new()
-		s.texture = load(FOLK % sort.pic)
-		s.hframes = STEPS
-		s.centered = false
-		s.offset = Vector2(-CELL * 0.5, -CELL * 0.94)
-		layer.add_child(s)
-		_days.append(s)
-		_walkers.append({
-			node = s, line = line, road = road, far = line.get_baked_length(), at = _rng.randf() * line.get_baked_length(),
-			pace = float(sort.pace) * _rng.randf_range(0.85, 1.15), way = 1.0 if _rng.randf() < 0.5 else -1.0, side = _rng.randf_range(-0.9, 0.9), step = _rng.randf(),
-			night = sort.get("night", true),
-		})
+	var sort: Dictionary = sorts[_rng.randi() % sorts.size()]
+	var w := { node = _figure(sort.pic, _gaps[-1]), pace = float(sort.pace) * _rng.randf_range(0.85, 1.15), side = _rng.randf_range(-0.8, 0.8), step = _rng.randf(), night = sort.get("night", true) and i % 3 == 0, wait = 0.0, way = [] }
+	_errand(w)
+	if not w.way.is_empty(): # at the first look they are under way already
+		w.far = _rng.randf_range(0.0, w.way.size() - 1.01)
+	_walkers.append(w)
 
 
-func _walk(w: Dictionary, dt: float) -> void:
-	var i: float = clampf(w.at / maxf(w.far, 1.0), 0.0, 1.0) * (w.road.size() - 1)
-	var metre: float = lerpf(w.road[int(i)][2], w.road[mini(int(i) + 1, w.road.size() - 1)][2], i - int(i))
-	w.at += w.pace * w.way * metre * dt
-	if w.at < 0.0 or w.at > w.far:
-		w.way = -w.way
-		w.at = clampf(w.at, 0.0, w.far)
-	var p: Vector2 = w.line.sample_baked(w.at)
-	var ahead: Vector2 = w.line.sample_baked(clampf(w.at + w.way * 6.0, 0.0, w.far))
+## A new way for a walker, from where he went in to another door or the end of a road.
+func _errand(w: Dictionary) -> void:
+	var from: Variant = w.get("to")
+	if from == null:
+		from = _goal()
+	var to: Dictionary = _goal()
+	if to.node == from.node:
+		w.wait = 1.0
+		return
+	w.to = to
+	w.way = from.at.duplicate()
+	for id in _roads.get_id_path(from.node, to.node):
+		w.way.append(_places.net.at[id])
+	var last: Array = to.at.duplicate()
+	last.reverse()
+	w.way.append_array(last)
+	w.far = 0.0
+	if w.way.size() < 2:
+		w.wait = 1.0
+
+
+func _goal() -> Dictionary:
+	var exits: Array = _places.net.exits
+	if _doors.is_empty() or _rng.randf() < 0.3:
+		return { at = [], node = int(exits[_rng.randi() % exits.size()]) }
+	var d: Dictionary = _doors[_rng.randi() % _doors.size()]
+	return { at = d.at, node = int(d.node) }
+
+
+## Puts a figure at `far` points along `way`; returns the pixels of a metre there.
+func _put(w: Dictionary, way: Array, facing: float) -> float:
+	var i := clampi(int(w.far), 0, way.size() - 2)
+	var a: Array = way[i]
+	var b: Array = way[i + 1]
+	var t := clampf(w.far - i, 0.0, 1.0)
+	var metre := lerpf(a[2], b[2], t)
 	var s: Sprite2D = w.node
-	s.position = p + Vector2(0, w.side * metre)
-	if absf(ahead.x - p.x) > 0.6:
-		s.flip_h = ahead.x < p.x
+	s.position = Vector2(lerpf(a[0], b[0], t), lerpf(a[1], b[1], t) + w.get("side", 0.0) * metre * minf(1.0, minf(w.far, way.size() - 1 - w.far) * 0.5))
+	if absf(b[0] - a[0]) > 0.8:
+		s.flip_h = (b[0] - a[0]) * facing < 0
 	s.scale = Vector2.ONE * metre * 2.4 / CELL
+	return metre
+
+
+func _walk(w: Dictionary, dt: float, dark: bool) -> void:
+	var s: Sprite2D = w.node
+	if w.wait > 0.0:
+		w.wait -= dt
+		s.visible = false
+		if w.wait <= 0.0:
+			if dark and not w.night: # few are out at night
+				w.wait = 5.0
+			else:
+				_errand(w)
+		return
+	var way: Array = w.way
+	var metre := _put(w, way, 1.0)
+	var i := clampi(int(w.far), 0, way.size() - 2)
+	var sheet := _sheet_at(way[i] if w.far - i < 0.5 else way[i + 1])
+	if s.get_parent() != sheet:
+		s.reparent(sheet, false)
+	s.visible = true
+	s.modulate.a = clampf(minf(w.far, way.size() - 1 - w.far) * 1.6, 0.0, 1.0) # into the door, out of the door
+	w.far += w.pace * metre * dt / maxf(1.0, Vector2(way[i][0], way[i][1]).distance_to(Vector2(way[i + 1][0], way[i + 1][1])))
 	w.step = fposmod(w.step + dt * w.pace * 1.5, 1.0)
 	s.frame = int(w.step * STEPS)
+	if w.far >= way.size() - 1:
+		w.wait = _rng.randf_range(INDOORS.x, INDOORS.y)
+
+
+## A guard on a stretch of the wall: he goes along it, stops and looks out, and goes back.
+func _rounds(beat: Array, pics: Array, on: Control) -> void:
+	if beat.size() < 2:
+		return
+	_acts.append({ do = "rounds", node = _figure(pics[1], on), pics = pics, way = beat, far = _rng.randf_range(0.0, beat.size() - 1.0), facing = 1.0 if _rng.randf() < 0.5 else -1.0, rest = 0.0, step = _rng.randf() })
+
+
+# ---- what one sees them do (owner note 119) ----
+
+## Somebody who does one thing in one place: {pic, at, flip, hours, pace, rest}.
+func _act(a: Dictionary) -> Dictionary:
+	var act := { do = "act", node = _figure(a.pic, _sheet_at(a.at)), way = [a.at, a.at], far = 0.0, pace = a.get("pace", 0.4), step = _rng.randf(), hours = a.get("hours", []), rest = a.get("rest", []) }
+	_put(act, act.way, 1.0)
+	act.node.flip_h = a.get("flip", false)
+	_acts.append(act)
+	return act
+
+
+func _scene(a: Dictionary) -> void:
+	match a.do:
+		"act":
+			_act(a)
+		"ring", "route":
+			var n := int(a.n)
+			for i in n:
+				var on_ring: bool = a.do == "ring"
+				_acts.append({
+					do = a.do, node = _figure(a.pic, _gaps[-1]), way = a.at, back = a.get("back", []), pace = float(a.pace), step = _rng.randf(), hours = a.get("hours", []),
+					gone = float(i) / n if on_ring else -float(a.gap) * (i / 2), side = 0.0 if on_ring else (i % 2 - 0.5) * 1.5,
+				})
+		"climb":
+			_acts.append({ do = "climb", node = _figure(a.pic, _gaps[-1]), then = a.then, spots = a.spots, every = float(a.every), t = 0.0, spot = 0 })
+		"puff":
+			var smoke := puffs(Vector2(a.at[0], a.at[1]), a.at[2])
+			smoke.one_shot = true
+			smoke.emitting = false
+			smoke.explosiveness = 0.9
+			smoke.preprocess = 0.0
+			smoke.lifetime = 4.0
+			_gaps[-1].add_child(smoke)
+			_days.append(smoke)
+			_acts.append({ do = "puff", node = smoke, every = float(a.every), when = float(a.when), shot = false })
+
+
+static func _in_hours(h: float, hours: Array) -> bool:
+	return hours.is_empty() or h >= hours[0] and h <= hours[1]
+
+
+func _play(a: Dictionary, dt: float) -> void:
+	var n: CanvasItem = a.node
+	match a.do:
+		"act":
+			n.visible = _in_hours(hour, a.hours)
+			var cycle := fposmod(_clock, a.rest[1]) if not a.rest.is_empty() else 0.0
+			if a.rest.is_empty() or cycle < a.rest[0]:
+				a.step = fposmod(a.step + dt * a.pace, 1.0)
+				n.frame = int(a.step * STEPS)
+			else:
+				n.frame = 0
+		"rounds":
+			if a.rest > 0.0:
+				a.rest -= dt
+				a.step = fposmod(a.step + dt * 0.12, 1.0)
+				if a.rest <= 0.0:
+					n.texture = load(FOLK % a.pics[1])
+			else:
+				var metre := _put(a, a.way, a.facing)
+				var i := clampi(int(a.far), 0, a.way.size() - 2)
+				a.far += a.facing * 0.8 * metre * dt / maxf(1.0, Vector2(a.way[i][0], a.way[i][1]).distance_to(Vector2(a.way[i + 1][0], a.way[i + 1][1])))
+				a.step = fposmod(a.step + dt * 1.2, 1.0)
+				if a.far <= 0.0 or a.far >= a.way.size() - 1:
+					a.far = clampf(a.far, 0.0, a.way.size() - 1.0)
+					a.facing = -a.facing
+					a.rest = _rng.randf_range(5.0, 14.0)
+					n.texture = load(FOLK % a.pics[0])
+					n.flip_h = false
+			n.frame = int(a.step * STEPS)
+		"ring":
+			a.gone = fposmod(a.gone + dt * a.pace / 27.0, 1.0) # 27 m round
+			a.far = a.gone * (a.way.size() - 1)
+			_put(a, a.way, 1.0)
+			var sheet: Control = _behind if a.back[int(a.far)] == 1 else _sheet_at(a.way[int(a.far)])
+			if n.get_parent() != sheet:
+				n.reparent(sheet, false)
+			a.step = fposmod(a.step + dt * a.pace * 0.6, 1.0)
+			n.frame = int(a.step * STEPS)
+		"route": # two by two from the start of the evening, seen only on their way
+			var since: float = (hour - a.hours[0]) * DAY_SECONDS / 24.0
+			var steps: float = since * a.pace + a.gone # metres, a point of the way every 1.2
+			a.far = steps / 1.2
+			n.visible = _in_hours(hour, a.hours) and a.far > 0.0 and a.far < a.way.size() - 1
+			if n.visible:
+				_put(a, a.way, 1.0)
+				n.position.y += a.side * a.way[int(a.far)][2] * 0.5
+				var on := _sheet_at(a.way[int(a.far)])
+				if n.get_parent() != on:
+					n.reparent(on, false)
+				a.step = fposmod(a.step + dt * a.pace * 1.2, 1.0)
+				n.frame = int(a.step * STEPS)
+		"climb": # one after another out of the graves, then off into the town
+			a.t += dt
+			var up: float = a.t / 2.6
+			n.visible = up < 1.0
+			var p: Array = a.spots[a.spot]
+			n.position = Vector2(p[0], p[1])
+			n.scale = Vector2.ONE * p[2] * 2.4 / CELL
+			n.frame = clampi(int(up * STEPS), 0, STEPS - 1)
+			if up >= 1.0 and a.t - dt < 2.6:
+				_risen(a.then, p)
+			if a.t > a.every:
+				a.t = 0.0
+				a.spot = _rng.randi() % a.spots.size()
+		"puff":
+			var due: bool = fposmod(_clock, a.every) > a.when
+			if due and not a.shot:
+				(n as CPUParticles2D).restart()
+			a.shot = due
+
+
+## A skeleton that has left its grave walks to a door or out of the town and is seen no more: a walker whose turn has come takes its part.
+func _risen(pic: String, p: Array) -> void:
+	for w in _walkers:
+		if w.wait > 0.0:
+			var to := _goal()
+			var near := int(_roads.get_closest_point(Vector2(p[0], p[1])))
+			w.to = to
+			w.way = [p]
+			for id in _roads.get_id_path(near, to.node):
+				w.way.append(_places.net.at[id])
+			var last: Array = to.at.duplicate()
+			last.reverse()
+			w.way.append_array(last)
+			if w.way.size() < 2:
+				return
+			w.far = 0.7 # he is there already, not fading in
+			w.wait = 0.0
+			w.node.texture = load(FOLK % pic)
+			return
 
 
 func _weather_nodes() -> void:
@@ -464,14 +718,16 @@ func _light() -> void:
 	_sky.set_shader_parameter(&"night", smoothstep(0.6, 1.0, now[1]) * (1.0 - w.cloud * 0.8))
 	(_mist.material as ShaderMaterial).set_shader_parameter(&"amount", w.mist)
 	_mist.color = Color(day.r * 0.8, day.g * 0.84, day.b * 0.86)
-	for walker in _walkers: # few are out at night
-		walker.node.visible = walker.night or now[1] < 0.8
 
 
 func _process(dt: float) -> void:
 	if _view == null or not is_visible_in_tree():
 		return
 	hour = fposmod(hour + dt * 24.0 / DAY_SECONDS, 24.0)
+	_clock += dt
 	_light()
+	var dark: bool = light_at(hour)[1] >= 0.8
 	for w in _walkers:
-		_walk(w, dt)
+		_walk(w, dt, dark)
+	for a in _acts:
+		_play(a, dt)

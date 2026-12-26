@@ -78,9 +78,9 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 114 (built 2026-12-26). Damage dealt and kills of a regiment in the panel under the pointer and on its card. With 85.
 - [x] 115 (built 2026-12-26). **Bug:** which way troops face after a right click or a drawn line; the gold arrows and the men's marks disagree. With the bugs 102, 104, 105.
 - [x] 116 (built 2026-12-26). **Bug:** troops told to go somewhere re-form first; they must set off at once. With 115.
-- [ ] 117. Town screen: buildings stand in the ground, not over it (contact edge, earth, path to the door), all four towns; a brighter night.
-- [ ] 118. Town screen: people walk between places chosen by lot and go into buildings; guards on the wall, before the gates and the keep. With 117.
-- [ ] 119. Town screen: one special scene for each faction (the Covenant worships its deity). Ideas in the note, for him to choose from first. With 118. **All five scenes approved (2026-12-26).**
+- [x] 117 (built 2026-12-26). Town screen: buildings stand in the ground, not over it (contact edge, earth, path to the door), all four towns; a brighter night.
+- [x] 118 (built 2026-12-26). Town screen: people walk between places chosen by lot and go into buildings; guards on the wall, before the gates and the keep. With 117.
+- [x] 119 (built 2026-12-26). Town screen: one special scene for each faction (the Covenant worships its deity). Ideas in the note, for him to choose from first. With 118. **All five scenes approved (2026-12-26).**
 - [x] 120 (built 2026-12-26). One special resource for each faction (bones, coal, meat, converts, grain for the Lantern Holds: his yes, 2026-12-26) pays for refilling regiments; clear in the top bar beside the gold.
 - [x] 121 (built 2026-12-26). A switch that is off shows a clear empty box, not nothing; in the theme, for every switch. Small: with the bugs.
 - [x] 122 (built 2026-12-26). **Bug:** men on the march move unnaturally. First after the merge of 115 and 116, which change the same thing: film it, measure, fix the cause.
@@ -94,8 +94,8 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
 - [x] 68. One height map for the battlefield: hills as part of the land, varied fields, slopes with rules. Big: its own design and plan first.
-- [ ] 69. More units for the Briarhorn Kin (11) and the Covenant (14), about 16 like the other two; first a list for him to choose from.
-- [ ] 84. At least 15 units for every faction, in tiers for each kind of troop, and some special ones: Covenant +1, Kin +4, Crown +5 or more. One list for him together with 69. **The list is approved (2026-12-26), with the Bone Giant and the Lamp Wagon.**
+- [x] 69 (built 2026-12-26). More units for the Briarhorn Kin (11) and the Covenant (14), about 16 like the other two; first a list for him to choose from.
+- [x] 84 (built 2026-12-26). At least 15 units for every faction, in tiers for each kind of troop, and some special ones: Covenant +1, Kin +4, Crown +5 or more. One list for him together with 69. **The list is approved (2026-12-26), with the Bone Giant and the Lamp Wagon.**
 
 ## Part 3: the campaign
 

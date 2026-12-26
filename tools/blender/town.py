@@ -27,6 +27,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from town_kit import *  # noqa: E402,F403
 import town_kit as kit  # noqa: E402
+import town_net  # noqa: E402
 
 town = importlib.import_module("town_" + kit.KIND)
 S = kit.S
@@ -186,9 +187,9 @@ def main():
         return
 
     os.makedirs(OUT, exist_ok=True)
-    marks = lambda ms: {k: [[round(c, 1) for c in px(p)] + [round(s * per_metre(p), 1)] for p, s in v] for k, v in ms.items() if v and k not in ("door", "front", "yard")}
+    marks = lambda ms: {k: [[round(c, 1) for c in px(p)] + [round(s * per_metre(p), 1)] for p, s in v] for k, v in ms.items() if v and k not in ("door", "front", "yard", "beat")}
     order = sorted(town.BUILDINGS, key=lambda k: -(town.BUILDINGS[k][1] if town.BUILDINGS[k][3] else 999))
-    places = {"size": SIZE, "order": order, "folk": town.FOLK, "layers": {"base": {"rect": [0, 0, *SIZE], **marks(base_marks)}}, "hit": {}, "walks": []}
+    places = {"size": SIZE, "order": order, "folk": town.FOLK, "layers": {"base": {"rect": [0, 0, *SIZE], **marks(base_marks)}}, "hit": {}}
     for name, (key, objs, ms, _) in layers.items():
         outline = corners(objs)
         pts = outline + corners(objs, True)
@@ -197,12 +198,12 @@ def main():
         places["layers"][name] = {"rect": [x0, y0, x1 - x0, y1 - y0], **marks(ms)}
         if not name.startswith("houses") and not name.endswith("_work"):
             places["hit"][name] = hull(corners(objs, behind=town.WALL_Y - 6) if key == "wall" else outline)  # the side walls would put the whole town inside it
-    for walk in town.WALKS:
-        line = curve(walk["at"], 4)
-        places["walks"].append({"after": walk["after"], "at": [[*(round(c, 1) for c in px((p.x, p.y, land(p.x, p.y)))), round(per_metre((p.x, p.y, 0)), 2)] for p in line]})
+    town_net.write(places, base, layers, px, per_metre, town)
     with open(os.path.join(OUT, "places.json"), "w") as f:
         json.dump(places, f, separators=(",", ":"))
         f.write("\n")
+    if A.only == "none":  # only places.json
+        return
 
     S.render.image_settings.file_format, S.render.image_settings.quality = "WEBP", 90
     S.render.use_border = S.render.use_crop_to_border = True

@@ -33,6 +33,9 @@ def land_and_roads():
     road([(2, -9), (10, -7.4), (18.5, -5.6)], 3, SOIL)  # to the run
     road([(-26.5, 14), (-27.2, 18), (-27.8, 22.5)], 3, SOIL)  # to the totems
     road([(28, 14), (28.9, 18), (29.6, 24)], 3, SOIL)  # to the stone pit
+    road([(0, 33), (-12, 36), (-23, 41), (-32, 38), (-39.3, 34)], 2, SOIL)  # to the tents
+    road([(0, 33), (12, 36), (22, 41.4), (32, 43), (40.5, 35.5)], 2, SOIL)
+    road([(43, 18), (45.5, 10), (45.3, 2.6)], 2, SOIL)
     with Spot(0, 13):
         GROUND.add(yard(24, 18, SOIL, .25))
         for i in range(11):  # the great fire
@@ -118,6 +121,8 @@ def tent(r, h, door=True, m=None):
     for i in range(n):
         a = 2 * pi * i / n - pi / 2 + pi / n
         cyl((cos(a) * r * 1.02, sin(a) * r * 1.02, 0), (-cos(a) * r * .16, -sin(a) * r * .16, h * 1.18), .07, WOOD, .05, 6)
+    if door:
+        MARKS["door"].append((V((0, -r * .97, 0)), 1.2)), MARKS["front"].append((V((0, -r * .97 - 1, 0)), 1.2))
     if door:  # one sees in; a small hearth in the middle, the flap tied back beside the opening
         cyl((0, 0, -.1), (0, 0, .25), .5, ROUGH, .4, 9), cyl((0, 0, .2), (0, 0, .32), .3, COALS, n=9)
         lamp((0, -r * .3, 1.2), 160, GLOW, .3)
@@ -193,6 +198,7 @@ def den(lv):
         blob((0, 0, h * .9), 3.6, LEAF)
         ball((0, 0, h * .41), 1.75, WOOD)  # the fork
     with Spot(0, 0, z=0):  # the mouth of the den between the roots
+        MARKS["door"].append((V((0, 1.2, 0)), 3.0)), MARKS["front"].append((V((0, .2, 0)), 3.0))
         cyl((0, 2.6, 0), (0, 1.4, 0), 3.0, WOOD, 2.8, 16), cyl((0, 1.6, .2), (0, 1.3, .2), 2.1, DARK, n=16)
         for i in range(7):
             a = pi * (.08 + i * .14)
@@ -235,7 +241,7 @@ def pens(lv):
             tent(2.6, 3.8, m=CANVAS)
         spears(6.4, -3.2, 2.4)
     if lv > 2:
-        with Spot(0, 5.4, z=0):
+        with Spot(0, 6.4, z=0):
             tent(3.3, 5.4)
         totem_pole(9, -.6, 5, .45), pike(-8.8, -.6)
         pole((3, -4.6, 0), 6, 2.2)
@@ -339,8 +345,9 @@ BUILDINGS = {
     "pens": (-26, -1, 8, (16, 12, 6), 3, pens),
 }
 FOLK = [{"pic": "goatman", "pace": 1.2}, {"pic": "goatling", "pace": 1.4}, {"pic": "goatman", "pace": 1.0}, {"pic": "boar", "pace": .9}, {"pic": "goatling", "pace": 1.2}]
-WALKS = [
-    {"after": "stone_pit", "at": [(0, 38), (-3, 27), (-14, 18), (-34, 14)]},
-    {"after": "pens", "at": [(3, -20), (1, -10), (0, 2), (-10, 6), (-9, 16)]},
-    {"after": "pens", "at": [(-16, 9), (0, 5), (14, 8), (30, 14)]},
+SCENES = [  # what one sees them do (owner note 119)
+    {"do": "ring", "pic": "dancer", "pace": 1.5, "n": 9, "at": [(cos(2 * pi * i / 16) * 4.5, 13 + sin(2 * pi * i / 16) * 4.0) for i in range(17)]},
+    {"do": "act", "pic": "drummer", "at": (-7.6, 15.2)},
+    {"do": "act", "pic": "drummer", "at": (7.8, 14.6), "flip": True},
+    {"do": "act", "pic": "drummer", "at": (-8.4, 12.2)},
 ]
