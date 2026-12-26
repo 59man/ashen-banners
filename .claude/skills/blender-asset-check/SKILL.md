@@ -53,6 +53,7 @@ render the view with `bpy.ops.render.opengl(write_still=True, view_context=True)
 - An opening in a wall has an arch or beam above it; a raised grille has its slot and grooves.
 - Towers, chimneys and turrets sit on the ridge or wall that carries them, in the material of the building.
 - A walled town has walls where the picture shows its edge; through the gate one sees open land, not more town.
+- A building stands in the ground, it does not hover over it: its foot is sunk in, with a dark contact edge, earth or grass against the wall, a path to the door, and its shadow begins at the foot (owner, note 117).
 - Houses of one row share style and height. Poles and arms are fixed to a post or wall.
 - Moving parts (sails, cranes) have room to turn. Torches burn at night, not by day.
 - A skull is grim and true to life, never funny: deep eye sockets under a brow, a nose hole, cheekbones, teeth and a jaw, worn and stained bone; no ball or cube with dots for eyes. Animal skulls the same.
