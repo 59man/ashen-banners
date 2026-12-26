@@ -102,9 +102,9 @@ A hero keeps his call of today. New ones are won by level, and you aim them with
 | M4 | Lantern Holds | a new hero, the Lamp Bearer | Blinding light, Healing light, Ward against magic |
 | M5 | Crown | none | no spells: powder and machines are its magic |
 
-M4 needs a new hero with his own model. I recommend everything but M4 for the first round.
+M4 needs a new hero with his own model. **Your answer (2026-12-26): yes, make him.**
 
-**To decide with it:** what a spell costs. **110 A** only a waiting time after each cast, as the calls today (simple, recommended). **110 B** a store of power that empties and fills again.
+What a spell costs: **110 A**, only a waiting time after each cast, as the calls today. **Your choice for now (2026-12-26).**
 
 ## 119. One special scene in each faction's town
 

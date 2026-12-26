@@ -71,7 +71,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 107. Horn-Caller: his buff as a steady aura, and he fights as infantry.
 - [ ] 108. Halberdiers and Pikemen: a bonus against giants.
 - [ ] 109. Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go, loose too (his yes, 2026-12-26).
-- [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105. **Grand Lancer: a supercharge in place of the pistol volley (2026-12-26).**
+- [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105. **Grand Lancer: a supercharge in place of the pistol volley; spells cost only a waiting time for now; the Lamp Bearer is made (2026-12-26).**
 - [ ] 111. Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.
 - [ ] 112. A soft sound in place of the horn when units are moved before the battle.
 - [ ] 113. Reach of attacks and range of influence in two clearly different colours. With 86 and 107.
@@ -84,7 +84,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 120. One special resource for each faction (bones, coal, meat, converts, grain for the Lantern Holds: his yes, 2026-12-26) pays for refilling regiments; clear in the top bar beside the gold.
 - [ ] 121. A switch that is off shows a clear empty box, not nothing; in the theme, for every switch. Small: with the bugs.
 - [ ] 78, second half. Remake the 19 tracks that do not sound medieval or orchestral (no longer on hold: owner, 2026-12-26). One take at a time in the background, beside the other work.
-- The owner's choices for 69, 76, 84, 90, 110 and 119 are laid out in `docs/suggestions/README.md` (2026-12-26); answered: 69, 76, 84, 90, 119 and most of 110 (open: the Lamp Bearer, what a spell costs).
+- The owner's choices for 69, 76, 84, 90, 110 and 119 are laid out in `docs/suggestions/README.md` (2026-12-26); all answered on 2026-12-26.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
