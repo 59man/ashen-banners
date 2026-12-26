@@ -213,3 +213,6 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **123. Bug: when the defeat (or victory) screen comes up, the battle music and the defeat or victory music play at once** (owner, 2026-12-26). Looked up: the end of a battle plays the short piece over everything
   (`Battle` to `BattleAudio.victory` / `defeat`, `_sting_play`), and nothing found so far stops or lowers the battle music for it. Way: the battle music fades out in about a second when the battle is decided, the end piece plays alone, and
   the next screen starts its own music only after it; the end of a campaign (`UiSound.ensure` with `victory_music` / `defeat_music`) checked for the same overlap.
+- [ ] **124. At the start of a battle the regiments hold their position by themselves; they do not follow the captain** (owner, 2026-12-26). Looked up: every regiment is made under the order to follow (`BattleSim._new_band` with `Order.FOLLOW` where
+  the armies are placed), so it walks after the hero as soon as he moves. Way: a person's regiments start on Hold where they were deployed, facing the foe; Follow stays an order he can give. The computer gives its own orders and is not touched;
+  reinforcements that arrive later the same way; the tutorial and the help say so.
