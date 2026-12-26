@@ -83,6 +83,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 119. Town screen: one special scene for each faction (the Covenant worships its deity). Ideas in the note, for him to choose from first. With 118.
 - [ ] 120. One special resource for each faction (bones, coal, meat, converts, grain for the Lantern Holds: his yes, 2026-12-26) pays for refilling regiments; clear in the top bar beside the gold.
 - [ ] 121. A switch that is off shows a clear empty box, not nothing; in the theme, for every switch. Small: with the bugs.
+- [ ] 78, second half. Remake the 19 tracks that do not sound medieval or orchestral (no longer on hold: owner, 2026-12-26). One take at a time in the background, beside the other work.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
