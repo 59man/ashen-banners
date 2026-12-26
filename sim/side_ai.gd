@@ -495,7 +495,7 @@ static func odds(sim: BattleSim, side: int) -> float:
 ## In hold and advance the infantry stand in a line at the anchor facing the foe (a shield wall while weak and the foe
 ## shoots), the ranged group AI_RANGED_BEHIND behind its rear rank on the axis, the riders at the wing point beside the
 ## foe's line (_wing_point, _flank), where they wait for the infantry to be engaged and then charge; with no free wing they
-## hold in two wings AI_WING_BEHIND behind the front (_wings). The anchor is the side's start, or the front edge of a hill (good ground: the
+## hold in two wings AI_WING_BEHIND behind the front (_wings). The anchor is the side's start, or high ground (_high_ground: the
 ## holder's, or any weak side's, within AI_HILL_REACH and nearer to it than to the foe).
 ## With a river between the sides and a crossing in it, the river plan replaces all this: its stances are hold, force and
 ## charge (see _river_stance and _river).
@@ -592,11 +592,11 @@ static func _field(sim: BattleSim, side: int) -> void:
 	if plan.axis == Vector2.ZERO:
 		plan.axis = own_c.direction_to(foe_c)
 	if stance == "hold" and not plan.hill and (weak or sim.holder == side):
-		var best := _hill(sim, own_c, foe_c)
-		if not best.is_empty():
+		var best := _high_ground(sim, own_c, foe_c)
+		if best != Vector2.INF:
 			plan.hill = true
-			plan.axis = best.pos.direction_to(foe_c)
-			plan.anchor = best.pos + plan.axis * 0.5 * best.r
+			plan.axis = best.direction_to(foe_c)
+			plan.anchor = best
 	var inf := sim.place_ids(side, "front")
 	if not inf.is_empty() and stance != "engage": # his hero waits behind the foot's centre, he does not walk at the foe alone
 		plan.hero_at = _centre(sim, inf) - plan.axis * GameData.AI_RANGED_BEHIND
@@ -912,17 +912,28 @@ static func _broken(sim: BattleSim, side: int) -> bool:
 	return true
 
 
-## The hill of `sim.terrain` nearest `own` that lies within AI_HILL_REACH of it and nearer to it than to `foe`; {} if none.
-static func _hill(sim: BattleSim, own: Vector2, foe: Vector2) -> Dictionary:
-	var best := { }
-	var best_d := INF
-	for f in sim.terrain:
-		if f.kind != "hill":
-			continue
-		var d := own.distance_to(f.pos)
-		if d <= GameData.AI_HILL_REACH and d < foe.distance_to(f.pos) and d < best_d:
-			best = f
-			best_d = d
+## The best high ground for a side round `own`: open ground within AI_HILL_REACH, nearer to it than to `foe`, at least AI_HIGH_LEAST above it, the
+## higher and the nearer the better (AI_HIGH_WALK). Vector2.INF if there is none.
+static func _high_ground(sim: BattleSim, own: Vector2, foe: Vector2) -> Vector2:
+	const STEP := 10.0
+	var base := sim.land.at(own)
+	var best := Vector2.INF
+	var most := 0.0
+	var n := int(GameData.AI_HILL_REACH / STEP)
+	for y in range(-n, n + 1):
+		for x in range(-n, n + 1):
+			var p := own + Vector2(x, y) * STEP
+			var d := own.distance_to(p)
+			if d > GameData.AI_HILL_REACH or d >= foe.distance_to(p) or not sim.arena.grow(-STEP).has_point(p):
+				continue
+			var up := sim.land.at(p) - base
+			var worth := up - d * GameData.AI_HIGH_WALK
+			if up < GameData.AI_HIGH_LEAST or worth <= most or not sim.terrain_at(p) in ["", "hill"]:
+				continue
+			if sim.nav != null and sim.nav.is_blocked(p):
+				continue
+			best = p
+			most = worth
 	return best
 
 

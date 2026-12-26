@@ -224,7 +224,9 @@ var _ladder_want := PackedInt32Array() # per ladder, charging units on their way
 var _ladder_of := { } # climbing unit id to its ladder
 var _open_hold := PackedFloat32Array() # per gate, seconds the attacker's climbers have stood unopposed at its inner point (_gate_phase)
 var _top_only := false # set while a wall-top melee unit searches: _scan skips units on the ground
-var land: BattleLand # the height of the ground; looks only until the rules for slopes (land step 4)
+var land: BattleLand # the height of the ground (rules: GameData.SLOPE)
+var _high_of := PackedFloat32Array() # per side, _foe_high
+var _high_next := 0.0
 var _plain := false # set by _nearest_foe: _nearest does not prefer ranged foes for cavalry
 var _band_men := { } # band_key to the ids of its living men, filed by _aim each think cycle while a band charges or one is `_marked`
 var _marked := { } # id of a shooter on its own wall to the band_key it was sent at (attack)
@@ -471,9 +473,10 @@ func spawn(key: String, side: int, pos: Vector2, band := -1) -> SimUnit:
 		u.slot = p
 	if side == defender: # a siege's defenders are stocked (PLAY-07)
 		u.ammo = -1
-	u.terrain = terrain_at(u.pos)
-	if not u.structure:
-		u.mods = GameData.TERRAIN.get(u.terrain, { })
+	if u.structure:
+		u.terrain = terrain_at(u.pos)
+	else:
+		_stand(u)
 	if not (GameData.UNITS[key].get("raise", { }) as Dictionary).is_empty(): # phase 8 Part 2: _die looks only while one is here
 		_raisers = true
 		_raiser_ids.append(u.id) # OPT-05: _raiser_at looks at these only
@@ -2084,13 +2087,53 @@ func apply_weather(u: SimUnit) -> void:
 	u.impact_k = w.impact_mult
 
 
+## The ground under `u`: its terrain, its height and how it rises the way he goes.
+func _stand(u: SimUnit) -> void:
+	u.terrain = terrain_at(u.pos)
+	u.mods = GameData.TERRAIN.get(u.terrain, { })
+	u.high = land.at(u.pos)
+	var way := u.flee_dir if u.routed else u.facing
+	u.grade = (land.at(u.pos + way * 2.0) - u.high) * 0.5
+
+
+## Mean height of the foes of `side` who stand on the ground, looked up once a second: what a shooter without a mark compares his own with.
+func _foe_high(side: int) -> float:
+	if time >= _high_next:
+		_high_next = time + 1.0
+		var sum := PackedFloat32Array()
+		var n := PackedInt32Array()
+		sum.resize(sides.size())
+		n.resize(sides.size())
+		for o in units:
+			if not o.dead and not o.structure and not o.on_wall:
+				sum[o.side] += o.high
+				n[o.side] += 1
+		_high_of.resize(sides.size())
+		for i in sides.size():
+			var all := 0.0
+			var men := 0
+			for k in sides.size():
+				if k != i:
+					all += sum[k]
+					men += n[k]
+			_high_of[i] = all / maxi(men, 1)
+	return _high_of[side] if side < _high_of.size() else 0.0
+
+
 func _set_mods(u: SimUnit) -> void:
 	var m := u.mods # locals and one write each: this runs at every think of every unit
 	var sp: float = u.speed * m.get("speed", 1.0) * (m.get("cav_speed", 1.0) if u.cls == "cav" else 1.0)
 	if u.shape != "line":
 		sp *= GameData.SHAPES[u.shape].get("speed", 1.0)
+	if u.grade != 0.0:
+		var k := clampf(u.grade / GameData.SLOPE.steep, -1.0, 1.0)
+		sp *= 1.0 - k * (GameData.SLOPE.uphill if k > 0.0 else GameData.SLOPE.downhill)
 	_speed[u.id] = sp * u.fx_speed
-	_reach[u.id] = u.reach * (m.get("range", 1.0) if u.ranged else 1.0) * u.fx_reach
+	u.high_range = 1.0
+	if u.ranged and u.high > 0.0 and not u.on_wall and not (u.target != null and (u.target.structure or u.target.on_wall)):
+		var under := u.target.high if u.target != null else _foe_high(u.side)
+		u.high_range += GameData.SLOPE.range * clampf((u.high - under) / GameData.SLOPE.drop, 0.0, 1.0)
+	_reach[u.id] = u.reach * (m.get("range", 1.0) if u.ranged else 1.0) * u.high_range * u.fx_reach
 	if u.ammo == 0 and u.ranged: # out of arrows: only the blow of a man at min_reach is left (PLAY-07)
 		_reach[u.id] = u.min_reach
 
@@ -2698,8 +2741,7 @@ func _rally(u: SimUnit) -> void:
 ## a unit boxed in with no path stays where it is, routed, until it is cut down or rallies; it never blocks the end
 ## (only fighting units count) and never loops.
 func _run_from_foe(u: SimUnit) -> bool:
-	u.terrain = terrain_at(u.pos) # the ground's slowing counts for a runner too
-	u.mods = GameData.TERRAIN.get(u.terrain, { })
+	_stand(u) # the ground's slowing counts for a runner too
 	_set_mods(u)
 	var look: float = GameData.MORALE.rout_look
 	var safe: float = GameData.MORALE.rally_safe
@@ -3075,6 +3117,8 @@ func _start_climb(u: SimUnit, k: int) -> void:
 	u.mode = Mode.FREE
 	u.terrain = ""
 	u.mods = { }
+	u.high = 0.0
+	u.grade = 0.0
 	_set_mods(u)
 	_push[u.id] = Vector2.ZERO
 	_via[u.id] = Vector2.INF
@@ -3679,8 +3723,7 @@ func _deploy_point(p: Vector2, zone: Rect2, hole := Rect2()) -> Vector2:
 func _teleport(u: SimUnit, p: Vector2) -> void:
 	u.pos = p
 	u.slot = p
-	u.terrain = terrain_at(p)
-	u.mods = GameData.TERRAIN.get(u.terrain, { })
+	_stand(u)
 	_set_mods(u)
 	_pos[u.id] = p
 
@@ -3704,6 +3747,8 @@ func _put_on_wall(u: SimUnit, p: Vector2) -> void:
 	u.slot = p
 	u.terrain = ""
 	u.mods = GameData.WALL_TOP
+	u.high = 0.0
+	u.grade = 0.0
 	u.shape = "line"
 	_set_mods(u)
 	_pos[u.id] = p
@@ -3924,8 +3969,7 @@ func _think(u: SimUnit) -> void:
 		):
 			_start_stair(u)
 			return
-	u.terrain = terrain_at(u.pos)
-	u.mods = GameData.TERRAIN.get(u.terrain, { })
+	_stand(u)
 	u.shape = _unit_shape(u)
 	_set_mods(u)
 	var s := sides[u.side]

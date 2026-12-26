@@ -92,3 +92,34 @@ func test_mesh_and_picks_agree_with_the_heights() -> void:
 	T.ok(picks >= 25, "picks land where they point (%d of 30)" % picks)
 	rig.free()
 	view.free()
+
+
+## The rules read the height (GameData.SLOPE): slower uphill, faster downhill, a shooter over the foe reaches farther.
+func test_slopes_change_pace_and_reach() -> void:
+	var side := { faction = "humans", controller = "ai", units = { spearman = 30, archer = 30 } }
+	var sim := BattleSim.new(Presets.built([side, side.duplicate(true)] as Array[Dictionary], "hills", { }, 3))
+	var u: SimUnit = sim.units.filter(func(x: SimUnit) -> bool: return x.ranged and x.cls == "rng")[0]
+	var best := Vector2.ZERO
+	var steep := 0.0
+	for x in range(20, int(sim.arena.size.x) - 20, 6):
+		for y in range(20, int(sim.arena.size.y) - 20, 6):
+			var p := Vector2(x, y)
+			if sim.terrain_at(p) == "" and sim.land.slope(p).length() > steep:
+				steep = sim.land.slope(p).length()
+				best = p
+	u.target = null
+	u.facing = sim.land.slope(best).normalized()
+	sim._teleport(u, best)
+	T.ok(u.grade > 0.05, "it faces uphill (%.2f)" % u.grade)
+	var up: float = sim._speed[u.id]
+	u.facing = -u.facing
+	sim._teleport(u, best)
+	var down: float = sim._speed[u.id]
+	T.ok(up < u.speed and down > u.speed, "%.2f uphill, %.2f level, %.2f down" % [up, u.speed, down])
+	u.target = sim.units.filter(func(x: SimUnit) -> bool: return x.side != u.side)[0]
+	u.target.high = u.high - GameData.SLOPE.drop
+	sim._set_mods(u)
+	T.near(sim._reach[u.id], u.reach * (1.0 + GameData.SLOPE.range), 0.01, "the full reach over a foe far below")
+	u.target.high = u.high + 1.0
+	sim._set_mods(u)
+	T.near(sim._reach[u.id], u.reach, 0.01, "none against a higher one")

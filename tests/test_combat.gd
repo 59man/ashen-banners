@@ -26,14 +26,34 @@ func test_same_class_and_hero_neutral():
 	T.near(Combat.hit_multiplier(u("hero"), u("swarm")), 1.0, 0.001, "hero")
 
 
-func test_hill_bonus_only_downhill():
-	T.near(Combat.hit_multiplier(on("archer", "hill"), u("swarm")), GameData.ADV * 1.25, 0.001, "downhill")
-	T.near(
-		Combat.hit_multiplier(on("archer", "hill"), on("swarm", "hill")),
-		GameData.ADV,
-		0.001,
-		"both on hill",
-	)
+## GameData.SLOPE: the higher one hits harder, a shot by the metres between them, a blow by the slope; never on a wall.
+func test_high_ground_helps_only_against_a_foe_below() -> void:
+	var a := u("archer")
+	var t := u("swarm")
+	t.pos = Vector2(20, 0)
+	a.high = GameData.SLOPE.drop
+	T.near(Combat.hit_multiplier(a, t), GameData.ADV * (1.0 + GameData.SLOPE.high_dmg), 0.001, "in full from `drop` metres")
+	a.high *= 0.5
+	T.near(Combat.hit_multiplier(a, t), GameData.ADV * (1.0 + GameData.SLOPE.high_dmg * 0.5), 0.001, "half at half the height")
+	t.high = 10.0
+	T.near(Combat.hit_multiplier(a, t), GameData.ADV, 0.001, "nothing uphill")
+	t.on_wall = true
+	a.high = 30.0
+	T.near(Combat.hit_multiplier(a, t), GameData.ADV, 0.001, "nor against a man on a wall")
+	var m := u("recruit")
+	var foe := u("swarm")
+	foe.pos = Vector2(2, 0)
+	m.high = GameData.SLOPE.steep * 2.0
+	T.near(Combat.hit_multiplier(m, foe), 1.0 + GameData.SLOPE.high_dmg, 0.001, "hand to hand by the slope between them")
+
+
+func test_a_charge_downhill_is_stronger() -> void:
+	var a := u("squire")
+	T.eq(Combat.downhill(a), 1.0, "level")
+	a.grade = GameData.SLOPE.steep
+	T.eq(Combat.downhill(a), 1.0, "uphill")
+	a.grade = -GameData.SLOPE.steep * 2.0
+	T.near(Combat.downhill(a), 1.0 + GameData.SLOPE.charge, 0.001, "steeply down")
 
 
 func test_forest_halves_ranged_only():

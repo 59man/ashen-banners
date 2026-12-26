@@ -2895,13 +2895,16 @@ const RESHOOT_WAIT := 2.0
 ## dmg_out: damage a melee unit standing here deals. placed: the kind is put on the field by that feature (a "river"),
 ## never drawn by BattleSetup.random_terrain.
 ## desc is shown in the help screen; keep it in step with the numbers.
+## What the height of the ground does (BattleLand; owner note 68), up to these shares: `uphill` slower, `downhill` faster, `charge` more
+## of a charge's extra downhill, all in full from a slope of `steep` (metres up per metre); `range` more reach for a shooter who stands `drop`
+## metres above his mark, `high_dmg` more damage against a foe below, for a shot in full from `drop` metres, hand to hand from a slope of `steep`
+## between the two men. Nobody on a wall, tower or gate gives or takes any of it (WALL_TOP has its own).
+const SLOPE := { uphill = 0.15, downhill = 0.10, charge = 0.15, range = 0.30, high_dmg = 0.25, steep = 0.25, drop = 6.0 }
+
 const TERRAIN := {
 	"hill": {
 		name = "Hill",
-		speed = 0.85,
-		range = 1.3,
-		high_dmg = 1.25,
-		desc = "ranged +30 % range, +25 % damage to anyone below, movement -15 %",
+		desc = "high ground, see the slopes above",
 	},
 	"forest": {
 		name = "Forest",
@@ -4610,7 +4613,9 @@ const AI_RESERVE_WAIT := 20.0 # s a hard side's reserve holds back in engage unl
 const AI_RESERVE_BEHIND := 25.0 # metres a hard side's reserve bands hold behind the line (SideAI._field, AI_LEVELS.reserve)
 const AI_ADVANCE_STEP := 8.0 # metres the infantry's anchor moves towards the foe each second while advancing
 const AI_CHARGE_RANGE := 30.0 # an advancing side's infantry charge once its nearest foe is this close (the run-up)
-const AI_HILL_REACH := 90.0 # a hill this near the side's centre (and nearer to it than to the foe) is good ground
+const AI_HILL_REACH := 90.0 # high ground this near the side's centre (and nearer to it than to the foe) is good ground
+const AI_HIGH_LEAST := 1.5 # metres it must lie above the side's centre
+const AI_HIGH_WALK := 0.03 # and each metre of the way there counts as this much less height
 const AI_HILL_ODDS := 1.0 # a side under this odds is weak: it wants a hill and stands in a shield wall (strong: not weak)
 const AI_FLANK_MARGIN := 25.0 # metres beyond the foe line's end where the riders' wing point stands (SideAI._wing_point)
 const AI_FLANK_ENGAGED := 0.2 # the riders charge when this share of the infantry has a foe in contact

@@ -441,7 +441,10 @@ const MINIMAP_GROUND := {
 }
 
 
-## The field as a small picture: ground, hills, forests, marshes, the river and the town's walls and buildings.
+const MINIMAP_HIGH := 18.0 # metres that are drawn in the hill's colour
+
+
+## The field as a small picture: ground, high ground, forests, marshes, the river and the town's walls and buildings.
 func _minimap_ground(sim: BattleSim) -> Image:
 	var w := maxi(int(sim.arena.size.x / MINIMAP_CELL), 1)
 	var h := maxi(int(sim.arena.size.y / MINIMAP_CELL), 1)
@@ -451,8 +454,8 @@ func _minimap_ground(sim: BattleSim) -> Image:
 		for x in w:
 			var p := sim.arena.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * MINIMAP_CELL
 			var kind := sim.terrain_at(p)
-			if kind != "":
-				img.set_pixel(x, y, MINIMAP_GROUND[kind] if MINIMAP_GROUND.has(kind) else MINIMAP_GROUND[""])
+			var col: Color = MINIMAP_GROUND.get("" if kind == "hill" else kind, MINIMAP_GROUND[""])
+			img.set_pixel(x, y, col.lerp(MINIMAP_GROUND.hill, clampf(sim.land.at(p) / MINIMAP_HIGH, 0.0, 1.0)) if kind in ["", "hill"] else col) # the higher, the paler
 	for b: Dictionary in sim.blocks:
 		var r: Rect2 = b.rect
 		var col: Color = MINIMAP_GROUND["river" if b.piece == "river" else "wall"]
@@ -1212,6 +1215,9 @@ static func _traits_help() -> String:
 
 static func _terrain_help() -> String:
 	var t := "TERRAIN   works the same for every side\n"
+	var sl := GameData.SLOPE
+	t += "Slopes: uphill up to %d %% slower, downhill up to %d %% faster and a charge's extra up to %d %% stronger (a slope of %d %% or more counts in full).\n" % [roundi(sl.uphill * 100.0), roundi(sl.downhill * 100.0), roundi(sl.charge * 100.0), roundi(sl.steep * 100.0)]
+	t += "High ground: a shooter reaches up to %d %% farther, and everyone deals up to %d %% more damage to a foe below him (in full from %d m above, hand to hand on a steep slope).\n" % [roundi(sl.range * 100.0), roundi(sl.high_dmg * 100.0), roundi(sl.drop)]
 	for k: String in GameData.TERRAIN:
 		t += "%s: %s\n" % [GameData.TERRAIN[k].name, GameData.TERRAIN[k].desc]
 	t += "WEATHER   a battle's weather is the same for every side\n"

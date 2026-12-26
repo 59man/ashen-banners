@@ -56,8 +56,8 @@ static func hit_multiplier(a: SimUnit, t: SimUnit, side := -1, melee := false) -
 	m *= a.vs.get(t.cls, 1.0)
 	if t.structure:
 		m *= a.gate_mult # a sapper's blow on a gate (phase 7 Ruling 12)
-	if not t.mods.has("high_dmg"):
-		m *= a.mods.get("high_dmg", 1.0)
+	if a.high > t.high:
+		m *= 1.0 + GameData.SLOPE.high_dmg * above(a, t, melee or not a.ranged)
 	if a.cls == "cav":
 		m *= a.mods.get("cav_dmg", 1.0) * t.mods.get("cav_in", 1.0)
 	if a.ranged and not melee:
@@ -73,6 +73,19 @@ static func hit_multiplier(a: SimUnit, t: SimUnit, side := -1, melee := false) -
 		if a.shape != "line":
 			m *= GameData.SHAPES[a.shape].get("dmg_out", 1.0)
 	return m
+
+
+## How far `a` stands above `t`, 0 to 1 (GameData.SLOPE): `near`, hand to hand, by the slope between them, else by the metres.
+static func above(a: SimUnit, t: SimUnit, near: bool) -> float:
+	if t.structure or t.on_wall or a.on_wall:
+		return 0.0
+	var up := a.high - t.high
+	return clampf(up / maxf(a.pos.distance_to(t.pos), 1.0) / GameData.SLOPE.steep if near else up / GameData.SLOPE.drop, 0.0, 1.0)
+
+
+## What running downhill makes of a charge's extra, 1 on level ground and uphill.
+static func downhill(a: SimUnit) -> float:
+	return 1.0 + GameData.SLOPE.charge * clampf(-a.grade / GameData.SLOPE.steep, 0.0, 1.0)
 
 
 ## `side` is hit_side(a, t) when the caller has it already (-1: worked out here).
@@ -102,7 +115,7 @@ static func impact_fraction(a: SimUnit) -> float:
 static func impact(a: SimUnit, t: SimUnit, side := -1) -> float:
 	if not charge_applies(a, t, side):
 		return 0.0
-	return a.dmg * GameData.IMPACT_DMG * GameData.CHARGE_MIGHT * impact_weight(a) * impact_fraction(a) * a.impact_k
+	return a.dmg * GameData.IMPACT_DMG * GameData.CHARGE_MIGHT * impact_weight(a) * impact_fraction(a) * a.impact_k * downhill(a)
 
 
 ## What a charge adds to `a`'s first blow at full speed on an unarmoured man from the front, counters aside: the unit
@@ -135,7 +148,7 @@ static func damage(a: SimUnit, t: SimUnit, side := -1, melee := false) -> float:
 		if a.shape != "line":
 			c *= GameData.SHAPES[a.shape].get("charge_out", 1.0) # a wedge hits harder
 		c = maxf(1.0, c * _guard(a, t, s).get("charge_taken", 1.0)) # a wall's front takes half of it
-		d *= 1.0 + (c - 1.0) * GameData.BATTLE_PACE * GameData.CHARGE_MIGHT # the extra keeps its share of a target at the battle pace
+		d *= 1.0 + (c - 1.0) * GameData.BATTLE_PACE * GameData.CHARGE_MIGHT * downhill(a) # the extra keeps its share of a target at the battle pace
 	return d * GameData.armour_factor(t.armour + t.fx_armour, a.pierce)
 
 

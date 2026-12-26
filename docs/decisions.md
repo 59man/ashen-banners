@@ -1585,3 +1585,8 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
   10 % (plain, forest, river), 20 % (hills), steepest spots 60 to 90 %. A hill is no higher than 0.3 of its narrowest half, so small ones are lower than before.
 - **Its cost:** 1002 men on 506 x 317 m: the view's script time per frame 4.9 ms before, 5.1 ms after (inside the noise); the view is built in about 110 ms instead of 57. The ground is one mesh where it was one for each feature.
   Frame time on the graphics card is not measured.
+- **Slopes in battle (step 4, `GameData.SLOPE`)** in place of the hill's flat bonuses: up to 15 % slower uphill, 10 % faster and a charge's extra 15 % stronger downhill, in full from a slope of 25 %; a shooter reaches up to 30 % farther
+  and everyone deals up to 25 % more damage to a foe below, in full from 6 m, hand to hand from a slope of 25 % between the two. Not on or against walls, towers and gates. Forest, marsh and ford stay as they were.
+- **The computer** looks for high ground by height (`SideAI._high_ground`): open ground within 90 m, at least 1.5 m above it, each metre of the way counted as 3 cm less height. Before, only a hill feature counted.
+- **Measured**, two equal Human armies of 120 (spearmen, archers, squires), both computer-played, the holder on side 1: the attacker won 35 of 48 battles before (hills 11 of 12) and 19 of 32 after (hills 6 of 8, forest 3 of 8); mean
+  length 160 s before, 174 after. Few battles, so only the direction is sure.

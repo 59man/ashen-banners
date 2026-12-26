@@ -1576,7 +1576,7 @@ func range_rings() -> Array[Dictionary]:
 		var g: Dictionary = groups[key]
 		g.sum += u.pos
 		g.n += 1
-		g.r = maxf(g.r, u.reach * u.mods.get("range", 1.0))
+		g.r = maxf(g.r, u.reach * u.mods.get("range", 1.0) * u.high_range)
 	for g: Dictionary in groups.values():
 		out.append({ pos = g.sum / g.n, r = g.r, kind = g.kind, unit = g.unit })
 	return out

@@ -175,8 +175,8 @@ func test_half_the_power_does_not_charge_for_twenty_seconds() -> void:
 
 func test_a_weak_holder_stands_on_a_hill_and_the_attacker_never_does() -> void:
 	var hills: Array[Dictionary] = [
-		{ kind = "hill", pos = Vector2(230, 100), r = 12.0 }, # 50 m from the holder
-		{ kind = "hill", pos = Vector2(90, 100), r = 12.0 }, # 50 m from the stronger side, which does not hold
+		{ kind = "hill", pos = Vector2(230, 100), r = 40.0 }, # 50 m from the holder
+		{ kind = "hill", pos = Vector2(90, 100), r = 40.0 }, # 50 m from the stronger side, which does not hold
 	]
 	var s := duel({ spearman = 40 }, { spearman = 36 }, hills, 1)
 	T.ok(
@@ -199,14 +199,14 @@ func test_a_weak_holder_stands_on_a_hill_and_the_attacker_never_does() -> void:
 
 
 func test_a_weak_side_that_is_not_the_holder_also_wants_a_hill() -> void:
-	var s := duel({ spearman = 36 }, { spearman = 40 }, hill(Vector2(90, 100)))
+	var s := duel({ spearman = 36 }, { spearman = 40 }, hill(Vector2(90, 100), 40.0))
 	run_to(s, 25.0)
 	T.ok(mean_pos(living(s, 0, "inf")).distance_to(Vector2(90, 100)) <= 12.0, "weak: on the hill")
 
 
 func test_a_far_hill_or_a_forest_is_not_good_ground() -> void:
 	var far: Array[Dictionary] = [
-		{ kind = "hill", pos = Vector2(280 - GameData.AI_HILL_REACH - 20.0, 100), r = 12.0 }
+		{ kind = "hill", pos = Vector2(280 - GameData.AI_HILL_REACH - 50.0, 100), r = 40.0 }
 	]
 	var s := duel({ spearman = 40 }, { spearman = 36 }, far, 1)
 	run_to(s, 15.0)
@@ -218,7 +218,7 @@ func test_a_far_hill_or_a_forest_is_not_good_ground() -> void:
 		mean_pos(living(f, 1, "inf")).distance_to(B_AT) < 14.0,
 		"a forest is not good ground: holds in place",
 	)
-	var behind: Array[Dictionary] = [{ kind = "hill", pos = Vector2(60, 100), r = 12.0 }] # nearer to the foe than to the holder
+	var behind: Array[Dictionary] = [{ kind = "hill", pos = Vector2(60, 100), r = 40.0 }] # nearer to the foe than to the holder
 	var g := duel({ spearman = 40 }, { spearman = 36 }, behind, 1, A_AT, Vector2(100, 100))
 	run_to(g, 10.0)
 	T.ok(
