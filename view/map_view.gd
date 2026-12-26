@@ -20,7 +20,6 @@ const WATER_SHADER := preload("res://view/water.gdshader")
 const TERRAIN_SHADER := preload("res://view/map_terrain.gdshader")
 const PROP_SHADER := preload("res://view/map_prop.gdshader")
 const WEATHER_SHADER := preload("res://view/map_weather.gdshader")
-const NOISE_SIZE := 256
 const WEATHER_SPAN := 400.0 # metres: a whole region, what WEATHER_RAIN_DIVISOR counts for
 const WEATHER_LIFT := 14.0 # metres above the highest ground the weather sheets lie
 const WEATHER_FOG_ALPHA := 0.45
@@ -35,8 +34,8 @@ const WEATHER_STREAK := Color(0.78, 0.84, 0.92, 0.55)
 const WATER_LIFT := 0.25 # metres the river strip lies above the ground
 const RIVER_WIDTH := 1.1 * CampaignData.MAP_CELL # metres across a river ribbon
 const FORD_LIFT := 0.05 # metres a ford's shallow piece lies above the deep ribbon
-const MAP_WATER_DARK := Color("#2c3c44") # the map's water: lighter than a battle's murky green, so it reads from above
-const MAP_WATER_LIGHT := Color("#3f5560")
+const MAP_WATER_DARK := Color("#1f2a29") # the map's water: lighter than a battle's murky green, so it reads from above
+const MAP_WATER_LIGHT := Color("#3d5157")
 const PATH_LIFT := 0.4 # metres the path ribbon lies above the ground
 const REACH_LIFT := 0.2
 const PATH_GREEN := Color("#6fae5a")
@@ -50,9 +49,8 @@ const RAID_EDGE := Color(0.95, 0.38, 0.12, 0.85) # its border
 const RAID_EDGE_WIDTH := 0.12 # cells
 const ROAD_TEXELS := 4 # per cell of the roads texture
 const ROAD_REACH := 0.7 # cells
-const TREES_PER_CELL := 6 # of a forest
-const TREE_TRUNK := Color("#3a2c1c")
-const TREE_FOLIAGE := Color("#26361f")
+const TREES_PER_CELL := 10 # of a forest
+const LEAF_SHARE := 0.35 # of a wood's trees are broad-leaved, as on the battlefield
 const UNIT_SCALE := 4.0 # unit models are man-sized; on a 10 m cell they are lifted to read
 const FIGURE_SCALE := 3.0 # an army's figure: 0.75 x UNIT_SCALE, standing a bit under a keep (phase 9 UI Task 4)
 const PICK_PAD := 8.0 # px round a figure that still picks it
@@ -84,21 +82,15 @@ const BRIDGE_STONE := Color("#857d6e")
 const BRIDGE_DECK := Color("#8a7350") # trodden earth, as the road
 const BRIDGE_SHADE := Color("#2b2822") # under the arches
 const STONE_COLOUR := Color("#4a4438")
-const SUN_COLOUR := Color("#c2d0ea")
-const SUN_ENERGY := 1.6
-const SUN_ROTATION := Vector3(-33.0, 35.0, 0.0)
 const BEYOND := 8.0 # the dark land round the map reaches this many times as far from its middle as the border does
 const BEYOND_COLOUR := Color(0.135, 0.136, 0.137) # comes out as the never-seen land does (map_fog)
-const SKY_TOP := Color("#4a5260")
-const SKY_HORIZON := Color("#7f8890")
-const AMBIENT_COLOUR := Color("#8b93a0")
-const AMBIENT_ENERGY := 1.1
-const FOG_COLOUR := Color("#76808c")
-const FOG_DENSITY := 0.00003 # far thinner than a battle: the map is hundreds of metres across and the camera ~1 km off
+const SHADOW_DISTANCE := 1500.0 # metres from the camera, which stands up to 1 km off
+const FOG_DENSITY := 0.00015 # far thinner than a battle's: the camera stands 200 m to 1 km off
 
 var grid: MapGrid
 var terrain: MeshInstance3D
-var trees: MultiMeshInstance3D
+var trees: MultiMeshInstance3D # the pines; the leaf trees are its child
+var _sun: DirectionalLight3D
 ## The fog texture's image (one R8 texel per cell: 0 dark, 0.5 greyed, 1 clear); the test reads it.
 var fog_image: Image
 var fog_texture: ImageTexture
@@ -140,7 +132,7 @@ var _town_mat: StandardMaterial3D
 var _city_meshes := { } # model path -> Mesh
 var _unit_meshes := { } # model key -> Mesh
 var _tree_mesh: ArrayMesh
-var _noise: ImageTexture
+var _leaf_mesh: ArrayMesh
 
 
 ## Draws `grid`: terrain, trees, rivers and crossings, light and sky. Replaces anything drawn before.
@@ -848,7 +840,7 @@ func _build_terrain() -> void:
 	_terrain_mat.shader = TERRAIN_SHADER
 	_terrain_mat.set_shader_parameter(&"kinds", ImageTexture.create_from_image(_kinds_image()))
 	_terrain_mat.set_shader_parameter(&"roads", ImageTexture.create_from_image(_roads_image()))
-	_terrain_mat.set_shader_parameter(&"noise", _get_noise())
+	_terrain_mat.set_shader_parameter(&"noise", LandLook.noise())
 	_fog_materials.append(_terrain_mat)
 	terrain = MeshInstance3D.new()
 	terrain.name = "Terrain"
@@ -942,55 +934,53 @@ func _build_trees() -> void:
 				cells.append(c)
 	if cells.is_empty():
 		return
+	var stands: Array = [[], []] # pines, leaf trees
+	for c in cells:
+		var rng := _cell_rng(c)
+		for i in TREES_PER_CELL:
+			var at := grid.centre(c) + Vector2(rng.randf_range(-0.55, 0.55), rng.randf_range(-0.55, 0.55)) * CampaignData.MAP_CELL
+			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * rng.randf_range(0.7, 1.35))
+			stands[1 if rng.randf() < LEAF_SHARE else 0].append(Transform3D(b, Vector3(at.x, ground_height_at(at), at.y)))
+	trees = _stand("Trees", _get_tree_mesh(), stands[0])
+	add_child(trees)
+	if _leaf_mesh == null:
+		_leaf_mesh = _joined(LandLook.leaf_tree(true))
+	trees.add_child(_stand("LeafTrees", _leaf_mesh, stands[1]))
+
+
+func _stand(title: String, mesh: Mesh, at: Array) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _get_tree_mesh()
-	mm.instance_count = cells.size() * TREES_PER_CELL
-	var rng: RandomNumberGenerator
-	for i in mm.instance_count:
-		@warning_ignore("integer_division")
-		var c: Vector2i = cells[i / TREES_PER_CELL]
-		if i % TREES_PER_CELL == 0:
-			rng = _cell_rng(c)
-		var at := grid.centre(c) + Vector2(rng.randf_range(-0.55, 0.55), rng.randf_range(-0.55, 0.55)) * CampaignData.MAP_CELL
-		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * rng.randf_range(0.9, 1.9))
-		mm.set_instance_transform(
-			i,
-			Transform3D(
-				b,
-				Vector3(at.x, ground_height_at(at), at.y),
-			),
-		)
-	trees = MultiMeshInstance3D.new()
-	trees.name = "Trees"
-	trees.multimesh = mm
-	trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(trees)
+	mm.mesh = mesh
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, at[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = title
+	mi.multimesh = mm
+	return mi
 
 
-## One tree: a dark cone on a brown trunk, two surfaces so each has its colour.
+## The battlefield's pine in its plain shape (LandLook), one surface per colour.
 func _get_tree_mesh() -> ArrayMesh:
 	if _tree_mesh == null:
-		var trunk := CylinderMesh.new()
-		trunk.top_radius = 0.15
-		trunk.bottom_radius = 0.22
-		trunk.height = 1.0
-		trunk.radial_segments = 6
-		trunk.rings = 1
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 1.1
-		cone.height = 3.6
-		cone.radial_segments = 8
-		cone.rings = 1
-		_tree_mesh = ArrayMesh.new()
-		for part: Array in [[trunk, 0.5, TREE_TRUNK], [cone, 2.2, TREE_FOLIAGE]]:
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			st.append_from(part[0], 0, Transform3D(Basis.IDENTITY, Vector3(0.0, part[1], 0.0)))
-			st.set_material(_matte(part[2]))
-			st.commit(_tree_mesh)
+		_tree_mesh = _joined(LandLook.pine(true))
 	return _tree_mesh
+
+
+## One mesh of LandLook's `parts`, a surface per colour that reads the map fog.
+func _joined(parts: Array) -> ArrayMesh:
+	var tools := { }
+	for part: Array in parts:
+		if not tools.has(part[2]):
+			tools[part[2]] = SurfaceTool.new()
+			tools[part[2]].begin(Mesh.PRIMITIVE_TRIANGLES)
+		tools[part[2]].append_from(part[0], 0, part[1])
+	var out := ArrayMesh.new()
+	for c: Color in tools:
+		tools[c].set_material(_matte(c))
+		tools[c].commit(out)
+	return out
 
 
 # --- rivers, bridges and fords --------------------------------------------------------------------------------------
@@ -1165,7 +1155,7 @@ func _water_node(mesh: Mesh, shallow: float) -> MeshInstance3D:
 	mi.mesh = mesh
 	var m := ShaderMaterial.new()
 	m.shader = WATER_SHADER
-	m.set_shader_parameter(&"noise", _get_noise())
+	m.set_shader_parameter(&"noise", LandLook.noise())
 	m.set_shader_parameter(&"shallow", shallow)
 	m.set_shader_parameter(&"deep_dark", MAP_WATER_DARK)
 	m.set_shader_parameter(&"deep_light", MAP_WATER_LIGHT)
@@ -1381,33 +1371,18 @@ func _build_atmosphere() -> void:
 	_atmo_root = Node3D.new()
 	_atmo_root.name = "Atmosphere"
 	add_child(_atmo_root)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = SUN_ROTATION
-	sun.light_color = SUN_COLOUR
-	sun.light_energy = SUN_ENERGY
-	sun.shadow_enabled = false # a map this wide wants no shadow pass on an iGPU
-	_atmo_root.add_child(sun)
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = SKY_TOP
-	sky_mat.sky_horizon_color = SKY_HORIZON
-	sky_mat.ground_horizon_color = SKY_HORIZON
-	sky_mat.ground_bottom_color = SKY_HORIZON.darkened(0.3)
-	sky_mat.sun_angle_max = 0.0
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = AMBIENT_COLOUR
-	env.ambient_light_energy = AMBIENT_ENERGY
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = FOG_COLOUR
-	env.fog_density = FOG_DENSITY
-	var we := WorldEnvironment.new()
-	we.environment = env
-	_atmo_root.add_child(we)
+	var sky := LandLook.atmosphere(_atmo_root, FOG_DENSITY)
+	_sun = sky.sun
+	_sun.directional_shadow_max_distance = SHADOW_DISTANCE
+	if not is_in_group(&"graphics"):
+		add_to_group(&"graphics")
+	apply_graphics()
+
+
+## Shadows by the player's graphics settings; Settings.apply calls it again when they change.
+func apply_graphics() -> void:
+	if _sun != null:
+		_sun.shadow_enabled = Settings.shadows > 0
 
 
 ## The weather over the land: `kinds` is one GameData.WEATHER key per region of `side` cells square, row by row (the campaign's
@@ -1455,7 +1430,7 @@ func set_weather(side: int, kinds: Array) -> void:
 		var tint: Color = look.fog_colour if fog_like else look.sky_tint
 		tint.a = WEATHER_FOG_ALPHA if fog_like else (WEATHER_STORM_ALPHA if look.lightning else WEATHER_RAIN_ALPHA)
 		mat.set_shader_parameter("tint", tint)
-		mat.set_shader_parameter("noise", _get_noise())
+		mat.set_shader_parameter("noise", LandLook.noise())
 		sheet.material_override = mat
 		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(sheet)
@@ -1564,7 +1539,7 @@ func _banner(colour: Color, height: float, size: float) -> Node3D:
 	box.size = Vector3(size, size * 0.55, 0.3)
 	flag.mesh = box
 	flag.position = Vector3(size * 0.5, height - size * 0.35, 0.0)
-	flag.material_override = _matte(colour, false)
+	flag.material_override = _matte(colour.darkened(0.3), false) # the sun is strong on it
 	flag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(flag)
 	return root
@@ -1852,35 +1827,6 @@ func _cell_rng(c: Vector2i) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector2i(c.x * 73856093, c.y * 19349663))
 	return rng
-
-
-## Three seamless fractal noises in the red, green and blue channels (broad, medium, fine), made once per view.
-func _get_noise() -> ImageTexture:
-	if _noise == null:
-		var channels: Array[Image] = []
-		for i in 3:
-			var n := FastNoiseLite.new()
-			n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-			n.fractal_type = FastNoiseLite.FRACTAL_FBM
-			n.fractal_octaves = 3
-			n.seed = 7 + i * 101
-			n.frequency = [0.012, 0.03, 0.09][i]
-			channels.append(n.get_seamless_image(NOISE_SIZE, NOISE_SIZE))
-		var img := Image.create(NOISE_SIZE, NOISE_SIZE, true, Image.FORMAT_RGB8)
-		for y in NOISE_SIZE:
-			for x in NOISE_SIZE:
-				img.set_pixel(
-					x,
-					y,
-					Color(
-						channels[0].get_pixel(x, y).r,
-						channels[1].get_pixel(x, y).r,
-						channels[2].get_pixel(x, y).r,
-					),
-				)
-		img.generate_mipmaps()
-		_noise = ImageTexture.create_from_image(img)
-	return _noise
 
 
 func _clear() -> void:

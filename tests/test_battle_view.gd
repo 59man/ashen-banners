@@ -698,7 +698,7 @@ func test_a_broken_tower_and_a_dead_gate_each_start_one_smoke_column() -> void:
 ## Owner 2026-12-22, better battlefield: every shape faces outwards (a wrong winding draws a hollow shell), and the land
 ## goes on beyond the field with trees that stand outside it.
 func test_terrain_shapes_face_outwards() -> void:
-	var m := BattleView._lump(1.0, 0.8, 0.2, 1)
+	var m := LandLook.lump(1.0, 0.8, 0.2, 1)
 	var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var out := 0
 	for i in range(0, v.size(), 3):

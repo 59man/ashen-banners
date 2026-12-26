@@ -1568,3 +1568,9 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - **Calculated battles predict it roughly only:** a volley counts through `GameData.shots_weight`. In 12 pairings fought twice the sign was right in 19 of 24 fights; muskets alone against spears are rated too low (0.60, won twice), pikes and muskets against zealots too high (1.26, lost twice). A calculated siege without cannons says 0.12 where the fought one is won.
 - **Its fourth hero**, the Navigator, won 5 of 12 against the other three (target: at most 60 %).
 - **Not measured:** a whole campaign's balance with the Crown in it.
+
+## The land (notes 73, 68, 70), from 2026-12-26
+
+- **One look (step 1):** the campaign map takes the battle's light, trees, ground colours and shadows; open battlefields have more grass (cover 0.55, was 0.3). 10 trees to a forest cell (was 6), 35 % of them broad-leaved.
+  Draw calls of the map with everything in view: 88 before, 145 after. Frame time on the graphics card not measured.
+- **No screen-space ambient occlusion:** tried in the Compatibility renderer; it works, but nothing of it shows at play distance.

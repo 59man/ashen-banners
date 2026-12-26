@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev picture of the 3D campaign map (phase D Task 6), not a test. Run on a virtual display:
 ## xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_map3d_shot.gd --
-##   --out=build/shots/map3d.png --size=large --seed=5 [--fog] [--camps] [--weather] [--town=N] [--factions=N]
+##   --out=build/shots/map3d.png --size=large --seed=5 [--fog] [--camps] [--weather] [--town=N] [--factions=N] [--near=N]
 ## Builds a generated campaign map (small | medium | large), a MapView, a camera at the battle camera's 55 degree tilt
 ## looking at the middle, the map's towns and armies; --fog shows the fog of a fake sight circle round the first town.
 ## Saves the PNG and prints its mean brightness (a black frame is a failure), plus a `MAP3D build_ms=.. draw_calls=..`
@@ -17,6 +17,7 @@ func _initialize() -> void:
 	var weather := false
 	var focus := Vector2.ZERO
 	var town_n := -1
+	var near_n := -1
 	var factions_n := 0
 	var bridge_n := -1
 	var raid := false
@@ -27,6 +28,8 @@ func _initialize() -> void:
 			size = a.get_slice("=", 1)
 		elif a.begins_with("--seed="):
 			map_seed = int(a.get_slice("=", 1))
+		elif a.begins_with("--near="): # over city N from as far off as a campaign starts (MapScreen.CAMERA_START)
+			near_n = int(a.get_slice("=", 1))
 		elif a == "--fog":
 			fog = true
 		elif a.begins_with("--town="): # close on city N (its owner's style); prints TOWN lines for every city
@@ -122,6 +125,9 @@ func _initialize() -> void:
 		var way: Vector2 = (b.to - b.from).normalized() * CampaignData.MAP_CELL * 4.0
 		if bridge_n % 2 == 1:
 			view.show_path(grid.path(grid.cell_of(b.from - way), grid.cell_of(b.to + way)), [99] as Array[int])
+	if near_n >= 0:
+		mid = grid.centre(camp.state.cities[near_n % camp.state.cities.size()].cell)
+		span = MapScreen.CAMERA_START / 0.72
 	var cam := Camera3D.new()
 	var at := Vector3(mid.x, 0.0, mid.y) + Vector3(0.0, sin(pitch), cos(pitch)) * (span * 0.72)
 	cam.look_at_from_position(at, Vector3(mid.x, 0.0, mid.y), Vector3.UP)

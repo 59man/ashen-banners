@@ -8,7 +8,7 @@ extends Node3D
 const TREE_SHADER := preload("res://view/tree.gdshader") # thins out between the camera and the Captain it follows
 const WATER_SHADER := preload("res://view/water.gdshader") # murky water, muddy banks, shallow ford
 const GROUND_SHADER := preload("res://view/ground.gdshader") # mud, ruts and grass patches from world-space noise
-const NOISE_SIZE := 256 # pixels of the seamless noise the ground shader samples
+const OPEN_COVER := 0.55 # share of the open field that is grass, the rest is trodden mud (ground.gdshader has the same number)
 const OUTER_MARGIN := 200.0 # metres of darker ground beyond each arena edge
 const OUTER_DROP := 0.5 # metres the outer ground lies below the arena: any closer and the depth buffer z-fights the two at max zoom-out (stripes)
 const HILL_TOP_COLOUR := Color("#fff6d6") # tints the ground shader: dry, pale grass on the crest
@@ -16,11 +16,6 @@ const HILL_EDGE_COLOUR := Color("#d8cfae") # darker at the foot, so the mound re
 const HILL_HEIGHT := Vector2(2.0, 12.0) # metres at the middle: the least and the most
 const HILL_RISE := 0.11 # and between them this share of its r: a long ridge stands higher than a knoll
 const FOREST_GROUND_TINT := Color("#7d7a58") # dark leaf mould
-const TREE_FOLIAGE := Color("#1d3a22")
-const TREE_TRUNK := Color("#3d3226")
-const TREE_FOLIAGE_TOP := Color("#24392a") # the upper tiers catch the light
-const LEAF_COLOUR := Color("#3d4527")
-const LEAF_DARK := Color("#2c361e")
 const GRASS_COLOUR := Color("#565a30")
 const CLEAR_ROUND := 10.0 # metres round the followed Captain that no tree hides
 const SURROUND_TREES := 900 # beyond the field's edge
@@ -33,7 +28,6 @@ const GRASS_SHARE: Array[float] = [0.0, 0.5, 1.0, 1.5] # of the tufts, by Settin
 const BURST_SHARE: Array[float] = [0.4, 0.7, 1.0, 1.0] # of the specks in a burst of dust or blood
 const TOWN_EARTH := Color(1.0, 0.95, 0.86) # trodden ground behind the wall
 const STREET_TINT := Color(1.2, 1.28, 1.36) # worn, dusty road: over 1, the tint multiplies the dark mud
-const DEAD_WOOD := Color("#5c5145")
 const ROCK_COLOUR := Color("#4d4a45")
 const ROCK_DARK := Color("#3b3935")
 const ROCK_AREA := 45.0 # m2 of hill per pair of stones
@@ -48,17 +42,7 @@ const RAIL_COLOUR := Color("#3e2f20")
 const STONE_COLOUR := Color("#4a4034") # stones in the ford
 const REED_COLOUR := Color("#7b7448")
 const REED_AREA := 5.0 # m2 of marsh per reed tuft
-const SUN_COLOUR := Color("#dcd6cc") # a pale, low evening sun against the cold sky (phase 10 Part 4)
-const SUN_ENERGY := 1.5
-const FILL_COLOUR := Color("#aab4c4") # cold, as the sky
-const FILL_ROTATION := Vector3(-15.0, -90.0, 0.0) # degrees: onto the side of a town wall that attackers see, low, so the ground stays dark
-const FILL_ENERGY := 1.2 # a second light, without shadows: a wall between the sun and the camera is not black
 const SHADOW_DISTANCE := 220.0 # metres from the camera; the farthest zoom-out is 140
-const SUN_ROTATION := Vector3(-33.0, 35.0, 0.0) # degrees, low so shadows run long
-const SKY_TOP := Color("#4a5260")
-const SKY_HORIZON := Color("#7f8890")
-const AMBIENT_ENERGY := 1.05
-const FOG_COLOUR := Color("#76808c")
 const FOG_DENSITY := 0.001
 const SHOT_HEIGHT := 1.0 # metres above the ground at both ends of a shot
 const PUFF_AMOUNT := 5 # a landing arrow's dust: a few specks, the rock's burst is 24
@@ -268,7 +252,6 @@ var _leaf_tree_mesh: ArrayMesh
 var _dead_tree_mesh: ArrayMesh
 var _bush_mesh: ArrayMesh
 var _boulder_mesh: ArrayMesh
-var _ground_noise: ImageTexture # made once per run, shared by every battle (OPT-26)
 
 
 ## The colour side `side` is drawn in (grey for a side it has none for).
@@ -1653,7 +1636,7 @@ func _build_ground() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = a.size
 	ground.mesh = plane
-	ground.material_override = _ground_material(Color.WHITE, 0.3, 1.0, 1.0)
+	ground.material_override = _ground_material(Color.WHITE, OPEN_COVER, 1.0, 1.0)
 	ground.position = Vector3(a.get_center().x, 0.0, a.get_center().y)
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # a flat plane shades nothing
 	add_child(ground)
@@ -1662,7 +1645,7 @@ func _build_ground() -> void:
 	var big := PlaneMesh.new()
 	big.size = a.size + Vector2.ONE * 2.0 * OUTER_MARGIN
 	outer.mesh = big
-	var beyond := _ground_material(Color.WHITE, 0.3, 1.0, 1.0)
+	var beyond := _ground_material(Color.WHITE, OPEN_COVER, 1.0, 1.0)
 	beyond.set_shader_parameter(&"field", Vector4(a.position.x, a.position.y, a.end.x, a.end.y))
 	outer.material_override = beyond
 	outer.position = Vector3(a.get_center().x, -OUTER_DROP, a.get_center().y)
@@ -1759,7 +1742,7 @@ func _grass() -> MultiMeshInstance3D:
 	for i in 10: # a clump of thin blades, the outer ones leaning out
 		var lean := Basis(Vector3.UP, i * 2.4) * Basis(Vector3.RIGHT, 0.08 + 0.055 * i)
 		var h := 0.75 - 0.035 * i
-		parts.append([_cone(0.05, 0.0, h, 3), Transform3D(lean, lean.y * h * 0.45 + lean.z * 0.02 * i), GRASS_COLOUR])
+		parts.append([LandLook.cone(0.05, 0.0, h, 3), Transform3D(lean, lean.y * h * 0.45 + lean.z * 0.02 * i), GRASS_COLOUR])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _join(parts)
@@ -1812,7 +1795,7 @@ func _water_node(rect: Rect2, shallow: float) -> Node3D:
 	plane.size = rect.size
 	var m := ShaderMaterial.new()
 	m.shader = WATER_SHADER
-	m.set_shader_parameter(&"noise", _get_ground_noise())
+	m.set_shader_parameter(&"noise", LandLook.noise())
 	m.set_shader_parameter(&"shallow", shallow)
 	root.add_child(_mesh_node(plane, m, WATER_LIFT))
 	return root
@@ -1873,47 +1856,13 @@ func apply_graphics() -> void:
 
 
 func _build_atmosphere() -> void:
-	var sun := DirectionalLight3D.new()
-	_sun = sun
-	_fill = DirectionalLight3D.new()
-	_fill.name = "Fill"
-	_fill.rotation_degrees = FILL_ROTATION
-	_fill.light_color = FILL_COLOUR
-	_fill.light_energy = FILL_ENERGY
-	_fill.light_specular = 0.0
-	_fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY # no second sun in the sky
-	add_child(_fill)
-	sun.name = "Sun"
-	sun.rotation_degrees = SUN_ROTATION
-	sun.light_color = SUN_COLOUR
-	sun.light_energy = SUN_ENERGY
-	sun.directional_shadow_max_distance = SHADOW_DISTANCE
-	add_child(sun)
+	var sky := LandLook.atmosphere(self, FOG_DENSITY)
+	_sun = sky.sun
+	_fill = sky.fill
+	_env = sky.env
+	_sun.directional_shadow_max_distance = SHADOW_DISTANCE
 	add_to_group(&"graphics")
 	apply_graphics()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = SKY_TOP
-	sky_mat.sky_horizon_color = SKY_HORIZON
-	sky_mat.ground_horizon_color = SKY_HORIZON
-	sky_mat.ground_bottom_color = SKY_HORIZON.darkened(0.3)
-	sky_mat.sun_angle_max = 0.0 # overcast: no sun disc
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	var env := Environment.new()
-	_env = env
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = AMBIENT_ENERGY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC # deeper darks, no burnt lights
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL # the fog mode Compatibility supports
-	env.fog_light_color = FOG_COLOUR
-	env.fog_density = FOG_DENSITY
-	var we := WorldEnvironment.new()
-	we.name = "WorldEnvironment"
-	we.environment = env
-	add_child(we)
 
 
 ## Dresses the battle in the sim's weather (WeatherFx): `camera` is what the rain follows. Call once, after setup.
@@ -1924,7 +1873,7 @@ func set_weather(camera: Camera3D) -> void:
 	weather_fx.name = "Weather"
 	add_child(weather_fx)
 	weather_fx.setup(_sim.weather_key, _env, _sun, camera)
-	_fill.light_energy *= _sun.light_energy / SUN_ENERGY # as much darker as the sun
+	_fill.light_energy *= _sun.light_energy / LandLook.SUN_ENERGY # as much darker as the sun
 
 # --- terrain ---------------------------------------------------------------------------------------------------------
 
@@ -2059,41 +2008,12 @@ func _ground_material(
 ) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = GROUND_SHADER
-	m.set_shader_parameter(&"noise", _get_ground_noise())
+	m.set_shader_parameter(&"noise", LandLook.noise())
 	m.set_shader_parameter(&"tint", tint)
 	m.set_shader_parameter(&"grass_cover", grass_cover)
 	m.set_shader_parameter(&"roughness", roughness)
 	m.set_shader_parameter(&"puddles", puddles)
 	return m
-
-
-## Three seamless fractal noises in the red, green and blue channels (broad, medium, fine), made once per view.
-func _get_ground_noise() -> ImageTexture:
-	if _ground_noise == null:
-		var channels: Array[Image] = []
-		for i in 3:
-			var n := FastNoiseLite.new()
-			n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-			n.fractal_type = FastNoiseLite.FRACTAL_FBM
-			n.fractal_octaves = 3
-			n.seed = 7 + i * 101 # fixed: the ground looks the same in every battle
-			n.frequency = [0.012, 0.03, 0.09][i]
-			channels.append(n.get_seamless_image(NOISE_SIZE, NOISE_SIZE))
-		# Interleaved from the channels' bytes: the same texels as 65k get_pixel / set_pixel calls, a fraction of the time.
-		var bytes := PackedByteArray()
-		bytes.resize(NOISE_SIZE * NOISE_SIZE * 3)
-		var datas: Array[PackedByteArray] = []
-		for ch in channels:
-			ch.convert(Image.FORMAT_L8)
-			datas.append(ch.get_data())
-		for i in NOISE_SIZE * NOISE_SIZE:
-			bytes[i * 3] = datas[0][i]
-			bytes[i * 3 + 1] = datas[1][i]
-			bytes[i * 3 + 2] = datas[2][i]
-		var img := Image.create_from_data(NOISE_SIZE, NOISE_SIZE, false, Image.FORMAT_RGB8, bytes)
-		img.generate_mipmaps()
-		_ground_noise = ImageTexture.create_from_image(img)
-	return _ground_noise
 
 
 ## _ground_material for a flat patch whose edge frays (the shader's `ragged`, _patch_mesh's UV.x).
@@ -2167,52 +2087,30 @@ func _join(parts: Array, tree := false) -> ArrayMesh:
 	return out
 
 
-func _cone(bottom: float, top: float, height: float, sides := 7) -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.bottom_radius = bottom
-	m.top_radius = top
-	m.height = height
-	m.radial_segments = sides
-	m.rings = 1
-	return m
-
-
-static func _up(y: float, x := 0.0, z := 0.0, turn := Basis.IDENTITY) -> Transform3D:
-	return Transform3D(turn, Vector3(x, y, z))
-
-
-## A broad-leaved tree, 6 m: a forked trunk under six ragged clumps of leaves.
 func _get_leaf_tree_mesh() -> ArrayMesh:
 	if _leaf_tree_mesh == null:
-		var parts := [[_cone(0.3, 0.14, 3.4, 6), _up(1.7), TREE_TRUNK]]
-		for b: Array in [[0.0, 2.6, 1.0], [2.2, 3.0, 0.9], [4.1, 2.8, 1.1]]: # turn, height, lean of a bough
-			var turn := Basis(Vector3.UP, b[0]) * Basis(Vector3.RIGHT, b[2])
-			parts.append([_cone(0.1, 0.04, 1.6, 4), Transform3D(turn, Vector3(0.0, b[1], 0.0) + turn.y * 0.7), TREE_TRUNK])
-		var i := 0
-		for b: Array in [[1.35, 4.9, 0.0, 0.0], [1.05, 4.0, 1.1, 0.4], [1.0, 4.2, -0.9, 0.8], [1.05, 3.8, -0.2, -1.1], [0.8, 5.7, 0.4, -0.3], [0.7, 3.5, 0.9, -0.9]]:
-			parts.append([_lump(b[0], 0.8, 0.3, i), _up(b[1], b[2], b[3]), LEAF_COLOUR if i % 2 == 0 else LEAF_DARK])
-			i += 1
-		_leaf_tree_mesh = _join(parts, true)
+		_leaf_tree_mesh = _join(LandLook.leaf_tree(), true)
 	return _leaf_tree_mesh
 
 
-## A bare dead tree: a leaning trunk and three broken boughs.
 func _get_dead_tree_mesh() -> ArrayMesh:
 	if _dead_tree_mesh == null:
-		var parts := [[_cone(0.2, 0.06, 3.4, 5), _up(1.7), DEAD_WOOD]]
-		for b: Array in [[1.8, 0.2, 0.9], [2.3, 2.4, 0.8], [2.7, 4.4, 1.0]]: # height, turn, lean
-			var turn := Basis(Vector3.UP, b[1]) * Basis(Vector3.RIGHT, b[2])
-			parts.append([_cone(0.07, 0.02, 1.3, 4), Transform3D(turn, Vector3(0.0, b[0], 0.0) + turn.y * 0.6), DEAD_WOOD])
-		_dead_tree_mesh = _join(parts, true)
+		_dead_tree_mesh = _join(LandLook.dead_tree(), true)
 	return _dead_tree_mesh
+
+
+func _get_tree_mesh() -> ArrayMesh:
+	if _tree_mesh == null:
+		_tree_mesh = _join(LandLook.pine(), true)
+	return _tree_mesh
 
 
 func _get_bush_mesh() -> ArrayMesh:
 	if _bush_mesh == null:
 		_bush_mesh = _join([
-			[_lump(0.55, 0.75, 0.35, 1), _up(0.28), LEAF_DARK],
-			[_lump(0.4, 0.8, 0.35, 2), _up(0.24, 0.45, 0.15), LEAF_COLOUR],
-			[_lump(0.32, 0.8, 0.35, 3), _up(0.18, -0.3, 0.4), LEAF_COLOUR],
+			[LandLook.lump(0.55, 0.75, 0.35, 1), LandLook.up(0.28), LandLook.LEAF_DARK],
+			[LandLook.lump(0.4, 0.8, 0.35, 2), LandLook.up(0.24, 0.45, 0.15), LandLook.LEAF_COLOUR],
+			[LandLook.lump(0.32, 0.8, 0.35, 3), LandLook.up(0.18, -0.3, 0.4), LandLook.LEAF_COLOUR],
 		])
 	return _bush_mesh
 
@@ -2222,9 +2120,9 @@ func _get_log_mesh() -> ArrayMesh:
 	if _log_mesh == null:
 		var lie := Basis(Vector3.FORWARD, PI / 2.0 - 0.05)
 		_log_mesh = _join([
-			[_cone(0.24, 0.17, 2.8, 7), _up(0.14, 0.0, 0.0, lie), DEAD_WOOD],
-			[_cone(0.07, 0.02, 0.6, 4), _up(0.4, 0.5, 0.1, Basis(Vector3.RIGHT, 0.6)), DEAD_WOOD],
-			[_lump(0.3, 0.45, 0.3, 4), _up(0.27, -0.5, 0.0), LEAF_COLOUR],
+			[LandLook.cone(0.24, 0.17, 2.8, 7), LandLook.up(0.14, 0.0, 0.0, lie), LandLook.DEAD_WOOD],
+			[LandLook.cone(0.07, 0.02, 0.6, 4), LandLook.up(0.4, 0.5, 0.1, Basis(Vector3.RIGHT, 0.6)), LandLook.DEAD_WOOD],
+			[LandLook.lump(0.3, 0.45, 0.3, 4), LandLook.up(0.27, -0.5, 0.0), LandLook.LEAF_COLOUR],
 		])
 	return _log_mesh
 
@@ -2232,10 +2130,10 @@ func _get_log_mesh() -> ArrayMesh:
 ## A mossy hump in the bog with a few blades on it.
 func _get_tussock_mesh() -> ArrayMesh:
 	if _tussock_mesh == null:
-		var parts := [[_lump(0.6, 0.45, 0.25, 5), _up(0.05), LEAF_COLOUR]]
+		var parts := [[LandLook.lump(0.6, 0.45, 0.25, 5), LandLook.up(0.05), LandLook.LEAF_COLOUR]]
 		for i in 9:
 			var turn := Basis(Vector3.UP, i * 2.4) * Basis(Vector3.RIGHT, 0.15 + 0.07 * i)
-			parts.append([_cone(0.035, 0.0, 0.75, 3), Transform3D(turn, Vector3(0.0, 0.2, 0.0) + turn.y * 0.3 + turn.z * 0.03 * i), REED_COLOUR])
+			parts.append([LandLook.cone(0.035, 0.0, 0.75, 3), Transform3D(turn, Vector3(0.0, 0.2, 0.0) + turn.y * 0.3 + turn.z * 0.03 * i), REED_COLOUR])
 		_tussock_mesh = _join(parts)
 	return _tussock_mesh
 
@@ -2244,72 +2142,11 @@ func _get_tussock_mesh() -> ArrayMesh:
 func _get_boulder_mesh() -> ArrayMesh:
 	if _boulder_mesh == null:
 		_boulder_mesh = _join([
-			[_lump(0.85, 0.75, 0.45, 6), _up(0.2), ROCK_COLOUR],
-			[_lump(0.45, 0.7, 0.45, 7), _up(0.08, 0.95, 0.3), ROCK_DARK],
-			[_lump(0.28, 0.7, 0.45, 8), _up(0.05, -0.6, 0.75), ROCK_COLOUR],
+			[LandLook.lump(0.85, 0.75, 0.45, 6), LandLook.up(0.2), ROCK_COLOUR],
+			[LandLook.lump(0.45, 0.7, 0.45, 7), LandLook.up(0.08, 0.95, 0.3), ROCK_DARK],
+			[LandLook.lump(0.28, 0.7, 0.45, 8), LandLook.up(0.05, -0.6, 0.75), ROCK_COLOUR],
 		])
 	return _boulder_mesh
-
-
-## A pine, 7 m: seven ragged rings of drooping boughs on a brown trunk, a surface per colour.
-func _get_tree_mesh() -> ArrayMesh:
-	if _tree_mesh == null:
-		var parts := [[_cone(0.24, 0.05, 7.0, 6), _up(3.5), TREE_TRUNK]]
-		for i in 7:
-			var k := i / 6.0
-			parts.append([_boughs(lerpf(1.55, 0.35, k), lerpf(1.35, 1.0, k), i), _up(lerpf(1.7, 6.5, k), 0.0, 0.0, Basis(Vector3.UP, i * 0.9)), TREE_FOLIAGE if i % 2 == 0 else TREE_FOLIAGE_TOP])
-		_tree_mesh = _join(parts, true)
-	return _tree_mesh
-
-
-## One ring of a pine's drooping boughs: a ragged cone `r` wide and `h` high, its points of uneven length.
-static func _boughs(r: float, h: float, salt: int) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 100 + salt
-	const POINTS := 9
-	var rim: Array[Vector3] = []
-	for i in POINTS * 2:
-		var tip := i % 2 == 0
-		var d := r * (rng.randf_range(0.82, 1.15) if tip else rng.randf_range(0.42, 0.55))
-		var a := TAU * (i + rng.randf_range(-0.2, 0.2)) / (POINTS * 2)
-		rim.append(Vector3(cos(a) * d, -h * (rng.randf_range(0.5, 0.65) if tip else 0.3), sin(a) * d))
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in rim.size():
-		var b := rim[(i + 1) % rim.size()]
-		for p: Vector3 in [Vector3.UP * h * 0.4, rim[i], b, Vector3.DOWN * h * 0.25, b, rim[i]]: # above, and the dark underside
-			st.add_vertex(p)
-	st.generate_normals()
-	return st.commit()
-
-
-## A ball of radius `r` squashed to `flat` of its height, every corner pushed in or out by up to `rough` of the radius: a
-## clump of leaves or a stone. Flat faces.
-static func _lump(r: float, flat: float, rough: float, salt: int) -> ArrayMesh:
-	const RINGS := 5
-	const SIDES := 8
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 200 + salt
-	var at: Array[Vector3] = []
-	for y in RINGS + 1:
-		for s in SIDES:
-			var polar := PI * y / RINGS
-			var a := TAU * (s + 0.5 * (y % 2)) / SIDES
-			var d := r * (1.0 + rng.randf_range(-rough, rough) * (1.0 if y > 0 and y < RINGS else 0.0))
-			at.append(Vector3(sin(polar) * cos(a) * d, cos(polar) * d * flat, sin(polar) * sin(a) * d))
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for y in RINGS:
-		for s in SIDES:
-			var a := y * SIDES + s
-			var b := y * SIDES + (s + 1) % SIDES
-			var tris := [a, a + SIDES, b, b, a + SIDES, b + SIDES]
-			if y % 2 == 1:
-				tris = [a, b + SIDES, b, a, a + SIDES, b + SIDES]
-			for i: int in tris:
-				st.add_vertex(at[i])
-	st.generate_normals()
-	return st.commit()
 
 
 ## A stand of reeds, a few with a brown head.
@@ -2320,9 +2157,9 @@ func _get_reed_mesh() -> ArrayMesh:
 			var turn := Basis(Vector3.UP, i * 2.4) * Basis(Vector3.RIGHT, 0.05 + 0.03 * i)
 			var h := 1.2 + 0.2 * (i % 4)
 			var foot := Vector3(cos(i * 2.4), 0.0, sin(i * 2.4)) * 0.05 * i
-			parts.append([_cone(0.035, 0.0, h, 3), Transform3D(turn, foot + turn.y * h / 2.0), REED_COLOUR])
+			parts.append([LandLook.cone(0.035, 0.0, h, 3), Transform3D(turn, foot + turn.y * h / 2.0), REED_COLOUR])
 			if i % 3 == 0: # a bulrush's brown head
-				parts.append([_cone(0.06, 0.05, 0.28, 5), Transform3D(turn, foot + turn.y * h * 0.86), TREE_TRUNK])
+				parts.append([LandLook.cone(0.06, 0.05, 0.28, 5), Transform3D(turn, foot + turn.y * h * 0.86), LandLook.TREE_TRUNK])
 		_reed_mesh = _join(parts)
 	return _reed_mesh
 

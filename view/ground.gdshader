@@ -4,12 +4,10 @@
 shader_type spatial;
 render_mode specular_schlick_ggx;
 
+#include "res://view/land.gdshaderinc"
+
 // r: broad patches, g: medium, b: fine grain; three independent seamless fractal noises.
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
-uniform vec3 mud_dark : source_color = vec3(0.175, 0.130, 0.085);
-uniform vec3 mud_light : source_color = vec3(0.350, 0.270, 0.175);
-uniform vec3 grass_dark : source_color = vec3(0.195, 0.195, 0.100);
-uniform vec3 grass_light : source_color = vec3(0.295, 0.295, 0.150);
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float grass_cover : hint_range(0.0, 1.0) = 0.45; // share of the ground that is grass
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;
@@ -18,10 +16,8 @@ uniform float puddles : hint_range(0.0, 1.0) = 0.0; // darkening of low, wet pat
 uniform float ragged : hint_range(0.0, 1.0) = 0.0; // 1: UV.x is the share of the way to the feature's edge, which frays there
 uniform float blend : hint_range(0.0, 1.0) = 0.0; // 1: towards that edge the patch turns into the open ground round it (no visible rim)
 uniform float bog : hint_range(0.0, 1.0) = 0.0; // 1: pools of standing water between moss and wet mud
-uniform vec3 water_dark : source_color = vec3(0.045, 0.065, 0.055);
-uniform vec3 moss : source_color = vec3(0.200, 0.235, 0.085);
 uniform vec4 field = vec4(0.0); // the arena (min x, min z, max x, max z) for the land beyond it, which darkens with the distance
-const float OPEN_COVER = 0.3; // BattleView._build_ground's grass_cover: what a blended rim turns into
+const float OPEN_COVER = 0.55; // BattleView.OPEN_COVER: what a blended rim turns into
 
 varying vec2 wpos;
 

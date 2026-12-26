@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec4 tint : source_color = vec4(0.2, 0.22, 0.26, 0.3);
-uniform sampler2D noise : filter_linear_mipmap, repeat_enable; // the land's own (MapView._get_noise): frays the bank's outline
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable; // the land's own (LandLook.noise): frays the bank's outline
 uniform float drift = 0.6; // how much the thick and thin patches move the strength
 
 varying vec2 wpos;
