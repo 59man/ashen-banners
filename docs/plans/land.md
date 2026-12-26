@@ -1,7 +1,7 @@
 # The land (owner notes 73, 68, 70): design and plan
 
 Started 2026-12-26. What he asked for and answered: `docs/notes.md`. Lines marked (owner) are his; the rest are proposals and first numbers, to be tuned
-by measuring. **Not approved yet: nothing of it is built before he says yes.**
+by measuring. **Approved by him on 2026-12-26**, slopes with look and rules, look first.
 
 ## Design
 
