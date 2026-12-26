@@ -273,34 +273,6 @@ static func spell_done(key: String, sum: Array) -> String:
 	return "Cast %d %s so far" % [sum[0], "time" if sum[0] == 1 else "times"]
 
 
-## What troop `key` does in a few numbers, before any battle: "125 health, 9 damage, 3 armour, 1.2 m reach, 7 m/s, strong
-## against Cavalry, weak against Archers" (the counters of BEATS and the unit's own `vs`; not for a mage or an engine).
-static func facts(key: String) -> String:
-	var u := SimUnit.from_data(key, 0, Vector2.ZERO, 0)
-	var d: Dictionary = GameData.UNITS[key]
-	var out: Array[String] = [
-		"%s health" % _n(roundf(u.max_hp)), "%s damage" % _n(u.dmg), "%d armour" % u.armour,
-		"%s m %s" % [_n(u.reach), "range" if u.ranged else "reach"], "%s m/s" % _n(u.speed),
-	]
-	if d.has("spell"):
-		out.append(spell_words(key))
-	elif not u.engine:
-		for word: String in ["strong", "weak"]:
-			var foes: Array[String] = []
-			for c: String in GameData.BEATS:
-				var m: float = GameData.ADV if c in GameData.BEATS.get(u.cls, []) else (GameData.DISADV if u.cls in GameData.BEATS[c] else 1.0)
-				m *= u.vs.get(c, 1.0)
-				if (m > 1.0) if word == "strong" else (m < 1.0):
-					foes.append(GameData.GROUP_NAMES[c])
-			if not foes.is_empty():
-				var last: String = foes.pop_back()
-				out.append("%s against %s" % [word, last if foes.is_empty() else ", ".join(foes) + " and " + last])
-	var role := role_words(key)
-	if role != "":
-		out.append(role)
-	return _short(", ".join(out))
-
-
 ## What an engine of data block `d` hits.
 static func engine_words(d: Dictionary) -> String:
 	return "hits towers, walls, then gates" if d.reach >= GameData.RANGED_REACH else "hits gates only"
@@ -400,6 +372,20 @@ static func _short(v: String) -> String:
 	if _short_re == null:
 		_short_re = RegEx.create_from_string("(\\d)\\.0(?!\\d)")
 	return _short_re.sub(v, "$1", true)
+
+
+## The numbers of troop `key` for the name panel of a campaign card (UnitCard.stats, note 93): what it costs a turn (`keep`,
+## Campaign.keep_rows), then its rows, without the ones that say nothing.
+static func card_rows(key: String, keep: Array) -> Array:
+	var out: Array = []
+	for k: Array in keep:
+		out.append([[k[0], k[1], UiTheme.INK]])
+	for r: Array in rows(key, 0, null):
+		if not r[1] in ["0", "none"] and r[0] != "Tier":
+			out.append([[r[2], "%s %s" % [r[0], _short(r[1])], UiTheme.BLOOD if r[2] == "down" else UiTheme.INK]])
+	if GameData.UNITS[key].has("spell"):
+		out.append([["flame", spell_words(key), UiTheme.INK]])
+	return out
 
 
 ## The stats of troop `key` before any battle as one low, wide parchment strip (the army builder, notes 83 and 85): its symbol and name,

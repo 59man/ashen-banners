@@ -742,6 +742,7 @@ func _refresh_camp() -> void:
 		var full := Regiments.size_of(r.key)
 		card.set_troop(r.key, r.men, r.men / float(full), 0, card.colour)
 		card.tooltip_text = "%s: %d of %d men" % [GameData.UNITS[r.key].name, r.men, full]
+		card.stats = UnitStats.card_rows(r.key, c.keep_rows(_owner(), r.key, r.men))
 		card.set_refill(refills.get(r.id, { }))
 		card.disabled = true
 		_camp_flow.add_child(card)
@@ -754,11 +755,8 @@ func _refresh_camp() -> void:
 		card.set_price(price, _gold() >= price)
 		card.disabled = reason != ""
 		card.modulate = DIM if reason != "" else Color.WHITE
-		card.tooltip_text = "%s: %s\n%s" % [
-			GameData.UNITS[key].name,
-			reason if reason != "" else "hire %s" % _hired_words(key, men, "%d g" % price),
-			UnitStats.facts(key),
-		]
+		card.tooltip_text = "%s: %s" % [GameData.UNITS[key].name, reason if reason != "" else "hire %s" % _hired_words(key, men, "%d g" % price)]
+		card.stats = UnitStats.card_rows(key, c.keep_rows(_owner(), key, Regiments.size_of(key)))
 
 
 func _build_side() -> void:
@@ -1201,13 +1199,13 @@ func _update_panel() -> void:
 		if reason != "":
 			card.tooltip_text = "%s: %s" % [nm, reason]
 		elif bones >= 0:
-			card.tooltip_text = "%s: hire %s (no upkeep)" % [nm, _hired_words(key, batch, "%d bones and %d g" % [bones, price])]
+			card.tooltip_text = "%s: hire %s" % [nm, _hired_words(key, batch, "%d bones and %d g" % [bones, price])]
 		else:
 			card.tooltip_text = (
-				"%s: hire %s (upkeep %.1f g a turn per ten)"
-				% [nm, _hired_words(key, batch, "%d g" % price if burnt <= 0 else "%d g and %d coal" % [price, burnt]), GameData.UNITS[key].get("upkeep", 0.0)]
+				"%s: hire %s"
+				% [nm, _hired_words(key, batch, "%d g" % price if burnt <= 0 else "%d g and %d coal" % [price, burnt])]
 			)
-		card.tooltip_text += "\n" + UnitStats.facts(key)
+		card.stats = UnitStats.card_rows(key, c.keep_rows(_owner(), key, Regiments.size_of(key)))
 	var army_regs: Array = [] if army < 0 else c.state.armies[c.army_index(army)].regiments
 	_army_head.text = "Army here" if army >= 0 else "Army: none of yours stands here"
 	var reason := c.can_raise_army(city)
@@ -1271,6 +1269,7 @@ func _set_troop_card(card: UnitCard, r: Dictionary, can: bool, garrison: bool) -
 	card.modulate = Color.WHITE if can else DIM
 	var to := "the army" if garrison else "the garrison"
 	card.tooltip_text = "%s: %d of %d men, in the %s" % [GameData.UNITS[r.key].name, r.men, full, "garrison" if garrison else "army"]
+	card.stats = UnitStats.card_rows(r.key, c.keep_rows(_owner(), r.key, r.men))
 	card.tooltip_text += (
 		". Click: move this regiment to %s. Shift-click: move every %s regiment." % [to, GameData.UNITS[r.key].name] if can
 		else ". No army of yours stands here to join."

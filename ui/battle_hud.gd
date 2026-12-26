@@ -361,7 +361,10 @@ func show_pointed(key: int, at: Vector2) -> void:
 	_pointed.visible = not info.is_empty()
 	if info.is_empty():
 		return
-	UnitCard.write_plate(_pointed, "%s: %d men" % [GameData.UNITS[info.troop].name, info.count], [[["shape_line", "%d men" % info.count, UiTheme.INK]], CommandBar.class_row(info.troop), CommandBar.tally_row(_battle.sim.tally.get(key, Vector2.ZERO))])
+	var rows: Array = [[["shape_line", "%d men" % info.count, UiTheme.INK]], CommandBar.class_row(info.troop)]
+	if _battle.sim.tally.has(key):
+		rows.append(CommandBar.tally_row(_battle.sim.tally[key]))
+	UnitCard.write_plate(_pointed, "%s: %d men" % [GameData.UNITS[info.troop].name, info.count], rows)
 	_place_pointed(at)
 
 

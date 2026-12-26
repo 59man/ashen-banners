@@ -836,9 +836,29 @@ func test_upkeep_is_explained_in_tooltips() -> void:
 	T.ok(s._bar_upkeep.get_index() < s._bar_converts_icon.get_index(), "the income stands by the gold, not by the converts")
 	s.open_panel()
 	var card := s.recruit_card("recruit")
-	T.ok("upkeep %.1f" % GameData.UNITS.recruit.upkeep in card.tooltip_text, "the card: " + card.tooltip_text)
-	T.ok("per ten" in card.tooltip_text, "per ten troops: " + card.tooltip_text)
+	var gold := ceili(Regiments.size_of("recruit") / 10.0) * float(GameData.UNITS.recruit.upkeep)
+	var told := str(card.stat_rows())
+	T.ok("%s gold a turn" % String.num(gold, 1).trim_suffix(".0") in told, "the card: what a regiment costs a turn: " + told)
+	T.ok("hire a regiment" in told and "Health" in told and "Speed" in told, "with the hire and its numbers")
 	s.free()
+
+
+## Note 93: every regiment card of the campaign names what the regiment costs a turn, by its faction's own rules.
+func test_a_regiment_card_names_its_keep_and_numbers() -> void:
+	var c := Campaign.create(1)
+	var s := _screen(c)
+	s.open_panel()
+	var r: Dictionary = c.state.cities[s.city].garrison_regiments[0]
+	var told := str(s.regiment_card(r.id).stat_rows())
+	for w: String in ["%d of" % r.men, "gold a turn", "Health", "Reach"]:
+		T.ok(w in told, "%s in %s" % [w, told])
+	s.free()
+	for f in c.state.factions.size():
+		var rows := str(c.keep_rows(f, GameData.FACTIONS[c.faction_kind(f)].recruits[0][0], 60))
+		var eco: Dictionary = CampaignData.economy(c.faction_kind(f))
+		T.eq("no upkeep" in rows, not eco.get("upkeep", true), "%s: %s" % [c.faction_kind(f), rows])
+		T.eq("meat" in rows, bool(eco.get("meat", false)), "only a horde eats meat")
+	T.eq(c.keep_rows(-1, "recruit", 60), [], "nobody's troops cost nothing to name")
 
 
 ## A state with a slot past the layout's places (nothing tidied it): the town still opens with the building in it.

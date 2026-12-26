@@ -415,15 +415,6 @@ func test_the_weather_row_reaches_the_setup_and_last() -> void:
 	b.free()
 
 
-## Playtest round 2 (2026-12): the cards said what a troop costs, not what it does.
-func test_every_troop_says_what_it_does() -> void:
-	for f in ArmyBuilder.factions():
-		for k in ArmyBuilder.buyable(f):
-			T.ok("health" in UnitStats.facts(k) and "damage" in UnitStats.facts(k), "%s: %s" % [k, UnitStats.facts(k)])
-	T.ok("strong against Cavalry" in UnitStats.facts("spearman"), UnitStats.facts("spearman"))
-	T.ok("strong against Ranged, Mages and Siege" in UnitStats.facts("war_hound"), UnitStats.facts("war_hound"))
-
-
 ## Notes 83 and 85: the text under the cards grew and shrank with the troop pointed at, the page moved and the card slipped from under the
 ## pointer. The numbers have a place of one size, and every troop's fit into it at the smallest wide screen (1422 px, automatic size).
 func test_pointing_at_any_troop_moves_nothing() -> void:

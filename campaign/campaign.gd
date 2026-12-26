@@ -3478,6 +3478,22 @@ func upkeep(faction: int, extra := { }) -> int:
 	return maxi(0, ceili(total - 0.000001))
 
 
+## What `men` troops of `key` cost `faction` a turn, as rows for a card: [icon, words]. Gold (ceil(men / 10) tens at the base rate, as
+## army_upkeep), the coal machines burn on a march, the meat a horde eats out of foe land.
+func keep_rows(faction: int, key: String, men: int) -> Array:
+	if faction < 0:
+		return []
+	var eco: Dictionary = CampaignData.economy(faction_kind(faction))
+	var gold := ceili(men / 10.0) * float(GameData.UNITS[key].get("upkeep", 0.0)) if eco.get("upkeep", true) else 0.0
+	var out: Array = [["coin", "upkeep %s gold a turn" % String.num(gold, 1).trim_suffix(".0") if gold > 0.0 else "no upkeep"]]
+	var burn := int(GameData.UNITS[key].get("burn", 0)) * men
+	if burn > 0 and eco.get("coal", false):
+		out.append(["coal", "%d coal on a march" % burn])
+	if eco.get("meat", false):
+		out.append(["meat", "%s meat a turn" % String.num(men * CampaignData.HORDE_EAT / 100.0, 1).trim_suffix(".0")])
+	return out
+
+
 ## One army's own upkeep a turn: its regiments at the base rate and its hero (the faction's total adds the
 ## over-support cost on top, see upkeep). 0 for a faction whose economy pays no upkeep, apart from the hero.
 func army_upkeep(id: int) -> int:

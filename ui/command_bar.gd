@@ -414,7 +414,8 @@ static func panel_rows(d: Dictionary) -> Array:
 	if full > 0:
 		var left: int = d.get("shots", 0)
 		rows.append([["arrows", "%d / %d shots" % [left, full], [UnitCard.RED, UnitCard.AMBER.darkened(0.25), pen][ammo_level(left, full)]]])
-	rows.append(tally_row(d.get("tally", Vector2.ZERO)))
+	if d.get("tally", Vector2.ZERO) != Vector2.ZERO:
+		rows.append(tally_row(d.tally))
 	var key: String = d.get("key", "")
 	if GameData.UNITS.has(key):
 		var u: Dictionary = GameData.UNITS[key]

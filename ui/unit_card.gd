@@ -77,6 +77,7 @@ var small := false:
 			small = v
 			_layout()
 var panel_rows: Array = [] # the name panel as icons (write_plate) in place of the words of tooltip_text; empty: the words
+var stats: Array = [] # a campaign card's numbers (UnitStats.card_rows): the panel shows them between the first sentence of tooltip_text and the rest
 var _name_panel: PanelContainer
 var shift := false # Shift was down when the current click began
 var hover_light := true # the card brightens under the mouse; off for a card that does nothing on a click
@@ -217,13 +218,29 @@ func _hide_name() -> void:
 func _process(_dt: float) -> void:
 	if _name_panel == null:
 		return
-	write_plate(_name_panel, tooltip_text, panel_rows)
+	write_plate(_name_panel, tooltip_text, panel_rows if stats.is_empty() else stat_rows())
 	var at := get_global_rect()
-	var up := at.position.y - _name_panel.size.y - 6.0
-	_name_panel.position = Vector2(
-		clampf(at.get_center().x - _name_panel.size.x / 2.0, 4.0, maxf(4.0, get_viewport_rect().size.x - _name_panel.size.x - 4.0)),
-		up if up >= 4.0 else at.end.y + 6.0,
-	)
+	_name_panel.position = panel_place(at, _name_panel.size, get_viewport_rect().size)
+
+
+## Where a name panel of `size` stands for the card at `at` on a screen of `room`: over it, else under it, else beside it.
+static func panel_place(at: Rect2, size: Vector2, room: Vector2) -> Vector2:
+	var most := (room - size - Vector2(4, 4)).max(Vector2(4, 4))
+	var x := clampf(at.get_center().x - size.x / 2.0, 4.0, most.x)
+	if at.position.y - size.y - 6.0 >= 4.0:
+		return Vector2(x, at.position.y - size.y - 6.0)
+	if at.end.y + 6.0 <= most.y:
+		return Vector2(x, at.end.y + 6.0)
+	var right := at.end.x + 6.0
+	return Vector2(right if right <= most.x else maxf(4.0, at.position.x - size.x - 6.0), clampf(at.position.y, 4.0, most.y))
+
+
+## `stats` with the sentences of tooltip_text round them, one to a line.
+func stat_rows() -> Array:
+	var words := tooltip_text.get_slice(": ", 0)
+	var rest := tooltip_text.substr(words.length() + 2).replace("\n", ". ").split(". ", false)
+	var lines: Array = Array(rest).map(func(l: String) -> Array: return [["", l, UiTheme.INK_DIM]])
+	return lines.slice(0, 1) + stats + lines.slice(1)
 
 
 func _get_tooltip(_at: Vector2) -> String:

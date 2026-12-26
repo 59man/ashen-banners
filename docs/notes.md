@@ -102,9 +102,6 @@ Added 2026-12-24 ("do every note, in order"):
   their shot's damage (13.6, 4.8 and 4.8), and they ride away from a foe nearer than half their range (`kite` 0.5), so they never close by themselves. Way: a switch on the command bar for these regiments, shoot or charge: with
   charge they draw a melee weapon, stop riding away and charge like cavalry, with damage of their own to be set and measured; the computer uses it too, against shooters and when its arrows are spent. Belongs with note 88.
   **He added (2026-12-26):** when a regiment has no ammunition left, the button for the switch is greyed out: it fights hand to hand only.
-- [ ] **93. On the campaign map, pointing at a unit does not show its stats and its upkeep** (owner, 2026-12-26). Looked up: a regiment card in the army panel says only name and men (`tooltip_text`, `ui/army_panel.gd` 520), and the
-  panel gives one upkeep figure for the whole army (`_line`, 124); a town's garrison card has name and men too (`ui/city_screen.gd` 744). Only the cards for hiring name upkeep and stats, as text. Way: the stat panel of note 85, with symbols
-  and numbers, on every regiment card in the campaign (army, garrison, hiring), with the upkeep of that regiment in a turn and its food or coal.
 - [ ] **94. Routing made clear and set anew: how long a routing regiment stays on the field before it is gone for good** (owner, 2026-12-26; he wants to be asked first). Looked up (`GameData.MORALE`, `BattleSim._rout`, `_rally_band`): at
   morale 0 the whole regiment runs at 1.3 times its speed from the nearest foe within 30 m, else to its own edge, and is gone at the edge. There is no time limit. It rallies at most once a battle: after 10 s with no foe within 40 m,
   with at least half its men, at 40 % morale. Broken a second time, or with fewer men, it runs off for good. Men who reach the edge are survivors. Routing works in field battles only, not in sieges.

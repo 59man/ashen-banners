@@ -47,7 +47,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 64. A button Clear beside Random in the quick battle's army builder, for each side.
 - [x] 83 (built 2026-12-26). The army builder of the quick battle stands still while the pointer moves over the cards.
 - [x] 85 (built 2026-12-26). Pointing at a troop in the army builder shows a stat panel with symbols and numbers in a fixed place, not a text below. Together with 83.
-- [ ] 93. The same stat panel on every regiment card in the campaign, with the regiment's upkeep. With 85.
+- [x] 93 (built 2026-12-26). The same stat panel on every regiment card in the campaign, with the regiment's upkeep. With 85.
 - [x] 86 (built 2026-12-26). The Ribauldequin's range is seen: as a number in the panel of 85, and on the ground in battle.
 - [ ] 87. The hero is placed before a battle like any other troop.
 - [ ] 88. A switch for free fire: shooters and siege engines (not the ram) fire by themselves at what comes into range.

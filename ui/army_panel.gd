@@ -298,7 +298,7 @@ func _fill_cards(regs: Array, col: Color, own := -1) -> void:
 	_clear(_cards)
 	var refills := _c.refill_forecast(own) if own >= 0 else { }
 	for r: Dictionary in regs:
-		var card := _regiment_card(r.key, r.men, col)
+		var card := _regiment_card(r.key, r.men, col, own)
 		card.set_refill(refills.get(r.id, { }))
 		_cards.add_child(card)
 
@@ -480,7 +480,7 @@ func _strip(box: HFlowContainer, from: Dictionary, to: Dictionary) -> void:
 	var why: String = _c.can_exchange(from.id, to.id)
 	var col := _c.faction_colour(from.faction)
 	for r: Dictionary in from.regiments:
-		var card := _regiment_card(r.key, r.men, col)
+		var card := _regiment_card(r.key, r.men, col, from.faction)
 		card.disabled = why != ""
 		card.modulate = Color.WHITE if why == "" else Color(1, 1, 1, 0.45)
 		card.tooltip_text += (
@@ -509,7 +509,8 @@ func _action_button(parent: Node, text: String, name: String) -> Button:
 	return b
 
 
-func _regiment_card(key: String, n: int, col: Color) -> UnitCard:
+## `faction`: whose it is, for what it costs a turn; -1 leaves the cost out.
+func _regiment_card(key: String, n: int, col: Color, faction := -1) -> UnitCard:
 	var card := UnitCard.new()
 	card.compact = true
 	card.hover_light = false
@@ -518,6 +519,7 @@ func _regiment_card(key: String, n: int, col: Color) -> UnitCard:
 	var full: int = Regiments.size_of(key)
 	card.set_troop(key, n, n / float(full), 0, col)
 	card.tooltip_text = "%s: %d" % [GameData.UNITS[key].name, n] + (" of %d" % full if full > 1 else "")
+	card.stats = UnitStats.card_rows(key, _c.keep_rows(faction, key, n))
 	return card
 
 

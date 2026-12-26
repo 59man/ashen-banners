@@ -42,6 +42,19 @@ func test_banners_tell_the_viewer_his_own_shots() -> void:
 			T.eq(d.ammo, -1.0, "the foe's shots stay hidden")
 
 
+func test_a_name_panel_never_leaves_the_screen_or_covers_its_card() -> void:
+	var room := Vector2(1422, 800)
+	for size: Vector2 in [Vector2(200, 60), Vector2(300, 460), Vector2(300, 640)]:
+		for x in range(0, 1340, 60):
+			for y in range(0, 700, 50):
+				var card := Rect2(x, y, 72, 96)
+				var panel := Rect2(UnitCard.panel_place(card, size, room), size)
+				if not Rect2(Vector2.ZERO, room).encloses(panel) or panel.intersects(card):
+					T.ok(false, "card %s, panel %s" % [card, panel])
+					return
+	T.ok(true, "at every place")
+
+
 func test_the_panel_names_shots_damage_and_kills() -> void:
 	var words := func(d: Dictionary) -> String: return str(CommandBar.panel_rows(d))
 	var text: String = words.call({ key = "archer", men = 10, full = 10, shots = 3, shots_full = 20, tally = Vector2(1234.4, 7) })
