@@ -72,6 +72,8 @@ const KINDS: Array[String] = [
 	"down",
 	"armour",
 	"trinket",
+	"free_fire",
+	"hold_fire",
 ]
 ## The picture of each hero gear slot (Heroes.SLOTS; phase D Part 2 Task 6).
 const SLOT_ICONS := { weapon = "sword", armour = "armour", helmet = "helm", shield = "shield", banner = "banner", trinket = "trinket" }
@@ -330,6 +332,13 @@ static func draw(ci: CanvasItem, rect: Rect2, kind: String, colour := Ink.INK, s
 			ln.call([p.call(0.46, 0.14), p.call(0.46, 0.86)], Ink.INK, 1.4)
 			ln.call([p.call(0.46, 0.5), p.call(0.92, 0.5)])
 			poly.call([p.call(0.96, 0.5), p.call(0.8, 0.42), p.call(0.8, 0.58)], STEEL)
+		"free_fire", "hold_fire": # a ring to aim through, and an arrow in it; crossed out: they hold their fire
+			ci.draw_arc(p.call(0.5, 0.5), 0.36 * s, 0.0, TAU, 28, colour, W + 0.8, true)
+			for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				ln.call([p.call(0.5 + d.x * 0.24, 0.5 + d.y * 0.24), p.call(0.5 + d.x * 0.48, 0.5 + d.y * 0.48)], colour, W + 0.8)
+			ci.draw_circle(p.call(0.5, 0.5), 0.07 * s, colour)
+			if kind == "hold_fire":
+				ln.call([p.call(0.12, 0.88), p.call(0.88, 0.12)], Ink.BLOOD, W + 1.6)
 		"arrows":
 			for k in 3:
 				var dx := (k - 1) * 0.26

@@ -176,6 +176,7 @@ func test_shooters_change_between_bow_and_blade() -> void:
 	b.select_units(b.sim.group_ids(0, "inf"))
 	b.hud.refresh_bar()
 	T.ok(not b.hud.bar.plate(&"blades").visible, "gone without shooters")
+	T.ok(not b.hud.bar.plate(&"free_fire").visible, "free fire too")
 
 
 func test_blades_close_in_and_the_computer_draws_them() -> void:

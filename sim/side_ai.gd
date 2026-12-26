@@ -47,12 +47,21 @@ static func _blades(sim: BattleSim, side: int) -> void:
 	for k: int in bands:
 		var b: Dictionary = bands[k]
 		if not b.blades:
-			if not b.shots or b.close >= b.ids.size() * GameData.BLADES_CLOSE:
+			if not b.shots or b.close >= b.ids.size() * GameData.BLADES_CLOSE or _rides_down(sim, side, b):
 				sim.set_blades(side, b.ids, true)
 		elif b.shots:
 			var foe := _nearest_foe(sim, side, b.sum / b.ids.size())
-			if foe == null or foe.pos.distance_to(b.sum / b.ids.size()) > GameData.BLADES_FAR:
+			if foe == null or (foe.pos.distance_to(b.sum / b.ids.size()) > GameData.BLADES_FAR and not _rides_down(sim, side, b)):
 				sim.set_blades(side, b.ids, false)
+
+
+## Mounted shooters with a blade of their own ride down shooters and mages who stand nearest to them (note 92).
+static func _rides_down(sim: BattleSim, side: int, b: Dictionary) -> bool:
+	if not GameData.UNITS[sim.units[b.ids[0]].key].has("blade"):
+		return false
+	var at: Vector2 = b.sum / b.ids.size()
+	var foe := _nearest_foe(sim, side, at)
+	return foe != null and (foe.cls == "rng" or foe.mage) and foe.pos.distance_to(at) <= GameData.RIDE_DOWN_R
 
 
 static func _nearest_foe(sim: BattleSim, side: int, p: Vector2) -> SimUnit:

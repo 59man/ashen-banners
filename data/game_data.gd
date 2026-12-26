@@ -1389,6 +1389,7 @@ const UNITS := {
 		min_reach = 4.0,
 		ammo = 18,
 		melee_dmg = 13.6,
+		blade = { dmg = 16.0, time = 0.6, charge = 2.2 }, # ordered to its blades it rides in as cavalry does (BattleSim.set_blades, note 92)
 		attack_time = 4.0,
 		speed = 17.0,
 		pierce = 2,
@@ -1528,6 +1529,7 @@ const UNITS := {
 		ammo = 30, # shots in a battle (a siege's defenders have no limit); then it fights as a melee man
 		kite = 0.5, # under Charge it rides away from a foe inside half its reach
 		melee_dmg = 4.8,
+		blade = { dmg = 13.0, time = 0.7, charge = 2.0 }, # ordered to its blades it rides in as cavalry does (BattleSim.set_blades, note 92)
 		attack_time = 2.5,
 		speed = 16.0,
 		pierce = 1,
@@ -1578,6 +1580,7 @@ const UNITS := {
 		ammo = 24, # shots in a battle (a siege's defenders have no limit); then it fights as a melee man
 		kite = 0.5, # under Charge it rides away from a foe inside half its reach
 		melee_dmg = 4.8,
+		blade = { dmg = 12.0, time = 0.7, charge = 1.8 }, # ordered to its blades it rides in as cavalry does (BattleSim.set_blades, note 92)
 		arc = true,
 		attack_time = 3.0,
 		speed = 16.0,
@@ -3273,6 +3276,7 @@ const SHOOTER_MELEE_REACH := 1.5 # m: a shooter who fights a foe inside his min_
 const BLADE_TIME := 1.0
 const BLADES_CLOSE := 0.5
 const BLADES_FAR := 20.0
+const RIDE_DOWN_R := 40.0 # m: the computer's mounted shooters charge shooters and mages this near (SideAI._rides_down)
 const MELEE_ENGAGE_R := 6.0 # m: a melee man of a line or loose regiment leaves his slot to fight a foe this near it (Total War style). 3.5 until the owner's note of 2026-12-23: 58 to 86 % of a regiment fought, now over 90 %; at 9 the blocks walk through each other
 const GIANT_ENGAGE_R := 9.0 # the same for a giant (radius GIANT_R or more): one body has a short front, so the far files need a longer way round it (40 Halberdiers: 15 % struck, now most)
 const GIANT_R := 1.0

@@ -118,6 +118,7 @@ class Plate:
 	var kind := ""
 	var paper := false # a troop's icon is drawn in ink and steel: it needs paper under it
 	var wait := 0.0
+	var lit := false # a switch that is on
 	var seconds: Label
 
 
@@ -145,6 +146,8 @@ class Plate:
 			edge = 9.0
 			draw_rect(Rect2(Vector2.ONE * 6.0, size - Vector2.ONE * 12.0), Ink.PAPER)
 		InkIcons.draw(self, Rect2(Vector2.ONE * edge, size - Vector2.ONE * edge * 2.0), kind, Ink.INK if paper else pen)
+		if lit:
+			draw_rect(Rect2(Vector2.ONE * 4.0, size - Vector2.ONE * 8.0), UiTheme.GOLD, false, 3.0)
 		if wait > 0.0:
 			draw_rect(Rect2(0, 0, size.x, size.y * wait), Color(0, 0, 0, 0.55))
 
@@ -171,6 +174,7 @@ func _init() -> void:
 		[&"charge", "charge", "Charge", ""],
 		[&"halt", "halt", "Halt where they stand", ""],
 		[&"blades", "sword", "Blades or bows for the selected shooters", ""],
+		[&"free_fire", "free_fire", "Free fire", "", "Lit: shooters and siege engines fire by themselves at what comes in range. Dark: only at what you send them at."],
 		[], # a gap: the shapes and the war cry each stand in their own group
 	]
 	for k: String in GameData.SHAPES:
@@ -407,7 +411,7 @@ static func panel_rows(d: Dictionary) -> Array:
 		if edge != 0:
 			now.append(["up" if edge > 0 else "down", "wins" if edge > 0 else "loses", UnitCard.GOOD if edge > 0 else UnitCard.RED])
 	for m: String in d.get("marks", []):
-		now.append([m, String(GameData.SHAPES[m.trim_prefix("shape_")].name).to_lower() if m.begins_with("shape_") else { hold = "holds", charge = "charges", follow = "follows", march = "runs", sword = "blades" }[m], pen])
+		now.append([m, String(GameData.SHAPES[m.trim_prefix("shape_")].name).to_lower() if m.begins_with("shape_") else { hold = "holds", charge = "charges", follow = "follows", march = "runs", sword = "blades", hold_fire = "holds fire" }[m], pen])
 	if not now.is_empty():
 		rows.append(now)
 	var full: int = d.get("shots_full", 0)
@@ -453,7 +457,7 @@ static func marks_text(d: Dictionary) -> String:
 		if m.begins_with("shape_"):
 			out.append(String(GameData.SHAPES[m.trim_prefix("shape_")].name).to_lower())
 		else:
-			out.append({ hold = "holds its place", charge = "charges", follow = "follows the hero", march = "runs", sword = "blades drawn" }[m])
+			out.append({ hold = "holds its place", charge = "charges", follow = "follows the hero", march = "runs", sword = "blades drawn", hold_fire = "holds its fire" }[m])
 	if out.is_empty():
 		return ""
 	var text := "; ".join(out)
@@ -472,7 +476,7 @@ func set_orders(
 ) -> void:
 	for c in _plate_row.get_children(): # the gaps too: in deployment the formation plates stand as one group
 		# set once: a plate hidden and shown again on every tick never gets to show its tooltip
-		if c == _plates[&"blades"]: # set_blades
+		if c == _plates[&"blades"] or c == _plates[&"free_fire"]: # set_blades, set_free_fire
 			continue
 		c.visible = not deploying or c == _plate_pad or (c is Plate and c.kind.begins_with("shape_"))
 	if ability2.is_empty():
@@ -496,13 +500,26 @@ func set_orders(
 
 
 ## The bow or blade plate: only while shooters are selected (`now` 0 bows, 1 blades in hand, -1 none), its picture what a press gives.
-func set_blades(now: int) -> void:
+## Grey once they have no shot left (`dry`): they fight hand to hand only.
+func set_blades(now: int, dry := false) -> void:
 	var p: Plate = _plates[&"blades"]
 	p.visible = now >= 0
-	p.disabled = now < 0
+	if p.disabled != (now < 0 or dry):
+		p.disabled = now < 0 or dry
+		p.tooltip_text = String(p.get_meta(&"tip")) + ("\nNo shots left: they fight hand to hand" if dry else "")
+		p.queue_redraw()
 	var kind := "bow" if now == 1 else "sword"
 	if p.kind != kind:
 		p.kind = kind
+		p.queue_redraw()
+
+
+## The free fire plate: only while somebody who shoots is selected (`now` 1 fires by himself, 0 waits, -1 none).
+func set_free_fire(now: int) -> void:
+	var p: Plate = _plates[&"free_fire"]
+	p.visible = now >= 0
+	if p.lit != (now == 1):
+		p.lit = now == 1
 		p.queue_redraw()
 
 

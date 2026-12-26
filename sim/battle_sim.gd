@@ -114,6 +114,7 @@ var wall_spots := PackedVector2Array()
 var tower_spots := PackedVector2Array()
 ## The defender's towers (structure units, also in `units`): they shoot but are in no grid, so nobody targets them.
 var towers: Array[SimUnit] = []
+var _emptied: Array[int] = [] # who shot his last shot in the last step (_draw_blades)
 var _aimed := { } # unit id to the structure the person picked as its mark (aim): a shooting engine's, or the gate a melee man batters
 ## The wall's sections (phase 7 Task 14b; structure units like the towers, in no grid, only a Mangonel aims at one) and
 ## their rects (BattleSetup.sections, same order). A broken one is a breach (_breach): its rect is in `breaches`.
@@ -387,6 +388,8 @@ func step() -> void:
 		_redeployed = false
 		if sides[defender].controller == "ai":
 			_take_posts()
+	if not _emptied.is_empty():
+		_draw_blades()
 	_fx_step()
 	_spawn_waves()
 	_spawn_summons()
@@ -915,19 +918,56 @@ static func has_blade(u: SimUnit) -> bool:
 	return (u.ranged or not u.bow.is_empty()) and u.melee_dmg > 0.0 and u.band >= 0 and not u.mage and not u.machine and u.cls != "hero"
 
 
+## True once no living man of `band` has a shot left (ammo -1 is no limit). Shots never come back.
+func is_dry(band: Dictionary) -> bool:
+	if not band.dry:
+		band.dry = not band.men.any(func(m: SimUnit) -> bool: return not m.dead and m.ammo != 0)
+	return band.dry
+
+
+## The regiments whose last shot went in the last step draw their blades for good (owner note 92).
+func _draw_blades() -> void:
+	for id: int in _emptied:
+		var u := units[id]
+		if u.dead or u.band < 0 or not has_blade(u) or not is_dry(sides[u.side].bands[u.band]):
+			continue
+		var ids: Array[int] = []
+		for m: SimUnit in sides[u.side].bands[u.band].men:
+			ids.append(m.id)
+		set_blades(u.side, ids, true)
+	_emptied.clear()
+
+
+## Free fire for the whole bands of `ids` (owner note 88): with it off a shooter or siege engine shoots only at what it was sent at
+## (an attack order, a mark, Charge); hand to hand it always defends itself.
+func set_free_fire(side: int, ids: Array[int], on: bool) -> void:
+	for id in _own_ids(side, ids):
+		sides[side].bands[units[id].band].free = on
+
+
+## True while `u` may shoot at what he finds by himself.
+func _may_fire(u: SimUnit) -> bool:
+	if not u.ranged or u.band < 0:
+		return true
+	var band: Dictionary = sides[u.side].bands[u.band]
+	return band.free or band.order == Order.CHARGE or _marked.has(u.id) or _aimed.has(u.id)
+
+
 ## Bow or blade for the whole bands of `ids` (owner note 22): with blades a shooter is a melee man in everything (he closes in on
 ## an attack order, keeps ranks, meets a charge) until he is told to take the bow again. A band of other troops does nothing.
 func set_blades(side: int, ids: Array[int], on: bool) -> void:
 	for id in _own_ids(side, ids):
 		var u := units[id]
-		if not has_blade(u) or on != u.bow.is_empty():
+		if not has_blade(u) or on != u.bow.is_empty() or (not on and is_dry(sides[side].bands[u.band])):
 			continue
 		if on:
-			u.bow = { dmg = u.dmg, reach = u.reach, min_reach = u.min_reach, attack_time = u.attack_time, kite = u.kite }
-			u.dmg = u.melee_dmg
+			u.bow = { dmg = u.dmg, reach = u.reach, min_reach = u.min_reach, attack_time = u.attack_time, kite = u.kite, charge = u.charge }
+			var blade: Dictionary = GameData.UNITS[u.key].get("blade", { })
+			u.dmg = GameData.dmg_of(blade) if blade.has("dmg") else u.melee_dmg
+			u.charge = blade.get("charge", u.charge)
 			u.reach = GameData.SHOOTER_MELEE_REACH
 			u.min_reach = 0.0
-			u.attack_time = GameData.BLADE_TIME
+			u.attack_time = blade.get("time", GameData.BLADE_TIME)
 			u.kite = 0.0
 		else:
 			u.dmg = u.bow.dmg
@@ -935,6 +975,7 @@ func set_blades(side: int, ids: Array[int], on: bool) -> void:
 			u.min_reach = u.bow.min_reach
 			u.attack_time = u.bow.attack_time
 			u.kite = u.bow.kite
+			u.charge = u.bow.charge
 			u.bow = { }
 		u.ranged = not on
 		u.brawl = false
@@ -1288,7 +1329,8 @@ func _new_band(side: int, key: String, rid: int, order: int, at: Vector2, facing
 		slack = false,
 		dirty = true,
 		moves = false, # it walks, wheels or rides on this step (_march): its men keep pace with their slots (_update)
-		dry = false, # its shooters have no shot left (_waits_at)
+		dry = false, # its shooters have no shot left (is_dry)
+		free = true, # its shooters and engines fire by themselves (set_free_fire)
 		via = Vector2.INF,
 		route = PackedVector2Array(), # phase D2 Task 9: the points of a route still to walk after the goal (move_route)
 		target = -1,
@@ -2263,6 +2305,7 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 			u.ammo -= 1
 			if u.ammo == 0:
 				_reach[u.id] = u.min_reach
+				_emptied.append(u.id)
 	dmg += imp
 	if not swept:
 		u.blocked = false
@@ -2360,6 +2403,7 @@ func _volley(u: SimUnit, t: SimUnit) -> void:
 		u.ammo -= 1
 		if u.ammo == 0:
 			_reach[u.id] = u.min_reach
+			_emptied.append(u.id)
 	u.blocked = false
 	u.cooldown = u.attack_time * u.fx_attack
 	events.append({ kind = "volley", attacker = u.id, dir = aim_at, targets = struck.map(func(o: SimUnit) -> int: return o.id) })
@@ -4013,7 +4057,7 @@ func _think(u: SimUnit) -> void:
 			return
 		if u.ranged: # the regiment it was sent at, else the nearest enemy, looked for only as far as it can shoot
 			u.target = _band_man(_marked[u.id], u.pos, _reach[u.id]) if _marked.has(u.id) else null
-			if u.target == null:
+			if u.target == null and _may_fire(u):
 				u.target = _nearest(u, u.pos, _reach[u.id] + CELL)
 			return
 		# melee: the nearest enemy on the wall-top or a ladder within WALL_FIGHT_R of its post (a defender) or of
@@ -4151,6 +4195,8 @@ func _think(u: SimUnit) -> void:
 				u.slot = u.pos
 		if u.target != null and u.mage and GameData.SPELLS[u.spell].kind in OWN_SPELLS:
 			_follow_fight(u)
+	if u.target != null and u.ranged and not u.mage and u != s.hero and not _may_fire(u) and not hits_melee(u, u.target):
+		u.target = null
 	u.waits = _waits_at(u) if u.ammo == 0 and u.mode == Mode.FREE else 0.0
 	_push[u.id] = _crowd_push(u)
 	if morale_on and u.max_morale > 0.0 and (_step_index + u.id) % THINK_EVERY == 0:
@@ -4327,15 +4373,13 @@ func _waits_at(u: SimUnit) -> float:
 	if u.band < 0 or not u.ranged or u.target == null or (over_wall(u, u.target) and not u.arc): # his comrades walk on too
 		return 0.0
 	var band: Dictionary = sides[u.side].bands[u.band]
-	if not band.dry:
-		band.dry = not band.men.any(func(m: SimUnit) -> bool: return not m.dead and m.ammo != 0)
-	return 0.0 if band.dry else u.reach * STOP_AT
+	return 0.0 if is_dry(band) else u.reach * STOP_AT
 
 
-## True while one of `men` (unit ids) has a shot left (ammo -1 is no limit).
+## True while one of `men` (unit ids) has a shot left (ammo -1 is no limit) and his bow in hand: with blades drawn a band closes in.
 func _shoots(men: Array) -> bool:
 	for id: int in men:
-		if units[id].ammo != 0:
+		if units[id].ammo != 0 and units[id].ranged:
 			return true
 	return false
 

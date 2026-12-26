@@ -125,3 +125,71 @@ func test_empty_men_stay_with_their_regiment() -> void:
 			m.ammo = 0
 		s.step()
 	T.ok(far.call(1) < before - 5.0, "with no shot left they all go in: %.1f m, before %.1f" % [far.call(1), before])
+
+
+## Owner note 92: mounted shooters with their blades drawn charge like cavalry; without a shot left the blades stay.
+func test_mounted_shooters_charge_with_their_blades() -> void:
+	for key: String in ["centaur", "centaur_bow", "pistoleer"]:
+		var s := field({ key: 20 })
+		var ids: Array[int] = []
+		for u in s.units:
+			if u.side == 0:
+				ids.append(u.id)
+		var c := of(s, key, 0)
+		var shot := c.dmg
+		s.set_blades(0, ids, true)
+		T.ok(not c.ranged and c.charge > 1.5 and c.kite == 0.0, key + " rides in")
+		T.near(c.dmg, GameData.dmg_of(GameData.UNITS[key].blade), 0.001, key + " has a blow of his own")
+		s.set_blades(0, ids, false)
+		T.ok(c.ranged and c.charge == GameData.UNITS[key].get("charge", 1.0) and c.dmg == shot, key + " shoots again as before")
+		for id in ids:
+			s.units[id].ammo = 0
+		s._emptied.append(c.id)
+		s.step()
+		T.ok(not c.ranged, key + ": the last shot is gone, the blades are out")
+		s.set_blades(0, ids, false)
+		T.ok(not c.ranged, key + ": and stay out")
+
+
+## Owner note 88: with free fire off a shooter holds his fire until he is sent at somebody; hand to hand he defends himself.
+func test_free_fire_is_a_switch() -> void:
+	var s := field({ archer = 20 })
+	var ids: Array[int] = []
+	var foe: SimUnit = of(s, "spearman", 1)
+	foe.hp = 1e6
+	for u in s.units:
+		if u.side == 0:
+			ids.append(u.id)
+	s.sides[1].controller = "human"
+	s.sides[0].controller = "human"
+	s.order_units(0, ids, BattleSim.Order.HOLD, Vector2(80, 50))
+	var shots := func(seconds: float) -> int:
+		var n := 0
+		for i in roundi(seconds * 30):
+			s.step()
+			n += s.events.filter(func(e: Dictionary) -> bool: return e.kind == "hit" and s.units[e.attacker].side == 0).size()
+		return n
+	s.set_free_fire(0, ids, false)
+	T.eq(shots.call(12.0), 0, "they hold their fire")
+	s.set_free_fire(0, ids, true)
+	T.ok(shots.call(8.0) > 0, "on: they shoot at what is in reach")
+	s.set_free_fire(0, ids, false)
+	T.ok(s.attack(0, ids, BattleSim.band_key(foe)), "sent at him")
+	T.ok(shots.call(8.0) > 0, "they shoot at whom they are sent at")
+
+
+## With arrows left, archers told to attack with their blades stood at bow range and did nothing.
+func test_blades_close_in_on_an_attack() -> void:
+	var s := field({ archer = 20 })
+	var ids: Array[int] = []
+	for u in s.units:
+		if u.side == 0:
+			ids.append(u.id)
+		u.hp = 1e6
+	s.sides[0].controller = "human"
+	s.sides[1].controller = "human"
+	s.set_blades(0, ids, true)
+	s.attack(0, ids, BattleSim.band_key(of(s, "spearman", 1)))
+	for i in 30 * 20:
+		s.step()
+	T.ok(of(s, "archer", 0).pos.distance_to(of(s, "spearman", 1).pos) < 8.0, "hand to hand: %.1f m" % of(s, "archer", 0).pos.distance_to(of(s, "spearman", 1).pos))

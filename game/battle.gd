@@ -388,7 +388,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		_right_button(e)
 	elif _pressed(e, &"hold"):
 		run_order(&"hold", e is InputEventJoypadButton) # F1 holds at the pointer, the pad's R1 at the crosshair
-	var actions: Array[StringName] = [&"follow", &"charge", &"halt", &"run", &"blades"]
+	var actions: Array[StringName] = [&"follow", &"charge", &"halt", &"run", &"blades", &"free_fire"]
 	for k: String in GameData.SHAPES:
 		actions.append(Controls.shape_action(k))
 	actions.append(&"ability")
@@ -440,6 +440,12 @@ func run_order(action: StringName, at_centre := false) -> void:
 				sim.set_blades(human, selection, on == 0)
 				_ordered("run")
 				_slow_tick()
+		&"free_fire":
+			var free := free_fire_of(selection)
+			if free >= 0:
+				sim.set_free_fire(human, selection, free == 0)
+				_ordered("run")
+				_slow_tick()
 		&"ability":
 			if not deploying and sim.use_ability(human):
 				_ordered("ability")
@@ -462,6 +468,27 @@ func blades_of(ids: Array[int]) -> int:
 		var u := sim.units[id]
 		if not u.dead and BattleSim.has_blade(u):
 			return 0 if u.ranged else 1
+	return -1
+
+
+## True when no shooter of `ids` has a shot left: they fight hand to hand only.
+func dry_of(ids: Array[int]) -> bool:
+	var any := false
+	for id in ids:
+		var u := sim.units[id]
+		if not u.dead and BattleSim.has_blade(u):
+			any = true
+			if not sim.is_dry(sim.sides[human].bands[u.band]):
+				return false
+	return any
+
+
+## -1 with nobody among `ids` who shoots, else 1 when the first one fires by himself, 0 when he waits to be told.
+func free_fire_of(ids: Array[int]) -> int:
+	for id in ids:
+		var u := sim.units[id]
+		if not u.dead and u.band >= 0 and (u.ranged or not u.bow.is_empty()) and not u.mage:
+			return 1 if sim.sides[human].bands[u.band].free else 0
 	return -1
 
 

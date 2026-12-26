@@ -80,6 +80,7 @@ static func bindable() -> Dictionary:
 			[&"halt", "Halt", "b"],
 			[&"run", "Walk or run", "b"],
 			[&"blades", "Bow or blade", "b"],
+			[&"free_fire", "Free fire", "b"],
 		],
 		"Formations": shapes,
 		"Select": picks,
@@ -206,6 +207,7 @@ static func ensure() -> void:
 		_act(shape_action(k), [shape_keycode(i)])
 		i += 1
 	_act("blades", [KEY_R]) # the selected shooters take their blades or their bows (owner note 22)
+	_act("free_fire", [KEY_F]) # the selected shooters and engines fire by themselves, or wait to be told (note 88)
 	_act("run", [KEY_F12]) # phase E Task 8: toggles run / walk of the selected regiments; keyboard only until phase 11
 	_act("ability", [KEY_G], [JOY_BUTTON_A]) # the war cry; Space moved to show_range (owner, 2026-11-16)
 	_act("ability_2", [KEY_H]) # the second hero ability; keyboard only until phase 11 (phase D2 fix round)

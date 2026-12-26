@@ -86,17 +86,9 @@ Added 2026-12-24 ("do every note, in order"):
   First a list for him to choose from, as with 69.
   **His answer (2026-12-26): yes to the lists for 69 and 84 in `docs/suggestions/README.md`, the Bone Giant and the Lamp Wagon too.** Read as the recommended ones: Kin: the four chosen before and the Antler Warden (K1); Covenant: the three chosen before, the
   Drowned Brother (S1) and the Thing from the Well (S2); Crown: Sun Guard, Longshot, Gilded Lancer, Mortar, Buckler Man, Boiler Wagon (N1 to N6); Lamp Wagon (L1); Bone Giant (H1). Not taken: Moss Stalker (K2), Tide Maw (S3).
-- [ ] **88. A switch for shooting on their own: with it on, shooters fire at once when a foe comes into range; for siege engines too, except the ram** (owner, 2026-12-26). Looked up: the code has no such switch (nothing named
-  fire at will or hold fire in `sim`, `game`, `ui`, `data`). Engines are aimed by a click on a tower, wall or gate (`Battle.right_click_target`), and an `engine` never aims at troops today (comment at the Ribauldequin in `GameData.UNITS`).
-  Way: a button on the command bar for the selected regiments, with a symbol, shown lit when on; off means they hold their fire until told. The computer uses the same switch. Still to settle: whether engines on their own pick
-  only walls, towers and gates, or men too.
 - [ ] **91. A proper explanation of what each building in the town does** (owner, 2026-12-26). Looked up: each level of a building has one short `effect` line only (`CampaignData.BUILDINGS` and `FACTION_BUILDINGS`: "Hires ...", "Stalls and
   horses"). Way: pointing at a building, in the picture or the list, shows a panel in a fixed place: what it is for in a sentence or two, what the present level gives and what the next one adds, in numbers (gold, food, troops
   with their pictures, wall and tower strength), what it needs first, cost and turns. The numbers come from the data, never typed twice; every faction's own buildings too.
-- [ ] **92. Centaurs and mounted shooters can also be told to fight hand to hand** (owner, 2026-12-26). Looked up: the Pistoleer, the Centaur and the Centaur with the bow (`GameData.UNITS`) strike only at a foe within 4 m, with 40 % of
-  their shot's damage (13.6, 4.8 and 4.8), and they ride away from a foe nearer than half their range (`kite` 0.5), so they never close by themselves. Way: a switch on the command bar for these regiments, shoot or charge: with
-  charge they draw a melee weapon, stop riding away and charge like cavalry, with damage of their own to be set and measured; the computer uses it too, against shooters and when its arrows are spent. Belongs with note 88.
-  **He added (2026-12-26):** when a regiment has no ammunition left, the button for the switch is greyed out: it fights hand to hand only.
 - [ ] **94. Routing made clear and set anew: how long a routing regiment stays on the field before it is gone for good** (owner, 2026-12-26; he wants to be asked first). Looked up (`GameData.MORALE`, `BattleSim._rout`, `_rally_band`): at
   morale 0 the whole regiment runs at 1.3 times its speed from the nearest foe within 30 m, else to its own edge, and is gone at the edge. There is no time limit. It rallies at most once a battle: after 10 s with no foe within 40 m,
   with at least half its men, at 40 % morale. Broken a second time, or with fewer men, it runs off for good. Men who reach the edge are survivors. Routing works in field battles only, not in sieges.

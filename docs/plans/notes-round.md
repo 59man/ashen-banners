@@ -50,11 +50,11 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 93 (built 2026-12-26). The same stat panel on every regiment card in the campaign, with the regiment's upkeep. With 85.
 - [x] 86 (built 2026-12-26). The Ribauldequin's range is seen: as a number in the panel of 85, and on the ground in battle.
 - [x] 87 (built 2026-12-26). The hero is placed before a battle like any other troop.
-- [ ] 88. A switch for free fire: shooters and siege engines (not the ram) fire by themselves at what comes into range.
+- [x] 88 (built 2026-12-26). A switch for free fire: shooters and siege engines (not the ram) fire by themselves at what comes into range.
 - [x] 89 (built 2026-12-26). The Ribauldequin drives and turns like a cart when told to shoot at a regiment.
 - [x] 90 (built 2026-12-26). Selected regiments are clearly marked on the battlefield; pictures of two or three ways for him first. **Chosen: a ring under every man (2026-12-26).**
 - [ ] 91. Each building in the town explains itself: what it is for, what each level gives in numbers, what it needs.
-- [ ] 92. Centaurs and mounted shooters switch between shooting and fighting hand to hand. With 88.
+- [x] 92 (built 2026-12-26). Centaurs and mounted shooters switch between shooting and fighting hand to hand. With 88.
 - [ ] 94. Routing by his answers (in the note): 20 s to rally, alone or faster by the hero, once a battle; attackers rout in sieges too.
 - [x] 95 (built 2026-12-26). The ammunition left is seen on each shooter's card and flag.
 - [ ] 96. Every trait, skill and gear effect names whom it affects (hero, army, a kind of troop, a radius, the enemy) and when.

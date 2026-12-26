@@ -1631,3 +1631,7 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - Steam cart and Great Cannon (89): they roll only the way they point (`BattleSim._drive`): sideways 77 m, backwards 11 m and 582 changes of turn at worst before; 1 m, 0 m and at most 35 small ones after. The cannon turns 30 degrees a second.
   A siege engine under Charge takes one stand for each mark; it used to work it out anew all the time and circled its tower.
 - The hero is placed before the battle like his men (87); with regiments he stands 10 m behind the middle of their line.
+- Free fire (88): a switch for each regiment, F and a plate that is framed in gold when on (`BattleSim.set_free_fire`); on by default, the computer leaves it on. Off: only at what they are sent at, or under Charge. Engines by themselves aim at
+  towers, walls and gates, never at men, as before.
+- Mounted shooters with blades (92): `blade` in their block: Centaur Skirmisher 13 dmg every 0.7 s, charge 2.0; Bowman 12, 0.7, 1.8; Pistoleer 16, 0.6, 2.2 (Rider: 17, 0.5, 2.6). 40 of them ride down 40 Archers in 9 to 12 s and lose to 40 Riders and
+  to 40 Spearmen. The computer charges shooters within 40 m with them. A regiment without shots draws its blades for good and the plate is grey. Bug found: with arrows left, blades never closed in on an attack order.
