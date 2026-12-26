@@ -145,3 +145,6 @@ Added 2026-12-24 ("do every note, in order"):
   goes back to one of its towns, but a horde holds none, so `Campaign._retreat` leaves it on the very cell where it lost (comment "it stays where it broke", also at `campaign.gd` 2966). Its defeat therefore looks as if nothing had
   happened. To rebuild from his play: whether the camp stays as well. Way: a beaten horde army falls back several cells away from the winner and its camp is lost with the field; one beaten in its own camp, or with too few men left, is
   gone. Belongs with note 94.
+- [ ] **98. After attacking an army you lose all movement points for the turn** (owner, 2026-12-26, said together with note 97). Looked up: this is today's rule for every attack, also on the Kin; the help says "an attack ends that army's
+  day". With note 97 it means a beaten horde army still stands there and nothing can be done about it that turn. Read as a complaint; to be confirmed with him before building. Way: the winner of a field battle keeps the points it had left,
+  less a fixed cost for the attack, and may march on or attack again while it has points; the loser has none. The computer plays by the same rule. Belongs with note 97.

@@ -59,6 +59,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 95. The ammunition left is seen on each shooter's card and flag.
 - [ ] 96. Every trait, skill and gear effect names whom it affects (hero, army, a kind of troop, a radius, the enemy) and when.
 - [ ] 97. A beaten horde army leaves the place: it falls back, or is gone when beaten in its camp or with too few men.
+- [ ] 98. An attack no longer eats all movement points: the winner keeps what is left, less a fixed cost. Ask him first. With 97.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
