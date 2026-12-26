@@ -264,9 +264,9 @@ static func battle_steps() -> Array[Dictionary]:
 					"spearman",
 				),
 			was = func(b: Battle) -> Array:
-				return _bands(b, "width"),
+				return _files(b),
 			done = func(b: Battle, was: Array) -> bool:
-				return _held(b) and _bands(b, "width") != was,
+				return _held(b) and _files(b) != was,
 		},
 		{
 			title = "Formation",
@@ -733,6 +733,11 @@ static func _bands(b: Battle, field: String, key := "") -> Array:
 		if key == "" or band.key == key:
 			out.append(band[field])
 	return out
+
+
+## The files each regiment of the person stands in, or will where it was sent (`then`: it takes them on arrival).
+static func _files(b: Battle) -> Array:
+	return b.sim.sides[b.human].bands.values().map(func(d: Dictionary) -> int: return d.then if d.then > 0 else d.width)
 
 
 ## Some regiment of the person holds a place.
