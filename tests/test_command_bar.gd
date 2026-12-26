@@ -473,3 +473,24 @@ func test_a_mages_card_names_its_spell() -> void:
 	for k: String in GameData.UNITS:
 		T.eq(UnitStats.spell_words(k) != "", GameData.UNITS[k].has("spell"), k)
 	T.eq(UnitStats.spell_words("lamp_sister"), "casts Mend by itself, every %s s" % str(snappedf(GameData.UNITS.lamp_sister.attack_time, 0.1)).trim_suffix(".0"), "name and time")
+
+
+## Note 102: a right click on the gate moved a ram or foot to the spot in front of it; only shooting engines were sent at it.
+func test_a_right_click_on_the_gate_sends_the_foot_at_it() -> void:
+	var b := start("siege")
+	await settle()
+	var r := b.sim.gate_rect
+	var side := b.sim.out_at(r.get_center())
+	b.camera.focus = r.get_center() + side * 18.0
+	await settle()
+	var front := r.get_center() + side * absf(r.size.dot(side)) * 0.5
+	var px := b.camera.camera.unproject_position(Vector3(front.x, b.view.ground_height_at(front) + 2.6, front.y))
+	T.eq(b.structure_at(px), b.sim.gate, "the gate under the click")
+	b.select_units(b.sim.group_ids(0, "inf"))
+	T.eq(b.cursor_at(px), "siege", "the pointer")
+	T.ok(not b._moves_to(px), "no marks of a move")
+	T.ok(b.right_click_target(px), "an order")
+	var foot := b.sim.group_ids(0, "inf")
+	T.ok(not foot.is_empty() and foot.all(func(id: int) -> bool: return b.sim.gate_of(id) == b.sim.gate), "all of them, at the gate")
+	b.select_units(b.sim.group_ids(0, "rng"))
+	T.ok(b.cursor_at(px) != "siege", "archers do not batter a gate")

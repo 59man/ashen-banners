@@ -1053,7 +1053,7 @@ static func help_tables() -> Array[Dictionary]:
 				["Walk a drawn route", "Ctrl + right drag (the line you draw; Alt too keeps the formation)", [], "march", "Draw a route", ["Ctrl", "right_drag"]],
 				["Face a foe regiment, no charge", "Ctrl + right click on it (they stand up to it and wait)", [], "shield", "Face a foe", ["Ctrl", "right"]],
 				["Attack a foe regiment", "right click on it (shooters shoot it, those on your wall from up there)", [], "sword", "Attack", ["right"]],
-				["Aim engines at a tower, wall section or gate", "right click on it with engines selected", [], "ram", "Aim engines", ["right"]],
+				["Strike a gate, tower or wall", "right click on it (a gate: foot, riders, rams and shooting engines; towers and walls: shooting engines only)", [], "ram", "Strike a gate", ["right"]],
 				[
 					"Hold along a line",
 					"right drag (each regiment takes a share of the line; held, the button shows every man's place)",
@@ -1534,6 +1534,7 @@ static func _siege_help2() -> String:
 		GameData.AI_LADDER_COLUMN,
 	]
 	t += "Right click on a ladder: all the foot you picked go up that one in turn, none to the gate.\n"
+	t += "Right click on a gate: foot, riders and rams you picked batter it, none to the ladders; foes close by are fought first.\n"
 	t += "Defending, a red mark over your wall shows each ladder with foes on it, and the gate while they strike it.\n"
 	t += "The rest batter the gate; when it falls, the men still waiting at a ladder go through it. The computer charges so too.\n"
 	t += "A charging man cut off from his foe goes to the nearer of the gate and a ladder with a free place; once the gate is down only such a man climbs.\n"

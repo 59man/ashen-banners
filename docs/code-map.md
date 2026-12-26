@@ -240,6 +240,8 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
 - Lit targets (2026-12-23): `Battle._point` asks `BattleView.light_ladder(k)` and `light_block(rect)` (`BattleSim.block_of(unit)`);
   `Battle.structure_at(px)` picks with the ray against the same box (`BattleView.block_box`), so the front of a wall counts;
   a defender's own wall comes from `BattleSim.wall_block_at(point)`.
+- A click on a gate, tower or wall (note 102): `Battle.right_click_target` calls `BattleSim.aim`; who may go is `BattleSim.can_strike` (the pointer asks it too).
+  Foot, riders and rams batter a gate (`_aimed`, read by `_think` and `gate_of`) until it falls or their next order.
 - Attack marks (2026-12-23): `Battle._alarms()` ({icon, pos}: `BattleSim.ladders_climbed()`, the gate for `ALARM_TIME` after a `gate_hit`),
   drawn by `BattleView.set_alarms`; only for a person who defends a shut town.
 - A building in a fought town (2026-12-23): `BattleSetup.add_city` puts the block's `piece` (a `FACTION_BUILDINGS` field, default the

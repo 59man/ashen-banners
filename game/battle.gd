@@ -528,8 +528,8 @@ func _deploy_done() -> void:
 				break
 
 
-## Right button (phase E Task 8, Total War): a click on a foe regiment attacks it, on a tower, wall section or the gate
-## with engines selected aims them at it (right_click_target); on the ground it puts the selection at the point (HOLD
+## Right button (phase E Task 8, Total War): a click on a foe regiment attacks it, on a tower or wall section
+## with engines selected, or on a gate with anyone who can strike it, aims them at it (right_click_target); on the ground it puts the selection at the point (HOLD
 ## there, or in deployment one rank-width block), a second click within DOUBLE_PRESS_MS runs there (set_run); a drag
 ## from a to b puts it along the line a-b, one share of it per regiment (line_slots). The points are the ground or wall-top under the press and under the release
 ## (their own viewport positions, _point_at).
@@ -701,7 +701,7 @@ func _preview(to: Vector2) -> void:
 func _moves_to(px: Vector2) -> bool:
 	if deploying:
 		return true
-	if _selection_has_engine() and structure_at(px) != null:
+	if _strikes_at(px):
 		return false
 	if sim.town_shut() and human != sim.defender and _selection_climbs() and ladder_at(px) >= 0:
 		return false
@@ -761,17 +761,15 @@ func _line_plan(a: Vector2, b: Vector2) -> Dictionary:
 
 
 ## A right click without a drag at screen point `px`, in battle: on a foe regiment the selection attacks it
-## (BattleSim.attack); on a tower, wall section or gate of the foe, with an engine selected, the engines aim at it
+## (BattleSim.attack); on a tower, wall section or gate of the foe those who can strike it are sent at it
 ## (BattleSim.aim). True when it did one of these; false when there is none (the click is a move).
 func right_click_target(px: Vector2) -> bool:
 	if human < 0 or deploying or selection.is_empty():
 		return false
-	if _selection_has_engine():
-		var st := structure_at(px)
-		if st != null and sim.aim(human, selection, st):
-			_ordered()
-			_slow_tick()
-			return true
+	if sim.aim(human, selection, structure_at(px)):
+		_ordered()
+		_slow_tick()
+		return true
 	if sim.climb(human, selection, ladder_at(px)):
 		_ordered()
 		_slow_tick()
@@ -797,12 +795,12 @@ func face_target(px: Vector2) -> bool:
 	return false
 
 
-func _selection_has_engine() -> bool:
-	for id in selection:
-		var u := sim.units[id]
-		if u.engine and u.ranged and not u.dead:
-			return true
-	return false
+## True when a structure stands under screen point `px` that someone of the selection can be sent at (BattleSim.can_strike).
+func _strikes_at(px: Vector2) -> bool:
+	if sim.gates.is_empty():
+		return false
+	var st := structure_at(px)
+	return st != null and selection.any(func(id: int) -> bool: return sim.can_strike(sim.units[id], st))
 
 
 ## The band_key of the foe regiment whose man stands nearest screen point `px`, within `radius_px`; -1 when none.
@@ -821,14 +819,14 @@ func foe_band_at(px: Vector2, radius_px: float) -> int:
 
 
 ## The pointer (Cursors) for the mouse at screen point `px`: with troops selected a sword on a foe ("shoot" when every one
-## of them is a shooter with arrows left) and a ram on a gate, tower or wall an engine can hit; gold ticks on own troops.
+## of them is a shooter with arrows left) and a ram on a gate, tower or wall one of them can strike; gold ticks on own troops.
 func cursor_at(px: Vector2, key := band_at(px)) -> String:
 	if human < 0 or paused or over:
 		return "point"
 	if not deploying and not selection.is_empty():
 		if sim.town_shut() and human != sim.defender and _selection_climbs() and ladder_at(px) >= 0:
 			return "climb"
-		if _selection_has_engine() and structure_at(px) != null:
+		if _strikes_at(px):
 			return "siege"
 		if sim.town_shut() and human == sim.defender and _selection_mans_walls() and sim._on_wall_block(_point_at(px)):
 			return "stairs"
@@ -1501,7 +1499,7 @@ func _alarms() -> Array[Dictionary]:
 
 
 ## The line each selected regiment still walks (its anchor, then the points of its route), and a red one to the foe it was
-## sent at, or the ladder it climbs; none for one without either.
+## sent at, the gate it batters or the ladder it climbs; none for one without either.
 func _show_route() -> void:
 	var lines: Array[PackedVector2Array] = []
 	var attacks: Array[PackedVector2Array] = []
@@ -1516,6 +1514,10 @@ func _show_route() -> void:
 			var own: Dictionary = band_info.get(BattleSim.band_key(u), { })
 			if not mark.is_empty() and not own.is_empty(): # from up on the wall
 				attacks.append(PackedVector2Array([own.pos, mark.pos]))
+				continue
+			var gate := sim.gate_of(id)
+			if gate != null:
+				attacks.append(PackedVector2Array([sim.sides[human].bands[u.band].anchor if own.is_empty() else own.pos, gate.pos]))
 				continue
 			var ladder := sim.ladder_of(human, u.band) if sim.kind == "siege" and u.band >= 0 else -1
 			if ladder != -1: # up the wall, not at the gate its charge has for a target

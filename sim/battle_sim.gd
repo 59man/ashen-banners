@@ -112,7 +112,7 @@ var wall_spots := PackedVector2Array()
 var tower_spots := PackedVector2Array()
 ## The defender's towers (structure units, also in `units`): they shoot but are in no grid, so nobody targets them.
 var towers: Array[SimUnit] = []
-var _aimed := { } # engine unit id to the structure the person picked as its mark
+var _aimed := { } # unit id to the structure the person picked as its mark (aim): a shooting engine's, or the gate a melee man batters
 ## The wall's sections (phase 7 Task 14b; structure units like the towers, in no grid, only a Mangonel aims at one) and
 ## their rects (BattleSetup.sections, same order). A broken one is a breach (_breach): its rect is in `breaches`.
 var sections: Array[SimUnit] = []
@@ -560,7 +560,7 @@ func order_units(
 			same = same and s.bands[b].order == order
 		for id in own:
 			var u := units[id]
-			same = same and u.column < 0 and not u.wall_post and u.up_to == Vector2.INF and (u.door < 0 or u.stair > 0.0)
+			same = same and u.column < 0 and not _batters(u) and not u.wall_post and u.up_to == Vector2.INF and (u.door < 0 or u.stair > 0.0)
 		if same:
 			return
 	for id in own: # nobody of them waits in a ladder column any more, heads up the stairs or keeps a wall post
@@ -570,6 +570,8 @@ func order_units(
 			u.column = -1
 		u.wall_post = false
 		_marked.erase(id)
+		if _batters(u):
+			_aimed.erase(id)
 		u.up_to = Vector2.INF # a new order ends a way up the stairs (wall_order sets it again)
 		if u.stair <= 0.0: # one already on the stairs finishes them (_stair_end)
 			u.door = -1
@@ -956,6 +958,8 @@ func halt_units(side: int, ids: Array[int]) -> void:
 		if u.column >= 0:
 			_leave_ladder_place(u)
 			u.column = -1
+		if _batters(u):
+			_aimed.erase(id)
 		u.wall_post = false
 		u.up_to = Vector2.INF
 		if u.stair <= 0.0:
@@ -3993,11 +3997,15 @@ func _think(u: SimUnit) -> void:
 			var d := t.pos.direction_to(u.pos)
 			u.slot = t.pos + d * rch * STOP_AT + d.orthogonal() * ENGINE_GAP * (_engine_lane(u) - 2)
 	elif (
-		u.side != defender and _own_gate(u.pos) >= 0
+		u.side != defender and (_own_gate(u.pos) >= 0 or _batters(u))
 		and GameData.CLASSES.get(u.cls, { }).get("gate_first", false) and _charging(u)
 	): # phase 7 Ruling 12: under Charge a besieger's siege troops go for the standing gate first
 		u.mode = Mode.FREE
-		u.target = gates[_own_gate(u.pos)]
+		u.target = _aimed[u.id] if _batters(u) else gates[_own_gate(u.pos)]
+	elif _batters(u) and _charging(u) and not u.went_down: # foot and riders sent at a gate: a foe close by first, then the gate
+		u.mode = Mode.FREE
+		var foe := _nearest(u, u.pos, GameData.MELEE_ENGAGE_R)
+		u.target = foe if foe != null and u.pos.distance_to(foe.pos) <= GameData.MELEE_ENGAGE_R else _aimed[u.id]
 	elif u.engine: # hits only structures: holds its slot, and under Charge with no gate to batter stands where it is
 		u.mode = Mode.FORMATION
 		u.target = null
@@ -4276,23 +4284,53 @@ func _band_man(key: int, from: Vector2, r: float) -> SimUnit:
 	return best
 
 
-## Phase E Task 8: the shooting engines (engine and ranged: the Mangonel) among `ids` of `side` take `structure` (a tower, a
-## wall section or the gate of the defender) as their mark until it falls; `_engine_mark` honours it first. False (nothing
-## changes) when `structure` is null, dead, not a structure (`GameData.UNITS[structure.key].structure` not true), of `side`,
-## or no unit of `ids` is an own living shooting engine.
+## Phase E Task 8, note 102: those of `ids` of `side` that can strike `structure` (can_strike) take it as their mark until it
+## falls. A shooting engine shoots it from where its order puts it (`_engine_mark` honours the mark first). Everyone else goes
+## to the gate and batters it, whole bands, under a Charge that sends nobody to the ladders; their next order ends it. The
+## others of `ids` are not moved. False, and nothing changes, when none of them can strike it.
 func aim(side: int, ids: Array[int], structure: SimUnit) -> bool:
-	var engines: Array[int] = []
-	for id in _own_ids(side, ids):
-		var u: SimUnit = units[id]
-		if u.engine and u.ranged:
-			engines.append(id)
-	if engines.is_empty() or structure == null or structure.dead:
+	var own := _own_ids(side, ids).filter(func(id: int) -> bool: return can_strike(units[id], structure))
+	if own.is_empty():
 		return false
-	if structure.side == side or not GameData.UNITS[structure.key].get("structure", false):
-		return false
-	for id in engines:
+	var men: Array[int] = []
+	for id: int in own:
+		if units[id].ranged:
+			_aimed[id] = structure
+		else:
+			men.append(id)
+	men.assign(_band_members(side, men).filter(func(id: int) -> bool: return can_strike(units[id], structure)))
+	if men.is_empty():
+		return true
+	order_units(side, men, Order.HOLD, gate_outside(0.0, gates.find(structure))) # ends whatever they were at
+	for b in _bands_of(men):
+		var band: Dictionary = sides[side].bands[b]
+		band.order = Order.CHARGE
+		band.run = true
+	for id in men:
 		_aimed[id] = structure
+	_orders_dirty = true
 	return true
+
+
+## True when `u` can be sent at `structure` (aim), a standing tower, wall section or gate of another side: a shooting engine
+## at any of them, a melee man or a ram on the ground outside the town only at a gate.
+func can_strike(u: SimUnit, structure: SimUnit) -> bool:
+	if structure == null or structure.dead or structure.side == u.side or u.dead:
+		return false
+	if not GameData.UNITS[structure.key].get("structure", false):
+		return false
+	if u.engine and u.ranged:
+		return true
+	return not u.ranged and structure in gates and _wall[u.id] == 0 and not u.went_down
+
+
+## The standing gate the man `id` was sent to batter (aim), null for none.
+func gate_of(id: int) -> SimUnit:
+	return _aimed[id] if _batters(units[id]) else null
+
+
+func _batters(u: SimUnit) -> bool:
+	return not u.ranged and _aimed.has(u.id) and not _aimed[u.id].dead
 
 
 ## A shooting engine's mark (phase 7 Ruling 13, Task 14b): the foe's standing tower nearest `u`; else, while no breach is

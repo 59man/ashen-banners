@@ -327,3 +327,44 @@ func test_engines_keep_their_count_and_their_blow_scales_with_the_battle_size() 
 		st.sides = [{ faction = "humans", controller = "ai", hero = "", units = { }, at = Vector2.ZERO }]
 		var sim := BattleSim.new(st)
 		T.near(sim.spawn("ram", 0, Vector2(5.0, 5.0)).gate_mult, bare * got, 0.0001, "blow x%.2f" % got)
+
+
+## Note 102: a person's right click on a gate (BattleSim.aim) sends rams and foot at it; nobody goes to the ladders, and the
+## next order ends it.
+func test_foot_and_rams_sent_at_the_gate_batter_it() -> void:
+	for key: String in ["recruit", "ram"]:
+		var s := siege({ key: 8 if key == "recruit" else 1 }, { }, "human")
+		var ids: Array[int] = []
+		for u in s.units:
+			if u.side == 0 and u.key == key:
+				ids.append(u.id)
+		T.ok(not ids.is_empty(), key + ": there")
+		T.ok(not s.aim(0, ids, s.sections[0]), key + ": not at a wall")
+		T.ok(s.aim(0, ids, s.gate), key + ": takes the order")
+		var full := s.gate.hp
+		for i in 3600:
+			s.step()
+			if s.gate.hp < full:
+				break
+		T.ok(s.gate.hp < full, key + ": strikes the gate")
+		T.ok(ids.all(func(id: int) -> bool: return s.units[id].column < 0 and not s.units[id].on_wall), key + ": none on a ladder")
+		s.order_units(0, ids, BattleSim.Order.CHARGE)
+		T.ok(ids.all(func(id: int) -> bool: return s.gate_of(id) == null), key + ": a plain Charge ends it")
+		T.ok(s.aim(0, ids, s.gate), key + ": and again")
+		s.halt_units(0, ids)
+		T.ok(ids.all(func(id: int) -> bool: return s.gate_of(id) == null), key + ": Halt ends it")
+
+
+## With several gates a ram batters the one it was sent at, not the nearest.
+func test_a_ram_goes_to_the_gate_it_was_sent_at() -> void:
+	var s := siege({ "ram": 1 }, { }, "human")
+	var ram := first(s, "ram")
+	var far := s.gates[0]
+	for g in s.gates:
+		if g.pos.distance_squared_to(ram.pos) > far.pos.distance_squared_to(ram.pos):
+			far = g
+	T.ok(s.gates.size() > 1 and far != s.gates[s.gate_near(ram.pos)], "another gate than the nearest")
+	T.ok(s.aim(0, [ram.id] as Array[int], far), "sent")
+	for i in 60:
+		s.step()
+	T.eq(ram.target, far, "its target")
