@@ -163,3 +163,6 @@ Added 2026-12-24 ("do every note, in order"):
   **He added the same day: a bug, he cannot click on the gate and cannot break it.** Cause in the code: a right click aims at a gate only when a *shooting* engine is selected (`_selection_has_engine` asks `u.engine and u.ranged`), so with
   a ram or with foot troops the click becomes a move to the spot in front of it. They strike the gate only under Charge. To fix: `BattleSim.aim` and the click take every troop that can strike a gate; rebuild his siege first. First of the
   bugs to be built after the land, or at once when he says so.
+- [ ] **103. When part of a shooter regiment runs out of ammunition, those men must not go off to fight on their own: the regiment stays in formation until all are out** (owner, 2026-12-26). Looked up: ammunition is counted for each man
+  (`SimUnit.ammo`), and a man at 0 falls back to the reach of a hand blow (`BattleSim._set_mods`), so under an attack order he walks up to the foe while his comrades still shoot. `BattleSim._shoots(men)` already says whether a regiment has
+  a shot left. Way: an empty man keeps his place while `_shoots` is true, and the regiment goes in together once nobody has a shot, or when ordered to; whoever is attacked defends himself. Built with notes 92 and 95.
