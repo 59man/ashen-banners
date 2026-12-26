@@ -86,9 +86,6 @@ Added 2026-12-24 ("do every note, in order"):
   First a list for him to choose from, as with 69.
   **His answer (2026-12-26): yes to the lists for 69 and 84 in `docs/suggestions/README.md`, the Bone Giant and the Lamp Wagon too.** Read as the recommended ones: Kin: the four chosen before and the Antler Warden (K1); Covenant: the three chosen before, the
   Drowned Brother (S1) and the Thing from the Well (S2); Crown: Sun Guard, Longshot, Gilded Lancer, Mortar, Buckler Man, Boiler Wagon (N1 to N6); Lamp Wagon (L1); Bone Giant (H1). Not taken: Moss Stalker (K2), Tide Maw (S3).
-- [ ] **101. Neutral towns on the map may stand at different stages of building, not all as starter towns** (owner, 2026-12-26). Looked up: every neutral town gets the same `CampaignData.NEUTRAL_BUILDINGS` (keep 1, nothing else); only its
-  size and garrison grow with the distance from the nearest home (`Campaign.setup`). Way: a few building sets for each size, drawn by the map's seed: a village with a keep or a market, a town with barracks or a wall, a far city with
-  keep 2, wall and market. Better built towns get the stronger garrison, so the prize matches the fight; the homes' nearest towns stay equal for fairness. Changes the balance: scripted campaigns before and after.
 - [ ] **106. A bigger explosion for the Grenadier, bigger to look at and with its own sound** (owner, 2026-12-26). Looked up: a grenade lands with a puff of dust 2.2 m wide and the sound of a musket shot (`MISSILES.grenade.lands`,
   `BattleView._on_missile_landed`). Way: a flash, a ball of fire, earth thrown up, smoke that hangs, a scorched spot and a short shake close by; a grenade 30 % larger in the hand and in flight; a real blast sound with two or three takes.
   Read as look and sound, not more damage; the width of the harm (`splash`) stays, unless he says otherwise. The Engineer's grenade gets the same.

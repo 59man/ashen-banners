@@ -62,7 +62,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 98 (built 2026-12-26). An attack no longer eats all movement points: the winner keeps what is left, less a fixed cost (his yes, 2026-12-26). With 97.
 - [x] 99 (built 2026-12-26). The Kin stand in one place and must be beaten several times (his answer, 2026-12-26; nothing about ruins). Built as part of 97; check too why the computer's horde does not move.
 - [x] 100 (built 2026-12-26). No yellow square round the back button on the tutorial's victory screen.
-- [ ] 101. Neutral towns at different stages of building, by size, distance and seed, with a garrison to match.
+- [x] 101 (built 2026-12-26). Neutral towns at different stages of building, by size, distance and seed, with a garrison to match.
 - [x] 102 (built 2026-12-26). A right click on a gate sends foot, riders, rams and shooting engines at it, with the ram pointer, the lit gate and a red line to it.
 - [x] 103 (built 2026-12-26). Shooters without ammunition keep their place until the whole regiment is out. With 92 and 95.
 - [x] 104 (built 2026-12-26). The Controls tab of the Options and every pause page lie inside the screen at each interface size (tested down to 960 x 540).

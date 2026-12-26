@@ -976,9 +976,27 @@ const NEUTRAL_GARRISON := {
 	city = { recruit = 20, spearman = 50, archer = 20, squire = 10 },
 }
 
-## A neutral city's buildings and the key its garrison fights under (a battle side's `faction`; not in GameData.FACTIONS, so it
+## How far a neutral town of each size is built, drawn by the map's seed (owner note 101); `men`: its garrison x this, the better
+## built the harder held. The neutral town nearest to each home is always of the first stage, so nobody starts beside a prize.
+const NEUTRAL_STAGES := {
+	village = [
+		{ buildings = { keep = 1 }, men = 1.0 },
+		{ buildings = { keep = 1, market = 1 }, men = 1.1 },
+		{ buildings = { keep = 1, farm = 1, barracks = 1 }, men = 1.2 },
+	],
+	town = [
+		{ buildings = { keep = 1 }, men = 1.0 },
+		{ buildings = { keep = 1, barracks = 1, farm = 1 }, men = 1.05 },
+		{ buildings = { keep = 1, wall = 1, market = 1 }, men = 1.1 },
+	],
+	city = [
+		{ buildings = { keep = 1, market = 1 }, men = 1.1 },
+		{ buildings = { keep = 2, wall = 1, market = 1, farm = 1 }, men = 1.2 },
+		{ buildings = { keep = 2, wall = 1, market = 2, barracks = 2 }, men = 1.3 },
+	],
+}
+## The key a neutral city's garrison fights under (a battle side's `faction`; not in GameData.FACTIONS, so it
 ## takes the plain side colour and the name "Neutral").
-const NEUTRAL_BUILDINGS := { keep = 1, barracks = 0, market = 0, wall = 0 }
 const NEUTRAL_KEY := "neutral"
 const UNOWNED := Color("#6b6a5c") # the colour of a city and a side that no faction holds
 ## What a faction of each kind starts a generated campaign with (Ruling 9): gold, its home town's buildings and garrison, and

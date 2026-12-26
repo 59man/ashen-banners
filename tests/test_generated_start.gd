@@ -200,6 +200,7 @@ func test_rivals_come_from_the_other_kinds_first() -> void:
 func test_neutral_garrisons_grow_with_distance() -> void:
 	for size in ["medium", "large"]:
 		var best := 0
+		var seen := { }
 		for seed in 6:
 			var c := _made(seed + 1, size, "dead", CampaignData.MAP_SIZES[size].factions[1])
 			var rows := []
@@ -213,15 +214,21 @@ func test_neutral_garrisons_grow_with_distance() -> void:
 					hops = mini(hops, _steps(c, ct.node, f.home))
 				var men := Regiments.men(ct.garrison_regiments)
 				T.ok(men > 0, "%s: a neutral city is held" % size)
-				T.eq(
-					_counts(ct.garrison_regiments),
-					CampaignData.NEUTRAL_GARRISON[ct.size],
-					"the garrison of its size",
-				)
+				var built: Dictionary = ct.buildings.duplicate()
+				for k: String in built.keys(): # the keys at level 0 a state may fill in
+					if built[k] == 0:
+						built.erase(k)
+				var stage: Array = CampaignData.NEUTRAL_STAGES[ct.size].filter(func(st: Dictionary) -> bool: return st.buildings == built)
+				T.eq(stage.size(), 1, "one of the stages of its size: %s" % built)
+				var want := 0
+				for k: String in CampaignData.NEUTRAL_GARRISON[ct.size]:
+					want += roundi(CampaignData.NEUTRAL_GARRISON[ct.size][k] * stage[0].men)
+				T.eq(men, want, "the garrison of its size and stage")
+				seen[built] = true
 				rows.append([d, men, ct.size, hops])
 			for a in rows:
 				for b in rows:
-					if a[0] < b[0]:
+					if a[0] < b[0] and a[2] != b[2]: # inside a size the better built town is held harder, wherever it lies
 						T.ok(
 							a[1] <= b[1],
 							"%s seed %d: a city %d cells out holds no more than one %d cells out"
@@ -234,6 +241,7 @@ func test_neutral_garrisons_grow_with_distance() -> void:
 			)
 			T.ok(not near_home.is_empty(), "a neutral city within 2 road steps of a home")
 		T.ok(best > 0, "%s: some city is held harder than a nearer one" % size)
+		T.ok(seen.size() >= 6, "%s: towns at many stages of building, %d kinds" % [size, seen.size()])
 
 
 func test_the_person_may_pick_any_faction() -> void:
@@ -281,6 +289,8 @@ func test_a_neutral_garrison_fights_and_an_empty_city_is_taken() -> void:
 			or _steps(c, home, c.state.cities[i].node) < _steps(c, home, c.state.cities[ci].node))
 		):
 			ci = i
+	c.state.cities[ci].buildings.wall = 0
+	c.state.cities[ci].gate_hp = 0.0
 	var node: int = c.state.cities[ci].node
 	var army: int = c.state.armies[0].id
 	var cells := c.grid.path(c.node_cell(home), c.node_cell(node))

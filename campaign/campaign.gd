@@ -47,7 +47,7 @@ static func from_state(s: CampaignState) -> Campaign:
 ## controller is an absent faction: no faction, no city, no army, only its home slot is reserved and left empty. The
 ## map is MapGen.make(seed, size, plan.size()) (its size's range clamps the count) and the campaign's generator starts
 ## from `seed`; every other city is neutral (owner -1) and its size and garrison grow with its road steps from the
-## nearest home (CampaignData.NEUTRAL_GARRISON). Normal difficulty is the computer's today (CampaignData.AI_LEVELS).
+## nearest home (CampaignData.NEUTRAL_GARRISON), its buildings are drawn (NEUTRAL_STAGES). Normal difficulty is the computer's today (CampaignData.AI_LEVELS).
 static func setup(seed: int, size: String, plan: Array[Dictionary], difficulty: String) -> CampaignState:
 	var m := MapGen.make(seed, size, plan.size())
 	var s := CampaignState.new()
@@ -84,6 +84,7 @@ static func setup(seed: int, size: String, plan: Array[Dictionary], difficulty: 
 			s.add_city({ node = f.home, owner = faction, size = "town", buildings = start.buildings, garrison = start.garrison }, grid)
 		s.add_army({ faction = faction, node = f.home, units = start.army, hero = entry.get("hero", ""), main = true }, grid)
 	var near := { } # neutral city index -> cells to the nearest home
+	var next := { } # home -> [cells, its nearest neutral city]
 	for node in m.nodes.size():
 		if m.nodes[node].city == "" or node in m.homes:
 			continue
@@ -92,14 +93,24 @@ static func setup(seed: int, size: String, plan: Array[Dictionary], difficulty: 
 			var way := grid.path(grid.town_cell(m, node), grid.town_cell(m, h))
 			if not way.is_empty(): # BUG-39: no way is not a distance of -1
 				d = mini(d, way.size() - 1)
+				if not next.has(h) or way.size() < next[h][0]:
+					next[h] = [way.size(), node]
 		near[node] = d
 	var reach: Array = near.values().filter(func(d: int) -> bool: return d < 1 << 30)
 	var lo: int = reach.min() if not reach.is_empty() else 0
 	var hi: int = reach.max() if not reach.is_empty() else 0 # a town with no way to any home is in the farthest tier
 	var sizes := CampaignData.NEUTRAL_GARRISON.keys() # village, town, city: nearest third to the farthest
+	var plain := next.values().map(func(n: Array) -> int: return n[1])
+	var draw := RandomNumberGenerator.new() # of its own: the campaign's dice stay as they were
+	draw.seed = hash([seed, "stages"])
 	for node: int in near: # (cities come first among the nodes, so the order is the map's)
 		var tier := sizes.size() - 1 if near[node] >= 1 << 30 else floori(float((near[node] - lo) * sizes.size()) / (hi - lo + 1))
-		s.add_city({ node = node, owner = -1, size = sizes[tier], buildings = CampaignData.NEUTRAL_BUILDINGS, garrison = CampaignData.NEUTRAL_GARRISON[sizes[tier]] }, grid)
+		var stages: Array = CampaignData.NEUTRAL_STAGES[sizes[tier]]
+		var stage: Dictionary = stages[0 if node in plain else draw.randi() % stages.size()]
+		var held := { }
+		for k: String in CampaignData.NEUTRAL_GARRISON[sizes[tier]]:
+			held[k] = roundi(CampaignData.NEUTRAL_GARRISON[sizes[tier]][k] * stage.men)
+		s.add_city({ node = node, owner = -1, size = sizes[tier], buildings = stage.buildings, garrison = held }, grid)
 	s.add_camps(m) # the neutral camps (phase D Part 2 Task 4)
 	return s
 

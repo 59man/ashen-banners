@@ -1638,3 +1638,5 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - Routing (94): a routing regiment has `MORALE.rout_time` 20 s to rally: after 10 calm seconds, 5 with the hero within 20 m (`rally_hero`); out of the foe's reach it stops instead of running off the field. After that, on a second break or under half its men
   it is broken for good (a snapped flag; the card's morale bar counts the time down). In sieges the attackers have morale: a death counts `siege_loss` 2.4 times and only the hero gives morale back, so a regiment breaks at about 45 % lost; men up on the wall
   fight on. Measured against 100 defenders of a town: 180 and 300 attackers win as before; 100 broke after a third of them had fallen (before: one win of two with 74 dead). The Dead crumble instead.
+- Neutral towns (101): `CampaignData.NEUTRAL_STAGES`, three building sets a size drawn by the map's seed, the garrison x1.0 to 1.3 with them; the one nearest to each home is always plain. Scripted campaigns, small and medium, seeds 1 and 2: 3 to 4 neutral
+  towns left on turn 30 (before 2 to 4), first town taken on turn 6 to 11 (6 to 15): the pace stayed.
