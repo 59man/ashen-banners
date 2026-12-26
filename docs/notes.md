@@ -141,3 +141,7 @@ Added 2026-12-24 ("do every note, in order"):
   `effect_words` in `ui/hero_panel.gd`), and a troop's own traits only on a help page (`ui/battle_hud.gd` about 1190). Neither has a fixed word or sign for who gets the effect. Way: every effect, of traits, skills, gear and auras alike,
   names its target with a sign and a word: this hero, his whole army, his infantry, cavalry or shooters, troops within so many metres, the town, the enemy; and when it works (always, in battle, on the map). The target comes
   from the data, so no text can be wrong. Same wording in the hero panel, the story choices, the skill tree and the stat panels of notes 85 and 93.
+- [ ] **97. A beaten army of the Briarhorn Kin is not removed after it loses a battle, even when its town is won** (owner, 2026-12-26). Looked up: after a lost field battle the men who got away stay an army; every other faction's army
+  goes back to one of its towns, but a horde holds none, so `Campaign._retreat` leaves it on the very cell where it lost (comment "it stays where it broke", also at `campaign.gd` 2966). Its defeat therefore looks as if nothing had
+  happened. To rebuild from his play: whether the camp stays as well. Way: a beaten horde army falls back several cells away from the winner and its camp is lost with the field; one beaten in its own camp, or with too few men left, is
+  gone. Belongs with note 94.
