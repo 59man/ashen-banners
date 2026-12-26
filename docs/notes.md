@@ -152,3 +152,6 @@ Added 2026-12-24 ("do every note, in order"):
   only), the Kin (meat) and the Covenant (converts), the Lantern Holds have only their food; the top bar already shows these after the gold (`MapScreen.RESOURCES`). Way: one shared rule in data, `resource` in `CampaignData.ECONOMY` with its
   name, sign, income building and price a man; refilling is paid mostly with it and only a little gold; bones, coal, meat and converts take it over, the Lantern Holds get grain (**his yes, 2026-12-26**); shown larger in the top
   bar with the gain or loss a turn; the computer manages it by the same rule. Read "regeneration" as the refilling of regiments. Balance of the campaign measured before and after.
+- [ ] **126. Bigger regiments for the special troops: Lamp Sisters, Gravediggers and the like, in all factions** (owner, 2026-12-26). Looked up: every troop of the class mage has 4 men in a regiment (`GameData.CLASSES.mage.regiment`), the
+  fighting troops 30 to 100. Read as more men, not taller men. Way: 12 as the first number, one number for the whole class; each man's spell weaker or its waiting time longer in the same measure where the regiment would otherwise be three
+  times as strong (`tests/mage_check.gd`, target 3 or 4 of 5 wins), price and upkeep for the regiment kept in proportion. Together with the troop part of note 110 (spells cost a waiting time).
