@@ -160,3 +160,6 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **102. No icon when clicking on the gate in battle** (owner, 2026-12-26). Looked up: in `Battle.cursor_at` the pointer over a gate, tower or wall section turns into a sign, and the gate lights up, only with a siege engine selected
   (`_selection_has_engine`). With foot troops selected, who can hew at a gate too, neither pointer nor light shows. Read this way; if he means the attacker's or the defender's side, or a picture on the gate itself, he will say. Way: the
   siege pointer and the light over a gate for every troop that can strike it, a mark on the gate once the order is given, and for the defender a sign for "guard the gate". Belongs with note 91's clear signs and note 90.
+  **He added the same day: a bug, he cannot click on the gate and cannot break it.** Cause in the code: a right click aims at a gate only when a *shooting* engine is selected (`_selection_has_engine` asks `u.engine and u.ranged`), so with
+  a ram or with foot troops the click becomes a move to the spot in front of it. They strike the gate only under Charge. To fix: `BattleSim.aim` and the click take every troop that can strike a gate; rebuild his siege first. First of the
+  bugs to be built after the land, or at once when he says so.
