@@ -135,7 +135,7 @@ static func from_data(key: String, side: int, pos: Vector2, id: int) -> SimUnit:
 	u.speed = d.speed
 	u.radius = d.radius
 	u.charge = d.get("charge", 1.0)
-	u.ranged = u.reach >= GameData.RANGED_REACH
+	u.ranged = u.reach >= GameData.RANGED_REACH and (u.cls != "hero" or d.has("missile")) # a hero's long reach is his blow, not a shot (note 105)
 	u.arc = d.get("arc", false)
 	u.brace = d.get("brace", false)
 	u.shield = d.get("shield", false)

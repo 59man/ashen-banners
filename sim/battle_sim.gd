@@ -1851,7 +1851,7 @@ func _update(u: SimUnit) -> void:
 		vel = u.flee_dir * speed * GameData.MORALE.rout_speed
 	elif u.mode == Mode.HERO:
 		vel = sides[u.side].hero_move * speed
-	elif u.mode == Mode.FORMATION and (t == null or (u.ranged and not u.brawl) or (u.rank >= 0 and not u.brawl)): # shooters and men in ranks keep their slot
+	elif u.mode == Mode.FORMATION and (t == null or (u.ranged and not u.brawl) or (u.rank >= 0 and not u.brawl) or _hero_to_door(u)): # shooters and men in ranks keep their slot
 		var to_slot := (u.slot if via == Vector2.INF else via) - u.pos
 		var d := to_slot.length()
 		if d > GameData.SLOT_TOLERANCE and not (t != null and u.rank >= 0 and _in_contact(u, t)):
@@ -1863,7 +1863,7 @@ func _update(u: SimUnit) -> void:
 		var stop := (rch + t.radius) * STOP_AT if u.engine else rch * STOP_AT
 		if (
 			(dist > stop or u.blocked)
-			and (u.mode == Mode.FREE or (u.mode == Mode.FORMATION and (u.brawl or (not u.ranged and u.rank < 0))))
+			and (u.mode == Mode.FREE or (u.mode == Mode.FORMATION and (u.brawl or (not u.ranged and u.rank < 0 and not _hero_to_door(u)))))
 		):
 			vel = u.pos.direction_to(t.pos if via == Vector2.INF else via) * speed
 			if u.brawl and ((u.rank > 0 and u.cls != "cav") or not sides[u.side].bands[u.band].run):
@@ -1957,7 +1957,7 @@ func _update_up(u: SimUnit, t: SimUnit) -> void:
 		u.facing = out_at(u.pos) # no foe: he looks out over the wall (a walk turns him, _walk_wall)
 	if _wall[u.id] == 2:
 		_climb_step(u)
-	elif not u.ranged or u.mode == Mode.HERO: # the Captain's long reach counts as ranged, but the person walks him
+	elif not u.ranged or u.mode == Mode.HERO:
 		_walk_wall(u, t)
 	elif u.pos.distance_to(u.slot) > GameData.SLOT_TOLERANCE:
 		_walk_wall(u, null)
@@ -3982,7 +3982,7 @@ func _think(u: SimUnit) -> void:
 	var rch := _reach[u.id]
 	if steered or (u == s.hero and u.up_to != Vector2.INF):
 		# the person's Captain, or one on a wall order's way to the door (steering ends it, set_hero_move): hits what is in reach
-		u.mode = Mode.HERO if steered else Mode.FORMATION # FORMATION: he is ranged, keeps walking to his slot, the door
+		u.mode = Mode.HERO if steered else Mode.FORMATION # FORMATION: he keeps walking to his slot, the door (_hero_to_door)
 		var t := _nearest(u, u.pos)
 		u.target = t if t != null and u.pos.distance_to(t.pos) <= rch + t.radius else null
 	elif u.engine and u.ranged:
@@ -4329,6 +4329,11 @@ func gate_of(id: int) -> SimUnit:
 	return _aimed[id] if _batters(units[id]) else null
 
 
+## The Captain on a wall order's way to the stairs: he strikes what comes in reach but does not leave his way for it.
+func _hero_to_door(u: SimUnit) -> bool:
+	return u.cls == "hero" and u.up_to != Vector2.INF
+
+
 func _batters(u: SimUnit) -> bool:
 	return not u.ranged and _aimed.has(u.id) and not _aimed[u.id].dead
 
@@ -4585,9 +4590,8 @@ static func _cursed_before(a: SimUnit, b: SimUnit, effect: String, from: Vector2
 	if a.fx.has(effect) != b.fx.has(effect):
 		return not a.fx.has(effect)
 	if shooters:
-		var sa := a.ranged and a.cls != "hero"
-		if sa != (b.ranged and b.cls != "hero"):
-			return sa
+		if a.ranged != b.ranged:
+			return a.ranged
 	elif (a.cls == "hero") != (b.cls == "hero"):
 		return a.cls == "hero"
 	elif a.max_hp != b.max_hp:
@@ -4966,7 +4970,7 @@ func _way(u: SimUnit) -> Vector2:
 	_cut_off = false
 	var t := u.target
 	var dest: Vector2
-	if u.mode == Mode.FORMATION and (t == null or u.ranged):
+	if u.mode == Mode.FORMATION and (t == null or u.ranged or _hero_to_door(u)):
 		dest = u.slot
 	elif t != null and u.mode != Mode.HERO:
 		dest = t.pos

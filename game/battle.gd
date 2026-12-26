@@ -1555,7 +1555,7 @@ func range_rings() -> Array[Dictionary]:
 		var own := u.side == human
 		if own and u.cls == "hero":
 			out.append({ pos = u.pos, r = GameData.MORALE.hero_aura_radius, kind = "aura", unit = u.id })
-		if not u.ranged or u.cls == "hero":
+		if not u.ranged:
 			continue
 		if own and not u.structure and not picked.is_empty() and not picked.has(u.id):
 			continue

@@ -130,3 +130,17 @@ func test_auto_resolve_counts_bonus() -> void:
 		0.0001,
 		"the other side is untouched",
 	)
+
+
+## Note 105: a hero reaches 6 to 6.5 m, over GameData.RANGED_REACH, and counted as a shooter: no flank or rear blow, and shields, roofs and
+## gates took him for an arrow. Only one with a missile shoots.
+func test_a_hero_who_fights_by_hand_is_no_shooter() -> void:
+	for key: String in GameData.UNITS:
+		if GameData.UNITS[key].cls != "hero":
+			continue
+		var h := SimUnit.from_data(key, 0, Vector2(3, 0), 0)
+		T.eq(h.ranged, GameData.UNITS[key].has("missile"), key)
+		if not h.ranged:
+			var foe := SimUnit.from_data("spearman", 1, Vector2.ZERO, 1)
+			foe.facing = Vector2.LEFT
+			T.eq(Combat.hit_side(h, foe), Combat.REAR, key + " strikes from behind")
