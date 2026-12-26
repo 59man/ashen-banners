@@ -49,7 +49,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 85 (built 2026-12-26). Pointing at a troop in the army builder shows a stat panel with symbols and numbers in a fixed place, not a text below. Together with 83.
 - [x] 93 (built 2026-12-26). The same stat panel on every regiment card in the campaign, with the regiment's upkeep. With 85.
 - [x] 86 (built 2026-12-26). The Ribauldequin's range is seen: as a number in the panel of 85, and on the ground in battle.
-- [ ] 87. The hero is placed before a battle like any other troop.
+- [x] 87 (built 2026-12-26). The hero is placed before a battle like any other troop.
 - [ ] 88. A switch for free fire: shooters and siege engines (not the ram) fire by themselves at what comes into range.
 - [ ] 89. The Ribauldequin drives and turns like a cart when told to shoot at a regiment.
 - [x] 90 (built 2026-12-26). Selected regiments are clearly marked on the battlefield; pictures of two or three ways for him first. **Chosen: a ring under every man (2026-12-26).**

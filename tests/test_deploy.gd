@@ -542,3 +542,53 @@ func test_pause_hides_the_panel_and_keeps_focus_after() -> void:
 	b.set_paused(false)
 	T.ok(b.hud.deploy_visible(), "back after")
 	T.eq(vp.gui_get_focus_owner(), b.hud.deploy_start_button(), "Start focused again")
+
+
+## Owner note 87: the hero is placed before the battle like any other troop: alone at the point, with regiments behind their middle.
+func test_the_hero_is_placed_too() -> void:
+	var st := Presets.make("skirmish", 1)
+	st.sides[0].controller = "human"
+	var s := BattleSim.new(st)
+	var h := s.sides[0].hero
+	var zone := s.deploy_zone(0)
+	var at := zone.get_center() + Vector2(0, 12)
+	T.ok(s.deploy_line(0, [h.id] as Array[int], at, at), "he can be placed")
+	T.ok(h.pos.distance_to(at) < 1.0 and h.slot == h.pos, "at the point: %s for %s" % [h.pos, at])
+	s.deploy_line(0, [h.id] as Array[int], zone.end + Vector2(50, 50), zone.end + Vector2(50, 50))
+	T.ok(zone.grow(0.1).has_point(h.pos), "never outside the zone")
+	var ids := s.group_ids(0, "all")
+	ids.append(h.id)
+	var mid := zone.get_center()
+	s.deploy_line(0, ids, mid - Vector2(0, 15), mid + Vector2(0, 15))
+	T.ok(absf(h.pos.distance_to(mid) - BattleSim.DEPLOY_HERO_BACK) < 1.5, "with his men: behind the middle, %.1f m" % h.pos.distance_to(mid))
+
+
+func test_the_hero_is_picked_only_before_the_battle() -> void:
+	var b: Battle = load("res://game/battle.tscn").instantiate()
+	vp.add_child(b)
+	b.start(Presets.make("skirmish", 1))
+	await tree.process_frame
+	var h := b._hero()
+	b.camera.focus = h.pos
+	b.camera.distance = 25.0
+	for i in 40:
+		await tree.process_frame
+	T.eq(b.pick_band(b._screen_of(h), 3.0), [h.id] as Array[int], "a click picks him alone")
+	b._deploy_done()
+	T.ok(h.id not in b.pick_band(b._screen_of(h), 3.0), "in battle he is led, not picked")
+	b.free()
+
+
+func test_the_defending_hero_goes_up_the_wall() -> void:
+	var st := Presets.make("defence", 1)
+	var s := BattleSim.new(st)
+	var h := s.sides[s.defender].hero
+	if h == null:
+		T.ok(false, "setup: the defender has a hero")
+		return
+	var free := s._free_places(1, s.wall_spots[0], s.wall_spots[0], [] as Array[int])
+	s.deploy_line(s.defender, [h.id] as Array[int], free[0], free[0])
+	T.ok(h.on_wall, "on the wall-top")
+	var inside := s.inner.get_center()
+	s.deploy_line(s.defender, [h.id] as Array[int], inside, inside)
+	T.ok(not h.on_wall and h.pos.distance_to(inside) < 6.0, "and down again")

@@ -1153,6 +1153,8 @@ func pick_band(screen_pos: Vector2, radius_px: float) -> Array[int]:
 				break
 	if best >= 0 and deploying and sim.units[best].on_wall:
 		return [best] # in deployment a wall unit is picked alone (its band holds the whole wall)
+	if best >= 0 and sim.units[best] == _hero():
+		return [best]
 	return sim.band_ids(human, best) if best >= 0 else ([] as Array[int])
 
 
@@ -1167,7 +1169,7 @@ func units_in_box(a: Vector2, b: Vector2) -> Array[int]:
 			bands[u.band] = true
 	var out: Array[int] = []
 	for u in _own_units():
-		if bands.has(u.band) or r.has_point(_screen_of(u)):
+		if (u.band != -1 and bands.has(u.band)) or r.has_point(_screen_of(u)):
 			out.append(u.id)
 	return out
 
@@ -1177,7 +1179,7 @@ func _own_units() -> Array[SimUnit]:
 	if human >= 0:
 		var hero := sim.sides[human].hero
 		for u in sim.units:
-			if u.side == human and not u.dead and u != hero:
+			if u.side == human and not u.dead and (u != hero or deploying): # he is placed like his men before the battle (note 87)
 				out.append(u)
 	return out
 

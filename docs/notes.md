@@ -86,8 +86,6 @@ Added 2026-12-24 ("do every note, in order"):
   First a list for him to choose from, as with 69.
   **His answer (2026-12-26): yes to the lists for 69 and 84 in `docs/suggestions/README.md`, the Bone Giant and the Lamp Wagon too.** Read as the recommended ones: Kin: the four chosen before and the Antler Warden (K1); Covenant: the three chosen before, the
   Drowned Brother (S1) and the Thing from the Well (S2); Crown: Sun Guard, Longshot, Gilded Lancer, Mortar, Buckler Man, Boiler Wagon (N1 to N6); Lamp Wagon (L1); Bone Giant (H1). Not taken: Moss Stalker (K2), Tide Maw (S3).
-- [ ] **87. Before a battle the hero can be moved like the other troops** (owner, 2026-12-26). Looked up: the deployment moves regiments (`BattleSim.deploy_line`, `_deploy_own`, `_deploy_band`), and the picking in
-  `game/battle.gd` (`pick_band`, `units_in_box`) leaves the hero out on purpose, and `_deploy_own` moves only the classes in `GameData.GROUPS`. Way: he can be picked and dragged in the deployment zone, on a wall too; the computer's side places its hero by the same rules.
 - [ ] **88. A switch for shooting on their own: with it on, shooters fire at once when a foe comes into range; for siege engines too, except the ram** (owner, 2026-12-26). Looked up: the code has no such switch (nothing named
   fire at will or hold fire in `sim`, `game`, `ui`, `data`). Engines are aimed by a click on a tower, wall or gate (`Battle.right_click_target`), and an `engine` never aims at troops today (comment at the Ribauldequin in `GameData.UNITS`).
   Way: a button on the command bar for the selected regiments, with a symbol, shown lit when on; off means they hold their fire until told. The computer uses the same switch. Still to settle: whether engines on their own pick

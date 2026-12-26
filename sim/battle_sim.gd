@@ -3447,21 +3447,40 @@ func deploy_line(side: int, ids: Array[int], a: Vector2, b: Vector2) -> bool:
 	if time > 0.0:
 		return false
 	var own := _deploy_own(side, ids)
-	if own.is_empty():
+	var hero := sides[side].hero
+	if hero != null and (hero.dead or hero.id not in ids):
+		hero = null
+	if own.is_empty() and hero == null:
 		return false
-	for id in own:
+	for id in own + ([hero.id] if hero != null else []):
 		if units[id].on_wall:
 			_take_off_wall(units[id])
 	_walled = _wall.has(1)
 	own = _own_ids(side, own)
 	if kind == "siege" and side == defender and _on_wall_block(a):
 		own = _deploy_on_wall(own, a, b)
+	if hero != null:
+		_deploy_hero(hero, a, b, not _deploy_own(side, ids).is_empty())
 	if not own.is_empty():
 		_deploy_ground(side, own, a, b)
 	if kind == "siege" and side != defender and defender >= 0:
 		_place_ladders()
 		_redeployed = true
 	return true
+
+
+## The hero is placed like his men (owner note 87): alone at `a` (on the wall-top there, if it has a free place), with regiments
+## DEPLOY_HERO_BACK metres behind the middle of their line.
+func _deploy_hero(hero: SimUnit, a: Vector2, b: Vector2, led: bool) -> void:
+	var side := hero.side
+	if not led and kind == "siege" and side == defender and _on_wall_block(a):
+		var free := _free_places(1, a, a, [hero.id] as Array[int])
+		if not free.is_empty():
+			_put_on_wall(hero, free[0])
+			_walled = true
+			return
+	var p := (a + b) / 2.0 - line_facing(side, a, b) * DEPLOY_HERO_BACK if led else a
+	_teleport(hero, _deploy_point(p, deploy_zone(side), deploy_hole(side)))
 
 
 ## Every living man of the bands of `ids` of `side`: who deploy_line moves (OrderPreview too).
@@ -3770,6 +3789,9 @@ func _teleport(u: SimUnit, p: Vector2) -> void:
 	_stand(u)
 	_set_mods(u)
 	_pos[u.id] = p
+
+
+const DEPLOY_HERO_BACK := 10.0 # m behind the line he is placed with
 
 
 func _take_off_wall(u: SimUnit) -> void:
