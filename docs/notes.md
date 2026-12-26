@@ -96,3 +96,6 @@ Added 2026-12-24 ("do every note, in order"):
   0.70 of 1.00), worst the Beasts' tracks, `battle_music_2`, `campaign_music_dead`, `victory_music`. Two were remade as a trial, neither good enough yet: `battle_music` 0.69 (before 0.61), `battle_music_2` 0.68 (before 0.15) with four gaps;
   they lie in `build/music` of the worktree `select`, not in the game. The check cannot judge drums alone or choirs, so the owner's ears decide. First thing to try: more takes, and orders with fewer drums; old orders are lists of words, which
   gave 0.00 in the test.
+- [ ] **83. The quick battle's army builder shakes when the pointer moves between the Powder Master and the Ribauldequin** (owner, 2026-12-26). Looked up: pointing at a card writes its text into one centred label
+  (`_info`, `_describe` in `game/army_builder.gd`), which has no fixed height or width. Likely cause, not yet rebuilt: the Ribauldequin's text is much longer than the Powder Master's, so the label grows, the centred page moves, the card slips
+  from under the pointer, and it jumps back. Way: a fixed place for the text, sized for the longest one; a test that no card moves while every troop of every faction is pointed at.
