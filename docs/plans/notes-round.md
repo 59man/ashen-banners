@@ -70,6 +70,10 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 106. Grenadier: a bigger blast (flash, fire, earth, smoke, scorch) and its own sound; harm as today.
 - [ ] 107. Horn-Caller: his buff as a steady aura, and he fights as infantry.
 - [ ] 108. Halberdiers and Pikemen: a bonus against giants.
+- [ ] 109. Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go. Ask about loose first.
+- [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105.
+- [ ] 111. Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.
+- [ ] 112. A soft sound in place of the horn when units are moved before the battle.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
