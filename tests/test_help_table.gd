@@ -249,3 +249,42 @@ func test_the_campaign_help_names_the_seasons_and_each_weather() -> void:
 		T.ok(t.contains(k.capitalize()), "the help names " + k)
 	for k in GameData.WEATHER:
 		T.ok(t.contains(GameData.WEATHER[k].desc), "the help carries the desc of " + k)
+
+
+## Note 104: the Controls tab's third column and the Back button lay beyond the right edge at 1920x1080. Sizes are the screen in interface
+## pixels: 1422 x 800 is any 16:9 screen at the automatic size, 960 x 540 is 200 % at 1920x1080.
+const SCREENS: Array[Vector2i] = [Vector2i(1422, 800), Vector2i(1280, 800), Vector2i(1097, 617), Vector2i(960, 540)]
+
+
+func test_the_options_lie_inside_the_screen_at_every_interface_size() -> void:
+	var o := OptionsScreen.new()
+	vp.add_child(o)
+	for s in SCREENS:
+		vp.size = s
+		for tab: String in o._pages:
+			o.show_tab(tab)
+			for i in 4:
+				await tree.process_frame
+			for b: Button in o.find_children("*", "Button", true, false):
+				if b.is_visible_in_tree():
+					var r := b.get_global_rect()
+					T.ok(r.position.x >= 0.0 and r.end.x <= s.x, "%s at %s: '%s' ends at %.0f" % [tab, s, b.text, r.end.x])
+			T.ok(o._back.get_global_rect().end.y <= s.y, "%s at %s: Back is in sight" % [tab, s])
+
+
+func test_the_pause_pages_lie_inside_the_screen_at_every_interface_size() -> void:
+	var b := _battle()
+	b.set_paused(true)
+	var panel: Control = b.hud._help.get_child(0)
+	var table: Control = b.hud._help.get_meta("table")
+	var scroll: Control = table.get_parent().get_parent()
+	for s in SCREENS:
+		vp.size = s
+		for i in BattleHud.help_pages().size():
+			b.hud.show_help_page(i)
+			for k in 3:
+				await tree.process_frame
+			var r := panel.get_global_rect()
+			T.ok(Rect2(Vector2.ZERO, s).encloses(r), "page %d at %s: %s" % [i + 1, s, r])
+			if s.y >= 800:
+				T.ok((scroll.get_child(0) as Control).size.y <= scroll.size.y, "page %d at %s needs no scrolling" % [i + 1, s])
