@@ -50,6 +50,8 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 86. The Ribauldequin's range is seen: as a number in the panel of 85, and on the ground in battle.
 - [ ] 87. The hero is placed before a battle like any other troop.
 - [ ] 88. A switch for free fire: shooters and siege engines (not the ram) fire by themselves at what comes into range.
+- [ ] 89. The Ribauldequin drives and turns like a cart when told to shoot at a regiment.
+- [ ] 90. Selected regiments are clearly marked on the battlefield; pictures of two or three ways for him first.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
