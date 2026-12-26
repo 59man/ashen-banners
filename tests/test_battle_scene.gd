@@ -1242,7 +1242,7 @@ func test_space_is_a_key_only_action():
 func test_the_help_explains_the_range_key_and_the_war_cry():
 	var pages := BattleHud.help_pages()
 	T.ok(pages[0].contains("Holding Space") and pages[0].contains("Show how far shooters reach: hold Space"), "the camera page names the range key")
-	T.ok(pages[4].contains("War cry") and pages[4].contains("War cry: troops within"), "the Captain page names the war cry")
+	T.ok(pages[4].contains("Your hero's first ability") and pages[4].contains("Point at a skill's button"), "the hero's page says where his skills are explained (each on its own button since note 110)")
 
 
 ## Phase C Task 8: one banner per living band of both sides; a selected band's banner is gold; a banner band has no
@@ -1649,7 +1649,7 @@ func test_help_tabs_open_their_page_with_the_mouse() -> void:
 	b.hud.show_help_page(-1)
 	T.eq(b.hud.help_page(), tabs.size() - 1, "going back from the first page wraps to the last")
 	var p := BattleHud.help_pages()[4]
-	T.ok(p.contains("Hold the line") or p.contains("Second ability"), "the Captain page names the second ability too")
+	T.ok(p.contains("His other skills and spells"), "the hero's page names the other skills too")
 	b.free()
 
 
