@@ -266,7 +266,7 @@ func test_field_hash_unchanged(): # recorded before the Task 2 speed-ups; a pure
 	for i in 900:
 		s.step()
 	print("SIM field hash: %d" % s.state_hash())
-	T.eq(s.state_hash(), 35259191, "same field result") # owner notes 2026-12-23 (men engage at 6 m, a landed cavalry charge breaks ranks, larger woods and ridges) changed it on purpose: 3465998697 -> 35259191; owner 2026-12-22 TROOP_HP_SCALE 8.5 -> 6.375: 2143159033 -> 4193330235 on purpose
+	T.eq(s.state_hash(), 259068184, "same field result") # slopes in place of the hill's flat bonuses (land step 4, 2026-12-26) changed it on purpose, from 35259191; owner notes 2026-12-23 (men engage at 6 m, a landed cavalry charge breaks ranks, larger woods and ridges) changed it on purpose: 3465998697 -> 35259191; owner 2026-12-22 TROOP_HP_SCALE 8.5 -> 6.375: 2143159033 -> 4193330235 on purpose
 
 
 func test_step_cost_at_3000_units(): # field x3, armies engaged: measure steps 300 to 600

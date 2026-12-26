@@ -300,6 +300,7 @@ static func setup(m: Dictionary, seed: int) -> BattleSetup:
 			CampaignData.BATTLE_TERRAIN,
 			st.sides[1].at,
 		)
+		st.land = CampaignData.SIEGE_LAND
 	else: # a field battle is fought on a ground (the seeds take turns, as the campaign's nodes do)
 		var g: Dictionary = CampaignData.GROUND[
 			["plain", "hills", "forest", "marsh", "river"][seed % 5] # the grounds the fit was made on
