@@ -99,3 +99,9 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **83. The quick battle's army builder shakes when the pointer moves between the Powder Master and the Ribauldequin** (owner, 2026-12-26). Looked up: pointing at a card writes its text into one centred label
   (`_info`, `_describe` in `game/army_builder.gd`), which has no fixed height or width. Likely cause, not yet rebuilt: the Ribauldequin's text is much longer than the Powder Master's, so the label grows, the centred page moves, the card slips
   from under the pointer, and it jumps back. Way: a fixed place for the text, sized for the longest one; a test that no card moves while every troop of every faction is pointed at.
+- [ ] **84. Every faction has at least 15 different units, built by tiers: infantry, cavalry, ranged and so on each with their steps, and some special units** (owner, 2026-12-26). Widens note 69. Looked up (`GameData.UNITS`, without
+  the four heroes of each): Humans 16, Hollow Host 16, Covenant 14, Briarhorn Kin 11, Sun-Forged Crown 10. So at least 1 more for the Covenant, 4 for the Kin and 5 for the Crown. Tiers today: only the Humans and the Hollow Host
+  have several third-tier units (three each); the Kin and the Covenant have one, the Crown has none. Factions stay different (the Covenant has no cavalry, the Kin no mages): a missing line is replaced by something of their own.
+  First a list for him to choose from, as with 69.
+- [ ] **85. In the quick battle's army builder, pointing at a troop shows its stats properly, not as a text below** (owner, 2026-12-26). Looked up: `_describe` in `game/army_builder.gd` writes one line of text (`UnitStats.facts`) under
+  the cards. Way: a stat panel in a fixed place with a symbol and a number for each stat, as he asked for the other panels; it replaces the text label, so it also removes the likely cause of note 83. Build 83 and 85 together.

@@ -46,11 +46,13 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 63. One click on the Captain's portrait selects him and brings the camera (17 did it with the second click).
 - [x] 64. A button Clear beside Random in the quick battle's army builder, for each side.
 - [ ] 83. The army builder of the quick battle stands still while the pointer moves over the cards.
+- [ ] 85. Pointing at a troop in the army builder shows a stat panel with symbols and numbers in a fixed place, not a text below. Together with 83.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
 - [ ] 68. One height map for the battlefield: hills as part of the land, varied fields, slopes with rules. Big: its own design and plan first.
 - [ ] 69. More units for the Briarhorn Kin (11) and the Covenant (14), about 16 like the other two; first a list for him to choose from.
+- [ ] 84. At least 15 units for every faction, in tiers for each kind of troop, and some special ones: Covenant +1, Kin +4, Crown +5 or more. One list for him together with 69.
 
 ## Part 3: the campaign
 
