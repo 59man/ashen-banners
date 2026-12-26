@@ -1302,7 +1302,7 @@ own rules unless the owner says otherwise.
   1/6, 2/6 and 3/6. The Chain Warden first won 6/6 with 5 % army damage and 10 % damage in the ability; both were removed.
   Six battles are few: a rough check, not proof of balance.
 - **A hero who fights by hand is no shooter (note 105, 2026-12-26).** His reach over `RANGED_REACH` made him one: no flank or rear blow, and shields took his blows for shots. Only a hero block with a `missile` shoots now. Wins of the newest hero in 12 battles,
-  before the fix, with it, and after setting the numbers: Castellan 7, 10, 8 (dmg 20 to 16, hp 800 to 760); Bone Reeve 3, 0, 4 (dmg 14 to 19, hp 660 to 740); Chain Warden 7, 12, 8 (dmg 20 to 17, hp 780 to 720); Sky Reader 5, 4; Navigator 5, 5. The two at
+  before the fix, with it, and after setting the numbers: Castellan 7, 10, 8 (dmg 20 to 16, hp 800 to 760); Bone Reeve 3, 0, 4 (dmg 14 to 18, hp 660 to 760: he must strike weaker than the Pale Herald); Chain Warden 7, 12, 8 (dmg 20 to 17, hp 780 to 720); Sky Reader 5, 4; Navigator 5, 5. The two at
   8 are over the 60 % target: weaker numbers still gave 8, because the Ranger, the Ash Prophet and the Veil Mother lose every time; their bonuses (map sight, stronger mages, more called troops) hardly count in this test.
 
 ## Phase 9 Part 3 Task 4: cheaper melee, measured and left alone (2026-12-22)
