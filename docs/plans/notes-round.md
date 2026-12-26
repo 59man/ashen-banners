@@ -59,8 +59,8 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 95. The ammunition left is seen on each shooter's card and flag.
 - [ ] 96. Every trait, skill and gear effect names whom it affects (hero, army, a kind of troop, a radius, the enemy) and when.
 - [ ] 97. A beaten horde army leaves the place: it falls back, or is gone when beaten in its camp or with too few men.
-- [ ] 98. An attack no longer eats all movement points: the winner keeps what is left, less a fixed cost. Ask him first. With 97.
-- [ ] 99. What is left of a burnt town and of the Kin's start place, and what it takes to settle there. Ask him first. With 97.
+- [ ] 98. An attack no longer eats all movement points: the winner keeps what is left, less a fixed cost (his yes, 2026-12-26). With 97.
+- [ ] 99. The Kin stand in one place and must be beaten several times (his answer, 2026-12-26; nothing about ruins). Built as part of 97; check too why the computer's horde does not move.
 - [ ] 100. No yellow square round the back button on the tutorial's victory screen.
 - [ ] 101. Neutral towns at different stages of building, by size, distance and seed, with a garrison to match.
 - [ ] 102. **Bug, first of this list:** a right click on the gate does nothing for a ram or foot troops, only for shooting engines. And a pointer, light and mark on the gate for every troop that can strike it, not only engines. With 90.
