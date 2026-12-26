@@ -148,3 +148,7 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **98. After attacking an army you lose all movement points for the turn** (owner, 2026-12-26, said together with note 97). Looked up: this is today's rule for every attack, also on the Kin; the help says "an attack ends that army's
   day". With note 97 it means a beaten horde army still stands there and nothing can be done about it that turn. Read as a complaint; to be confirmed with him before building. Way: the winner of a field battle keeps the points it had left,
   less a fixed cost for the attack, and may march on or attack again while it has points; the loser has none. The computer plays by the same rule. Belongs with note 97.
+- [ ] **99. He could settle again in a town of the Briarhorn Kin, which is weird** (owner, 2026-12-26; he asked for a look at his save). Looked up in a copy of his `auto.save` (turn 20, he plays the Crown): the Kin are out, with one town
+  burnt. He holds Vellmoor with a keep of level 1 and no garrison, most likely that burnt town: today a ruin may be taken and rebuilt by any faction but a horde (`Campaign._burn`). The Kin's own start place (map node 1) is no town in
+  the save, only a spot where roads meet, because a horde starts without one (`HOME.town` false). To ask him: which of the two felt weird, and what should be there. Proposal: a ruin looks burnt on the map and costs gold and some turns to
+  settle; the Kin's start place is drawn as their camp ground, which can be destroyed but not settled. Belongs with note 97.
