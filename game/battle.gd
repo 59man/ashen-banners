@@ -20,6 +20,8 @@ extends Node
 signal finished(result: BattleResult)
 
 const MENU_SCENE := "res://game/army_builder.tscn" # a quick battle ends back in the army builder
+const SHAKE_BLAST := 0.12 # ... when a grenade bursts at the camera's focus, none SHAKE_BLAST_FAR metres off (owner note 106)
+const SHAKE_BLAST_FAR := 45.0
 const SHAKE_BREAK := 0.35 # metres of camera shake when a gate, tower or wall section breaks (PLAY-18)
 const MAX_STEPS := 5 # per frame; a longer hitch drops the backlog instead of simulating it
 const COLOURS: Array[Color] = [Color("#3f5f9e"), Color("#a63a34")] # by side index, for sides of one faction
@@ -170,6 +172,7 @@ func start(setup: BattleSetup) -> void:
 			col = GameData.FACTIONS[f].colour
 		cols.append(col)
 	view = BattleView.new()
+	view.blasted.connect(func(at: Vector2) -> void: camera.shake(SHAKE_BLAST * maxf(0.0, 1.0 - at.distance_to(camera.focus) / SHAKE_BLAST_FAR)))
 	add_child(view)
 	view.setup(sim, cols)
 	camera = CameraRig.new()

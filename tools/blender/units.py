@@ -3604,9 +3604,9 @@ def grenadier(m):
 
 
 def grenade(m, c):
-    m.blob(c, (.060, .060, .060), "char", n=8)
-    m.limb(c + V((0, 0, .05)), c + V((0, 0, .09)), .018, .014, "wood", n=5)
-    m.blob(c + V((0, 0, .10)), .016, "lamp", n=4)
+    m.blob(c, (.078, .078, .078), "char", n=8)
+    m.limb(c + V((0, 0, .065)), c + V((0, 0, .115)), .022, .018, "wood", n=5)
+    m.blob(c + V((0, 0, .125)), .020, "lamp", n=4)
 
 
 @unit("pistoleer", "Pistoleer", "player")

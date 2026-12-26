@@ -86,9 +86,6 @@ Added 2026-12-24 ("do every note, in order"):
   First a list for him to choose from, as with 69.
   **His answer (2026-12-26): yes to the lists for 69 and 84 in `docs/suggestions/README.md`, the Bone Giant and the Lamp Wagon too.** Read as the recommended ones: Kin: the four chosen before and the Antler Warden (K1); Covenant: the three chosen before, the
   Drowned Brother (S1) and the Thing from the Well (S2); Crown: Sun Guard, Longshot, Gilded Lancer, Mortar, Buckler Man, Boiler Wagon (N1 to N6); Lamp Wagon (L1); Bone Giant (H1). Not taken: Moss Stalker (K2), Tide Maw (S3).
-- [ ] **106. A bigger explosion for the Grenadier, bigger to look at and with its own sound** (owner, 2026-12-26). Looked up: a grenade lands with a puff of dust 2.2 m wide and the sound of a musket shot (`MISSILES.grenade.lands`,
-  `BattleView._on_missile_landed`). Way: a flash, a ball of fire, earth thrown up, smoke that hangs, a scorched spot and a short shake close by; a grenade 30 % larger in the hand and in flight; a real blast sound with two or three takes.
-  Read as look and sound, not more damage; the width of the harm (`splash`) stays, unless he says otherwise. The Engineer's grenade gets the same.
 - [ ] **107. The Horn-Caller should give his buff passively and fight as an infantry unit** (owner, 2026-12-26). Looked up: he is an infantry block with a horn (`UNITS.horn_caller`), but blows it as a spell at every `attack_time` instead of
   striking (`BattleSim._cast`). Way: his buff becomes an aura round him that always works while he lives and has not routed (as the heroes' army skills, shown by the gold ring), no casting; he gets a real blow (club or axe, its clip through
   the skill `unit-animation`), and the horn hangs at his belt or is blown once when a charge begins. Balance measured, his regiment size looked at.

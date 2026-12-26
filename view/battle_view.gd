@@ -615,21 +615,29 @@ const CHARGE_MARK_TIME := 2.0 # seconds the mark stands over its banner
 const CHARGE_POOL := 12 # nodes ever made for charge bursts
 const BLOOD_COLOUR := Color("#4a0c0c") # dark, grim, not gore
 const FX_BURSTS := {
-	blood = { amount = 5, speed = 2.2, size = 0.12, life = 0.45, colour = BLOOD_COLOUR, cap = BLOOD_POOL, lift = 1.0 },
+	blood = { amount = 5, speed = 2.2, size = 0.12, life = 0.45, colour = BLOOD_COLOUR, cap = BLOOD_POOL, lift = 1.0, gravity = -6.0, look = "speck" },
 	charge = { amount = 14, speed = 3.2, size = 0.6, life = 0.9, colour = ROCK_DUST_COLOUR, cap = CHARGE_POOL, lift = 0.5 },
+	# a grenade's blast (owner note 106): a ball of fire, earth thrown up, smoke that hangs
+	fire = { amount = 16, speed = 5.5, size = 1.5, life = 0.4, colour = Color("#ff9a3c"), cap = 24, lift = 0.7, gravity = 1.0, look = "glow" },
+	earth = { amount = 22, speed = 9.0, size = 0.17, life = 1.1, colour = Color("#4a3a2a"), cap = 24, lift = 0.3, gravity = -13.0, look = "speck" },
+	smoke = { amount = 12, speed = 2.4, size = 1.9, life = 3.2, colour = Color(0.3, 0.28, 0.26, 0.42), cap = 24, lift = 0.9, gravity = 0.35 },
 }
+const SCORCHES := 40 # burnt spots kept on the ground; then the oldest one is used again
+const SCORCH_WIDE := 3.6 # metres
+const BLAST_LIGHTS := 6
+signal blasted(at: Vector2) # a grenade burst there: the picture jolts (Battle)
 
 ## What is to be heard of the last sync, for BattleAudio.play_noises: a blow { by, on, at } as the drawn weapon lands, a shot as it
 ## leaves the bow and as it strikes { clip, at }.
 var noises: Array[Dictionary] = []
 var _flown := { } # indexes in this frame's events of the hits whose shot flies a missile
 var _blood_frame := 0 # sprays started this frame
-var _fx_pools := { blood = [], charge = [] } # finished bursts waiting for reuse
-var _fx_made := { blood = 0, charge = 0 } # nodes made per kind (the cap)
+var _fx_pools := { blood = [], charge = [], fire = [], earth = [], smoke = [] } # finished bursts waiting for reuse
+var _fx_made := { blood = 0, charge = 0, fire = 0, earth = 0, smoke = 0 } # nodes made per kind (the cap)
 var _fx_mesh: SphereMesh
 var _puff_mesh: QuadMesh
 var _dust_idle: Array[CPUParticles3D] = [] # emitters of bands that left
-var burst_starts := { blood = 0, charge = 0 } # test aid: bursts started, by kind
+var burst_starts := { blood = 0, charge = 0, fire = 0, earth = 0, smoke = 0 } # test aid: bursts started, by kind
 var last_burst_amount := { blood = 0, charge = 0 } # test aid: the specks of the latest one
 
 
@@ -707,6 +715,56 @@ func _soft_puff() -> QuadMesh:
 	return _puff_mesh
 
 
+## The same cloud, added to what is behind it: light, not matter.
+func _glow_puff() -> QuadMesh:
+	if _flash_mesh == null:
+		_flash_mesh = _soft_puff().duplicate(true)
+		(_flash_mesh.material as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	return _flash_mesh
+
+
+## A grenade bursts at `at`: fire, a flash of light, earth, smoke, and a burnt spot that stays.
+func _blast(at: Vector2) -> void:
+	for kind: String in ["smoke", "earth", "fire"]:
+		_fx_burst(kind, at)
+	var y := ground_height_at(at)
+	if _lights.size() < BLAST_LIGHTS:
+		var l := OmniLight3D.new()
+		l.light_color = Color("#ffb060")
+		l.omni_range = 14.0
+		add_child(l)
+		_lights.append(l)
+	var light: OmniLight3D = _lights.pop_front() # the oldest one
+	_lights.append(light)
+	light.position = Vector3(at.x, y + 1.8, at.y)
+	light.light_energy = 7.0
+	create_tween().tween_property(light, "light_energy", 0.0, 0.28)
+	var spot: MeshInstance3D
+	if _scorches.size() < SCORCHES:
+		if _scorch_mesh == null:
+			_scorch_mesh = PlaneMesh.new()
+			_scorch_mesh.size = Vector2.ONE * SCORCH_WIDE
+			var mat: StandardMaterial3D = _soft_puff().material.duplicate()
+			mat.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+			mat.albedo_color = Color(0.05, 0.04, 0.03, 0.75)
+			mat.render_priority = -1
+			_scorch_mesh.material = mat
+		spot = MeshInstance3D.new()
+		spot.mesh = _scorch_mesh
+		spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(spot)
+	else:
+		spot = _scorches.pop_front()
+	_scorches.append(spot)
+	spot.transform = Transform3D(land_tilt(at).scaled(Vector3.ONE * randf_range(0.8, 1.15)), Vector3(at.x, y + 0.05, at.y))
+	blasted.emit(at)
+
+
+var _lights: Array[OmniLight3D] = []
+var _scorches: Array[MeshInstance3D] = []
+var _scorch_mesh: PlaneMesh
+
+
 func _fx_speck() -> SphereMesh:
 	if _fx_mesh == null:
 		_fx_mesh = SphereMesh.new()
@@ -780,10 +838,10 @@ func _fx_burst(kind: String, at: Vector2) -> void:
 		p.spread = 75.0
 		p.initial_velocity_min = spec.speed / 3.0
 		p.initial_velocity_max = spec.speed
-		p.gravity = Vector3(0, -6.0 if kind == "blood" else -0.6, 0)
+		p.gravity = Vector3(0, spec.get("gravity", -0.6), 0)
 		p.scale_amount_min = 0.7 * spec.size
 		p.scale_amount_max = 1.5 * spec.size
-		if kind == "blood":
+		if spec.get("look", "") == "speck":
 			p.color = spec.colour
 			p.mesh = _fx_speck()
 		else: # dust thins out as it drifts
@@ -791,7 +849,7 @@ func _fx_burst(kind: String, at: Vector2) -> void:
 			fade.set_color(0, spec.colour)
 			fade.set_color(1, Color(spec.colour, 0.0))
 			p.color_ramp = fade
-			p.mesh = _soft_puff()
+			p.mesh = _glow_puff() if spec.get("look", "") == "glow" else _soft_puff()
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(p)
 		p.finished.connect(pool.append.bind(p))
@@ -799,7 +857,7 @@ func _fx_burst(kind: String, at: Vector2) -> void:
 		return
 	p.position = Vector3(at.x, ground_height_at(at) + spec.lift, at.y)
 	p.restart()
-	burst_starts[kind] += 1
+	burst_starts[kind] = burst_starts.get(kind, 0) + 1
 	last_burst_amount[kind] = p.amount
 
 
@@ -1453,10 +1511,7 @@ func _new_powder(smoke: bool, pool: Array[CPUParticles3D]) -> CPUParticles3D:
 		p.scale_amount_max = 0.8
 		fade.set_color(0, FLASH_COLOUR)
 		fade.set_color(1, Color(FLASH_COLOUR.darkened(0.3), 0.0))
-		if _flash_mesh == null:
-			_flash_mesh = _soft_puff().duplicate(true)
-			(_flash_mesh.material as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		p.mesh = _flash_mesh
+		p.mesh = _glow_puff()
 	p.color_ramp = fade
 	add_child(p)
 	p.finished.connect(pool.append.bind(p))
@@ -1619,7 +1674,7 @@ func _on_missile_landed(info: Dictionary) -> void:
 	var at := Vector2(info.at.x, info.at.z)
 	noises.append({ clip = GameData.MISSILES[info.kind].lands, at = at })
 	if info.kind == "grenade":
-		_dust(at, _rock_pool, 24, 2.2, 0.8)
+		_blast(at)
 	if info.target_id < _sim.units.size() and _sim.units[info.target_id].structure:
 		_debris(at, info.at.y) # a shot on a wall, gate or tower: chunks and dust
 		if info.kind == "rock":

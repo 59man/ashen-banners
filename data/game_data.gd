@@ -2271,7 +2271,7 @@ const MISSILES := {
 	stone = { loose = "catapult", lands = "boulder", speed = 35.0, arc = 0.35, arc_max = 25.0, length = 0.9, radius = 0.45, colour = Color("#7f7a70"), stick = 0.0, scatter = 0.0 },
 	ball = { loose = "musket", lands = "arrow_hit", clip = "musket", rise = 0.4, speed = 160.0, arc = 0.0, arc_max = 0.0, length = 0.5, radius = 0.05, colour = Color("#ffd98a"), glow = true, stick = 0.0, scatter = 0.6 }, # a lead ball: a streak of light, gone at once
 	cannonball = { loose = "volley", lands = "boulder", speed = 110.0, arc = 0.04, arc_max = 4.0, length = 0.3, radius = 0.16, colour = Color("#2c2a28"), stick = 0.0, scatter = 0.0 },
-	grenade = { loose = "throw", lands = "musket", clip = "grenade", speed = 22.0, arc = 0.3, arc_max = 7.0, length = 0.2, radius = 0.1, colour = Color("#2c2a28"), stick = 0.0, scatter = 0.8 }, # bursts where it lands (BattleView)
+	grenade = { loose = "throw", lands = "blast", clip = "grenade", speed = 22.0, arc = 0.3, arc_max = 7.0, length = 0.26, radius = 0.13, colour = Color("#2c2a28"), stick = 0.0, scatter = 0.8 }, # bursts where it lands (BattleView)
 	rock = { loose = "throw", lands = "boulder", speed = 30.0, arc = 0.4, arc_max = 30.0, length = 1.4, radius = 0.7, colour = Color("#6e6558"), stick = 0.0, scatter = 0.0 },
 	bone_load = { loose = "catapult", lands = "boulder", speed = 33.0, arc = 0.35, arc_max = 25.0, length = 1.0, radius = 0.4, colour = Color("#d9d3bf"), stick = 0.0, scatter = 0.0 },
 }

@@ -67,7 +67,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 103 (built 2026-12-26). Shooters without ammunition keep their place until the whole regiment is out. With 92 and 95.
 - [x] 104 (built 2026-12-26). The Controls tab of the Options and every pause page lie inside the screen at each interface size (tested down to 960 x 540).
 - [x] 105 (built 2026-12-26). **Bug:** the sim counts every hero as ranged (reach over 5 m): hits, shields and signs; a hero who fights by hand is melee.
-- [ ] 106. Grenadier: a bigger blast (flash, fire, earth, smoke, scorch) and its own sound; harm as today.
+- [x] 106 (built 2026-12-26). Grenadier: a bigger blast (flash, fire, earth, smoke, scorch) and its own sound; harm as today.
 - [ ] 107. Horn-Caller: his buff as a steady aura, and he fights as infantry.
 - [x] 108 (built 2026-12-26). Halberdiers and Pikemen: a bonus against giants.
 - [ ] 109. Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go, loose too (his yes, 2026-12-26).
