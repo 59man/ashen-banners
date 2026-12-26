@@ -239,6 +239,8 @@ static func class_icons(key: String) -> Array:
 			out.append(["up", "+%d%% on %s" % [roundi((m - 1.0) * 100.0), GameData.GROUP_NAMES[c].to_lower()], 1])
 		if d.cls in GameData.BEATS[c]:
 			weak.append(GameData.GROUP_NAMES[c].to_lower())
+	if d.get("vs", { }).has("giant"):
+		out.append(["up", "+%d%% on giants" % roundi((d.vs.giant - 1.0) * 100.0), 1])
 	for w in weak:
 		out.append(["down", "weak to " + w, -1])
 	return out

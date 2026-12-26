@@ -1285,6 +1285,8 @@ func _new_band(side: int, key: String, rid: int, order: int, at: Vector2, facing
 		pace = 0.0,
 		slack = false,
 		dirty = true,
+		moves = false, # it walks, wheels or rides on this step (_march): its men keep pace with their slots (_update)
+		dry = false, # its shooters have no shot left (_waits_at)
 		via = Vector2.INF,
 		route = PackedVector2Array(), # phase D2 Task 9: the points of a route still to walk after the goal (move_route)
 		target = -1,
@@ -1579,7 +1581,8 @@ func _march(side: int, b: int) -> void:
 		band.then = 0
 	var turn: bool = band.facing != band.goal_facing
 	var walk: bool = band.anchor != band.goal
-	if not (turn or walk or band.dirty or band.ride > 0.0):
+	band.moves = turn or walk or band.ride > 0.0
+	if not (band.moves or band.dirty):
 		return
 	if turn:
 		var a: float = band.facing.angle_to(band.goal_facing)
@@ -1873,13 +1876,15 @@ func _update(u: SimUnit) -> void:
 	elif u.mode == Mode.FORMATION and (t == null or (u.ranged and not u.brawl) or (u.rank >= 0 and not u.brawl) or _hero_to_door(u)): # shooters and men in ranks keep their slot
 		var to_slot := (u.slot if via == Vector2.INF else via) - u.pos
 		var d := to_slot.length()
-		if d > GameData.SLOT_TOLERANCE and not (t != null and u.rank >= 0 and _in_contact(u, t)):
+		# on the march he keeps on his slot step by step: with the tolerance he ran 0.3 m, stood and ran again (owner note 122)
+		var near := 0.001 if u.rank >= 0 and sides[u.side].bands[u.band].moves else GameData.SLOT_TOLERANCE
+		if d > near and not (t != null and u.rank >= 0 and _in_contact(u, t)):
 			vel = to_slot / d * minf(speed, d / STEP) # never overshoots the slot
 	if t != null:
 		var rch := GameData.SHOOTER_MELEE_REACH if u.brawl and u.ranged else _reach[u.id]
 		var dist := u.pos.distance_to(t.pos)
 		# an engine stops with the gate's edge in reach: no crowd presses it on, and a second one finds room beside it
-		var stop := (rch + t.radius) * STOP_AT if u.engine else rch * STOP_AT
+		var stop := (rch + t.radius) * STOP_AT if u.engine else maxf(rch * STOP_AT, u.waits)
 		if (
 			(dist > stop or u.blocked)
 			and (u.mode == Mode.FREE or (u.mode == Mode.FORMATION and (u.brawl or (not u.ranged and u.rank < 0 and not _hero_to_door(u)))))
@@ -4103,6 +4108,7 @@ func _think(u: SimUnit) -> void:
 				u.slot = u.pos
 		if u.target != null and u.mage and GameData.SPELLS[u.spell].kind in OWN_SPELLS:
 			_follow_fight(u)
+	u.waits = _waits_at(u) if u.ammo == 0 and u.mode == Mode.FREE else 0.0
 	_push[u.id] = _crowd_push(u)
 	if morale_on and u.max_morale > 0.0 and (_step_index + u.id) % THINK_EVERY == 0:
 		_morale_step(u)
@@ -4270,6 +4276,17 @@ func _close_in(band: Dictionary, a: Vector2, men: Array) -> void:
 	var lat := d.dot(across)
 	var half: float = absf(band.offs[0].x) if not band.offs.is_empty() else 0.0 # half its front rank's width
 	band.goal = a + f * maxf(d.dot(f) - gap, 0.0) + across * signf(lat) * maxf(absf(lat) - half, 0.0)
+
+
+## Owner note 103: how near a loose shooter without a shot (in a town: in ranks he keeps his slot) goes to the foe: as near as his
+## comrades who still shoot, 0.0 (all the way) once nobody of his regiment has a shot. Whoever comes to him he fights.
+func _waits_at(u: SimUnit) -> float:
+	if u.band < 0 or not u.ranged or u.target == null or (over_wall(u, u.target) and not u.arc): # his comrades walk on too
+		return 0.0
+	var band: Dictionary = sides[u.side].bands[u.band]
+	if not band.dry:
+		band.dry = not band.men.any(func(m: SimUnit) -> bool: return not m.dead and m.ammo != 0)
+	return 0.0 if band.dry else u.reach * STOP_AT
 
 
 ## True while one of `men` (unit ids) has a shot left (ammo -1 is no limit).

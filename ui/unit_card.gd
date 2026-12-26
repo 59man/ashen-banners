@@ -18,6 +18,7 @@ const STEADY := Color("#55585c") # iron
 const AMBER := Color("#d98b1c")
 const RED := Color("#b3261a")
 const GOOD := Color("#4e7a3a") # a steady regiment's morale bar
+const SHOTS := Color("#3f6f9e") # a shooter's shots left
 const BORDER := 3.0
 const STRIP := 7.0 # the faction colour along the top
 const COUNT_FONT := 20
@@ -341,12 +342,18 @@ func set_marks(kinds: Array) -> void:
 	queue_redraw()
 
 
-## The share of its shots a regiment has left: a bar up the picture's right side, with arrows at its foot when it runs low.
+## The share of its shots a regiment has left: a third bar under the morale, and a sign over the picture when it runs low.
 func set_ammo(share: float) -> void:
 	if is_equal_approx(share, ammo):
 		return
 	ammo = share
+	_layout()
 	queue_redraw()
+
+
+## A shooter's bars and count make room for the third bar (owner note 125).
+func _lift() -> float:
+	return 6.0 if ammo >= 0.0 else 0.0
 
 
 ## What the regiment is doing, drawn in the picture's top right corner: a sword (on green while it wins its melee, on red
@@ -487,7 +494,7 @@ func _layout() -> void:
 	if regiment:
 		_count.add_theme_font_size_override("font_size", REG_FONT)
 		_count.text = str(men) if small else "%d/%d" % [men, full]
-		_count.position = Vector2(0, size_px().y - 38.0)
+		_count.position = Vector2(0, size_px().y - 38.0 - _lift())
 		_count.size = Vector2(size_px().x, 24)
 		custom_minimum_size = size_px()
 		queue_redraw()
@@ -585,8 +592,9 @@ func _draw_regiment() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	draw_rect(r, Ink.PAPER.lightened(0.12) if hover_light and is_hovered() else Ink.PAPER)
 	draw_rect(Rect2(0, 0, size.x, 5.0), colour)
-	var side := minf(size.x - 12.0, size.y - 46.0) # the picture ends where the count line begins
+	var side := minf(size.x - 12.0, size.y - 46.0 - _lift()) # the picture ends where the count line begins
 	_draw_picture(Rect2((size.x - side) / 2.0, 8.0, side, side))
+	var lift := _lift()
 	var sign := InkIcons.morale_sign(state, kind)
 	if sign == "waver": # its own shape, not only a colour (owner note 23)
 		InkIcons.draw(self, Rect2((size.x - side) / 2.0, 8.0, side * 0.42, side * 0.42), sign)
@@ -603,22 +611,20 @@ func _draw_regiment() -> void:
 		var c := Rect2((size.x + side) / 2.0 - mark - 4.0, 8.0, mark + 4.0, mark + 4.0)
 		draw_rect(c, GOOD.lightened(0.3) if edge > 0 else (RED.lightened(0.15) if edge < 0 else Color(Ink.PAPER, 0.9)))
 		InkIcons.draw(self, c.grow(-1.0), DOING_ICONS[doing], Ink.INK)
-	if ammo >= 0.0:
-		var level := CommandBar.ammo_level(ammo, 1.0)
-		var ink: Color = [RED, AMBER, Ink.INK][level]
-		var top := 8.0 + mark + 6.0 # under the sign of what it does
-		var bar := Rect2(size.x - 10.0, top, 5.0, 8.0 + side - top)
-		draw_rect(bar, Ink.PAPER_DARK)
-		draw_rect(Rect2(bar.position.x, bar.end.y - bar.size.y * ammo, bar.size.x, bar.size.y * ammo), ink)
-		if level < 2:
-			InkIcons.draw_shots(self, Rect2(bar.position.x - mark - 7.0, bar.end.y - mark - 6.0, mark + 6.0, mark + 6.0), level == 0)
-	var men_bar := Rect2(6, size.y - 14, size.x - 12, 5)
+	var men_bar := Rect2(6, size.y - 14 - lift, size.x - 12, 5)
 	draw_rect(men_bar, Ink.PAPER_DARK)
 	draw_rect(Rect2(men_bar.position, Vector2(men_bar.size.x * strength, men_bar.size.y)), Ink.INK)
-	var mor_bar := Rect2(6, size.y - 8, size.x - 12, 4)
+	var mor_bar := Rect2(6, size.y - 8 - lift, size.x - 12, 4)
 	draw_rect(mor_bar, Ink.PAPER_DARK)
 	var pen := RED if state >= 2 else (AMBER if state == 1 else GOOD)
 	draw_rect(Rect2(mor_bar.position, Vector2(mor_bar.size.x * morale, mor_bar.size.y)), pen)
+	if ammo >= 0.0: # shots left, under the morale (owner note 125); the sign over the picture when they run low
+		var level := CommandBar.ammo_level(ammo, 1.0)
+		var shots := Rect2(6, size.y - 8, size.x - 12, 4)
+		draw_rect(shots, Ink.PAPER_DARK)
+		draw_rect(Rect2(shots.position, Vector2(shots.size.x * ammo, shots.size.y)), [RED, AMBER, SHOTS][level])
+		if level < 2:
+			InkIcons.draw_shots(self, Rect2((size.x + side) / 2.0 - mark - 6.0, 2.0 + side - mark, mark + 6.0, mark + 6.0), level == 0)
 	draw_rect(r.grow(-BORDER / 2.0), border_colour(), false, BORDER)
 	if group_number > 0:
 		draw_rect(Rect2(BORDER, BORDER, TAB.x, TAB.y), Ink.INK)

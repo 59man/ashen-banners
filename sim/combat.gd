@@ -54,6 +54,8 @@ static func hit_multiplier(a: SimUnit, t: SimUnit, side := -1, melee := false) -
 	elif a.cls in GameData.BEATS.get(t.cls, NONE):
 		m *= GameData.DISADV
 	m *= a.vs.get(t.cls, 1.0)
+	if t.giant:
+		m *= a.vs.get("giant", 1.0)
 	if t.structure:
 		m *= a.gate_mult # a sapper's blow on a gate (phase 7 Ruling 12)
 	if a.high > t.high:

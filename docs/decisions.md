@@ -1619,3 +1619,12 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
   Three computer-only medium campaigns of up to 40 turns, different cells the horde stood on: 13, 7, 10 before, 24, 12, 31 after. With `HORDE_RICH` (300) gold it camps and hires before it raids on.
 - A horde beaten on the march flees `HORDE_FALLBACK` (6) cells from the winner; beaten in its camp, or with fewer than `HORDE_SCATTER` (100) men left, its army is gone. The same for a person's horde: its camp is what a last town is to the others.
 - A won attack in the open costs `ATTACK_POINTS` (2 of 8) movement and the rest stays; an attack on a town still ends the turn. The computer gives such an army up to three orders a turn (`CampaignAI._again`).
+
+## March, shots, giants, start and end of a battle (notes 103, 108, 122 to 125), 2026-12-26
+
+- March (122): a man set off only when his slot was `SLOT_TOLERANCE` (0.3 m) away, ran there at full speed and stood. A walking regiment: 24 speed jumps of over 1 m/s a man and second, standing in 40 % of the steps, 4 sharp turns a second.
+  While the band moves (`band.moves`) he stays on his slot step by step: 0.1 to 0.5 jumps, 0 to 1 % standing, 0.1 turns. The time for the way is the same (7.3 s for 40 m).
+- Empty shooters (103): in ranks they kept their place already; loose in a town they went up to 57 m ahead. They now stop where the rest shoots from until nobody of the regiment has a shot (`BattleSim._waits_at`).
+- Giants (108): `vs.giant` 1.5 for Halberdier, Pikeman and Bone Spear, on top of the class. 40 Halberdiers against 8 Horned Colossi (2400 gold): giants left 5.8 before, 3.0 after; still lost.
+- A person's regiments and his reinforcements start on Hold (124, `Battle._stand`); the simulation's own start order is still Follow, which the computer replaces at once.
+- The battle music fades in 1 s when the battle is decided (123, `UiSound.hush`). The shots left are a third bar under the morale (125).

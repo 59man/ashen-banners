@@ -6,7 +6,7 @@ class_name GameData
 ## (CampaignData.BUILDINGS.smithy.armour, added in battle to every troop and the Captain of its faction).
 ## sub = the troop's job inside its class (levy, spear, bow, horse, heavy ...), tier = 1 hired, 2 and 3 by promotion (phase 7 Rulings 5 and 6; rule code asks the trait fields below, never `sub`).
 ## Traits (phase 7 Ruling 5, all optional): brace = braced against a charge into its front also while walking (others only in a standing square or ring; Combat.charge_applies);
-## shield = arrows into its front do SHIELD_RANGED_IN of their damage (Combat.hit_multiplier); vs = { class: multiplier } extra damage against that class, on top of the class counters; arc (below) = shoots over a wall.
+## shield = arrows into its front do SHIELD_RANGED_IN of their damage (Combat.hit_multiplier); vs = { class: multiplier } extra damage against that class, on top of the class counters (giant: against every giant, on top of its class); arc (below) = shoots over a wall.
 ## Siege (phase 7 Rulings 12 and 13): engine = hits only structures (a gate; one that shoots, the Mangonel, the foe's towers first), not fighting (a side with only engines left is beaten and loses them), no morale, stays at the keep in a garrison, counts 0 in the field odds;
 ## ranged_in = arrow damage it takes (an engine's roof); gate_mult = its damage on a structure is this many times its blow on a man; ladder_work = how many men it counts for the campaign's ladder points; breaks_walls = an army with one may assault a walled city at once.
 ## summoned = called onto the field by a summon spell (SPELLS kind "summon"), never hired: no army, no loss, vanishes when only summoned troops (and engines) of its side are left. martyr = an ember_mend heal takes its share (SPELLS sacrifice) from the nearest one.
@@ -456,7 +456,7 @@ const UNITS := {
 		tier = 3,
 		regiment = 40, # men in one regiment (Regiments.size_of; phase E Ruling 1)
 		brace = true,
-		vs = { cav = 1.325 },
+		vs = { cav = 1.325, giant = 1.5 },
 		hp = 150.0,
 		dmg = 20.0,
 		reach = 2.4,
@@ -731,7 +731,7 @@ const UNITS := {
 		tier = 2,
 		bones = 2,
 		brace = true,
-		vs = { cav = 1.325 },
+		vs = { cav = 1.325, giant = 1.5 },
 		hp = 90.0,
 		dmg = 13.0,
 		reach = 2.2,
@@ -1265,7 +1265,7 @@ const UNITS := {
 		tier = 1,
 		attack_clip = "push",
 		brace = true,
-		vs = { cav = 1.45 },
+		vs = { cav = 1.45, giant = 1.5 },
 		hp = 115.0,
 		dmg = 13.0,
 		reach = 3.4,
@@ -2228,6 +2228,7 @@ static func _by_class(field: String) -> Dictionary:
 static func _group_names() -> Dictionary:
 	var out := _by_class("name").duplicate()
 	out["all"] = "All groups"
+	out["giant"] = "Giants" # no class of its own: a `vs` key (Combat.hit_multiplier)
 	out.make_read_only()
 	return out
 

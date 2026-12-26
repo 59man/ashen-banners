@@ -189,6 +189,8 @@ func start(setup: BattleSetup) -> void:
 	var hero := _hero()
 	mode = "command"
 	if human >= 0:
+		for b: int in sim.sides[human].bands:
+			_stand(b)
 		sim.sides[human].hero_auto = Settings.hero_auto
 	UiSound.ensure(self, UiSound.faction_music("battle_music", sim.sides[maxi(human, 0)].faction))
 	camera.focus = _start_focus()
@@ -240,6 +242,8 @@ func _process(delta: float) -> void:
 			sim.step()
 			_frame_events.append_array(sim.events) # BUG-56: the view plays the events of every step of the frame
 			for e in sim.events:
+				if e.kind == "reinforce" and e.side == human:
+					_stand(e.band)
 				if e.kind == "gate_hit":
 					_gate_struck[e.id] = sim.time
 				elif e.kind == "spell":
@@ -514,6 +518,16 @@ func pick_kind(c: String, add := false) -> void:
 func _bar_waiting(from: int, to: int) -> void:
 	if move_waiting(from, to):
 		_slow_tick()
+
+
+## Owner note 124: a person's regiment stands where it came onto the field until it is told otherwise; it does not walk after the Captain.
+func _stand(b: int) -> void:
+	var ids: Array[int] = []
+	for u: SimUnit in sim.sides[human].bands[b].men:
+		if not u.dead and not u.on_wall and not u.wall_post:
+			ids.append(u.id)
+	if not ids.is_empty() and sim.sides[human].bands[b].order == BattleSim.Order.FOLLOW:
+		sim.halt_units(human, ids)
 
 
 func _deploy_done() -> void:
@@ -1411,6 +1425,7 @@ func _check_end() -> bool:
 	var r := sim.result()
 	last_result = r
 	if human >= 0 and r.winner >= 0:
+		UiSound.ensure(self).hush()
 		audio.victory() if r.winner == human else audio.defeat()
 	if r.winner >= 0:
 		view.cheer(r.winner)

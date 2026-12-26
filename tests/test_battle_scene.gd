@@ -34,6 +34,8 @@ func start(preset: String, all_ai := false, deploy := false) -> Battle:
 	b.group_slots = { 1: "inf", 2: "rng", 3: "cav", 4: "all", 5: "mage", 6: "siege" }
 	if not deploy:
 		b._deploy_done()
+		if b.human >= 0: # these tests tell who got an order by who still follows; a battle starts on Hold (owner note 124)
+			b.sim.give_order(b.human, "all", BattleSim.Order.FOLLOW)
 	b.hud.refresh_bar()
 	return b
 
@@ -192,6 +194,24 @@ func test_hitch_does_not_explode(): # one frame reporting 3 seconds
 	t = b.sim.time
 	b._process(0.0)
 	T.eq(b.sim.time, t, "the backlog is dropped, no catching up")
+
+
+## Owner note 124: nobody walks after the Captain until he is told to.
+func test_regiments_hold_at_the_start() -> void:
+	var b := start("skirmish", false, true)
+	b._deploy_done()
+	var was := { }
+	for u: SimUnit in b.sim.units:
+		if u.side == b.human and u.band >= 0:
+			was[u.id] = u.pos
+			T.eq(b.sim.sides[b.human].bands[u.band].order, BattleSim.Order.HOLD, u.key + " holds")
+	for i in 90:
+		b.sim.set_hero_move(b.human, Vector2.UP)
+		b.sim.step()
+	var far := 0.0
+	for id: int in was:
+		far = maxf(far, was[id].distance_to(b.sim.units[id].pos))
+	T.ok(far < 3.0, "nobody walked after the Captain in 3 s: %.1f m at most" % far)
 
 
 func test_key_selects_and_orders():

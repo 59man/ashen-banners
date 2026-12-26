@@ -188,3 +188,13 @@ func test_arc_is_the_shooters_field() -> void:
 	T.ok(SimUnit.from_data("archer", 0, Vector2.ZERO, 0).arc, "an archer arcs")
 	T.ok(SimUnit.from_data("hunter", 0, Vector2.ZERO, 0).arc, "a hunter arcs")
 	T.ok(not SimUnit.from_data("shooter", 1, Vector2.ZERO, 0).arc, "a Hexer shoots flat")
+
+
+## Owner note 108: a long spear bites deeper into a giant, on top of its class.
+func test_long_spears_against_giants() -> void:
+	for k: String in ["halberdier", "pikeman", "bone_spear"]:
+		var a := _u(k, 0, Vector2.ZERO)
+		for g: String in ["colossus", "bound_horror", "rock_thrower"]:
+			T.near(Combat.hit_multiplier(a, _u(g, 1, Vector2.ZERO)), Combat.hit_multiplier(_u("spearman", 0, Vector2.ZERO), _u(g, 1, Vector2.ZERO)) * 1.5, 0.0001, "%s hits %s" % [k, g])
+		T.near(Combat.hit_multiplier(a, _u("recruit", 1, Vector2.ZERO)), 1.0, 0.0001, k + " gains nothing on a man")
+		T.ok(UnitStats.class_icons(k).any(func(r: Array) -> bool: return r[1] == "+50% on giants"), k + " says so")

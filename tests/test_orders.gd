@@ -316,3 +316,29 @@ func test_flank_hit_is_reported_and_hurts_more():
 	var e: Dictionary = s.events.back()
 	T.eq(e.side, Combat.FLANK, "event side")
 	T.near(hp0 - sp.hp, g.dmg * Combat.hit_multiplier(g, sp) * GameData.FLANK_DMG, 0.001, "flank damage")
+
+
+## Owner note 122: a walking regiment stuttered: each man ran 0.3 m to his slot, stood, and ran again.
+func test_men_march_at_an_even_pace() -> void:
+	var st := BattleSetup.new()
+	st.arena = Rect2(0, 0, 200, 100)
+	st.sides.append({ faction = "humans", controller = "human", hero = "", units = { swordsman = 60 }, at = Vector2(40, 50) })
+	st.sides.append({ faction = "humans", controller = "human", hero = "", units = { swordsman = 1 }, at = Vector2(190, 50) })
+	var s := BattleSim.new(st)
+	var ids: Array[int] = []
+	for u in s.units:
+		if u.side == 0:
+			ids.append(u.id)
+	s.order_units(0, ids, BattleSim.Order.HOLD, Vector2(100, 50))
+	for i in 60:
+		s.step()
+	var uneven := 0
+	var was := { }
+	for i in 60:
+		s.step()
+		for id in ids:
+			var v := s.units[id].speed_now
+			if was.has(id) and absf(v - was[id]) > 1.0:
+				uneven += 1
+			was[id] = v
+	T.ok(uneven < ids.size(), "speed jumps of over 1 m/s in 2 s: %d for %d men" % [uneven, ids.size()])

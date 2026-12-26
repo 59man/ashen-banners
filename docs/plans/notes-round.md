@@ -64,12 +64,12 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 100. No yellow square round the back button on the tutorial's victory screen.
 - [ ] 101. Neutral towns at different stages of building, by size, distance and seed, with a garrison to match.
 - [x] 102 (built 2026-12-26). A right click on a gate sends foot, riders, rams and shooting engines at it, with the ram pointer, the lit gate and a red line to it.
-- [ ] 103. Shooters without ammunition keep their place until the whole regiment is out. With 92 and 95.
+- [x] 103 (built 2026-12-26). Shooters without ammunition keep their place until the whole regiment is out. With 92 and 95.
 - [x] 104 (built 2026-12-26). The Controls tab of the Options and every pause page lie inside the screen at each interface size (tested down to 960 x 540).
 - [x] 105 (built 2026-12-26). **Bug:** the sim counts every hero as ranged (reach over 5 m): hits, shields and signs; a hero who fights by hand is melee.
 - [ ] 106. Grenadier: a bigger blast (flash, fire, earth, smoke, scorch) and its own sound; harm as today.
 - [ ] 107. Horn-Caller: his buff as a steady aura, and he fights as infantry.
-- [ ] 108. Halberdiers and Pikemen: a bonus against giants.
+- [x] 108 (built 2026-12-26). Halberdiers and Pikemen: a bonus against giants.
 - [ ] 109. Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go, loose too (his yes, 2026-12-26).
 - [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105. **Grand Lancer: a supercharge in place of the pistol volley; spells cost only a waiting time for now; the Lamp Bearer is made (2026-12-26).**
 - [ ] 111. Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.

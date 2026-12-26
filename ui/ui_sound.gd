@@ -95,6 +95,17 @@ func _next_track() -> void:
 	_play(others.pick_random() if not others.is_empty() else _music_key, 0.0)
 
 
+## The music dies away and stays silent (the end of a battle: its own piece plays alone, owner note 123).
+func hush(seconds := 1.0) -> void:
+	if _music == null:
+		return
+	if _music.finished.is_connected(_next_track):
+		_music.finished.disconnect(_next_track)
+	var t := create_tween()
+	t.tween_property(_music, "volume_db", -60.0, seconds)
+	t.tween_callback(_music.stop)
+
+
 func _exit_tree() -> void:
 	if _music != null:
 		_music_pos = _music.get_playback_position()

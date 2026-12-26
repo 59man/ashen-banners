@@ -26,6 +26,7 @@ var arc := false # shoots high: may shoot over a wall for GameData.ARC_DMG of it
 var brace := false # braced against a charge into its front also while walking (GameData.UNITS brace; Combat.charge_applies)
 var shield := false # arrows into its front do GameData.SHIELD_RANGED_IN of their damage (Combat.hit_multiplier)
 var cleave := 1 # a melee blow hits up to this many foes in all, the target first (GameData.UNITS cleave; BattleSim._hit)
+var giant := false # GameData.rig_of: a long spear's `vs` giant counts against it
 var vs := { } # extra damage multiplier against a class (class key to x); the class counters come on top (Combat.hit_multiplier)
 var spell := "" # a mage: its GameData.SPELLS key, cast every attack_time instead of a shot (BattleSim._cast); "" for every other troop
 var mage := false # spell != "", cached for the per-step loops
@@ -61,6 +62,7 @@ var climb := 0.0 # seconds left on a ladder (a siege attacker climbing, see Batt
 var ladder := -1 # a siege attacker on its way to this ladder's foot holds one of its places (BattleSim._ladder_for)
 var went_down := false # a siege attacker that came down off the wall-top into the town (BattleSim._go_down)
 var cooldown := 0.0
+var waits := 0.0 # > 0: his shots are gone but not his regiment's: he comes no nearer to the foe than this many metres (BattleSim._waits_at)
 var blocked := false # a ranged unit whose shot a wall blocks and that has no other target: walks on towards its target
 var run := 0.0 # metres moved without stopping
 var knock := Vector2.ZERO # m/s he is thrown back by a cavalry impact, fading (BattleSim._ride_in)
@@ -140,6 +142,7 @@ static func from_data(key: String, side: int, pos: Vector2, id: int) -> SimUnit:
 	u.brace = d.get("brace", false)
 	u.shield = d.get("shield", false)
 	u.vs = d.get("vs", { })
+	u.giant = GameData.rig_of(key) == "giant"
 	u.cleave = d.get("cleave", 1)
 	u.spell = d.get("spell", "")
 	u.mage = u.spell != ""

@@ -87,3 +87,41 @@ func test_centaur_rides_away() -> void:
 	for i in 30:
 		s.step()
 	T.ok(c.pos.distance_to(t.pos) > d0 + 1.0, "the centaur opened the gap: %.1f -> %.1f" % [d0, c.pos.distance_to(t.pos)])
+
+
+## Owner note 103: in a town, where a regiment stands loose, the men without a shot walked up to the foe while the others still shot.
+func test_empty_men_stay_with_their_regiment() -> void:
+	var st := Presets.make("siege", 1, 1.0)
+	for side: Dictionary in st.sides:
+		side.controller = "idle"
+	st.sides[1 - st.defender].units = { archer = 40 }
+	var s := BattleSim.new(st)
+	var me := 1 - s.defender
+	var men: Array[SimUnit] = []
+	var ids: Array[int] = []
+	for u in s.units:
+		if u.side == me and u.key == "archer":
+			men.append(u)
+			ids.append(u.id)
+		elif u.side != me and not u.structure:
+			u.hp = 1e6
+	T.ok(men.size() >= 20, "archers before the town: %d" % men.size())
+	s.order_units(me, ids, BattleSim.Order.CHARGE)
+	var far := func(k: int) -> float: # the mean way to the nearest foe of every second man
+		var sum := 0.0
+		for i in range(k, men.size(), 2):
+			sum += men[i].pos.distance_to(s._nearest(men[i], men[i].pos).pos)
+		return sum / ceili((men.size() - k) / 2.0)
+	for i in 1500:
+		for k in men.size():
+			men[k].hp = 1e6
+			men[k].ammo = 9 if k % 2 == 0 or i < 300 else 0
+		s.step()
+	T.ok(far.call(1) > far.call(0) - 3.0, "the empty men stay with the rest: %.1f m from the foe, the others %.1f" % [far.call(1), far.call(0)])
+	var before: float = far.call(1)
+	for i in 900:
+		for m in men:
+			m.hp = 1e6
+			m.ammo = 0
+		s.step()
+	T.ok(far.call(1) < before - 5.0, "with no shot left they all go in: %.1f m, before %.1f" % [far.call(1), before])

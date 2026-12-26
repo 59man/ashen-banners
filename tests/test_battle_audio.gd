@@ -235,6 +235,19 @@ func test_music_playlists() -> void:
 	host.free()
 
 
+## Owner note 123: the battle's music and the piece of its end played at once.
+func test_the_music_dies_away_at_the_end() -> void:
+	var host := Node.new()
+	tree.root.add_child(host)
+	var s := UiSound.ensure(host, "battle_music")
+	await tree.process_frame
+	s.hush(0.05)
+	await tree.create_timer(0.3).timeout
+	T.ok(not s._music.playing, "silent")
+	T.ok(not s._music.finished.is_connected(s._next_track), "and no next track")
+	host.free()
+
+
 func test_the_weather_loops_by_kind() -> void:
 	var a := BattleAudio.new()
 	var rig := CameraRig.new()
