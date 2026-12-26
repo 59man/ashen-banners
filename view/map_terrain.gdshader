@@ -10,6 +10,7 @@ render_mode cull_disabled, specular_schlick_ggx;
 
 uniform sampler2D kinds : filter_linear, repeat_disable;
 uniform sampler2D roads : filter_linear, repeat_disable; // 1 on a road's middle, falling to 0 beside it (MapView._roads_image)
+uniform sampler2D plots : filter_nearest, repeat_disable, hint_default_black; // the number of a ploughed plot, 0 none (MapView._plots_image)
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable; // LandLook.noise: broad, medium, fine
 uniform vec3 road : source_color = vec3(0.41, 0.33, 0.22);
 uniform vec3 rock : source_color = vec3(0.32, 0.305, 0.28);
@@ -48,6 +49,10 @@ void fragment() {
 	c = mix(c, stone, smoothstep(0.35, 0.55, k.a + ragged));
 	float steep = smoothstep(0.90, 0.78, normalize(up).y + (g - 0.5) * 0.12);
 	c = mix(c, rock * (0.75 + g * 0.5), steep);
+	float plot = texture(plots, (wpos + bend * 0.12 - grid_origin) / (cell_size * grid_cells)).r;
+	if (plot > 0.0) {
+		c = plough(wpos, plot, 1.5, g);
+	}
 	float way = texture(roads, (wpos + bend * 0.2 - grid_origin) / (cell_size * grid_cells)).r + ragged * 0.3;
 	float track = smoothstep(0.62, 0.70, way);
 	c = mix(c, c * 0.7, smoothstep(0.40, 0.58, way)); // its trodden verge

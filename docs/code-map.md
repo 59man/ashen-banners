@@ -73,6 +73,8 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
   `pick`, `walk`) with `map_terrain.gdshader` (reads two pictures made once by `MapView`: `_kinds_image`, the share of hills, forest and marsh, and `_roads_image`, roads as line segments, `ROAD_TEXELS` to a cell), `map_prop.gdshader` and the fog `map_fog.gdshaderinc`.
   The regions of a generated map: `campaign/map_land.gd` (`MapLand.lay` puts the kinds down, `passes` cuts ways through mountains by `MapGrid.carve`, `lift` raises hills and mountains); `MapGrid._generated` calls it when the map
   has `land`. `Campaign._in_view` hides an army in a jungle.
+  What lies round a field: `Campaign.battle_place(cell, from)` (quick battles `Presets.some_place`) puts `road`, `town` and `peaks` into the setup's `land`; `view/field_ways.gd` (`FieldWays`) lays the road and the plots as two pictures for
+  `ground.gdshader` and says where nothing may grow (`is_free`); `BattleLand.town_place` and `_peak_at` make the land beyond; `BattleView._build_town_beyond` draws the town with `CityView`. The map's plots: `MapView._plots_image`.
   A battle's ground: `BattleSetup.lay_ground(rng, g)` for a field battle (river or `add_pass`, features, heights), used by `Campaign.battle_setup`, `Presets.built` and the auto-resolve check. Pieces `river` and `cliff` in `blocks` are
   land, not buildings (`BattleLand.natural`).
   The height of a battlefield: `sim/battle_land.gd` (`BattleSim.land`: `at(p)`, `slope(p)`, `lines`), from `BattleSetup.land` (empty = flat but for hills). `BattleView._land_mesh` draws it with the same triangles, its UVs saying how deep in a

@@ -34,5 +34,5 @@ mixed woods, fields round towns; then the battlefield shows its place: its road,
 - [x] 3. The height map of the battlefield: mesh, units, trees, missiles, marks and camera stand on it. Look only, rules as today; frame time before and after.
 - [x] 4. The rules for slopes; the computer looks for high ground by height; help texts; balance measured against today.
 - [x] 5. A battlefield for each new kind of land; rivers and siege fields on the new ground.
-- [ ] 6. More detail, and the battlefield matches its place on the map.
+- [x] 6. More detail, and the battlefield matches its place on the map.
 - [ ] 7. Campaign balance (the scripted campaigns), full self-check, merge.

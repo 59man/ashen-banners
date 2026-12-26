@@ -17,6 +17,9 @@ const CLIFF_OUT := 40.0 # metres outside the field its foot lies where the armie
 const CLIFF_HIGH := 40.0 # metres its steep part climbs, CLIFF_RUN metres deep; behind it the mountain goes on at CLIFF_BACK metres a metre
 const CLIFF_RUN := 42.0
 const CLIFF_BACK := 0.35
+const TOWN_OUT := 62.0 # metres from the field to a town that stands beyond it
+const PEAK_FROM := Vector2(45.0, 190.0) # metres outside the field a mountain on the horizon begins, and stands in full
+const PEAK_HIGH := 95.0
 const STEEPEST := 0.3 # but no higher than this share of its narrowest half: a man can walk up any side
 const HILL_RISE := 0.11 # and between them this share of its r: a long ridge stands higher than a knoll
 
@@ -35,15 +38,18 @@ var _nx := 0
 var _ny := 0
 var _step := Vector2.ONE
 var _flat := false
-var _seed := 0
+var battle_seed := 0
 var _cliffs := false
+var _peaks: Array = [] # directions from the field's middle in which mountains stand beyond it
 var _depth := { } # x to the two depths there (cliff_depth), kept while the heights are made
 
 
 func _init(seed: int, land: Dictionary, field: Rect2, terrain: Array[Dictionary], river: Rect2, blocks: Array[Dictionary]) -> void:
 	arena = field
-	_seed = seed
+	battle_seed = seed
 	_cliffs = land.get("cliffs", false)
+	_peaks = land.get("peaks", [])
+	_town = town_place(field, land).get("rect", Rect2())
 	_river = river
 	for b in blocks:
 		if not natural(b.piece):
@@ -57,7 +63,7 @@ func _init(seed: int, land: Dictionary, field: Rect2, terrain: Array[Dictionary]
 			_marshes.append({ pos = f.pos, r = f.r, edge = TerrainShape.outline(f) })
 	_roll = land.get("roll", 0.0)
 	_rise = land.get("rise", 0.0)
-	_flat = _hills.is_empty() and _roll == 0.0 and _rise == 0.0
+	_flat = _hills.is_empty() and _roll == 0.0 and _rise == 0.0 and _peaks.is_empty()
 	var rng := RandomNumberGenerator.new() # its own: the battle's draws stay as they were
 	rng.seed = hash([seed, "land"])
 	form = FORMS[rng.randi() % FORMS.size()]
@@ -85,6 +91,34 @@ static func cliff_depth(seed: int, field: Rect2, x: float, south: bool) -> float
 	var half := field.size.x * 0.2 - GameData.DEPLOY_DEPTH * 0.5 - 4.0 # the armies stand at 0.3 and 0.7 of the field
 	var k := 1.0 - smoothstep(0.4, 1.0, absf(x - field.get_center().x) / half)
 	return lerpf(-CLIFF_OUT, share * field.size.y, k) + 7.0 * sin(x * 0.05 + rng.randf() * TAU) + 4.0 * sin(x * 0.13 + rng.randf() * TAU)
+
+
+func is_pass() -> bool:
+	return _cliffs
+
+
+## The middle of the way through a pass at `x`.
+func pass_middle(x: float) -> float:
+	return arena.get_center().y + (cliff_depth(battle_seed, arena, x, false) - cliff_depth(battle_seed, arena, x, true)) * 0.5
+
+
+## Where the town of `land` ({dir, size, kind}: which way it lies from the field's middle) stands beyond `field`: { rect, side: the way from
+## the field to it (one of four), gate: the middle of the side that faces the field }. { } without one.
+static func town_place(field: Rect2, land: Dictionary) -> Dictionary:
+	var t: Dictionary = land.get("town", { })
+	if t.is_empty():
+		return { }
+	var d: Vector2 = t.dir
+	if land.get("river", false) or land.get("cliffs", false):
+		d = Vector2(-1.0 if d.x < 0.0 else 1.0, 0.0) # not in the water, not on the rock
+	var ahead := absf(d.x) * field.size.y >= absf(d.y) * field.size.x
+	var side := Vector2(signf(d.x), 0.0) if ahead else Vector2(0.0, signf(d.y))
+	var size: Vector2 = CityLayouts.BY_SIZE[t.size].size
+	if not ahead:
+		size = Vector2(size.y, size.x) # turned: its western gate faces the field
+	var reach := field.size * 0.5 + size * 0.5 + Vector2.ONE * TOWN_OUT
+	var at := field.get_center() + d * (reach.x / absf(d.x) if ahead else reach.y / absf(d.y))
+	return { rect = Rect2(at - size * 0.5, size), side = side, gate = at - side * size * 0.5 }
 
 
 static func hill_height(r: float) -> float:
@@ -149,8 +183,8 @@ func _bake() -> void:
 
 func _raw(p: Vector2) -> float:
 	var h := 0.0
-	if _roll > 0.0 or _rise > 0.0:
-		h = _roll * clampf(0.5 + 0.75 * _noise.get_noise_2dv(p), 0.0, 1.0) + _rise * _form_at(p)
+	if _roll > 0.0 or _rise > 0.0 or not _peaks.is_empty():
+		h = _roll * clampf(0.5 + 0.75 * _noise.get_noise_2dv(p), 0.0, 1.0) + _rise * _form_at(p) + _peak_at(p)
 		if _river.has_area():
 			h *= smoothstep(RIVER_BANK.x, RIVER_BANK.y, absf(p.x - _river.get_center().x) - _river.size.x * 0.5)
 		if _town.has_area():
@@ -161,7 +195,7 @@ func _raw(p: Vector2) -> float:
 				h *= smoothstep(0.0, MARSH_EDGE, sqrt(d2) - TerrainShape.radius(m.edge, p - m.pos))
 	if _cliffs:
 		if not _depth.has(p.x):
-			_depth[p.x] = [cliff_depth(_seed, arena, p.x, false), cliff_depth(_seed, arena, p.x, true)]
+			_depth[p.x] = [cliff_depth(battle_seed, arena, p.x, false), cliff_depth(battle_seed, arena, p.x, true)]
 		for south in 2:
 			var in_it: float = _depth[p.x][south] - (arena.end.y - p.y if south else p.y - arena.position.y)
 			if in_it > 0.0: # its top is as broken as its foot
@@ -174,6 +208,20 @@ func _raw(p: Vector2) -> float:
 			if d2 < e * e:
 				dome = maxf(dome, f.h * pow(1.0 - d2 / (e * e), 1.5)) # flat at the top and at the foot
 	return h + dome
+
+
+## Metres the mountains beyond the field stand at `p`: nothing on the field itself.
+func _peak_at(p: Vector2) -> float:
+	if _peaks.is_empty():
+		return 0.0
+	var out := p.distance_to(p.clamp(arena.position, arena.end))
+	if out <= PEAK_FROM.x:
+		return 0.0
+	var way := arena.get_center().direction_to(p)
+	var most := -1.0
+	for d: Vector2 in _peaks:
+		most = maxf(most, d.dot(way))
+	return PEAK_HIGH * smoothstep(PEAK_FROM.x, PEAK_FROM.y, out) * smoothstep(0.72, 0.97, most) * (0.45 + 1.1 * absf(_noise.get_noise_2dv(p * 1.3)))
 
 
 ## The large form at `p`, 0 to 1.

@@ -141,3 +141,29 @@ func test_a_mountain_pass_leads_between_two_closed_sides() -> void:
 		T.ok(sim.land.at(Vector2(sim.arena.get_center().x, 1.0)) > 15.0, "seed %d: high sides" % s)
 		for z in st.start_zones():
 			T.ok(not st.blocks.any(func(b: Dictionary) -> bool: return b.rect.intersects(z)), "seed %d: free where the armies form up" % s)
+
+
+## What lies round the field (road, town, mountains) changes nothing on it: the same heights, and the town and its plots are outside.
+func test_the_land_beyond_does_not_reach_the_field() -> void:
+	for ground: String in ["plain", "river", "mountain_pass"]:
+		for dir in [Vector2.RIGHT, Vector2.UP, Vector2(-0.6, 0.8)]:
+			var bare := Check.field(ground, 2, 600)
+			for k in ["road", "town", "peaks"]:
+				bare.land.erase(k)
+			var st := Check.field(ground, 2, 600)
+			st.land.merge({ road = true, peaks = [dir], town = { dir = dir, size = "city", kind = "humans" } }, true)
+			var a := BattleSim.new(bare)
+			var b := BattleSim.new(st)
+			var same := true
+			for y in range(0, int(a.arena.size.y), 9):
+				for x in range(0, int(a.arena.size.x), 9):
+					same = same and is_equal_approx(a.land.at(Vector2(x, y)), b.land.at(Vector2(x, y)))
+			T.ok(same, "%s %s: the field's heights stay" % [ground, dir])
+			var ways := FieldWays.new(b, 200.0)
+			T.ok(not (ways.town.rect as Rect2).grow(20.0).intersects(b.arena), "%s %s: the town is outside" % [ground, dir])
+			T.ok(ways.area.encloses(ways.town.rect), "%s %s: and on the drawn land" % [ground, dir])
+			T.ok(b.land.at(ways.town.rect.get_center()) < 0.5, "%s %s: on level ground" % [ground, dir])
+			T.ok(ways.road_at(ways.town.gate - Vector2(ways.town.side) * 6.0) > 0.5, "%s %s: the road leads to its gate" % [ground, dir])
+			for c in b.crossings:
+				if c.kind == "bridge":
+					T.ok(ways.road_at(c.rect.get_center()) > 0.5, "the road goes over the bridge")

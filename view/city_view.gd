@@ -64,7 +64,7 @@ func setup(blocks: Array[Dictionary], inner: Rect2, doors := PackedVector2Array(
 	_style = GameData.town_style(kind)
 	var by_piece := { }
 	for b: Dictionary in blocks:
-		if b.piece == "river":
+		if BattleLand.natural(b.piece):
 			continue
 		_add(by_piece, b.piece, b.rect)
 		for twin: String in TWINS.get(b.piece, []):

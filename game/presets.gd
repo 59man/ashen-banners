@@ -239,9 +239,22 @@ static func built(sides: Array[Dictionary], ground: String, siege: Dictionary, s
 	st.sides[0].at = Vector2(0.3 * st.arena.size.x, st.arena.size.y / 2.0)
 	st.sides[1].at = Vector2(0.7 * st.arena.size.x, st.arena.size.y / 2.0)
 	st.holder = 1 # the army that stood on the ground waits for the other, as in a campaign field battle
-	var g: Dictionary = CampaignData.GROUND[ground]
+	var g: Dictionary = CampaignData.GROUND[ground].duplicate(true)
+	g.merge(some_place(seed, st.sides[1].faction))
 	st.lay_ground(rng, g)
 	return st
+
+
+## What lies round a quick battle's field, by lot (as Campaign.battle_place): most have a road, half a town of `kind`, some mountains.
+static func some_place(seed: int, kind: String) -> Dictionary:
+	var rng := RandomNumberGenerator.new() # its own: the battle's draws stay as they were
+	rng.seed = hash([seed, "place"])
+	var out := { road = rng.randf() < 0.7, peaks = [] }
+	if rng.randf() < 0.5:
+		out.town = { dir = Vector2.from_angle(rng.randf() * TAU), size = ["village", "town", "city"][rng.randi() % 3], kind = kind }
+	if rng.randf() < 0.4:
+		out.peaks.append(Vector2.from_angle(rng.randf() * TAU))
+	return out
 
 
 static func _side(

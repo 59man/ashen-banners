@@ -23,6 +23,9 @@ uniform vec3 hill_edge : source_color = vec3(1.0);
 uniform vec3 forest_tint : source_color = vec3(1.0);
 uniform vec3 marsh_tint : source_color = vec3(1.0);
 uniform float marsh_roughness = 1.0;
+uniform sampler2D ways : filter_linear, repeat_disable, hint_default_black; // FieldWays: 1 on the road's middle, 0 beside it
+uniform sampler2D plots : filter_nearest, repeat_disable, hint_default_black; // the number of a ploughed plot, 0 none
+uniform vec4 ways_area = vec4(0.0, 0.0, 1.0, 1.0); // position and size
 uniform vec4 field = vec4(0.0); // the arena (min x, min z, max x, max z) for the land beyond it, which darkens with the distance
 
 varying vec2 wpos;
@@ -67,6 +70,21 @@ void fragment() {
 	vec3 mud = mix(mud_dark, mud_light, clamp(mid * 0.9 + fine * 0.5 - rut * 0.5, 0.0, 1.0));
 	vec3 grass = mix(grass_dark, grass_light, clamp(mid * 0.7 + fine * 0.6, 0.0, 1.0));
 	vec3 c = mix(mud, grass, cover * (0.55 + 0.45 * fine));
+	if (land > 0.5) {
+		vec2 bend = vec2(mid, texture(noise, wpos * 0.065 + 0.71).g) - 0.5;
+		vec2 at = (wpos - ways_area.xy) / ways_area.zw;
+		float plot = texture(plots, at + bend * 2.0 / ways_area.zw).r;
+		if (plot > 0.0) {
+			c = plough(wpos, plot, 1.7, fine);
+		}
+		float road = texture(ways, at + bend * 2.5 / ways_area.zw).r;
+		float way = road + (fine - 0.5) * 0.3 + (mid - 0.5) * 0.25; // its edge frays, grass grows into it
+		float track = smoothstep(0.3, 0.62, way);
+		float wheel = smoothstep(0.16, 0.02, abs(road - 0.66)) * (0.5 + 0.5 * fine); // two ruts
+		c = mix(c, c * 0.75, smoothstep(0.02, 0.3, way));
+		c = mix(c, mix(mud_dark, vec3(0.37, 0.295, 0.2), 0.45 + 0.5 * fine) * (1.0 - 0.45 * wheel), track * 0.92);
+		wetness *= 1.0 - track;
+	}
 	c *= 1.0 - wetness * smoothstep(0.66, 0.8, texture(noise, wpos * 0.03 + 0.83).r) * 0.4;
 	if (rock > 0.0) { // in layers that follow the height, so a steep face is not a smear
 		float layer = texture(noise, vec2((wpos.x + wpos.y) * 0.014, level * 0.045)).g;

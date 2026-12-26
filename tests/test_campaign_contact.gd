@@ -395,3 +395,23 @@ func test_battle_options_on_a_large_map() -> void:
 	T.ok(list.any(func(o: Dictionary) -> bool: return o.kind == "camp" and o.target == 0), "the camp beside him is listed")
 	for o in list:
 		T.ok(not c._trial().start_option(o).is_empty(), "starts: %s" % o)
+
+
+## The field shows its place on the map: the attack runs along the field's +x, so a town straight behind the defender lies at +x
+## whatever way the attack came, a burnt or far one is not shown.
+func test_a_field_knows_the_town_behind_it() -> void:
+	var c := _made(3, 2)
+	var town: Vector2i = c.state.cities[0].cell
+	for way: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]:
+		var cell := town - way * 3
+		if not c.grid.inside(cell - way):
+			continue
+		for i in range(1, c.state.cities.size()):
+			c.state.cities[i].ruin = true
+		var place := c.battle_place(cell, cell - way)
+		T.ok(place.has("town") and Vector2(place.town.dir).distance_to(Vector2.RIGHT) < 0.01, "ahead of an attack going %s" % way)
+		place = c.battle_place(cell, cell + way)
+		T.ok(place.has("town") and Vector2(place.town.dir).distance_to(Vector2.LEFT) < 0.01, "behind one that comes from the town")
+		c.state.cities[0].ruin = true
+		T.ok(not c.battle_place(cell, cell - way).has("town"), "a burnt town is not shown")
+		c.state.cities[0].ruin = false

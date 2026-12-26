@@ -19,9 +19,9 @@ const CLEAR_ROUND := 10.0 # metres round the followed Captain that no tree hides
 const SURROUND_TREES := 900 # beyond the field's edge
 const SURROUND_GAP := 6.0
 const SURROUND_DEPTH := 110.0
-const LITTER_AREA := 900.0 # m2 of field per stone, bush and log lying about
-const GRASS_AREA := 11.0 # m2 of open ground per tuft of grass
-const GRASS_MAX := 16000 # at High
+const LITTER_AREA := 520.0 # m2 of field per stone, bush and log lying about
+const GRASS_AREA := 6.0 # m2 of open ground per tuft of grass, before the bare patches
+const GRASS_MAX := 26000 # at High
 const GRASS_SHARE: Array[float] = [0.0, 0.5, 1.0, 1.5] # of the tufts, by Settings.detail
 const BURST_SHARE: Array[float] = [0.4, 0.7, 1.0, 1.0] # of the specks in a burst of dust or blood
 const TOWN_EARTH := Color(1.0, 0.95, 0.86) # trodden ground behind the wall
@@ -243,6 +243,7 @@ var _marker_mesh: ArrayMesh
 var _tree_mesh: ArrayMesh
 var _tree_mats: Array[ShaderMaterial] = [] # of the trees, see_through
 var _reed_mesh: ArrayMesh
+var _ways: FieldWays # the road, the town beyond the field and its plots
 var _log_mesh: ArrayMesh
 var _tussock_mesh: ArrayMesh
 var _leaf_tree_mesh: ArrayMesh
@@ -1615,6 +1616,7 @@ func flush_deaths() -> void:
 
 func _build_ground() -> void:
 	var a := _sim.arena
+	_ways = FieldWays.new(_sim, OUTER_MARGIN)
 	ground = _mesh_node(_land_mesh(), _ground_material(Color.WHITE, OPEN_COVER, 1.0, 1.0))
 	ground.name = "Ground"
 	var m: ShaderMaterial = ground.material_override
@@ -1626,11 +1628,13 @@ func _build_ground() -> void:
 	m.set_shader_parameter(&"marsh_tint", MARSH_TINT)
 	m.set_shader_parameter(&"marsh_roughness", MARSH_ROUGHNESS)
 	m.set_shader_parameter(&"field", Vector4(a.position.x, a.position.y, a.end.x, a.end.y)) # darker beyond
+	_ways.show_on(m)
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
 	_grass_tufts = _grass()
 	add_child(_grass_tufts)
 	_build_surroundings()
+	_build_town_beyond()
 
 
 ## The land as one mesh: the field in BattleLand's own cells, OUTER_MARGIN metres beyond it in coarse ones. UV.x, UV.y and
@@ -1725,7 +1729,7 @@ func _build_surroundings() -> void:
 			p += Vector2(0.0 if along < r.size.y else r.size.x, fmod(along, r.size.y))
 		if _sim.river.has_area() and absf(p.x - _sim.river.get_center().x) < _sim.river.size.x:
 			continue
-		if _sim.land.slope(p).length() < 0.7: # no tree on a rock face
+		if _ways.is_free(p) and _sim.land.slope(p).length() < 0.7: # no tree on a rock face
 			woods.append(_stood(rng, p, 0.8, 1.6))
 	var cut := roundi(woods.size() * 0.72)
 	add_child(_copies(_get_leaf_tree_mesh() if _sim.ground.get("leafy", false) else _get_tree_mesh(), woods.slice(0, cut), rng, "Woods"))
@@ -1739,10 +1743,29 @@ func _build_surroundings() -> void:
 		var at: Array[Transform3D] = []
 		for i in roundi(a.get_area() / LITTER_AREA):
 			var p := a.position + Vector2(rng.randf(), rng.randf()) * a.size
-			if _sim.terrain_at(p) == "" and not town.grow(4.0).has_point(p) and not _sim.river.has_point(p):
+			if _sim.terrain_at(p) == "" and _ways.is_free(p) and not town.grow(4.0).has_point(p) and not _sim.river.has_point(p):
 				at.append(_stood(rng, p, 0.3, 0.75))
 		add_child(_copies(mesh, at, rng, "Litter%d" % k))
 		k += 1
+
+
+## The town the armies can see from the field: the same walls and houses a siege of it has, its gate towards the field.
+func _build_town_beyond() -> void:
+	if _ways.town.is_empty():
+		return
+	var t: Dictionary = _sim.ground.town
+	var st := BattleSetup.new()
+	var walled: bool = t.size != "village" and CampaignData.building(t.kind, "wall").has("gate_hp")
+	st.add_city(CityLayouts.BY_SIZE[t.size], 0, 1 if walled else 0, 1.0, 4, CityLayouts.DEFAULT_STANDING, t.kind)
+	var town := CityView.new()
+	town.name = "TownBeyond"
+	var middle: Vector2 = _ways.town.rect.get_center()
+	var side: Vector2 = _ways.town.side
+	var turn := Basis(Vector3.UP, atan2(-side.y, side.x))
+	var c := st.inner.get_center()
+	town.transform = Transform3D(turn, Vector3(middle.x, land_height_at(middle), middle.y) - turn * Vector3(c.x, 0.0, c.y))
+	add_child(town)
+	town.setup(st.blocks, st.inner, PackedVector2Array(), t.kind)
 
 
 func _stood(rng: RandomNumberGenerator, p: Vector2, lo: float, hi: float) -> Transform3D:
@@ -1784,11 +1807,13 @@ func _grass() -> MultiMeshInstance3D:
 		if not BattleLand.natural(b.piece):
 			town = b.rect if not town.has_area() else town.merge(b.rect)
 	clear.append(town)
+	var bare := FastNoiseLite.new() # grass grows in patches
+	bare.frequency = 0.035
 	var at: Array[Transform3D] = []
 	for i in roundi(minf(a.get_area() / GRASS_AREA, GRASS_MAX) * GRASS_SHARE[-1]): # all; apply_graphics shows a share
 		var p := a.position + Vector2(rng.randf(), rng.randf()) * a.size
 		var turn := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.3))
-		if _sim.terrain_at(p) == "" and not clear.any(func(r: Rect2) -> bool: return r.has_point(p)):
+		if _sim.terrain_at(p) == "" and rng.randf() < 1.6 * bare.get_noise_2dv(p) + 0.75 and _ways.is_free(p) and not clear.any(func(r: Rect2) -> bool: return r.has_point(p)):
 			at.append(Transform3D(turn, Vector3(p.x, land_height_at(p), p.y)))
 	var parts := []
 	for i in 10: # a clump of thin blades, the outer ones leaning out
@@ -1984,7 +2009,7 @@ func _scatter(
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = mesh
-	mm.instance_count = count
+	var at: Array[Transform3D] = []
 	for i in count:
 		var ang := i * 2.39996 + turn + rng.randf_range(-0.3, 0.3)
 		var rad := TerrainShape.radius(edge, Vector2.from_angle(ang)) * spread * sqrt((i + rng.randf_range(0.1, 0.9)) / count)
@@ -1996,7 +2021,11 @@ func _scatter(
 			)
 		b = b.scaled_local(Vector3.ONE * rng.randf_range(scale_min, scale_max))
 		var off := Vector2(cos(ang), sin(ang)) * rad
-		mm.set_instance_transform(i, Transform3D(b, Vector3(off.x, land_height_at(f.pos + off), off.y))) # on the hill, not under it
+		if _ways.is_free(f.pos + off):
+			at.append(Transform3D(b, Vector3(off.x, land_height_at(f.pos + off), off.y))) # on the hill, not under it
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, at[i])
 		mm.set_instance_color(i, _shade(rng))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm

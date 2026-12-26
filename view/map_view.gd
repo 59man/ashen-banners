@@ -49,6 +49,7 @@ const RAID_EDGE := Color(0.95, 0.38, 0.12, 0.85) # its border
 const RAID_EDGE_WIDTH := 0.12 # cells
 const ROAD_TEXELS := 4 # per cell of the roads texture
 const ROAD_REACH := 0.7 # cells
+const FIELDS_REACH := 2.6 # cells round a town that are farmed
 const WOODS := { # trees on a cell, how many of them are broad-leaved, their size
 	"forest": [10, 0.35, 1.0],
 	"deep_forest": [16, 0.15, 1.3],
@@ -130,6 +131,7 @@ var _camp_tent: CylinderMesh
 var _camp_mark: BoxMesh
 var _camp_mats: Array[ShaderMaterial] = [] # the camps' two fogged materials (dropped from the fog list on a new set)
 var _army_cells := { } # id -> Vector2i
+var _farmed: Array[Vector2i] = [] # the towns whose fields are drawn
 var _town_cells := { } # city index -> Vector2i
 var _town_mat: StandardMaterial3D
 var _city_meshes := { } # model path -> Mesh
@@ -188,6 +190,14 @@ func set_towns(towns: Array[Dictionary]) -> void:
 			_town_cells[city] = cell
 			_diff_node(_town_nodes, city, t, _towns_root, _build_town)
 	_drop_missing(_town_nodes, keep)
+	if grid != null and _terrain_mat != null:
+		var farmed: Array[Vector2i] = []
+		for t: Dictionary in towns:
+			if grid.inside(t.cell) and not t.get("ruin", false):
+				farmed.append(t.cell)
+		if farmed != _farmed:
+			_farmed = farmed
+			_terrain_mat.set_shader_parameter(&"plots", ImageTexture.create_from_image(_plots_image(farmed)))
 
 
 ## One town's node: the keep and its banner, or a ruin.
@@ -931,6 +941,30 @@ func _roads_image() -> Image:
 						if v > bytes[ty * w + tx]:
 							bytes[ty * w + tx] = v
 	return Image.create_from_data(w, h, false, Image.FORMAT_R8, bytes)
+
+
+## Ploughed plots of 3 x 2 texels on the plain ground round the towns at `cells`, each with its own number, 0 where there is none.
+func _plots_image(cells: Array[Vector2i]) -> Image:
+	const PLOT := Vector2i(3, 2)
+	var w := grid.size.x * ROAD_TEXELS
+	var bytes := PackedByteArray()
+	bytes.resize(w * grid.size.y * ROAD_TEXELS)
+	for town in cells:
+		var rng := _cell_rng(town)
+		var middle := (Vector2(town) + Vector2(0.5, 0.5)) * ROAD_TEXELS
+		var reach := FIELDS_REACH * ROAD_TEXELS
+		for py in range(floori((middle.y - reach) / PLOT.y), ceili((middle.y + reach) / PLOT.y)):
+			for px in range(floori((middle.x - reach) / PLOT.x), ceili((middle.x + reach) / PLOT.x)):
+				var id := rng.randi_range(1, 255)
+				var far := (Vector2(px, py) + Vector2(0.5, 0.5)) * Vector2(PLOT)
+				if rng.randf() < 0.3 or far.distance_to(middle) > reach:
+					continue
+				for y in range(py * PLOT.y, (py + 1) * PLOT.y):
+					for x in range(px * PLOT.x, (px + 1) * PLOT.x):
+						var c := Vector2i(floori(x / float(ROAD_TEXELS)), floori(y / float(ROAD_TEXELS)))
+						if grid.inside(c) and c != town and grid.ground_at(c) == "plain" and not grid.has(c, MapGrid.RIVER):
+							bytes[y * w + x] = id
+	return Image.create_from_data(w, grid.size.y * ROAD_TEXELS, false, Image.FORMAT_R8, bytes)
 
 
 # --- trees ----------------------------------------------------------------------------------------------------------
@@ -1870,6 +1904,7 @@ func _clear() -> void:
 	_army_nodes.clear()
 	_figures.clear()
 	_army_cells.clear()
+	_farmed = []
 	_town_cells.clear()
 	_fog_materials.clear()
 	_river_lines.clear()

@@ -1595,3 +1595,6 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
   that does not fit without woods lying in each other. 12 fields of each kind counted: no fault. The weather odds still know the four old kinds (`sky`).
   Fought by two equal computer armies, 11 battles a ground, the attacker won 9 in deep forest, 10 in jungle and 9 in the pass: 28 of 33, more than on the older grounds (19 of 32). In the woods he comes through cover that blunts the holder's
   arrows, and the computer still only looks for open high ground to hold, never for the edge of a wood. Not corrected: to be judged by playing.
+- **The battlefield shows its place (step 6), looks only:** a road where one runs within a cell of the fight, the nearest standing town within 7 cells (the real walls and houses of its size and people, 62 m beyond the field, its gate at the
+  road's end) and mountains on every side with at least 4 mountain cells within 5 (`CampaignData.FIELD_SIGHT`). Directions are turned so that the attack runs along the field's +x; a sally has its town behind it. Quick battles draw a place by
+  lot from the seed (road 70 %, town 50 %, mountains 40 %). The field's own heights and the rules do not change with it (tested). Ploughed plots lie round the towns on both maps; grass is thicker and grows in patches, more stones and logs.

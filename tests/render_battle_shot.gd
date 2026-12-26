@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev picture of BattleView, not a test. Run on a virtual display (never on the desktop):
-## xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_battle_shot.gd -- --out=build/shots/battle_10s.png [--seed=1] [--preset=skirmish] [--seconds=10] [--viewer=0|1 (whose wavering banners show)] [--select (gold banners for every band of side 0)] [--hold] [--hill] [--yaw=0] [--distance=45] [--focus=x,y] [--watch] [--size=village|town|city] [--towers=N] [--ladders=N] [--sally] [--battle-size=2.0] [--cap=N (men on the field at once; the rest wait and march in)] [--ground=plain|hills|forest|marsh] [--weather=rain|fog|storm] [--shape=<GameData.SHAPES key>] [--river] [--captain-wall] [--spell=<GameData.SPELLS key>|any] [--rams=N] [--mangonels=N] [--style=humans|dead|beasts|cult|crown (a siege: the defender's faction kind, so its town kit)]
+## xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_battle_shot.gd -- --out=build/shots/battle_10s.png [--seed=1] [--preset=skirmish] [--seconds=10] [--viewer=0|1 (whose wavering banners show)] [--select (gold banners for every band of side 0)] [--hold] [--hill] [--yaw=0] [--distance=45] [--focus=x,y] [--watch] [--size=village|town|city] [--towers=N] [--ladders=N] [--sally] [--battle-size=2.0] [--cap=N (men on the field at once; the rest wait and march in)] [--ground=<CampaignData.GROUND key>] [--weather=rain|fog|storm] [--shape=<GameData.SHAPES key>] [--river] [--captain-wall] [--spell=<GameData.SPELLS key>|any] [--rams=N] [--mangonels=N] [--style=humans|dead|beasts|cult|crown (a siege: the defender's faction kind, so its town kit)]
 ## --rams=N (a siege preset): the attacker brings N Rams (phase 7 Ruling 12); --mangonels=N: N Mangonels (Ruling 13);
 ## --rocks=N: N Rock Throwers (phase 8 Part 3 Task 3); --rock: step on until the first boulder lands and look at its dust burst.
 ## --spell: after --seconds the sim steps on with the view drawing every step until that spell is cast (at most 20 s more), and
@@ -157,6 +157,8 @@ func _initialize() -> void:
 		var g: Dictionary = CampaignData.GROUND[ground]
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_n
+		g = g.duplicate(true)
+		g.merge(Presets.some_place(seed_n, st.sides[1].faction))
 		st.lay_ground(rng, g, st.rivers.is_empty())
 	if hill:
 		st.terrain = [{ kind = "hill", pos = Presets.HUMANS_AT, r = 14.0 }]

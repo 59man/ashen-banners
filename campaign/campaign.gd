@@ -2249,6 +2249,28 @@ func battle_ground(cell: Vector2i) -> Dictionary:
 	return CampaignData.GROUND[battle_ground_key(cell)].duplicate(true)
 
 
+## What lies round a field battle at `cell`, turned so that the attack from the cell `from` runs along the field's +x: { road, peaks: directions
+## with mountains, town: { dir, size, kind } the nearest one near enough to be seen }. Looks only (FieldWays, BattleLand beyond the field).
+func battle_place(cell: Vector2i, from: Vector2i) -> Dictionary:
+	var turn := -Vector2(cell - from).angle() if cell != from else 0.0
+	var out := { road = grid.circle(cell, 1.0).any(func(c: Vector2i) -> bool: return grid.has(c, MapGrid.ROAD)), peaks = [] }
+	var near: float = CampaignData.FIELD_SIGHT.town
+	for i in state.cities.size():
+		var way := Vector2(Vector2i(state.cities[i].cell) - cell)
+		if way != Vector2.ZERO and way.length() <= near and not state.cities[i].get("ruin", false):
+			near = way.length()
+			out.town = { dir = way.normalized().rotated(turn), size = state.cities[i].size, kind = kind_of(i) }
+	var count := { }
+	for c: Vector2i in grid.circle(cell, CampaignData.FIELD_SIGHT.peaks):
+		if grid.ground_at(c) == "mountains":
+			var k := posmod(roundi(Vector2(c - cell).rotated(turn).angle() / (TAU / 8.0)), 8)
+			count[k] = int(count.get(k, 0)) + 1
+	for k: int in count:
+		if count[k] >= CampaignData.FIELD_SIGHT.least:
+			out.peaks.append(Vector2.from_angle(k * TAU / 8.0))
+	return out
+
+
 ## The CampaignData.GROUND key a field battle at `cell` is fought on (the view shows this one).
 func battle_ground_key(cell: Vector2i) -> String:
 	var counts := { }
@@ -2290,13 +2312,19 @@ func battle_setup(size: float, cap := GameData.MAX_BATTLE_UNITS) -> BattleSetup:
 		var cell: Vector2i = state.pending_battle.get("cell", NO_CELL)
 		var g: Dictionary = CampaignData.GROUND["plain"]
 		if state.pending_battle.get("sally", false): # a sally is fought at the city: its own ground
-			g = CampaignData.GROUND[String(state.map.nodes[state.pending_battle.node].ground)]
+			g = CampaignData.GROUND[String(state.map.nodes[state.pending_battle.node].ground)].duplicate(true)
+			var home: int = state.pending_battle.city
+			g.merge({ road = true, town = { dir = Vector2.LEFT, size = state.cities[home].size, kind = kind_of(home) } }) # the side that came out of it
 		elif grid.inside(cell):
 			g = battle_ground(cell)
+			var i := army_index(state.pending_battle.attacker)
+			g.merge(battle_place(cell, state.armies[i].cell if i >= 0 else cell))
 		st.lay_ground(terrain_rng, g, not state.pending_battle.get("sally", false)) # a sally is a field too, but fought at the city: the river is on the open road
 	if st.kind == "siege":
 		st.drop_terrain_near_city()
-		st.land = CampaignData.SIEGE_LAND
+		st.land = CampaignData.SIEGE_LAND.duplicate()
+		var at: Vector2i = state.cities[state.pending_battle.city].cell
+		st.land.peaks = battle_place(at, at).peaks
 	return st
 
 

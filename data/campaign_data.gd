@@ -73,6 +73,8 @@ const JOIN_REACH := 2
 const TOLD_ROUND := 3 # cells round the nearest unclaimed town a person knows from the start (Campaign.open_campaign)
 const SIGHT := { army = 8.0, town = 10.0 }
 
+const FIELD_SIGHT := { town = 7.0, peaks = 5.0, least = 4 } # cells from a field battle to a town or mountains that show on its horizon, and how many mountain cells one side needs
+
 ## Campaign weather (phase 10 Part 3, owner 2026-12-22): the year runs SEASONS, each TURNS_PER_SEASON rounds, from spring at
 ## turn 1. The map is cut into WEATHER_REGION-cell squares (a medium map has about 12, a small one 6); each region's weather is
 ## rolled from WEATHER_ODDS[season][the region's commonest ground] (weights over GameData.WEATHER kinds) one round ahead, so every
