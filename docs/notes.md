@@ -205,3 +205,6 @@ Added 2026-12-24 ("do every note, in order"):
   the white marks (where each man looks) point different ways, and between the two pictures the line's front turned round. Looked up: the front of a line is the side of the nearest foe (`BattleSim.line_facing`), wherever that foe is, not
   the way the line was drawn or the troops march; why the men's marks differ from the arrows is not found yet (`OrderPreview._band`, `BattleView.show_marks`). To rebuild first: his line, with the foe on each side, and whether the men
   really end up as the marks say.
+- [ ] **116. Bug: told where to go, troops first change their formation instead of setting off at once** (owner, 2026-12-26). Looked up: a move order lays the regiment out anew at the goal with its new width and facing (`Formations.lay_bands`),
+  and `BattleSim._march` wheels and walks the block while it waits for men who lag behind their new places. Way: they set off at once as they stand and take the new width and facing on the way or on arrival. To measure: seconds from the
+  order to the first metre walked, before and after. With 115.

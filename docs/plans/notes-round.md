@@ -77,6 +77,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 113. Reach of attacks and range of influence in two clearly different colours. With 86 and 107.
 - [ ] 114. Damage dealt and kills of a regiment in the panel under the pointer and on its card. With 85.
 - [ ] 115. **Bug:** which way troops face after a right click or a drawn line; the gold arrows and the men's marks disagree. With the bugs 102, 104, 105.
+- [ ] 116. **Bug:** troops told to go somewhere re-form first; they must set off at once. With 115.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
