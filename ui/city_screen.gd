@@ -42,6 +42,7 @@ var _confirm: ConfirmDialog
 var _picture: TownPicture
 var _drawn := "" # what the picture was laid out for: it is laid out again only when a building changes
 var _plate: PanelContainer # the name of the building pointed at
+var _info: BuildingInfo # what it is for and what each level gives (owner note 91)
 var _plate_name: Label
 var _plate_pips: Label
 var _buildings: Button # opens the list of them all
@@ -479,6 +480,20 @@ func _name_plate(key: String) -> void:
 
 func _hovered(key: String) -> void:
 	_name_plate(key if key != "" else _focus_key)
+	_explain(key)
+
+
+## The panel about building `key`: beside the open list or panel, else on the half of the picture where the building is not.
+func _explain(key: String) -> void:
+	if panel_open or not CampaignData.buildings_of(_kind()).has(key):
+		_info.visible = false
+		return
+	var ct := _ct()
+	var level: int = ct.buildings.get(key, 0)
+	var work: int = ct.building.turns_left if ct.building.get("key", "") == key else 0
+	_info.show_building(key, _kind(), level, _can_build(key), work, _gate_line(key, ct, level))
+	var left := _side.anchor_left > 0.5 if _side.visible else _picture.rect_of(key).get_center().x > size.x * 0.5
+	_info.position = Vector2(EDGE if left else size.x - EDGE - _info.size.x, TOP)
 
 
 ## The Build button asks first (one click spends gold); a building that cannot be started says why.
@@ -547,6 +562,8 @@ func _build() -> void:
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_plate.add_theme_stylebox_override("panel", TownPlate._plate_box())
 	add_child(_plate)
+	_info = BuildingInfo.new()
+	add_child(_info)
 	var names := VBoxContainer.new()
 	names.add_theme_constant_override("separation", 0)
 	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -792,6 +809,8 @@ func _make_row(parent: Node, key: String) -> void:
 	row.name = key
 	row.mouse_filter = Control.MOUSE_FILTER_PASS # clicks reach _row_input, the wheel goes on to the list
 	row.gui_input.connect(_row_input.bind(key))
+	row.mouse_entered.connect(_hovered.bind(key))
+	row.mouse_exited.connect(_hovered.bind(""))
 	parent.add_child(row)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)

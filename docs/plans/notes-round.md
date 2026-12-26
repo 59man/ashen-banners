@@ -53,7 +53,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 88 (built 2026-12-26). A switch for free fire: shooters and siege engines (not the ram) fire by themselves at what comes into range.
 - [x] 89 (built 2026-12-26). The Ribauldequin drives and turns like a cart when told to shoot at a regiment.
 - [x] 90 (built 2026-12-26). Selected regiments are clearly marked on the battlefield; pictures of two or three ways for him first. **Chosen: a ring under every man (2026-12-26).**
-- [ ] 91. Each building in the town explains itself: what it is for, what each level gives in numbers, what it needs.
+- [x] 91 (built 2026-12-26). Each building in the town explains itself: what it is for, what each level gives in numbers, what it needs.
 - [x] 92 (built 2026-12-26). Centaurs and mounted shooters switch between shooting and fighting hand to hand. With 88.
 - [x] 94 (built 2026-12-26). Routing by his answers (in the note): 20 s to rally, alone or faster by the hero, once a battle; attackers rout in sieges too.
 - [x] 95 (built 2026-12-26). The ammunition left is seen on each shooter's card and flag.

@@ -475,8 +475,8 @@ const BUILDINGS := {
 		gate_hp = [0.0, 30000.0, 60000.0],
 		section_hp = [0.0, 6000.0, 9000.0], # a wall section's hit points by the wall level (x GameData.GATE_HP_SCALE and the size in battle; only a Mangonel breaks one, phase 7 Task 14b)
 		levels = [
-			{ cost = 200, turns = 3, effect = "Gate with {gate_hp} hp" },
-			{ cost = 400, turns = 4, effect = "Gate with {gate_hp} hp" },
+			{ cost = 200, turns = 3, effect = "Gate with {gate_hp} hp, wall sections with {section_hp}" },
+			{ cost = 400, turns = 4, effect = "Gate with {gate_hp} hp, wall sections with {section_hp}" },
 		],
 	},
 	"towers": {
@@ -731,13 +731,8 @@ static func needs_place(key: String, kind := "") -> bool:
 ## from the building's own arrays, so the text cannot drift from the rules.
 static func effect_text(key: String, level: int, kind := "") -> String:
 	var b: Dictionary = building(kind, key)
-	var troops: Array[String] = [] # what the faction may hire from this level on
 	level = mini(level, b.levels.size()) # an older save may hold a level the data has dropped (the Stone Pit's second)
-	for tier: Array in GameData.FACTIONS[kind if kind != "" else "humans"].recruits:
-		for unit: String in tier:
-			var need: Dictionary = GameData.UNITS[unit].get("recruit", { })
-			if need.get("building", "") == key and int(need.level) == level:
-				troops.append(GameData.UNITS[unit].name)
+	var troops := troops_opened(key, level, kind).map(func(t: String) -> String: return GameData.UNITS[t].name)
 	var text: String = b.levels[level - 1].effect
 	if not troops.is_empty() and not "{troops}" in text: # a level that also promotes
 		text += "; hires {troops}"
@@ -752,9 +747,53 @@ static func effect_text(key: String, level: int, kind := "") -> String:
 			support = _at(b.get("support", []), level),
 			armour = _at(b.get("armour", []), level),
 			gate_hp = _at(b.get("gate_hp", []), level),
+			section_hp = _at(b.get("section_hp", []), level),
 			count = _at(b.get("count", []), level),
 		}
 	)
+
+
+## The troops faction `kind` may hire from level `level` of building `key` on.
+static func troops_opened(key: String, level: int, kind := "") -> Array[String]:
+	var out: Array[String] = []
+	for tier: Array in GameData.FACTIONS[kind if kind != "" else "humans"].recruits:
+		for unit: String in tier:
+			var need: Dictionary = GameData.UNITS[unit].get("recruit", { })
+			if need.get("building", "") == key and int(need.level) == level:
+				out.append(unit)
+	return out
+
+
+## What a building is for, in words (owner note 91; BuildingInfo). The numbers stand in its levels' `effect`, never here. A key
+## several factions build under their own names (the Crown's Drill Yard is a "barracks") has the one text for its role.
+const ABOUT := {
+	"keep": "The heart of the town and its last stand: attackers win when they hold it. No other building can be of a higher level than the keep.",
+	"barracks": "Trains foot soldiers. Its level also decides how far troops in the garrison can be promoted to better ones.",
+	"range": "Trains the men who fight from afar: bows, crossbows and guns.",
+	"stable": "Breeds and trains horses for the riders.",
+	"sanctum": "Home of the learned: those who heal, cast spells or strengthen the others in battle.",
+	"workshop": "Builds the engines that break gates, walls and towers.",
+	"market": "Merchants pay for their stalls: gold every turn, for as long as the town is yours.",
+	"farm": "Feeds the army. Every man eats, and those beyond what your towns and farms support cost extra gold each turn.",
+	"smithy": "Hammers better armour for every troop you own, wherever it stands. Only your best smithy counts.",
+	"wall": "Keeps attackers out until they break the gate, breach the wall or climb it. A damaged gate is repaired a little each turn.",
+	"towers": "Shoot at anybody who comes near the wall. They need a wall to stand on.",
+	"graveyard": "Gives bones, which raise and pay the Dead, and binds more of them to you.",
+	"coal_mine": "Digs the coal that the Crown's machines are built with and burn on the march. What is left over is sold.",
+	"den": "The heart of the camp. No other building of the camp can be of a higher level than the den.",
+	"pens": "Where the herd's warriors are gathered. Its level also decides how far they can be promoted.",
+	"run": "Open ground and stalls for the centaurs.",
+	"stone_pit": "Stones for those who throw them.",
+	"totem": "The herd's sacred post: hides and bone plates blessed here protect every warrior of the horde.",
+	"pyre_yard": "Where the faithful take up arms. Its level also decides how far they can be promoted.",
+	"penitent_hall": "Houses the penitents who fight from afar.",
+	"temple": "Raises the priests and the summoners, who call others into the battle.",
+	"martyr_works": "Builds the rams that the martyrs push against the gates.",
+}
+
+
+static func about_building(key: String) -> String:
+	return ABOUT.get(key, "")
 
 
 static func _at(values: Array, level: int) -> int:

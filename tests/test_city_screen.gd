@@ -962,3 +962,18 @@ func test_hire_panel_shows_the_offer() -> void:
 	T.eq(s.hire_offer(), offer, "the offer is stable within the turn")
 	s.close_hire()
 	T.ok(not s.hire_panel_open(), "Cancel closes it")
+
+
+## Owner note 91: every building of every faction says what it is for, and the panel shows each of its levels.
+func test_every_building_is_explained() -> void:
+	for kind: String in GameData.FACTIONS:
+		for key: String in CampaignData.buildings_of(kind):
+			T.ok(CampaignData.about_building(key).length() > 20, "%s of %s" % [key, kind])
+	var info := BuildingInfo.new()
+	info.show_building("barracks", "humans", 1, "Needs keep level 2", 0, "")
+	var words := info.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	T.eq(words.filter(func(w: String) -> bool: return w.begins_with("Level ")).size(), CampaignData.BUILDINGS.barracks.levels.size(), "every level")
+	T.ok("Needs keep level 2" in words and "Built" in words, "what is there and what is missing: %s" % [words])
+	info.show_building("", "humans", 0, "", 0, "")
+	T.ok(not info.visible, "gone when nothing is pointed at")
+	info.free()

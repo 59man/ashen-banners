@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev picture of the city screen, not a test: any layout size, optionally fully built. Run on a virtual display:
 ## xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_city_shot.gd -- --out=build/shots/t4/town.png
-##   [--hour=21] [--weather=rain] [--winter] [--work=<building key>] [--open=<building key>|list] [--kind=dead|cult|beasts (a camp)] [--wait=2]
+##   [--hour=21] [--weather=rain] [--winter] [--work=<building key>] [--open=<building key>|list] [--hover=<building key>] [--kind=dead|cult|beasts (a camp)] [--wait=2]
 ##   [--size=village|town|city] [--have=barracks,market] [--built] [--focus=<building key>] [--city=<index>] [--gold=N] [--panel [--full] [--mauled]]
 ## --panel opens the garrison and recruits panel; --full puts every troop type at 4 digits in the garrison and the army.
 ## --have=a,b keeps the keep and the wall and gives exactly these buildings level 1 (empty places stay empty).
@@ -20,7 +20,7 @@ func _initialize() -> void:
 	var panel := false
 	var full := false
 	var mauled := false
-	var opt := { hour = "", weather = "", work = "", open = "", kind = "", wait = "0" }
+	var opt := { hour = "", weather = "", work = "", open = "", hover = "", kind = "", wait = "0" }
 	var winter := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
@@ -110,6 +110,9 @@ func _initialize() -> void:
 			screen._toggle_recruits()
 		else:
 			screen.open_panel()
+	if opt.hover != "":
+		await create_timer(0.3).timeout
+		screen._hovered(opt.hover)
 	await create_timer(maxf(0.2, float(opt.wait))).timeout
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())

@@ -86,9 +86,6 @@ Added 2026-12-24 ("do every note, in order"):
   First a list for him to choose from, as with 69.
   **His answer (2026-12-26): yes to the lists for 69 and 84 in `docs/suggestions/README.md`, the Bone Giant and the Lamp Wagon too.** Read as the recommended ones: Kin: the four chosen before and the Antler Warden (K1); Covenant: the three chosen before, the
   Drowned Brother (S1) and the Thing from the Well (S2); Crown: Sun Guard, Longshot, Gilded Lancer, Mortar, Buckler Man, Boiler Wagon (N1 to N6); Lamp Wagon (L1); Bone Giant (H1). Not taken: Moss Stalker (K2), Tide Maw (S3).
-- [ ] **91. A proper explanation of what each building in the town does** (owner, 2026-12-26). Looked up: each level of a building has one short `effect` line only (`CampaignData.BUILDINGS` and `FACTION_BUILDINGS`: "Hires ...", "Stalls and
-  horses"). Way: pointing at a building, in the picture or the list, shows a panel in a fixed place: what it is for in a sentence or two, what the present level gives and what the next one adds, in numbers (gold, food, troops
-  with their pictures, wall and tower strength), what it needs first, cost and turns. The numbers come from the data, never typed twice; every faction's own buildings too.
 - [ ] **96. Traits say clearly whom they affect: the hero himself, his army, one kind of troop and so on** (owner, 2026-12-26). Looked up: a hero's story traits are shown as "Story: +10% troop morale" (`HeroPanel.traits_text`,
   `effect_words` in `ui/hero_panel.gd`), and a troop's own traits only on a help page (`ui/battle_hud.gd` about 1190). Neither has a fixed word or sign for who gets the effect. Way: every effect, of traits, skills, gear and auras alike,
   names its target with a sign and a word: this hero, his whole army, his infantry, cavalry or shooters, troops within so many metres, the town, the enemy; and when it works (always, in battle, on the map). The target comes
