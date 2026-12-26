@@ -57,6 +57,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 92. Centaurs and mounted shooters switch between shooting and fighting hand to hand. With 88.
 - [ ] 94. Routing by his answers (in the note): 20 s to rally, alone or faster by the hero, once a battle; attackers rout in sieges too.
 - [ ] 95. The ammunition left is seen on each shooter's card and flag.
+- [ ] 96. Every trait, skill and gear effect names whom it affects (hero, army, a kind of troop, a radius, the enemy) and when.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.

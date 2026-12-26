@@ -137,3 +137,7 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **95. How much ammunition each unit has cannot be seen** (owner, 2026-12-26). Looked up: only the stat card shows it ("Shots", `UnitStats.rows` in `ui/unit_stats.gd`), as the full number a man starts a battle with; nothing in `ui`,
   `game` or `view` shows how much is left. Way: on every shooter's regiment card in battle a bar or number with an arrow, ball or stone, for what is left; a mark on its flag when it runs low and when it is empty; the full number in
   the stat panel of notes 85 and 93.
+- [ ] **96. Traits say clearly whom they affect: the hero himself, his army, one kind of troop and so on** (owner, 2026-12-26). Looked up: a hero's story traits are shown as "Story: +10% troop morale" (`HeroPanel.traits_text`,
+  `effect_words` in `ui/hero_panel.gd`), and a troop's own traits only on a help page (`ui/battle_hud.gd` about 1190). Neither has a fixed word or sign for who gets the effect. Way: every effect, of traits, skills, gear and auras alike,
+  names its target with a sign and a word: this hero, his whole army, his infantry, cavalry or shooters, troops within so many metres, the town, the enemy; and when it works (always, in battle, on the map). The target comes
+  from the data, so no text can be wrong. Same wording in the hero panel, the story choices, the skill tree and the stat panels of notes 85 and 93.
