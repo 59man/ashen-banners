@@ -66,8 +66,10 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 102. **Bug, first of this list:** a right click on the gate does nothing for a ram or foot troops, only for shooting engines. And a pointer, light and mark on the gate for every troop that can strike it, not only engines. With 90.
 - [ ] 103. Shooters without ammunition keep their place until the whole regiment is out. With 92 and 95.
 - [ ] 104. **Bug:** the controls pages run out of the screen; every page inside it at each interface size.
-- [ ] 105. Heroes who fight by hand show a sword and their reach, never the ranged sign.
+- [ ] 105. **Bug:** the sim counts every hero as ranged (reach over 5 m): hits, shields and signs; a hero who fights by hand is melee.
 - [ ] 106. Grenadier: a bigger blast (flash, fire, earth, smoke, scorch) and its own sound; harm as today.
+- [ ] 107. Horn-Caller: his buff as a steady aura, and he fights as infantry.
+- [ ] 108. Halberdiers and Pikemen: a bonus against giants.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.

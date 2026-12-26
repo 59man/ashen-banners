@@ -171,6 +171,15 @@ Added 2026-12-24 ("do every note, in order"):
   page, and the same page opened from the main menu. Way: the panel never larger than the screen, the table's columns shrink and wrap, a test that every page lies inside the screen at each interface size.
 - [ ] **105. Heroes have their damage shown as ranged even when they are not ranged** (owner, 2026-12-26). Looked up: a hero's blow reaches 6 to 6.5 m (`UNITS.hero.reach`), and the stat panels (`ui/unit_stats.gd`) write that reach beside
   the damage; which panel shows the ranged sign is still to be found on a picture of each (battle, hero screen, army builder). Way: sword sign and "strikes up to 6 m" for a hero who fights by hand, the bow only for one who shoots.
+  **Cause found:** the simulation itself calls everyone with a reach of `GameData.RANGED_REACH` = 5 m or more ranged (`SimUnit`, `u.ranged = u.reach >= RANGED_REACH`), and a hero strikes 6 to 6.5 m. So a hero's blow is not only shown as
+  ranged: against a shield, a roof or a gate it is reckoned as an arrow. Way: `ranged` for a hero only when his block has a missile or spell; every place that asks `u.cls != "hero"` for this reason goes. Changes the fights, so the heroes'
+  balance is measured before and after.
 - [ ] **106. A bigger explosion for the Grenadier, bigger to look at and with its own sound** (owner, 2026-12-26). Looked up: a grenade lands with a puff of dust 2.2 m wide and the sound of a musket shot (`MISSILES.grenade.lands`,
   `BattleView._on_missile_landed`). Way: a flash, a ball of fire, earth thrown up, smoke that hangs, a scorched spot and a short shake close by; a grenade 30 % larger in the hand and in flight; a real blast sound with two or three takes.
   Read as look and sound, not more damage; the width of the harm (`splash`) stays, unless he says otherwise. The Engineer's grenade gets the same.
+- [ ] **107. The Horn-Caller should give his buff passively and fight as an infantry unit** (owner, 2026-12-26). Looked up: he is an infantry block with a horn (`UNITS.horn_caller`), but blows it as a spell at every `attack_time` instead of
+  striking (`BattleSim._cast`). Way: his buff becomes an aura round him that always works while he lives and has not routed (as the heroes' army skills, shown by the gold ring), no casting; he gets a real blow (club or axe, its clip through
+  the skill `unit-animation`), and the horn hangs at his belt or is blown once when a charge begins. Balance measured, his regiment size looked at.
+- [ ] **108. Halberdiers and pikes should have a bonus against giants too** (owner, 2026-12-26). Looked up: both have `vs = { cav = ... }` (Halberdier 1.325, Pikeman 1.45), keyed by the foe's class, and a giant is class `inf`, so they get
+  nothing. Way: a `vs` key for giants (rig giant: Horned Colossus, Bound Horror, Rock Thrower), first number 1.5 for both, the same for each faction's other long spears if it fits; shown in the stat panel and the help ("+N damage against
+  giants"). Balance of the Kin and the Covenant measured before and after.
