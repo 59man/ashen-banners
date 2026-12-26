@@ -83,7 +83,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 Each is too big for a note task: a short design with his answers (in `docs/notes.md`) first, then its own plan. Order chosen by him, 2026-12-25.
 
 - [x] 72. New faction: The Sun-Forged Crown (built 2026-12-26; numbers in `docs/decisions.md`).
-- [ ] 73. More varied land on the generated map: jungle, deep forest, mountains, plains. Together with 68 and 70.
+- [ ] 73. More varied land on the generated map: jungle, deep forest, mountains, plains. Together with 68 and 70: `docs/plans/land.md`, waits for his yes.
 - [ ] 74. Dead bodies stay on the battlefield. Before 71, whose people eat them.
 - [ ] 75. Baked skeletons for animals: first a test with one horse and one snake, he chooses from the result. Before 71.
 - [ ] 71. New faction: the cannibal snake people of the jungle, with spider riders.
