@@ -95,6 +95,15 @@ static func _focus() -> StyleBoxFlat:
 	return s
 
 
+## A switch's box: a pale frame round a dark field, with a gold tick when it is `on`.
+static func _switch(on: bool, disabled: bool) -> DPITexture:
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><rect x="3" y="3" width="22" height="22" rx="2" fill="#14130f" stroke="#e8dcc0" stroke-width="2.5"/>'
+	if on:
+		svg += '<path d="M8 14.5 L12.5 19.5 L20.5 8.5" fill="none" stroke="#f0c040" stroke-width="4"/>'
+	svg += "</svg>"
+	return DPITexture.create_from_string(svg.replace("<rect", '<g opacity="0.45"><rect').replace("</svg>", "</g></svg>") if disabled else svg)
+
+
 static func make() -> Theme:
 	var t := Theme.new()
 	t.default_font = font()
@@ -122,6 +131,9 @@ static func make() -> Theme:
 	t.set_stylebox(&"panel", &"TooltipPanel", box(Color("#e6d6ae"), INK, 2))
 	t.set_color(&"font_color", &"TooltipLabel", INK)
 	t.set_font_size(&"font_size", &"TooltipLabel", 18)
+	for s in ["checked", "unchecked"]: # note 121: a switch that is off is an empty box, never nothing
+		for d in ["", "_disabled"]:
+			t.set_icon(s + d, &"CheckBox", _switch(s == "checked", d != ""))
 	return t
 
 

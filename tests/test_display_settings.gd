@@ -331,3 +331,15 @@ func test_no_two_actions_of_one_screen_share_a_key() -> void:
 	T.eq(Controls.key_of(&"ability"), KEY_G, "and the battle keeps it")
 	T.ok(not Controls.rebind(&"ability", KEY_W), "W would give the map's town key to Forward")
 	T.eq(Controls.key_of(&"move_up"), KEY_W, "nothing changed")
+
+
+## Note 121: a switch that is off showed nothing at all, only an empty place before its words.
+func test_a_switch_that_is_off_shows_a_box() -> void:
+	var t := UiTheme.make()
+	var pictures := []
+	for s in ["checked", "unchecked"]:
+		var im: Image = t.get_icon(s, &"CheckBox").get_image()
+		T.ok(im.get_width() >= 28 and not im.is_invisible(), s + " has a picture")
+		T.ok(im.get_pixel(im.get_width() / 2, roundi(im.get_height() * 3.0 / 28.0)).get_luminance() > 0.6, s + ": a pale frame")
+		pictures.append(im.get_data())
+	T.ok(pictures[0] != pictures[1], "on and off differ")
