@@ -7,11 +7,12 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 
 - **2026-12-26: the Sun-Forged Crown (note 72) is finished and on `main`** together with the sieges (12c, F), 66, 80 and 81; his yes for the push to GitHub was for exactly this. Numbers: `docs/decisions.md`; what each open note asks: `docs/notes.md`;
   order and ticks: `docs/plans/notes-round.md`.
-- **Next, in this order:** 73 with 68 and 70 (more varied land, hills as part of the land, both maps alike): the design is `docs/plans/land.md`, approved 2026-12-26, built on the branch `land` (worktree `folders`); 79 and 82 are on `main`, pushed together with the land; then 74, 75, 71.
+- **2026-12-26: the land (73, 68, 70) is built on the branch `land`** (worktree `folders`), steps 1 to 6 of `docs/plans/land.md`; step 7 is the auto-resolve comparison, one full self-check and the merge to `main`. 79 and 82 are on `main` already;
+  the push of all this to GitHub waits for his yes.
+- **Next, in this order:** the bugs he found while playing (102 right click on the gate, 104 controls pages out of the screen, 105 heroes count as shooters), then notes 83 to 108 (`docs/plans/notes-round.md`; 98 and 99 need an answer from him first).
   Between them when they fit: 27 and O (sieges: gate time, calculated sieges), 29 (prices: `tests/price_check.gd` is built, the table for him is not), 69 (a list of new units for him to choose from), 76 (a layout picture for him first). 78 only when he says so.
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.
 - **The desktop crashed at 01:43 on 2026-12-26** because the music tool filled the graphics card (no restart of the computer). Such jobs run through `tools/gpu_guard.sh` now (`docs/tools.md`).
-- **Not measured again:** the balance of a campaign since the better ways and battlefields of note 61.
 - `docs/tools.md` says how to go on when Blender crashes on the graphics card. `image.png` in the project folder is the owner's (saved as `docs/refs/2026-12-24_ranks_stand_idle_in_melee.jpg`): leave it.
 
 ## Small things still open
