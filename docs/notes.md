@@ -105,6 +105,8 @@ Added 2026-12-24 ("do every note, in order"):
   the four heroes of each): Humans 16, Hollow Host 16, Covenant 14, Briarhorn Kin 11, Sun-Forged Crown 10. So at least 1 more for the Covenant, 4 for the Kin and 5 for the Crown. Tiers today: only the Humans and the Hollow Host
   have several third-tier units (three each); the Kin and the Covenant have one, the Crown has none. Factions stay different (the Covenant has no cavalry, the Kin no mages): a missing line is replaced by something of their own.
   First a list for him to choose from, as with 69.
+  **His answer (2026-12-26): yes to the lists for 69 and 84 in `docs/suggestions/README.md`, the Bone Giant and the Lamp Wagon too.** Read as the recommended ones: Kin: the four chosen before and the Antler Warden (K1); Covenant: the three chosen before, the
+  Drowned Brother (S1) and the Thing from the Well (S2); Crown: Sun Guard, Longshot, Gilded Lancer, Mortar, Buckler Man, Boiler Wagon (N1 to N6); Lamp Wagon (L1); Bone Giant (H1). Not taken: Moss Stalker (K2), Tide Maw (S3).
 - [ ] **85. In the quick battle's army builder, pointing at a troop shows its stats properly, not as a text below** (owner, 2026-12-26). Looked up: `_describe` in `game/army_builder.gd` writes one line of text (`UnitStats.facts`) under
   the cards. Way: a stat panel in a fixed place with a symbol and a number for each stat, as he asked for the other panels; it replaces the text label, so it also removes the likely cause of note 83. Build 83 and 85 together.
 - [ ] **86. The range of the Ribauldequin cannot be seen** (owner, 2026-12-26). He did not say on which screen. Looked up: its reach is 55 m (4 m at the nearest) in `GameData.UNITS`; the army builder writes it into the text line
@@ -195,6 +197,8 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **110. Heroes get more skills, some of them ranged; mage heroes get spells that fit their faction** (owner, 2026-12-26). His examples: raise dead, fireball, lightning attack. Looked up: a hero has at most one battle ability
   (`ABILITIES`, all of them calls that strengthen own troops), four have none; the level-up skills (`HERO_SKILLS`) are 14, mostly passive; `SPELLS` belong to mage troops. Way: a list of skills and spells for each hero and faction for him
   to choose from first; new kinds (a bolt at one target, a blast at a place, raising the dead) as data blocks, with aiming by the mouse; the computer uses them too. Belongs with 96, 105 and 111.
+  **His answer to the list (2026-12-26, `docs/suggestions/README.md`):** the Grand Lancer gets no pistol volley (R3) but a supercharge, since he is cavalry: a much harder charge for him and the riders with him. He changed nothing else in the list; still open:
+  the Lamp Bearer, a new hero (M4), and what a spell costs (recommended: only a waiting time, 110 A).
 - [ ] **111. Proper visuals and animations for magic and magic attacks** (owner, 2026-12-26). Looked up: a spell shows as `view/spell_fx.gd` effects, a flash of the target's banner and a ring (`BattleView._show_spell`), one sound for nearly all
   (`spell.ogg`). Way: for each spell a cast motion (skill `unit-animation`), something that flies or falls, an impact and its own sound; the new spells of 110 get theirs at once. Pictures for him first. With 110 and 106.
 - [ ] **112. A calmer, less annoying sound when units are moved before the battle** (owner, 2026-12-26). Looked up: every order plays the full order horn (`BattleAudio.order_given`, `order_horn.ogg`), in deployment too. Way: while deploying a
@@ -221,6 +225,7 @@ Added 2026-12-24 ("do every note, in order"):
   the battle, he will say. Looked up: the towns differ in buildings and in who walks there (`assets/ui/town/folk`), nobody does anything; the Covenant has a Temple. Way, first ideas for him to choose from: the Covenant kneels in a ring round
   the idol of its deity, a priest before it, by night with fires; the Hollow Host summons skeletons (his own idea, 2026-12-26), which climb out of open graves; the Kin dance and drum round a great fire; the Crown's gunners load cannons (his own idea, 2026-12-26), a smoking forge behind them; the Lantern
   Holds light the lamps at dusk and hold a procession. All our own inventions, no deity or symbol taken from Warhammer. With 118.
+  **His answer (2026-12-26): yes to all five scenes (T1 to T5).**
 - [ ] **120. Refilling regiments costs the faction's own resource, and every faction has one to manage** (owner, 2026-12-26). His examples: bones for the Hollow Host ("bones or their food"), coal for the Crown; the resources work mostly the same
   for all; the second resource is seen in the campaign's top bar beside the gold. Looked up: refilling costs gold a man, and bones too for the Dead (`Campaign.refill_plan`); stores exist for the Dead (bones), the Crown (coal, for machines
   only), the Kin (meat) and the Covenant (converts), the Lantern Holds have only their food; the top bar already shows these after the gold (`MapScreen.RESOURCES`). Way: one shared rule in data, `resource` in `CampaignData.ECONOMY` with its

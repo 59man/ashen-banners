@@ -71,7 +71,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 107. Horn-Caller: his buff as a steady aura, and he fights as infantry.
 - [ ] 108. Halberdiers and Pikemen: a bonus against giants.
 - [ ] 109. Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go, loose too (his yes, 2026-12-26).
-- [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105.
+- [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105. **Grand Lancer: a supercharge in place of the pistol volley (2026-12-26).**
 - [ ] 111. Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.
 - [ ] 112. A soft sound in place of the horn when units are moved before the battle.
 - [ ] 113. Reach of attacks and range of influence in two clearly different colours. With 86 and 107.
@@ -80,17 +80,17 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 116. **Bug:** troops told to go somewhere re-form first; they must set off at once. With 115.
 - [ ] 117. Town screen: buildings stand in the ground, not over it (contact edge, earth, path to the door), all four towns; a brighter night.
 - [ ] 118. Town screen: people walk between places chosen by lot and go into buildings; guards on the wall, before the gates and the keep. With 117.
-- [ ] 119. Town screen: one special scene for each faction (the Covenant worships its deity). Ideas in the note, for him to choose from first. With 118.
+- [ ] 119. Town screen: one special scene for each faction (the Covenant worships its deity). Ideas in the note, for him to choose from first. With 118. **All five scenes approved (2026-12-26).**
 - [ ] 120. One special resource for each faction (bones, coal, meat, converts, grain for the Lantern Holds: his yes, 2026-12-26) pays for refilling regiments; clear in the top bar beside the gold.
 - [ ] 121. A switch that is off shows a clear empty box, not nothing; in the theme, for every switch. Small: with the bugs.
 - [ ] 78, second half. Remake the 19 tracks that do not sound medieval or orchestral (no longer on hold: owner, 2026-12-26). One take at a time in the background, beside the other work.
-- The owner's choices for 69, 76, 84, 90, 110 and 119 are laid out in `docs/suggestions/README.md` (2026-12-26); answered so far: 90 and 76; wait for his answers to the others.
+- The owner's choices for 69, 76, 84, 90, 110 and 119 are laid out in `docs/suggestions/README.md` (2026-12-26); answered: 69, 76, 84, 90, 119 and most of 110 (open: the Lamp Bearer, what a spell costs).
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
 - [ ] 68. One height map for the battlefield: hills as part of the land, varied fields, slopes with rules. Big: its own design and plan first.
 - [ ] 69. More units for the Briarhorn Kin (11) and the Covenant (14), about 16 like the other two; first a list for him to choose from.
-- [ ] 84. At least 15 units for every faction, in tiers for each kind of troop, and some special ones: Covenant +1, Kin +4, Crown +5 or more. One list for him together with 69.
+- [ ] 84. At least 15 units for every faction, in tiers for each kind of troop, and some special ones: Covenant +1, Kin +4, Crown +5 or more. One list for him together with 69. **The list is approved (2026-12-26), with the Bone Giant and the Lamp Wagon.**
 
 ## Part 3: the campaign
 

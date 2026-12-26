@@ -26,6 +26,8 @@ A sketch of the layout; the words are examples and will be checked against the r
 
 ## 69 and 84. New units, at least 15 for each faction
 
+**Your answer (2026-12-26): yes to the recommended ones, and to L1 and H1.** K2 and S3 stay out.
+
 Today, without heroes: Lantern Holds 16, Hollow Host 16, Covenant 14, Briarhorn Kin 11, Sun-Forged Crown 10. "Chosen" means you already said yes.
 
 **The Briarhorn Kin, 11 to 16**
@@ -82,7 +84,8 @@ A hero keeps his call of today. New ones are won by level, and you aim them with
 |---|---|---|---|
 | R1 | Aimed shot | Ranger, Navigator | one strong shot at one foe, far away; best against heroes and mages |
 | R2 | Rain of arrows | Ranger | arrows on a marked place for a few seconds |
-| R3 | Pistol volley | Captain-General, Grand Lancer | three quick shots at short range |
+| R3 | Pistol volley | Captain-General | three quick shots at short range |
+| R6 | Supercharge | Grand Lancer | your change: he and the riders near him charge much harder, once every while |
 | R4 | Thrown spear | Brood Chief | goes through several men in a line |
 | R5 | Thrown bomb | Engine Master | a blast at a marked place |
 | F1 | Shield bash | Marshal, Castellan | throws back the men in front of him |
@@ -104,6 +107,8 @@ M4 needs a new hero with his own model. I recommend everything but M4 for the fi
 **To decide with it:** what a spell costs. **110 A** only a waiting time after each cast, as the calls today (simple, recommended). **110 B** a store of power that empties and fills again.
 
 ## 119. One special scene in each faction's town
+
+**Your answer (2026-12-26): yes to all five.**
 
 | Code | Faction | By day | By night |
 |---|---|---|---|
