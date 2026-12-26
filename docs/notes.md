@@ -201,3 +201,7 @@ Added 2026-12-24 ("do every note, in order"):
   shooters and one aura colour (`RING_AURA`) for the hero. Way: one fixed colour for reach and a clearly different one for influence (hero's aura, calls, the Horn-Caller's aura of 107), foes' darker, with a small key in the help. With 86.
 - [ ] **114. Damage and kills of a regiment, seen when the pointer is over it** (owner, 2026-12-26). Way: the name panel under the pointer (`BattleHud.show_pointed`) and the regiment's card show the damage it dealt and the foes it killed in
   this battle. With 85.
+- [ ] **115. Bug: troops face the wrong way after a right click or a drawn line** (owner, 2026-12-26, two pictures: `docs/refs/2026-12-26_line_faces_wrong_1.jpg` and `_2.jpg`). Seen in them: the gold arrows (where the regiment faces) and
+  the white marks (where each man looks) point different ways, and between the two pictures the line's front turned round. Looked up: the front of a line is the side of the nearest foe (`BattleSim.line_facing`), wherever that foe is, not
+  the way the line was drawn or the troops march; why the men's marks differ from the arrows is not found yet (`OrderPreview._band`, `BattleView.show_marks`). To rebuild first: his line, with the foe on each side, and whether the men
+  really end up as the marks say.
