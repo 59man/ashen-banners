@@ -1262,15 +1262,16 @@ func test_minimap_ground_shows_terrain_and_river() -> void:
 	T.ok(colours.size() >= 3, "ground, river and more than one terrain colour (%d)" % colours.size())
 
 
-func test_selected_band_banner_is_gold_and_has_no_rings() -> void:
+func test_selected_band_banner_is_gold_and_its_men_have_rings() -> void:
 	var b := start_field(0.1)
 	press(KEY_1) # the infantry group
 	b._slow_tick()
+	b.view.sync(1.0, 0.016) # the renderer makes rings when it draws
 	var gold := 0
 	for id in b.selection:
 		var u: SimUnit = b.sim.units[id]
 		T.ok(u.band != -1, "the infantry are in bands")
-		T.ok(b.view.renderer.ring_of(id) == null, "no ring under a banner band")
+		T.ok(b.view.renderer.ring_of(id) != null, "a ring under every selected man (note 90)")
 		T.eq(b.view.banner_edge(BattleSim.band_key(u)), BattleView.BANNER_GOLD, "its banner is gold")
 		gold += 1
 	T.ok(gold > 0, "something was selected")

@@ -1326,7 +1326,7 @@ static func _field_help() -> String:
 			m.waver_at * 100.0
 		)
 	t += "BANNERS: each band has a banner over it (its troop's picture on its side's colour). An amber sign with an exclamation mark: the band\n"
-	t += "wavers (morale low). A torn white flag that flashes: it runs. Cracks: it crumbles. A gold frame: you have it selected; the Captain, alone, gets a gold ring. Under it one bar\n"
+	t += "wavers (morale low). A torn white flag that flashes: it runs. Cracks: it crumbles. A gold frame: you have it selected; every selected man stands in a gold ring. Under it one bar\n"
 	t += "shows the men left, a second (yours only) the morale. A red line runs from a selected band to the foe it was sent at. A group's card has an amber frame\n"
 	t += "when a third of it wavers, red when a third runs or crumbles. A battle ends when a side has nobody left fighting: armies are beaten, not\n"
 	t += "killed. Every side follows these rules; units differ in their numbers and in how they break (run or crumble)."

@@ -1444,13 +1444,13 @@ func _slow_tick() -> void:
 			for id in selection:
 				if not seen.has(id):
 					shown.append(id)
-	# A wholly selected band shows it on its banner (gold); the Captain, and the picked units of a band a box cut, get rings.
+	# Every selected man has a ring (note 90); a wholly selected band shows it on its banner too (gold).
 	var picked := { } # band key -> its selected ids
 	var rings: Array[int] = []
 	for id in shown:
-		if sim.units[id].band == -1:
+		if not sim.units[id].routed:
 			rings.append(id)
-		else:
+		if sim.units[id].band != -1:
 			var k = BattleSim.band_key(sim.units[id])
 			if not picked.has(k):
 				picked[k] = []
@@ -1462,9 +1462,7 @@ func _slow_tick() -> void:
 			alive[k] = alive.get(k, 0) + 1
 	var bands := { }
 	for k in picked:
-		if alive.get(k, 0) > picked[k].size(): # none left when the whole band has broken
-			rings.append_array(picked[k])
-		else:
+		if alive.get(k, 0) <= picked[k].size(): # none left when the whole band has broken
 			bands[k] = true
 	view.renderer.set_selected(rings)
 	view.set_hold_marks(human, sim.hold_marks(human))

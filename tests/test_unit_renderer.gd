@@ -235,7 +235,7 @@ func test_selection_rings_follow_and_clear():
 	T.ok(r.ring_of(2) == null, "unselected has none")
 	u.pos = Vector2(4, 4)
 	frame(us, 1)
-	T.near(r.ring_of(1).position.x, 4.0, 0.01, "ring follows")
+	T.near(r.ring_of(1).origin.x, 4.0, 0.01, "ring follows")
 	r.set_selected([] as Array[int])
 	frame(us, 1)
 	T.ok(r.ring_of(1) == null, "ring gone")

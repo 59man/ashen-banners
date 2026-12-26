@@ -25,6 +25,10 @@ const POINTED := 1024 # added to a man's blend code while the pointer is on his 
 const POINT_FOE := Color(0.75, 0.08, 0.04)
 const POINT_OWN := Color(0.5, 0.38, 0.1)
 const RING_COLOUR := Color(1.0, 0.8, 0.2)
+const RING_WIDE := 1.6 # its outer radius, times the man's
+const RING_INNER := 0.76 # its inner radius, a share of the outer
+const RING_LIFT := 0.06
+const RING_LAY := 10
 ## Variety inside a regiment (phase E Task 10, view only): a unit draws look id % count of its troop (<key>_ss.glb, then
 ## <key>_v1_ss.glb ...), is SIZE_JITTER larger or smaller and TINT_JITTER lighter or darker, all from its id.
 const SIZE_JITTER := 0.04 # fraction of its size
@@ -100,6 +104,8 @@ class Slot extends RefCounted:
 	var radius := 0.5
 	var climb_y := -1.0 # height on a ladder or the stairs (the sim's SimUnit.climb, .stair), -1 when not on one
 	var on_wall := false # stands on a wall-top: its height is top_height's
+	var lay := Basis() # how the ground under its ring leans, looked up again at _stamp `lay_at`
+	var lay_at := -1
 	var y := NAN # the height it was drawn at last frame (it eases towards the ground's: GameData.HEIGHT_EASE), NAN before the first
 
 
@@ -114,10 +120,8 @@ var _mm_shader: Shader
 var _meshes := { } # key to Array[Mesh]: the looks of that troop (empty when the model could not be loaded)
 var _slots := { } # unit id to Slot
 var _free: Array[MeshInstance3D] = []
-var _rings := { } # unit id to ring MeshInstance3D, only for selected living units
-var _ring_pool: Array[MeshInstance3D] = [] # hidden rings waiting for the next selection
-var _ring_mesh: TorusMesh
-var _ring_material: StandardMaterial3D
+var _rings := { } # unit id to the Transform3D of its ring, only for selected living units
+var _ring_group: MultiMeshInstance3D
 ## Height of a unit on a wall-top at that point (BattleView: the gatehouse deck is higher than the wall's walkway); the ground's by default.
 var top_height := func(p: Vector2) -> float:
 	return ground_height.call(p)
@@ -211,34 +215,7 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 		for id in _gone:
 			_release(id)
 		_gone.clear()
-	if not _rings.is_empty(): # rings of units no longer selected or alive go
-		for id: int in _rings:
-			var s: Slot = _slots.get(id)
-			if s == null or s.dying >= 0.0 or not _selected.has(id):
-				_gone.append(id)
-		for id in _gone:
-			_rings[id].visible = false
-			_ring_pool.append(_rings[id]) # selection toggling reuses rings (OPT-25)
-			_rings.erase(id)
-		_gone.clear()
-	for id: int in _selected: # rings of selected living units appear and follow
-		var s: Slot = _slots.get(id)
-		if s == null or s.dying >= 0.0:
-			continue
-		if not _rings.has(id):
-			var ring: MeshInstance3D
-			if _ring_pool.is_empty():
-				ring = MeshInstance3D.new()
-				ring.mesh = _get_ring_mesh()
-				ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				add_child(ring)
-			else:
-				ring = _ring_pool.pop_back()
-				ring.visible = true
-			_rings[id] = ring
-		var at: Vector3 = s.pos
-		var lay := Basis() if s.on_wall else ground_tilt.call(Vector2(at.x, at.z)) as Basis
-		_rings[id].transform = Transform3D(lay.scaled_local(Vector3(s.radius * 1.4, 1.0, s.radius * 1.4)), Vector3(at.x, at.y + 0.03, at.z))
+	_draw_rings()
 
 
 ## Reacts to sim events: hit makes the attacker lunge and the target flash, death starts the fall.
@@ -443,8 +420,8 @@ func drawn_at(id: int) -> Vector3:
 	return s.pos if s != null else Vector3.INF
 
 
-## Test hook, approach B only: the selection ring of a unit, or null.
-func ring_of(id: int) -> Node3D:
+## Test hook: where the selection ring of a unit lies (Transform3D), or null.
+func ring_of(id: int) -> Variant:
 	return _rings.get(id)
 
 
@@ -1058,15 +1035,49 @@ func _load_mesh(path: String) -> Mesh:
 	return mesh
 
 
-func _get_ring_mesh() -> TorusMesh:
-	if _ring_mesh == null:
-		_ring_mesh = TorusMesh.new()
-		_ring_mesh.inner_radius = 0.9
-		_ring_mesh.outer_radius = 1.0
-		_ring_mesh.rings = 24
-		_ring_mesh.ring_segments = 4
-		_ring_material = StandardMaterial3D.new()
-		_ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_ring_material.albedo_color = RING_COLOUR
-		_ring_mesh.material = _ring_material
-	return _ring_mesh
+## The rings of the selected living units, one MultiMesh for all: a whole army may be selected.
+func _draw_rings() -> void:
+	_rings.clear()
+	if _ring_group == null:
+		if _selected.is_empty():
+			return
+		_ring_group = MultiMeshInstance3D.new()
+		_ring_group.multimesh = MultiMesh.new()
+		_ring_group.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		_ring_group.multimesh.mesh = _make_ring_mesh()
+		_ring_group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_ring_group)
+	var mm := _ring_group.multimesh
+	if mm.instance_count < _selected.size():
+		mm.instance_count = _selected.size()
+	for id: int in _selected:
+		var s: Slot = _slots.get(id)
+		if s == null or s.dying >= 0.0:
+			continue
+		if s.on_wall:
+			s.lay = Basis()
+		elif s.lay_at < _stamp: # how the ground leans is the dear part: looked up again every RING_LAY frames, not all men in the same one
+			s.lay_at = _stamp + RING_LAY - (id % 3 if s.lay_at < 0 else 0)
+			s.lay = ground_tilt.call(Vector2(s.pos.x, s.pos.z))
+		var wide := s.radius * RING_WIDE
+		var t := Transform3D(s.lay.scaled_local(Vector3(wide, 1.0, wide)), Vector3(s.pos.x, s.pos.y + RING_LIFT, s.pos.z))
+		mm.set_instance_transform(_rings.size(), t)
+		_rings[id] = t
+	mm.visible_instance_count = _rings.size()
+
+
+## A flat ring of outer radius 1.
+func _make_ring_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 24:
+		var a := Vector2.from_angle(TAU * i / 24.0)
+		var b := Vector2.from_angle(TAU * (i + 1) / 24.0)
+		for q: Vector2 in [a, b, b * RING_INNER, a, b * RING_INNER, a * RING_INNER]:
+			st.add_vertex(Vector3(q.x, 0.0, q.y))
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = RING_COLOUR
+	st.set_material(m)
+	return st.commit()

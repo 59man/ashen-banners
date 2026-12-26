@@ -85,6 +85,6 @@ func test_ring_follows_the_unit() -> void:
 	var us: Array[SimUnit] = [u]
 	r.set_selected([3] as Array[int])
 	frame(us, 0)
-	var ring := r.ring_of(3)
+	var ring: Variant = r.ring_of(3)
 	T.ok(ring != null, "ring made")
-	T.near(ring.position.x, 4.0, 0.01, "ring x")
+	T.near(ring.origin.x, 4.0, 0.01, "ring x")
