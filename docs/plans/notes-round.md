@@ -49,6 +49,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 85. Pointing at a troop in the army builder shows a stat panel with symbols and numbers in a fixed place, not a text below. Together with 83.
 - [ ] 86. The Ribauldequin's range is seen: as a number in the panel of 85, and on the ground in battle.
 - [ ] 87. The hero is placed before a battle like any other troop.
+- [ ] 88. A switch for free fire: shooters and siege engines (not the ram) fire by themselves at what comes into range.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.

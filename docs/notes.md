@@ -109,4 +109,8 @@ Added 2026-12-24 ("do every note, in order"):
   (`UnitStats.facts`), the stat card has a "Reach" row (`UnitStats.rows`), and in battle holding Space draws a full ring for every ranged troop (`Battle.range_rings`). None of these was checked in play. Way: rebuild both places; the
   range stands in the stat panel of note 85 as a number with its symbol, and in battle the ring shows for the cart too, better as the fan its barrels really cover.
 - [ ] **87. Before a battle the hero can be moved like the other troops** (owner, 2026-12-26). Looked up: the deployment moves regiments (`BattleSim.deploy_line`, `_deploy_own`, `_deploy_band`), and the picking in
-  `game/battle.gd` skips every man without a regiment (`band` -1); likely cause, not yet rebuilt: the hero has none. Way: he can be picked and dragged in the deployment zone, on a wall too; the computer's side places its hero by the same rules.
+  `game/battle.gd` (`pick_band`, `units_in_box`) leaves the hero out on purpose, and `_deploy_own` moves only the classes in `GameData.GROUPS`. Way: he can be picked and dragged in the deployment zone, on a wall too; the computer's side places its hero by the same rules.
+- [ ] **88. A switch for shooting on their own: with it on, shooters fire at once when a foe comes into range; for siege engines too, except the ram** (owner, 2026-12-26). Looked up: the code has no such switch (nothing named
+  fire at will or hold fire in `sim`, `game`, `ui`, `data`). Engines are aimed by a click on a tower, wall or gate (`Battle.right_click_target`), and an `engine` never aims at troops today (comment at the Ribauldequin in `GameData.UNITS`).
+  Way: a button on the command bar for the selected regiments, with a symbol, shown lit when on; off means they hold their fire until told. The computer uses the same switch. Still to settle: whether engines on their own pick
+  only walls, towers and gates, or men too.
