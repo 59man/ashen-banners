@@ -627,7 +627,8 @@ static func _unseen_in(c: Campaign, seen: PackedByteArray, cell: Vector2i, radiu
 
 ## The cell an army with no target worth taking and no threat to answer should march to: of the seen cells, the one whose
 ## sight circle holds the most unseen land, less AI_EXPLORE_COST per turn of the walk there (a cheap Chebyshev estimate
-## first, a real path only for the best few); ties by the lower index. NO_CELL when the faction has nothing left to explore.
+## first, a real path only for the best few), and away from where its other armies head; ties by the lower index. NO_CELL when the faction
+## has nothing left to explore that it can walk to.
 static func explore(c: Campaign, a: Dictionary) -> Vector2i:
 	var faction: int = a.faction
 	var seen := _seen(c, faction)
@@ -638,6 +639,16 @@ static func explore(c: Campaign, a: Dictionary) -> Vector2i:
 	if candidates.is_empty():
 		return Campaign.NO_CELL
 	var base := float(CampaignData.SIGHT.army)
+	var taken: Array[Vector2i] = [] # where its other armies are heading: two that look at one place find half as much
+	for o: Dictionary in c.state.armies:
+		if o.faction == faction and o.id != a.id and o.get("target", Campaign.NO_CELL) != Campaign.NO_CELL:
+			taken.append(o.target)
+	var apart := candidates.filter(
+		func(cell: Vector2i) -> bool:
+			return not taken.any(func(t: Vector2i) -> bool: return cell.distance_squared_to(t) <= 4.0 * base * base),
+	)
+	if not apart.is_empty():
+		candidates = apart
 	var best_few: Array[Vector2i] = []
 	var best_few_score: Array[float] = []
 	for cell: Vector2i in candidates:

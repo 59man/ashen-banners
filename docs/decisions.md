@@ -1598,3 +1598,8 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - **The battlefield shows its place (step 6), looks only:** a road where one runs within a cell of the fight, the nearest standing town within 7 cells (the real walls and houses of its size and people, 62 m beyond the field, its gate at the
   road's end) and mountains on every side with at least 4 mountain cells within 5 (`CampaignData.FIELD_SIGHT`). Directions are turned so that the attack runs along the field's +x; a sally has its town behind it. Quick battles draw a place by
   lot from the seed (road 70 %, town 50 %, mountains 40 %). The field's own heights and the rules do not change with it (tested). Ploughed plots lie round the towns on both maps; grass is thicker and grows in patches, more stones and logs.
+- **The computer on the broken land (step 7):** it explored by the eight best-looking cells it had seen, and mountains or valleys shut in by them could fill all eight: on small map 4 it held six of seven towns from turn 60 and then stood
+  still for good. Now only cells it can walk to count (`CampaignAI._reach`), each by the sight it would really have there, and its armies do not all head for the same place. Ten scripted campaigns (small maps 1 to 8, medium 2 and 3) all end;
+  its first attack on a home comes at turn 45 to 71 on the small ones, middle 61 (before the land, small maps 2 to 5: 52, 57, 56, 66). Slightly slower, as the land costs more to cross.
+- **Battle checksums** in five test files moved with step 4 and only with it: run at steps 3, 4 and 6, they are the old ones at 3 and the same new ones at 4 and 6. A simulation step on a plain with 1002 men went from about 4.9 to 6.1 ms (plains
+  have slopes now); on hills it stayed at 6.1.
