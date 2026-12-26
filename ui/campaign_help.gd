@@ -222,6 +222,8 @@ static func pages(kind := "") -> Array[String]:
 		rule = _bones_rule(kind)
 	if CampaignData.economy(kind).get("coal", false):
 		rule += "\n" + _coal_rule(kind)
+	if CampaignData.economy(kind).get("captives", false):
+		rule += "\n" + _captives_rule(kind)
 	rule += "\n" + _resource_rule(kind)
 	t += rule + "\n"
 	t += "Waiting is not safe: from turn %d computer income grows %d %% a turn, up to %s times on Hard, %s on Normal.\n" % [
@@ -471,6 +473,19 @@ static func _coal_rule(kind: String) -> String:
 	var mine: Dictionary = CampaignData.building(kind, "coal_mine")
 	return "Coal: a %s gives %s coal a turn at its levels (and some gold), and the campaign starts with %d. Machines need it: %s, only in a turn in which their army marches. With less in store than all your machines in armies burn, armies with machines march at half speed. They fight as well without it." % [
 		mine.name, " / ".join(mine.coal_income.slice(1).map(str)), CampaignData.resource(kind).start, ", ".join(machines),
+	]
+
+
+## The Coiled Throne's captives (note 71), from the data.
+static func _captives_rule(kind: String) -> String:
+	var beasts: Array[String] = []
+	for key: String in GameData.UNITS:
+		if GameData.UNITS[key].get("captives", 0) > 0:
+			beasts.append("%s %d" % [GameData.UNITS[key].name, GameData.UNITS[key].captives])
+	var pens: Dictionary = CampaignData.building(kind, "captive_pens")
+	return "Captives: this people eats its prisoners. A won battle gives %d%% of the beaten living men, a taken town %d (village), %d (town) or %d (city), and %s give %s a turn at their levels; the campaign starts with %d. Beasts and engines cost captives beside gold (each: %s). When your troops weigh more than your land supports, one captive feeds %d of them for a turn, so they cost no more than the others; without captives they cost the higher upkeep." % [
+		roundi(CampaignData.CONVERT_SHARE * 100.0), CampaignData.CONVERT_TOWN.village, CampaignData.CONVERT_TOWN.town, CampaignData.CONVERT_TOWN.city,
+		pens.name, " / ".join(pens.captives_income.slice(1).map(str)), CampaignData.resource(kind).start, ", ".join(beasts), CampaignData.CAPTIVE_FEEDS,
 	]
 
 

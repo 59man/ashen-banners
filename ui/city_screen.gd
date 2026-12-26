@@ -1186,9 +1186,9 @@ func _update_panel() -> void:
 		if bones <= 0:
 			bones = -1
 		var nm: String = GameData.UNITS[key].name
-		var burnt: int = c.coal_price(_owner(), key, batch) if _owner() >= 0 else 0
-		if burnt > 0:
-			card.set_price(price, _gold() >= price and c.coal(_owner()) >= burnt, burnt, "coal")
+		var own: int = c.store_price(_owner(), key, batch) if _owner() >= 0 else 0
+		if own > 0:
+			card.set_price(price, _gold() >= price and c.store(_owner()) >= own, own, "captive" if c.resource_key(_owner()) == "captives" else "coal")
 		else:
 			card.set_price(price, _gold() >= price, bones)
 		card.disabled = reason != ""
@@ -1200,7 +1200,7 @@ func _update_panel() -> void:
 		else:
 			card.tooltip_text = (
 				"%s: hire %s"
-				% [nm, _hired_words(key, batch, "%d g" % price if burnt <= 0 else "%d g and %d coal" % [price, burnt])]
+				% [nm, _hired_words(key, batch, "%d g" % price if own <= 0 else "%d g and %d %s" % [price, own, c.resource_key(_owner())])]
 			)
 		card.stats = UnitStats.card_rows(key, c.keep_rows(_owner(), key, Regiments.size_of(key)))
 	var army_regs: Array = [] if army < 0 else c.state.armies[c.army_index(army)].regiments

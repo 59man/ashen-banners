@@ -72,7 +72,7 @@ func test_every_troop_has_upkeep_and_nothing_else_does() -> void:
 		if b.has("cost") and b.cls == "mage" and k != "horror_binder" and not b.get("machine", false): # a mage costs 3 a turn per 10 since owner note 126 (6 before), the Binder of a monster 6
 			T.eq(b.upkeep, 3.0, "%s mage upkeep" % k)
 		elif b.has("cost") and b.cls == "siege": # Rulings 8 and 9: an engine 15 per 10 (1 % of its price), a sapper 0.3 (the Ghoul's)
-			var big: bool = k in ["mangonel", "rock_thrower", "great_cannon"] # 20 (Ruling 8; the Beasts' rock thrower like the Mangonel)
+			var big: bool = k in ["mangonel", "rock_thrower", "great_cannon", "idol_thrower"] # 20 (Ruling 8; the Beasts' rock thrower like the Mangonel)
 			T.eq(b.upkeep, (20.0 if big else 15.0) if b.get("engine", false) else 0.3, "%s siege upkeep" % k)
 		elif b.has("cost") and not b.has("bones"): # a bones troop (the Dead) pays no upkeep, so its upkeep stays the old number while its gold price fell to a third (phase 8 Part 2)
 			T.ok(

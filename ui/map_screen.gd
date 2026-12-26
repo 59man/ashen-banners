@@ -55,8 +55,8 @@ const END_TURN := 92.0 # diameter of the round End turn button, over the minimap
 const ARMY_W := 700.0 # width of the army panel (it stays this wide on a wide screen: only the map widens)
 const HERO_W := 250.0
 const EVENT_W := 60.0 # width of the right-edge event-button strip
-const RESOURCES := ["bones", "coal", "meat", "converts", "grain", "food"] # after gold: the faction's own resource (owner note 120), then what its land feeds
-const RES_SYMBOL := { "gold": "coin", "food": "food", "bones": "bone", "coal": "coal", "meat": "meat", "converts": "convert", "grain": "grain" }
+const RESOURCES := ["bones", "coal", "captives", "meat", "converts", "grain", "food"] # after gold: the faction's own resource (owner note 120), then what its land feeds
+const RES_SYMBOL := { "gold": "coin", "food": "food", "bones": "bone", "coal": "coal", "captives": "captive", "meat": "meat", "converts": "convert", "grain": "grain" }
 
 var c: Campaign
 var selected := -1 # army id, -1 = none
@@ -224,7 +224,7 @@ func refresh() -> void:
 		change.text = "%+d" % gain
 		change.add_theme_color_override("font_color", UiTheme.BAR_WARN if c.store(cur) + gain < 0 else UiTheme.DIM if gain <= 0 else UiTheme.INCOME)
 		_stat_slot[key].tooltip_text = "%s\nNext turn: %d gained, %d %s, %d for refilling." % [
-			_stat_tip(key), c.resource_income(cur), due, "burnt if all machines march" if key == "coal" else "eaten" if key == "meat" else "used", refill,
+			_stat_tip(key), c.resource_income(cur), due, "burnt if all machines march" if key == "coal" else "eaten" if key in ["meat", "captives"] else "used", refill,
 		]
 	_refresh_view()
 	_sync_marks()
@@ -879,6 +879,8 @@ func _stat_tip(key: String) -> String:
 			return "Grain: stored from your towns and farms. New men for thinned regiments cost it, and a little gold."
 		"bones":
 			return "Bones: taken from the fallen and graveyards; new troops and new men for thinned regiments cost them, and a little gold."
+		"captives":
+			return "Captives: from won battles, taken towns and your captive pens. They buy the great beasts and new men for thinned regiments, and one feeds %d men your land cannot." % CampaignData.CAPTIVE_FEEDS
 		"coal":
 			return "Coal: dug in your mines. Machines cost coal and burn it on the march, and new men for thinned regiments cost it, and a little gold. With less in store, armies with machines march at half speed."
 		"meat":

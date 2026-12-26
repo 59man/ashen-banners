@@ -186,14 +186,14 @@ func test_rivals_come_from_the_other_kinds_first() -> void:
 		CampaignData.MAP_SIZES.large.factions[1],
 		"the largest count is met",
 	)
-	var five := Campaign.faction_kinds("humans", 5)
+	var six := Campaign.faction_kinds("humans", 6)
 	T.eq(
-		five.map(
+		six.map(
 			func(f: Dictionary) -> String:
 				return f.key,
 		),
-		["humans", "dead", "beasts", "cult", "crown"],
-		"five: every kind once",
+		["humans", "dead", "beasts", "cult", "crown", "throne"],
+		"six: every kind once",
 	)
 
 

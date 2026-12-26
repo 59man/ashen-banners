@@ -33,6 +33,8 @@ const BONES_PER_MAN := 0.5 # bones a bones faction takes from each fall
 ## `converts` pool until placed (Campaign.place_converts) as free regiments of ECONOMY.convert_unit. First guess.
 const CONVERT_SHARE := 0.15
 const CONVERT_TOWN := { village = 40, town = 80, city = 140 }
+## The Coiled Throne's captives (note 71) come by the same two numbers. One feeds CAPTIVE_FEEDS men above the land's support for a turn (Campaign.captives_eaten).
+const CAPTIVE_FEEDS := 10
 ## The Beasts' horde camp (phase 8 Part 3 Task 1): an army that encamps carries a camp whose buildings, recruits and growth
 ## stand in for a town. CAMP_GROWTH growth a turn the army stays encamped; CAMP_LEVELS[i] the growth at which the camp
 ## reaches level i + 1 (so its Den, the core building, may be raised: Campaign.can_build_camp). First guesses, Ruling 6.
@@ -156,6 +158,16 @@ const CAPTAIN_NAMES := {
 		"Duarte Salvan",
 		"Isidro Montefer",
 		"Catalina Ruedo",
+	],
+	"throne": [
+		"Itzamar of the Steps",
+		"Xochara Two-Tongues",
+		"The Jade Mouth",
+		"Tzelcoatl",
+		"Old Mother Venin",
+		"Ahuic the Shed",
+		"The Ninth Coil",
+		"Chimala Nightskin",
 	],
 	"cult": [
 		"Brother Ashmael",
@@ -579,6 +591,55 @@ static var FACTION_BUILDINGS := {
 			],
 		},
 	},
+	# The Coiled Throne (note 71): the base set under its own names, and pens for the captives that feed its men and buy its beasts.
+	"throne": {
+		"barracks": {
+			name = "Moulting Yard",
+			promotes = true,
+			levels = [
+				{ cost = 150, turns = 2, effect = "Hires {troops}" },
+				{ cost = 300, turns = 3, effect = "Promote troops to the next type" },
+				{ cost = 500, turns = 4, effect = "Promote to veteran troops" },
+			],
+		},
+		"range": {
+			name = "Dart Court",
+			levels = [
+				{ cost = 150, turns = 2, effect = "Hires {troops}" },
+			],
+		},
+		"stable": {
+			name = "Brood Pit",
+			levels = [
+				{ cost = 200, turns = 3, effect = "Hires {troops}" },
+				{ cost = 300, turns = 3, effect = "Hires {troops}" },
+				{ cost = 450, turns = 4, effect = "Hires {troops}" },
+			],
+		},
+		"sanctum": {
+			name = "Blood Altar",
+			levels = [
+				{ cost = 250, turns = 3, effect = "Hires {troops}" },
+				{ cost = 450, turns = 4, effect = "Hires {troops}" },
+			],
+		},
+		"workshop": {
+			name = "Idol Yard",
+			levels = [
+				{ cost = 250, turns = 3, effect = "Hires {troops}" },
+				{ cost = 400, turns = 3, effect = "Hires {troops}" },
+			],
+		},
+		"captive_pens": {
+			name = "Captive Pens",
+			captives_income = [0, 6, 12, 20],
+			levels = [
+				{ cost = 120, turns = 2, effect = "{captives_income} captives a turn from raids" },
+				{ cost = 220, turns = 3, effect = "{captives_income} captives a turn from raids" },
+				{ cost = 320, turns = 3, effect = "{captives_income} captives a turn from raids" },
+			],
+		},
+	},
 	# The Beasts hold no towns (design D): every army carries its own camp, and its buildings are the Beasts' own set,
 	# laid over the base one. `den` is the camp's core (a Keep's role: it caps the others, its levels gated by the camp's
 	# growth); `pens` hires and promotes the troops (a Barracks' role, the faction's `promotes` building); `run`, `stone_pit`
@@ -755,6 +816,7 @@ static func effect_text(key: String, level: int, kind := "") -> String:
 			income = _at(b.get("income", []), level),
 			bones_income = _at(b.get("bones_income", []), level),
 			coal_income = _at(b.get("coal_income", []), level),
+			captives_income = _at(b.get("captives_income", []), level),
 			grain_income = _at(b.get("grain_income", []), level),
 			meat_income = _at(b.get("meat_income", []), level),
 			converts_income = _at(b.get("converts_income", []), level),
@@ -795,6 +857,7 @@ const ABOUT := {
 	"towers": "Shoot at anybody who comes near the wall. They need a wall to stand on.",
 	"graveyard": "Gives bones, which raise and pay the Dead, and binds more of them to you.",
 	"coal_mine": "Digs the coal that the Crown's machines are built with and burn on the march. What is left over is sold.",
+	"captive_pens": "Raiding parties fill it. Captives feed the men your land cannot, bring thinned regiments back to strength and buy the great beasts.",
 	"den": "The heart of the camp. No other building of the camp can be of a higher level than the den.",
 	"pens": "Where the herd's warriors are gathered. Its level also decides how far they can be promoted.",
 	"run": "Open ground and stalls for the centaurs.",
@@ -822,7 +885,7 @@ static func _at(values: Array, level: int) -> int:
 ## `horde` = the faction holds no towns and its armies carry a camp (phase 8 Part 3), `meat` = it raided and eats meat.
 ## `resource` (owner note 120): the one store of its own every faction has besides gold, a faction field of that name. `start`: what a
 ## campaign begins with; `city`: what each of its cities gives a round, besides the buildings with a `<key>_income` list; `per_gold`: what
-## a refilled man costs of it for each gold of his hire price, on top of what his kind costs of it when hired (`bones`, `coal`) and besides REFILL_GOLD of that price.
+## a refilled man costs of it for each gold of his hire price, on top of what his kind costs of it when hired (`bones`, `coal`, `captives`) and besides REFILL_GOLD of that price.
 const ECONOMY := {
 	"humans": {
 		grain = true, # stored from its farms
@@ -831,6 +894,10 @@ const ECONOMY := {
 	"crown": {
 		resource = { key = "coal", start = 80, city = 5, per_gold = 0.05 }, # the start: two steam carts
 		coal = true, # its machines cost coal (`coal` in GameData.UNITS) and burn it on the march (`burn`); a coal mine gives it
+	},
+	"throne": {
+		resource = { key = "captives", start = 60, city = 4, per_gold = 0.05 },
+		captives = true, # taken from beaten foes and towns, they feed men above the land's support and buy its beasts (`captives` in GameData.UNITS)
 	},
 	"dead": {
 		food = false,
@@ -1058,6 +1125,12 @@ const HOME := {
 		buildings = { keep = 1, pyre_yard = 1, penitent_hall = 1, market = 1, wall = 1 },
 		garrison = { zealot = 60, slinger = 40 },
 		army = { zealot = 120, slinger = 60, pyre_priest = 12 },
+	},
+	"throne": {
+		gold = 400,
+		buildings = { keep = 1, barracks = 1, range = 1, market = 1, wall = 1, captive_pens = 1 },
+		garrison = { fangling = 60, dartman = 40 },
+		army = { fangling = 120, dartman = 60, spider_rider = 20 },
 	},
 	"crown": { # few, dear men and one steam cart
 		gold = 400,

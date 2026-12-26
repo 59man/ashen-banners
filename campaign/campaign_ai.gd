@@ -1316,7 +1316,7 @@ static func _cycle(c: Campaign, city: int) -> Array[String]:
 	var keys: Array[String] = []
 	for tier: Array in GameData.FACTIONS[c.state.factions[c.state.cities[city].owner].key].recruits:
 		for k: String in tier:
-			if c.can_recruit(city, k) in ["", "Not enough gold", "Not enough bones", "Not enough coal", "Binding full"]:
+			if c.can_recruit(city, k) in ["", "Not enough gold", "Not enough bones", "Not enough coal", "Not enough captives", "Binding full"]:
 				keys.append(k)
 	if not keys.is_empty():
 		keys.insert(0, keys[0])

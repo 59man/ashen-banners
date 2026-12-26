@@ -1,7 +1,7 @@
 extends RefCounted
 ## Part 2 review finding 3: a rival faction fights under its own name and colour (Ruling 9), not its kind's; an unclaimed
 ## city's garrison reads "Unclaimed" as on the map; a quick battle or preset (no name or colour on a side) keeps the kind's.
-## Large map, seed 5, six factions: 0 the person's Humans, 1 the Dead, 2 the Beasts, 3 the Cult, 4 the Crown, 5 a second Dead-kind faction (a rival).
+## Large map, seed 5, six factions: 0 the person's Humans, 1 the Dead, 2 the Beasts, 3 the Cult, 4 the Crown, 5 a second Dead-kind faction (a rival, in the place of the Coiled Throne, which is the sixth kind).
 ## The battle is faction 1's army on faction 5's (FIGHTERS).
 
 var tree: SceneTree
@@ -27,6 +27,7 @@ func teardown() -> void:
 ## A field battle of faction 1's army on faction 5's, queued as production does but not auto-resolved.
 func _rivals() -> Campaign:
 	var c := Campaign.from_state(Campaign.generated(5, "large", "humans", 6))
+	c.state.factions[5].merge(Campaign.faction_kinds("humans", 7)[6], true) # the seventh of a list is the first rival
 	var a := c.add_army(1, 4, { spearman = 30 })
 	var d := c.add_army(5, 4, { swarm = 30 })
 	c.state.pending_battle = {

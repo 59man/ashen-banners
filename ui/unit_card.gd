@@ -96,7 +96,7 @@ var _bone: Label # the bone price line of a bones faction's card (phase 8 Part 2
 var _priced := false
 var _title: Label # a priced card has the troop's name where the others have the bar of men
 var _boned := false
-var _store := "bone" # the icon of the second price: "bone" or "coal"
+var _store := "bone" # the icon of the second price: "bone", "coal" or "captive"
 var _tab: Label
 var _refill: Label # "+30": the men it gains next turn (set_refill)
 
@@ -435,7 +435,7 @@ func set_loss(n: int) -> void:
 
 ## Shows a coin and the price `n` under the bar (`ok` false: in blood red, it cannot be paid); a negative `n` hides it.
 ## `bones` >= 0 (a bones faction's troop, phase 8 Part 2) adds a second line under it: a bone and the bones it costs; `store` is
-## the icon of that second price (the Crown's machines: "coal").
+## the icon of that second price (the Crown's machines: "coal", the Coiled Throne's beasts: "captive").
 func set_price(n: int, ok := true, bones := -1, store := "bone") -> void:
 	_store = store
 	if _price == null:

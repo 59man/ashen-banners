@@ -51,7 +51,7 @@ func test_machines_burn_coal_only_on_the_march_and_crawl_without() -> void:
 
 func test_no_other_faction_has_coal() -> void:
 	var c := Campaign.create(1)
-	T.eq(c.coal(0) + c.coal_price(0, "ribauldequin", 3), 0, "the Humans")
+	T.eq(c.coal(0) + c.store_price(0, "ribauldequin", 3), 0, "the Humans")
 	T.ok(not c.short_of_coal(0), "never short of it")
 
 
