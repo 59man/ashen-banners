@@ -65,7 +65,13 @@ const HORDE_MEAT_LOW := 80
 ## The computer horde (CampaignAI._horde_order) marches at a known target within this many turns of march; a farther one is
 ## left until its camp has nothing more to raise (it stays to grow, build and hire first). First guess (design Ruling 6).
 const HORDE_NEAR := 2
+const HORDE_RICH := 300 # gold with which the computer horde camps to hire and build before it raids on (it raided one town for ten turns with 600 unspent)
+## A beaten horde has no town to fall back to (Campaign._retreat): it flees this many cells away from the winner. Beaten in its camp, or with
+## fewer men left than HORDE_SCATTER, it is gone (owner notes 97 and 99: it stood where it broke and had to be beaten again and again).
+const HORDE_FALLBACK := 6
+const HORDE_SCATTER := 100
 const ARMY_POINTS := 8.0 # movement points per turn (CampaignData.MAP_TERRAIN costs)
+const ATTACK_POINTS := 2.0 # what a won attack in the open costs of them; the rest stays for the same turn (owner note 98)
 ## Armies within this Chebyshev distance of either fighter join its side of a field battle (Campaign._joiners).
 const JOIN_REACH := 2
 ## How far a faction sees from its own armies and towns, in cells (Campaign.in_sight, through Campaign.sees_army); the

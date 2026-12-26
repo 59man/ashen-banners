@@ -58,9 +58,9 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 94. Routing by his answers (in the note): 20 s to rally, alone or faster by the hero, once a battle; attackers rout in sieges too.
 - [x] 95 (built 2026-12-26). The ammunition left is seen on each shooter's card and flag.
 - [ ] 96. Every trait, skill and gear effect names whom it affects (hero, army, a kind of troop, a radius, the enemy) and when.
-- [ ] 97. A beaten horde army leaves the place: it falls back, or is gone when beaten in its camp or with too few men.
-- [ ] 98. An attack no longer eats all movement points: the winner keeps what is left, less a fixed cost (his yes, 2026-12-26). With 97.
-- [ ] 99. The Kin stand in one place and must be beaten several times (his answer, 2026-12-26; nothing about ruins). Built as part of 97; check too why the computer's horde does not move.
+- [x] 97 (built 2026-12-26). A beaten horde army leaves the place: it falls back, or is gone when beaten in its camp or with too few men.
+- [x] 98 (built 2026-12-26). An attack no longer eats all movement points: the winner keeps what is left, less a fixed cost (his yes, 2026-12-26). With 97.
+- [x] 99 (built 2026-12-26). The Kin stand in one place and must be beaten several times (his answer, 2026-12-26; nothing about ruins). Built as part of 97; check too why the computer's horde does not move.
 - [ ] 100. No yellow square round the back button on the tutorial's victory screen.
 - [ ] 101. Neutral towns at different stages of building, by size, distance and seed, with a garrison to match.
 - [x] 102 (built 2026-12-26). A right click on a gate sends foot, riders, rams and shooting engines at it, with the ram pointer, the lit gate and a red line to it.

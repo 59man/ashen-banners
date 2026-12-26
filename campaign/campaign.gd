@@ -1832,7 +1832,8 @@ func _walk(army: int, to: Vector2i, foe: int) -> Dictionary:
 			end = "sighted"
 			break
 		seen = now
-	a.points = 0.0 if end == "battle" or end == "siege" else budget # an attack ends his day, as for the armies that join (_queue_battle)
+	if end != "battle": # what a battle leaves is set where it is queued and won (_queue_battle, apply_result); a siege ends his day
+		a.points = 0.0 if end == "siege" else budget
 	if not follow and a.cell == to:
 		a.target = NO_CELL
 	if end == "" and took:
@@ -1976,7 +1977,9 @@ func _start_battle(
 ## Stops the attacking armies and puts the battle in pending_battle; with no human faction in it, it is calculated at
 ## once (and nothing is pending). Returns state.pending_battle.
 func _queue_battle(pb: Dictionary) -> Dictionary:
+	pb.points = { } # what the attackers had left: the winner gets it back, less ATTACK_POINTS (apply_result)
 	for id: int in pb.attacker_armies:
+		pb.points[id] = state.armies[army_index(id)].points
 		state.armies[army_index(id)].points = 0.0
 	state.pending_battle = pb
 	if pb.kind == "field":
@@ -2605,6 +2608,13 @@ func apply_result(setup: BattleSetup, r: BattleResult) -> Dictionary:
 			var rec: Dictionary = state.armies[at].get("champion", { })
 			if not rec.is_empty():
 				rec.took = int(rec.get("took", 0)) + 1 # his army took a town
+	var scattered := false # a horde army that lost its camp or most of its men is no army any more (owner notes 97 and 99)
+	if pb.kind == "field" and r.winner >= 0:
+		for id: int in parts[1 - r.winner].armies:
+			var a: Dictionary = state.armies[army_index(id)]
+			if is_horde(a.faction) and (a.get("camp", { }).get("encamped", false) or Regiments.men(a.regiments) < CampaignData.HORDE_SCATTER):
+				scattered = scattered or not a.regiments.is_empty()
+				a.regiments = []
 	var spoils: Array[String] = [] # the gear of beaten heroes, for the winner (phase D Part 2 Task 3)
 	for i in 2:
 		for id: int in parts[i].armies:
@@ -2625,8 +2635,14 @@ func apply_result(setup: BattleSetup, r: BattleResult) -> Dictionary:
 	if pb.kind == "field":
 		for i in 2: # the loser; in a draw (both sides routed off the field) every survivor, or two foes would stand on one node
 			if r.winner != i:
-				_retreat(parts[i].armies)
+				_retreat(parts[i].armies, parts[1 - i].armies)
+		if r.winner == 0:
+			for id: int in pb.get("points", { }):
+				if army_index(id) >= 0:
+					state.armies[army_index(id)].points = maxf(0.0, pb.points[id] - CampaignData.ATTACK_POINTS)
 	var gains: Array[String] = [] # what the winner has of it, for the result panel
+	if scattered:
+		gains.append("The horde is scattered: its army is gone.")
 	if winner_faction >= 0 and not pb.has("camp"): # a camp's gold is its rolled loot, not the loser's losses
 		var value := 0
 		for key: String in lost[1 - r.winner]:
@@ -2977,8 +2993,9 @@ func _free_cell_near(at: Vector2i, faction: int) -> Vector2i:
 
 ## The beaten armies of a field battle (both sides after a draw) that are still there go to their faction's rally city and have no moves left
 ## this round (routing leaves survivors, and two hostile armies left on one node would fight again at once). One
-## already standing on a city of its own faction stays as it is (a sally that failed, a besieger's relief).
-func _retreat(ids: Array) -> void:
+## already standing on a city of its own faction stays as it is (a sally that failed, a besieger's relief). A horde, with no town, flees
+## from the armies `foes` over the land (_flee_cell).
+func _retreat(ids: Array, foes: Array = []) -> void:
 	for id: int in ids:
 		var i := army_index(id)
 		if i < 0:
@@ -2988,10 +3005,38 @@ func _retreat(ids: Array) -> void:
 		if city >= 0 and state.cities[city].owner == a.faction:
 			continue
 		var rally := _rally_node(a.faction)
-		if rally >= 0: # a horde holds no town: it stays where it broke
+		if rally >= 0:
 			a.cell = node_cell(rally)
+		else:
+			var foe := army_index(foes[0]) if not foes.is_empty() else -1
+			a.cell = _flee_cell(a.cell, state.armies[foe].cell if foe >= 0 else a.cell, a.faction)
+			if a.has("camp") and not a.camp.is_empty():
+				a.camp.encamped = false
 		a.points = 0.0
 		a.target = NO_CELL
+
+
+## Where an army with no town flees from `at`, HORDE_FALLBACK cells off: of the cells it can walk to within two turns the one farthest
+## from `foe`; near `at` when there is none.
+func _flee_cell(at: Vector2i, foe: Vector2i, faction: int) -> Vector2i:
+	var ring := grid.circle(at, float(CampaignData.HORDE_FALLBACK)).filter(
+		func(c: Vector2i) -> bool:
+			return (
+				(c - at).length() >= CampaignData.HORDE_FALLBACK - 1.5 and grid.cost(c) < INF and state.city_at_cell(c) < 0
+				and state.armies_on(c).is_empty()
+			)
+	)
+	ring.sort_custom(
+		func(x: Vector2i, y: Vector2i) -> bool:
+			var dx := (x - foe).length_squared()
+			var dy := (y - foe).length_squared()
+			return dx > dy or (dx == dy and (x.y < y.y or (x.y == y.y and x.x < y.x)))
+	)
+	for c: Vector2i in ring:
+		var way := grid.path(at, c)
+		if not way.is_empty() and grid.path_cost(way) <= CampaignData.ARMY_POINTS * 2.0:
+			return c
+	return _free_cell_near(at, faction)
 
 
 ## Gold a troop is worth: its hire price, or for a promoted type the value of the type below plus the promotion (the

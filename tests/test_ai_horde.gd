@@ -126,6 +126,25 @@ func test_ai_horde_raids_seen_towns_only() -> void:
 	T.eq(a.points, 0.0, "a raid ends the army's move")
 
 
+## Owner note 99: the ruin it stood on was its best target, 0 cells away, so the horde never moved again.
+func test_a_ruin_is_no_target_for_a_horde() -> void:
+	var c := _campaign()
+	var beast := _beast(c)
+	var a := _army(c, beast)
+	var city := _neutral_town(c)
+	a.cell = c.state.cities[city].cell
+	c._burn(city, beast)
+	c.update_sight(beast)
+	T.ok(c.known_city(beast, city).get("ruin", false), "it knows the ruin")
+	T.eq(CampaignAI._city_target(c, beast, a.cell, Regiments.counts(a.regiments), a.hero, city), 0.0, "and wants nothing there")
+	c.state.factions[beast].meat = 0 # hungry: it must look for land to live off
+	c.state.factions[beast].gold = 0
+	var from: Vector2i = a.cell
+	a.points = c.army_points(a)
+	CampaignAI._horde_order(c, beast, a.id, a)
+	T.ok(a.cell != from or a.camp.encamped or c.meat(beast) > 0, "it marches on, camps or raids the next town: cell %s to %s, target %s, meat %d" % [from, a.cell, a.target, c.meat(beast)])
+
+
 # ---- it burns the town it beats ----
 
 

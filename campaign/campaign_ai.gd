@@ -41,7 +41,7 @@ static func take_turn(c: Campaign, faction: int) -> void:
 			continue # lost in a calculated battle earlier this turn
 		var a: Dictionary = c.state.armies[i]
 		if c.besieged_city(id) < 0:
-			_order(c, id, a, guard)
+			_again(c, id, func() -> void: _order(c, id, a, guard))
 			if not c.state.pending_battle.is_empty():
 				return
 		var besieged := c.besieged_city(id) # also an army that has just arrived (a Charger army storms at once)
@@ -52,6 +52,19 @@ static func take_turn(c: Campaign, faction: int) -> void:
 			continue
 		_garrison_if_home(c, id)
 	_sortie(c, faction)
+
+
+## Gives army `id` its order, and one more after each battle it won with movement left (owner note 98), at most ORDERS_A_TURN.
+static func _again(c: Campaign, id: int, order: Callable) -> void:
+	for n in ORDERS_A_TURN:
+		var fought: int = c.stats.fields
+		order.call()
+		var i := c.army_index(id)
+		if c.stats.fields == fought or not c.state.pending_battle.is_empty() or i < 0 or c.state.armies[i].points <= 0.0:
+			return
+
+
+const ORDERS_A_TURN := 3
 
 
 # ---- the horde (phase 8 Part 3 Task 4, a faction whose economy has the `horde` switch) ----
@@ -73,10 +86,10 @@ static func _horde_turn(c: Campaign, faction: int) -> void:
 			if not c.state.pending_battle.is_empty():
 				return
 			continue
-		_horde_order(c, faction, a.id, a)
+		_again(c, a.id, func() -> void: _horde_order(c, faction, a.id, a))
 
 
-## One horde army's order: raid when it stands in foe land it knows; feed (march for foe land) when its meat runs low;
+## One horde army's order: raid when it stands in foe land it knows and has little gold; feed (march for foe land) when its meat runs low;
 ## march at a target near enough; else encamp to grow, build and hire. A far target is left until the camp has nothing
 ## more to raise (nothing affordable to build or hire).
 static func _horde_order(c: Campaign, faction: int, id: int, a: Dictionary) -> void:
@@ -85,7 +98,7 @@ static func _horde_order(c: Campaign, faction: int, id: int, a: Dictionary) -> v
 		a.target = target
 		c.move_army(id, target) # in reach: march at it (a town it beats is burned on the way in)
 		return
-	if _horde_raid(c, faction, a):
+	if c.state.factions[faction].gold < CampaignData.HORDE_RICH and _horde_raid(c, faction, a):
 		return # standing in foe land of a town it knows: take its gold and meat
 	if c.meat(faction) < CampaignData.HORDE_MEAT_LOW: # feed: get to foe land, where the horde eats free and raids
 		_move_or_explore(c, id, a, target)
@@ -701,7 +714,7 @@ static func best_target(
 
 
 ## The score of city `i` as a target for `faction`'s army at `from` (its `units`, its `hero`), 0.0 when it is no target
-## (its own, never seen, too strong, or a defended foe city on the way). AI.city_value of its size as last seen x the
+## (its own, never seen, a ruin to a horde, too strong, or a defended foe city on the way). AI.city_value of its size as last seen x the
 ## odds (sortie_odds, up to AI.odds_cap) / (1 + turns over known land) ^ AI.step_power. Fog: only towns the faction knows.
 static func _city_target(
 	c: Campaign,
@@ -716,6 +729,8 @@ static func _city_target(
 	if ct.owner == faction:
 		return 0.0
 	var known := c.known_city(faction, i)
+	if known.get("ruin", false) and c.is_horde(faction): # nothing left to burn: it stood on its ruin for the rest of the campaign (owner note 99)
+		return 0.0
 	if known.is_empty():
 		return 0.0 # never seen: not a target
 	var way := c.grid.path(from, ct.cell, { }, _seen(c, faction))

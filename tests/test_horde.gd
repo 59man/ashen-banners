@@ -121,15 +121,61 @@ func test_encamp_drops_the_march_order() -> void:
 	T.eq(c.camp_of(a.id).encamped, true, "so the next round does not walk it off")
 
 
-func test_beaten_horde_stays_where_it_broke() -> void:
+## Owner notes 97 and 99: it stood where it broke, so nothing seemed to have happened and it had to be beaten again and again.
+func test_a_beaten_horde_flees_from_the_winner() -> void:
 	var c := _horde()
 	var beast := _beast(c)
 	var a := _army(c, beast)
-	var cell := _far_cell(c, beast) # far from where it started
-	a.cell = cell
-	c._retreat([a.id])
-	T.eq(a.cell, cell, "a horde has no town to fall back to: it stays")
-	T.eq(a.points, 0.0, "with its movement spent")
+	a.cell = _far_cell(c, beast)
+	var from: Vector2i = a.cell
+	var foe: Dictionary = c.state.armies[0] if c.state.armies[0].faction != beast else c.state.armies[1]
+	foe.cell = _step_cell(c, from)
+	a.camp.encamped = true
+	c._retreat([a.id], [foe.id])
+	var gone := Vector2(a.cell - from).length()
+	T.ok(gone >= CampaignData.HORDE_FALLBACK - 1.5 and gone <= CampaignData.HORDE_FALLBACK, "it flees %.1f cells" % gone)
+	T.ok((a.cell - foe.cell).length() > gone - 1.0, "and not past the winner")
+	T.eq([a.points, a.camp.encamped, c.state.city_at_cell(a.cell)], [0.0, false, -1], "with its movement spent, its camp struck, in no town")
+	T.ok(not c.grid.path(from, a.cell).is_empty(), "over land it can walk")
+
+
+## The person's army beats a horde of `men` men, `encamped` or on the march, that loses nobody in the battle itself.
+func _beat_horde(men: int, encamped: bool) -> Campaign:
+	var c := _horde()
+	var beast := _beast(c)
+	var a := _army(c, beast)
+	var me: Dictionary = c.state.armies.filter(func(x: Dictionary) -> bool: return x.faction != beast)[0]
+	a.cell = _far_cell(c, beast)
+	me.cell = _step_cell(c, a.cell)
+	me.points = 7.0
+	a.regiments = c.state.new_regiments({ GameData.FACTIONS.beasts.recruits[0][0]: men })
+	a.camp.encamped = encamped
+	c._field_battle(me, a.id)
+	if c.state.pending_battle.is_empty(): # two computers: already calculated
+		return c
+	var st := c.battle_setup(1.0)
+	var r := BattleResult.new()
+	r.winner = 0
+	for side in 2:
+		r.survivors.append(Regiments.counts(BattleSetup.regiments_of(st.sides[side])))
+		r.losses.append({ })
+	c.set_meta("me", me.id)
+	c.set_meta("horde", a.id)
+	c.apply_result(st, r)
+	return c
+
+
+func test_a_horde_beaten_in_its_camp_or_down_to_a_few_men_is_gone() -> void:
+	for case: Array in [[400, false, true], [400, true, false], [CampaignData.HORDE_SCATTER - 10, false, false]]:
+		var c := _beat_horde(case[0], case[1])
+		var i := c.army_index(c.get_meta("horde"))
+		T.eq(i >= 0 and not c.state.armies[i].regiments.is_empty(), case[2], "%d men, encamped %s" % [case[0], case[1]])
+
+
+## Owner note 98: an attack ate all movement, so a beaten foe next to the army was safe for the turn.
+func test_a_won_attack_leaves_the_movement_that_was_left() -> void:
+	var c := _beat_horde(400, false)
+	T.near(c.state.armies[c.army_index(c.get_meta("me"))].points, 7.0 - CampaignData.ATTACK_POINTS, 0.001, "7 points less the cost of the attack")
 
 
 func test_save_keeps_the_horde() -> void:

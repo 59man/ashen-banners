@@ -1612,3 +1612,10 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
   Field battles were not compared with `main`.
 - **Battle checksums** in five test files moved with step 4 and only with it: run at steps 3, 4 and 6, they are the old ones at 3 and the same new ones at 4 and 6. A simulation step on a plain with 1002 men went from about 4.9 to 6.1 ms (plains
   have slopes now); on hills it stayed at 6.1.
+
+## Beaten hordes, leftover movement (notes 97, 98, 99), 2026-12-26
+
+- The Kin stood still because the ruin of a town they had burnt was their best target, 0 cells away: every turn they "marched" there. A ruin is no target for a horde now (`CampaignAI._city_target`).
+  Three computer-only medium campaigns of up to 40 turns, different cells the horde stood on: 13, 7, 10 before, 24, 12, 31 after. With `HORDE_RICH` (300) gold it camps and hires before it raids on.
+- A horde beaten on the march flees `HORDE_FALLBACK` (6) cells from the winner; beaten in its camp, or with fewer than `HORDE_SCATTER` (100) men left, its army is gone. The same for a person's horde: its camp is what a last town is to the others.
+- A won attack in the open costs `ATTACK_POINTS` (2 of 8) movement and the rest stays; an attack on a town still ends the turn. The computer gives such an army up to three orders a turn (`CampaignAI._again`).
