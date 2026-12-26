@@ -122,3 +122,6 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **91. A proper explanation of what each building in the town does** (owner, 2026-12-26). Looked up: each level of a building has one short `effect` line only (`CampaignData.BUILDINGS` and `FACTION_BUILDINGS`: "Hires ...", "Stalls and
   horses"). Way: pointing at a building, in the picture or the list, shows a panel in a fixed place: what it is for in a sentence or two, what the present level gives and what the next one adds, in numbers (gold, food, troops
   with their pictures, wall and tower strength), what it needs first, cost and turns. The numbers come from the data, never typed twice; every faction's own buildings too.
+- [ ] **92. Centaurs and mounted shooters can also be told to fight hand to hand** (owner, 2026-12-26). Looked up: the Pistoleer, the Centaur and the Centaur with the bow (`GameData.UNITS`) strike only at a foe within 4 m, with 40 % of
+  their shot's damage (13.6, 4.8 and 4.8), and they ride away from a foe nearer than half their range (`kite` 0.5), so they never close by themselves. Way: a switch on the command bar for these regiments, shoot or charge: with
+  charge they draw a melee weapon, stop riding away and charge like cavalry, with damage of their own to be set and measured; the computer uses it too, against shooters and when its arrows are spent. Belongs with note 88.
