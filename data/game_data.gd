@@ -78,7 +78,7 @@ const UNITS := {
 		start = { army_armour = 1 },
 		skill_weights = { shield_drill = 3, iron_resolve = 3, hardened = 2, field_rations = 2, banner_of_war = 1, hard_to_kill = 1 },
 		hp = 800.0,
-		dmg = 20.0,
+		dmg = 18.0,
 		reach = 6.0,
 		attack_time = 0.48,
 		speed = 8.8,
@@ -153,8 +153,8 @@ const UNITS := {
 		abilities = ["bone_call"],
 		start = { upkeep = -0.1 },
 		skill_weights = { field_rations = 3, iron_resolve = 2, swift_march = 2, hardened = 1, hard_to_kill = 1 },
-		hp = 660.0,
-		dmg = 14.0,
+		hp = 740.0,
+		dmg = 19.0,
 		reach = 6.0,
 		attack_time = 0.5,
 		speed = 8.8,
@@ -282,8 +282,8 @@ const UNITS := {
 		abilities = ["tighten_the_chains"],
 		start = { army_morale = 0.1 },
 		skill_weights = { iron_resolve = 3, shield_drill = 2, hardened = 2, banner_of_war = 2, hard_to_kill = 1 },
-		hp = 780.0,
-		dmg = 20.0,
+		hp = 720.0,
+		dmg = 17.0,
 		reach = 6.0,
 		attack_time = 0.48,
 		speed = 8.8,
@@ -3171,6 +3171,7 @@ const CLASSES := {
 ## Phase E (Rulings 4 to 7): regiments in the sim. Starting values, tuned by measure.
 const WHEEL_RATE := 1.2 # rad/s a band's facing turns
 const WHEEL_WIDTH := 12 # men wide that turn at WHEEL_RATE; wider turns slower
+const REFORM_R := 12.0 # m before its goal a marching regiment takes the new width of its order (BattleSim._march); a shorter way: at once
 const RANK_SLACK_MAX := 4.0 # m a man may fall behind his slot before the anchor slows
 const SLOT_SLACK := 0.6 # m beyond his reach a man in ranks may strike from his slot
 const SECOND_RANK_REACH := 2.0 # reach at which rank 2 strikes too (spears, pikes, halberds; phase E Task 3: 2.2 left the spearman, reach 2.0, out)

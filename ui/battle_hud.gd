@@ -1064,7 +1064,7 @@ static func help_tables() -> Array[Dictionary]:
 				["Strike a gate, tower or wall", "right click on it (a gate: foot, riders, rams and shooting engines; towers and walls: shooting engines only)", [], "ram", "Strike a gate", ["right"]],
 				[
 					"Hold along a line",
-					"right drag (each regiment takes a share of the line; held, the button shows every man's place)",
+					"right drag (each regiment takes a share; drawn left to right it faces away from you, right to left towards you)",
 					[], "shape_line", "Form a line", ["right_drag"]],
 				["Follow me", h.call(&"follow"), [&"follow"], "follow", "Follow me", [k.call(&"follow")]],
 				["Charge", h.call(&"charge"), [&"charge"], "charge", "Charge", [k.call(&"charge")]],

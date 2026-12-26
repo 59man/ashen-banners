@@ -1060,11 +1060,11 @@ func marks_visible() -> bool:
 	return _marks != null and _marks.visible
 
 
-## A flat arrowhead pointing +x, light with a dark rim so it reads on grass, snow and stone.
+## A slim arrowhead with a notched back pointing +x (note 115: an even triangle seemed to point anywhere), light with a dark rim so it reads on grass, snow and stone.
 func _marks_node() -> MultiMeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var shape := PackedVector2Array([Vector2(0.55, 0), Vector2(-0.3, 0.36), Vector2(-0.3, -0.36)])
+	var shape := PackedVector2Array([Vector2(0.75, 0), Vector2(-0.5, 0.36), Vector2(-0.22, 0), Vector2(-0.5, -0.36)])
 	for layer: Array in [[1.0, MARK_RIM, 0.0], [0.7, MARK_COLOUR, 0.01]]:
 		for i in range(1, shape.size() - 1):
 			for q: Vector2 in [shape[0], shape[i], shape[i + 1]]:

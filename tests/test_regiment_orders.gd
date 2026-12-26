@@ -91,3 +91,59 @@ func test_pad_bindings_unchanged() -> void:
 	for action: StringName in [&"run", &"show_range"]:
 		for e in InputMap.action_get_events(action):
 			T.ok(not (e is InputEventJoypadButton or e is InputEventJoypadMotion), "%s has no pad path yet" % action)
+
+
+func _sixty(key: String) -> BattleSim:
+	var st := Presets.built(
+		[
+			{ faction = "humans", controller = "human", units = { key: 60 } },
+			{ faction = "dead", controller = "human", units = { swarm = 10 } },
+		],
+		"plain",
+		{ },
+		3,
+	)
+	st.terrain = []
+	return BattleSim.new(st)
+
+
+## Note 116: sent off along a drawn line of another width, a regiment waited up to 3.9 s for its men to take their new places before it
+## walked. It sets off as it stands and has the new width when it arrives.
+func test_a_drawn_line_sets_off_at_once() -> void:
+	var s := _sixty("spearman")
+	for i in 30:
+		s.step()
+	var ids := s.group_ids(0, "inf")
+	var band: Dictionary = s.sides[0].bands[s.units[ids[0]].band]
+	var mid := func() -> Vector2:
+		var sum := Vector2.ZERO
+		for id in ids:
+			sum += s.units[id].pos
+		return sum / ids.size()
+	var from: Vector2 = mid.call()
+	var goal := from + Vector2(-40, 0) if from.x > 60.0 else from + Vector2(40, 0)
+	var stood: int = band.width
+	s.order_units(0, ids, BattleSim.Order.HOLD, goal, Vector2.RIGHT, 30)
+	T.eq(band.width, stood, "it marches as it stood")
+	T.eq(band.then, 30, "and knows its new width")
+	for i in 30:
+		s.step()
+	T.ok(from.distance_to(mid.call()) > 1.0, "a second later it is on its way: %.2f m" % from.distance_to(mid.call()))
+	for i in 30 * 30:
+		s.step()
+	T.eq(band.width, 30, "there it stands 30 wide")
+	T.eq(band.then, 0, "nothing left to take")
+	T.near(band.anchor.distance_to(goal), 0.0, 0.01, "at its goal")
+	s.order_units(0, ids, BattleSim.Order.HOLD, goal + Vector2(0, 5), Vector2.RIGHT, 12)
+	T.eq(band.width, 12, "a short way: at once")
+
+
+## Note 115: a drawn line faces by the way it was drawn, wherever the nearest foe stands.
+func test_a_drawn_line_faces_as_it_was_drawn() -> void:
+	var s := _sixty("spearman")
+	var foe: Vector2 = s.nearest_enemy(0, Vector2.ZERO).pos
+	for off: Vector2 in [Vector2(0, 30), Vector2(0, -30)]: # the foe on either side of the line
+		var a := foe + off + Vector2(-10, 0)
+		var b := foe + off + Vector2(10, 0)
+		T.near(s.line_facing(0, a, b).y, -1.0, 0.001, "left to right: away from the camera")
+		T.near(s.line_facing(0, b, a).y, 1.0, 0.001, "right to left: towards it")

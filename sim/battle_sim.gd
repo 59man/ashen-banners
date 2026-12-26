@@ -581,8 +581,13 @@ func order_units(
 		var spot := _hold_spot(side, point, facing)
 		p = spot[0]
 		f = spot[1]
+	var stood := { } # band id to the files it stands in now
 	for b in bs:
 		var band: Dictionary = s.bands[b]
+		stood[b] = band.width
+		if band.then > 0 and order == Order.HOLD:
+			Formations.set_width(self, band, band.then)
+		band.then = 0
 		band.route.clear() # a new order ends a route
 		if order != Order.CHARGE or band.order != Order.CHARGE: # a charge already under way keeps its target band
 			band.target = -1
@@ -593,6 +598,11 @@ func order_units(
 			band.shape = "line"
 	if order == Order.HOLD:
 		Formations.lay_bands(self, s, bs, men, p, f, width)
+		for b in bs: # note 116: it sets off as it stands and takes its new width just before it arrives
+			var band: Dictionary = s.bands[b]
+			if time > 0.0 and band.width != stood[b] and not band.ranks.is_empty() and band.anchor.distance_to(band.goal) > GameData.REFORM_R:
+				band.then = band.width
+				Formations.set_width(self, band, stood[b])
 	for id in own:
 		units[id].shape = _unit_shape(units[id])
 		_set_mods(units[id])
@@ -1263,6 +1273,7 @@ func _new_band(side: int, key: String, rid: int, order: int, at: Vector2, facing
 		point = at,
 		run = order != Order.HOLD,
 		width = maxi(width, 1),
+		then = 0, # the files it will stand in where it was sent, taken on arrival (GameData.REFORM_R); 0: it has them
 		shape = "line",
 		ranks = [] as Array[int],
 		offs = PackedVector2Array(),
@@ -1558,6 +1569,9 @@ func _march(side: int, b: int) -> void:
 		band.goal = next
 		band.point = next
 		band.via = Formations.via(self, side, band)
+	if band.then > 0 and band.route.is_empty() and band.anchor.distance_to(band.goal) <= GameData.REFORM_R:
+		Formations.set_width(self, band, band.then)
+		band.then = 0
 	var turn: bool = band.facing != band.goal_facing
 	var walk: bool = band.anchor != band.goal
 	if not (turn or walk or band.dirty or band.ride > 0.0):
@@ -3399,8 +3413,8 @@ func deploy_hole(side: int) -> Rect2:
 
 ## Before the first step: the whole bands of `side`'s units `ids` (living, of a class group; units on a wall come down
 ## first) stand along the line from `a` to `b`, side by side (Formations.lay_bands), as many files in all as fit its length
-## at SPACING (a point: each band its own width), the first rank on the line, facing away from it towards the nearest
-## enemy, holding. Both ends and every unit are kept in deploy_zone and on free ground. A siege defender's line that
+## at SPACING (a point: each band its own width), the first rank on the line, facing as line_facing says,
+## holding. Both ends and every unit are kept in deploy_zone and on free ground. A siege defender's line that
 ## starts on a wall or tower block puts its WALL_GROUPS units on the free wall and tower spots nearest the line, in order
 ## along it; the rest stand on the ground just inside the wall behind that stretch. False, and nothing moves, once the
 ## battle has stepped or when none of `ids` is such a unit. Draws no random numbers.
@@ -3686,16 +3700,15 @@ func _widen(s: SimSide, bs: Array[int], men: Dictionary, ranks: int, mid: Vector
 		Formations.lay_bands(self, s, bs, men, mid, f)
 
 
-## The way a line from `a` to `b` of `side` faces: away from the line, towards the nearest enemy; a point faces the
-## nearest enemy, else the side's facing. Used by deploy_line and the right-drag line order.
+## The way a line of `side` drawn from `a` to `b` faces: to its left hand seen from above, so a line drawn from left to right on
+## the screen looks away from the camera and one drawn from right to left towards it (as in Total War; note 115). A point faces
+## the nearest enemy, else the side's facing. Used by deploy_line and the right-drag line order.
 func line_facing(side: int, a: Vector2, b: Vector2) -> Vector2:
 	var mid := (a + b) / 2.0
 	var t := nearest_enemy(side, mid)
 	var f: Vector2 = sides[side].facing
 	if floori(a.distance_to(b) / SPACING) > 0:
 		f = (b - a).orthogonal().normalized()
-		if t != null and f.dot(t.pos - mid) < 0.0:
-			f = -f
 	elif t != null and t.pos != mid:
 		f = mid.direction_to(t.pos)
 	return f

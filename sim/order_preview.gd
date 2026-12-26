@@ -102,6 +102,8 @@ static func _copy(sim: BattleSim, side: int, own: Array[int]) -> Dictionary:
 	t.index = side
 	for b in bands:
 		var band: Dictionary = sim.sides[side].bands[b].duplicate()
+		if band.then > 0: # still on its way to a new width
+			band.width = band.then
 		band.ranks = [] as Array[int] # empty, so a new width touches no man
 		band.offs = PackedVector2Array()
 		band.order = BattleSim.Order.HOLD
