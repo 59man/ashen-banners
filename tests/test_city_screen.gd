@@ -153,7 +153,7 @@ func test_every_building_level_has_a_picture_and_an_effect() -> void:
 		for sort: Dictionary in places.folk:
 			T.ok(ResourceLoader.exists(TownPicture.FOLK % sort.pic), "%s: walkers %s" % [kind, sort.pic])
 	T.eq(CampaignData.effect_text("market", 2), "+%d gold a turn" % CampaignData.BUILDINGS.market.income[2], "market income from the data")
-	T.eq(CampaignData.effect_text("wall", 1), "Gate with %d hp" % CampaignData.BUILDINGS.wall.gate_hp[1], "gate hp from the data")
+	T.ok(CampaignData.effect_text("wall", 1).begins_with("Gate with %d hp" % CampaignData.BUILDINGS.wall.gate_hp[1]), "gate hp from the data")
 	T.eq(CampaignData.effect_text("towers", 2), "%d towers shoot attackers" % CampaignData.BUILDINGS.towers.count[2], "tower count from the data")
 
 

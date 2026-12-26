@@ -61,9 +61,9 @@ func test_hero_card_numbers_from_effect() -> void:
 	var p := _panel(c)
 	var e := Heroes.effect(rec)
 	var t := p.effect_text()
-	T.ok(t.contains("+%d%% hero damage" % roundi(float(e.hero_dmg) * 100.0)), "the type's own start: " + t)
+	T.ok(t.contains("Hero: +%d%% damage" % roundi(float(e.hero_dmg) * 100.0)), "the type's own start: " + t)
 	T.ok(t.contains("+%d armour" % int(e.army_armour)), "the gear's armour: " + t)
-	T.ok(t.contains("+%d%% troop morale" % roundi(float(e.army_morale) * 100.0)), "the gear's morale: " + t)
+	T.ok(t.contains("+%d%% morale" % roundi(float(e.army_morale) * 100.0)), "the gear's morale: " + t)
 	T.ok(t.contains("+%d movement points" % int(e.points)), "the skill's movement: " + t)
 	T.ok(not t.contains("strong") and not t.contains("weak"), "plain numbers, no strong / weak words: " + t)
 	T.eq(p.level_text(), "Level 1", "the level")
@@ -205,3 +205,13 @@ func test_a_wrong_slot_drop_says_why() -> void:
 	_drag(p.pack_button(0), p.slot_button("helmet"))
 	T.ok("weapon" in p.slot_button("helmet").tooltip_text, "the helmet slot's tooltip names the right slot")
 	p.free()
+
+
+## Owner note 96: every field a hero's effect can have says whom it touches.
+func test_every_effect_names_whom_it_touches() -> void:
+	for f: String in Heroes.EFFECT_KEYS:
+		if f in ["ability", "deathless"]:
+			continue
+		var words := HeroPanel.effect_words({ f: 1.0 })
+		T.ok(HeroPanel.EFFECT_WHO.any(func(w: Array) -> bool: return words.begins_with(w[0] + ": +") or words.begins_with(w[0] + ": -")), "%s: %s" % [f, words])
+	T.eq(HeroPanel.effect_words({ upkeep = 0.1, hero_dmg = 0.15 }), "Hero: +15% damage. Army on the map: -10% upkeep", "grouped, the discount as less")

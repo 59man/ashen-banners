@@ -86,10 +86,6 @@ Added 2026-12-24 ("do every note, in order"):
   First a list for him to choose from, as with 69.
   **His answer (2026-12-26): yes to the lists for 69 and 84 in `docs/suggestions/README.md`, the Bone Giant and the Lamp Wagon too.** Read as the recommended ones: Kin: the four chosen before and the Antler Warden (K1); Covenant: the three chosen before, the
   Drowned Brother (S1) and the Thing from the Well (S2); Crown: Sun Guard, Longshot, Gilded Lancer, Mortar, Buckler Man, Boiler Wagon (N1 to N6); Lamp Wagon (L1); Bone Giant (H1). Not taken: Moss Stalker (K2), Tide Maw (S3).
-- [ ] **96. Traits say clearly whom they affect: the hero himself, his army, one kind of troop and so on** (owner, 2026-12-26). Looked up: a hero's story traits are shown as "Story: +10% troop morale" (`HeroPanel.traits_text`,
-  `effect_words` in `ui/hero_panel.gd`), and a troop's own traits only on a help page (`ui/battle_hud.gd` about 1190). Neither has a fixed word or sign for who gets the effect. Way: every effect, of traits, skills, gear and auras alike,
-  names its target with a sign and a word: this hero, his whole army, his infantry, cavalry or shooters, troops within so many metres, the town, the enemy; and when it works (always, in battle, on the map). The target comes
-  from the data, so no text can be wrong. Same wording in the hero panel, the story choices, the skill tree and the stat panels of notes 85 and 93.
 - [ ] **101. Neutral towns on the map may stand at different stages of building, not all as starter towns** (owner, 2026-12-26). Looked up: every neutral town gets the same `CampaignData.NEUTRAL_BUILDINGS` (keep 1, nothing else); only its
   size and garrison grow with the distance from the nearest home (`Campaign.setup`). Way: a few building sets for each size, drawn by the map's seed: a village with a keep or a market, a town with barracks or a wall, a far city with
   keep 2, wall and market. Better built towns get the stronger garrison, so the prize matches the fight; the homes' nearest towns stay equal for fairness. Changes the balance: scripted campaigns before and after.

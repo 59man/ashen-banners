@@ -180,7 +180,7 @@ func card_text() -> String:
 	return " ".join([_name.text, _type.text, _level.text, _xp.text, _effect.text])
 
 
-## "+15% hero damage, +1 armour, +2 movement points" from Heroes.effect: the numbers only, no strong / weak words.
+## "Hero: +15% damage. All his troops: +1 armour" from Heroes.effect: the numbers only, no strong / weak words.
 func effect_text() -> String:
 	var rec := _rec()
 	if rec.is_empty():
@@ -188,11 +188,11 @@ func effect_text() -> String:
 	return effect_words(Heroes.effect(rec))
 
 
-## One line per trait the hero took in a story moment ("Story: +10% troop morale"), "" with none.
+## One line per trait the hero took in a story moment ("From a story. All his troops: +10% morale"), "" with none.
 func traits_text() -> String:
 	var lines: Array[String] = []
 	for t: Dictionary in _rec().get("traits", []):
-		lines.append("Story: " + effect_words(t))
+		lines.append("From a story. " + effect_words(t))
 	return "\n".join(lines)
 
 
@@ -206,28 +206,35 @@ static func start_text(type: String) -> String:
 	return effect_words(GameData.UNITS[type].get("start", { }))
 
 
-## An effect Dictionary as plain numbers ("+15% hero damage, +1 armour, +2 movement points"); never strong / weak words.
+## Whom each field of an effect touches (owner note 96: a trait must say it): who, then field to its words. "%" is a share, "-" one where
+## less is better for him (the sign follows the value), "+" a plain number.
+const EFFECT_WHO := [
+	["Hero", { hero_dmg = "% damage", hero_hp = "% health" }],
+	["All his troops", { army_dmg = "% damage", army_armour = "+ armour", army_speed = "% speed", army_morale = "% morale" }],
+	["His mages", { spell_power = "% spell power" }],
+	["His summoners", { summon_max = "+ called troops alive each" }],
+	["Army on the map", { points = "+ movement points", sight = "+ sight", upkeep = "-% upkeep", loot = "% gold from camps" }],
+]
+
+
+## An effect Dictionary as plain numbers under whom they touch ("Hero: +15% damage. All his troops: +1 armour"); never strong / weak words.
 static func effect_words(e: Dictionary) -> String:
 	var out: Array[String] = []
-	_pct(out, e, "hero_dmg", "hero damage")
-	_pct(out, e, "hero_hp", "hero health")
-	_pct(out, e, "army_dmg", "troop damage")
-	if e.has("army_armour"):
-		out.append("+%d armour" % int(e["army_armour"]))
-	_pct(out, e, "army_speed", "troop speed")
-	_pct(out, e, "army_morale", "troop morale")
-	_pct(out, e, "spell_power", "spell power")
-	if e.has("summon_max"):
-		out.append("+%d summoned troops alive per summoner" % int(e["summon_max"]))
-	if e.has("points"):
-		out.append("+%d movement points" % int(e["points"]))
-	if e.has("sight"):
-		out.append("+%d sight" % int(e["sight"]))
-	_pct(out, e, "upkeep", "upkeep", true)
-	_pct(out, e, "loot", "camp gold")
+	for who: Array in EFFECT_WHO:
+		var parts: Array[String] = []
+		for f: String in who[1]:
+			if is_zero_approx(float(e.get(f, 0.0))):
+				continue
+			var how: String = who[1][f]
+			var v := float(e[f]) * (-1.0 if how.begins_with("-") else 1.0)
+			parts.append(("%+d " % int(v) if how.begins_with("+") else "%+d%% " % roundi(v * 100.0)) + how.substr(how.find(" ") + 1))
+		if not parts.is_empty():
+			out.append("%s: %s" % [who[0], ", ".join(parts)])
+	if e.get("deathless", false):
+		out.append("Hero: never dies when beaten, he goes home wounded")
 	for k: String in e.get("ability", []):
 		out.append("Ability: %s" % GameData.ABILITIES[k].name)
-	return ", ".join(out)
+	return ". ".join(out)
 
 
 func level_text() -> String:
@@ -480,12 +487,3 @@ func _wrapped(colour: Color) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = TEXT_W
 	return l
-
-
-## Adds "+15% hero damage" (or "-10% upkeep") for effect key `key` when the record has it: the sign follows the value; with
-## `off` (the `upkeep` discount, positive = cheaper) it is flipped, so +0.1 reads "-10% upkeep" and -0.08 "+8% upkeep".
-static func _pct(out: Array[String], e: Dictionary, key: String, word: String, off := false) -> void:
-	if not e.has(key) or is_zero_approx(float(e[key])):
-		return
-	var plus := (float(e[key]) > 0.0) != off
-	out.append("%s%d%% %s" % ["+" if plus else "-", roundi(absf(float(e[key])) * 100.0), word])

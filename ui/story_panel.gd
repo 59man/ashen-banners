@@ -2,7 +2,7 @@ class_name StoryPanel
 extends Control
 ## The story panel (phase 9 Part 2 Task 6): when a hero's story moment is due (Campaign.story_due) it opens over the map with
 ## the moment's title and text and one plate per choice; a plate shows its label and what it gives and costs as numbers
-## ("+10% troop morale, -120 gold", never strong / weak words). A pick goes through Campaign.choose_story; `done` fires when
+## ("All his troops: +10% morale, -120 gold", never strong / weak words). A pick goes through Campaign.choose_story; `done` fires when
 ## no moment is due for any of the faction's heroes. Mouse only, like the level-up panel.
 
 signal done

@@ -57,7 +57,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 92 (built 2026-12-26). Centaurs and mounted shooters switch between shooting and fighting hand to hand. With 88.
 - [x] 94 (built 2026-12-26). Routing by his answers (in the note): 20 s to rally, alone or faster by the hero, once a battle; attackers rout in sieges too.
 - [x] 95 (built 2026-12-26). The ammunition left is seen on each shooter's card and flag.
-- [ ] 96. Every trait, skill and gear effect names whom it affects (hero, army, a kind of troop, a radius, the enemy) and when.
+- [x] 96 (built 2026-12-26). Every trait, skill and gear effect names whom it affects (hero, army, a kind of troop, a radius, the enemy) and when.
 - [x] 97 (built 2026-12-26). A beaten horde army leaves the place: it falls back, or is gone when beaten in its camp or with too few men.
 - [x] 98 (built 2026-12-26). An attack no longer eats all movement points: the winner keeps what is left, less a fixed cost (his yes, 2026-12-26). With 97.
 - [x] 99 (built 2026-12-26). The Kin stand in one place and must be beaten several times (his answer, 2026-12-26; nothing about ruins). Built as part of 97; check too why the computer's horde does not move.

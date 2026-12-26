@@ -47,9 +47,9 @@ func _click(control: Control) -> void:
 
 
 func test_effect_text_is_numbers() -> void:
-	T.eq(StoryPanel.effect_text({ "trait": { army_morale = 0.1 }, "gold": -120 }), "+10% troop morale, -120 gold", "trait and gold")
-	T.eq(StoryPanel.effect_text({ "trait": { upkeep = -0.08 } }), "+8% upkeep", "a negative upkeep discount costs more")
-	T.eq(StoryPanel.effect_text({ "trait": { upkeep = 0.1 } }), "-10% upkeep", "a positive one saves")
+	T.eq(StoryPanel.effect_text({ "trait": { army_morale = 0.1 }, "gold": -120 }), "All his troops: +10% morale, -120 gold", "trait and gold")
+	T.eq(StoryPanel.effect_text({ "trait": { upkeep = -0.08 } }), "Army on the map: +8% upkeep", "a negative upkeep discount costs more")
+	T.eq(StoryPanel.effect_text({ "trait": { upkeep = 0.1 } }), "Army on the map: -10% upkeep", "a positive one saves")
 	T.eq(StoryPanel.effect_text({ xp = 60, skill = "hardened" }), "Skill: %s, +60 xp" % GameData.HERO_SKILLS.hardened.name, "skill and xp")
 
 
@@ -68,7 +68,7 @@ func test_panel_shows_the_moment_and_picks() -> void:
 	T.ok(p.is_open() and p.visible, "open")
 	T.eq(p.title_text(), "A title", "the title")
 	T.eq(p.choice_buttons().size(), 2, "a plate per choice")
-	T.ok(p.choice_buttons()[0].text.contains("+10% troop morale"), "the plate shows the numbers")
+	T.ok(p.choice_buttons()[0].text.contains("All his troops: +10% morale"), "the plate shows the numbers")
 	var gold: int = c.state.factions[0].gold
 	var fired := [0]
 	p.done.connect(func() -> void: fired[0] += 1)
@@ -126,7 +126,7 @@ func test_wounded_hero_shows_on_card_panel_and_map() -> void:
 	vp.add_child(hp)
 	hp.show_army(c, id)
 	T.eq(hp.wound_text(), "Wounded 2", "the hero panel says so")
-	T.eq(hp.traits_text(), "Story: +10% troop morale", "the trait is listed")
+	T.eq(hp.traits_text(), "From a story. All his troops: +10% morale", "the trait is listed")
 	rec.wounded = 0
 	card.show_hero(c, id)
 	T.eq(card.wound_text(), "", "healed: nothing")
