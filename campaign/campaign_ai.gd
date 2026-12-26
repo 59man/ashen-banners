@@ -589,6 +589,29 @@ static func _frontier(c: Campaign, seen: PackedByteArray) -> Array[Vector2i]:
 	return out
 
 
+## The cells a march from `from` can get to as far as the faction knows (1 each): not over seen land nobody can cross, unseen land is
+## thought open, as MapGrid.path does. Four neighbours are enough: a path never cuts a corner.
+static func _reach(c: Campaign, seen: PackedByteArray, from: Vector2i) -> PackedByteArray:
+	var w := c.grid.size.x
+	var n := w * c.grid.size.y
+	var out := PackedByteArray()
+	out.resize(n)
+	var open := PackedInt32Array([c.grid.idx(from)])
+	out[open[0]] = 1
+	while not open.is_empty():
+		var i := open[-1]
+		open.resize(open.size() - 1)
+		var x := i % w
+		for o: int in [i - w, i + w, i - 1 if x > 0 else -1, i + 1 if x < w - 1 else -1]:
+			if o < 0 or o >= n or out[o] == 1:
+				continue
+			if seen[o] == 1 and c.grid.cost(Vector2i(o % w, o / w)) == INF:
+				continue
+			out[o] = 1
+			open.append(o)
+	return out
+
+
 ## The unseen cells within `radius` of `cell`.
 static func _unseen_in(c: Campaign, seen: PackedByteArray, cell: Vector2i, radius: float) -> int:
 	var n := 0 # OPT-11: no cell list, the same disc (MapGrid.circle) counted in place
@@ -610,14 +633,15 @@ static func explore(c: Campaign, a: Dictionary) -> Vector2i:
 	var seen := _seen(c, faction)
 	if seen.size() != c.grid.size.x * c.grid.size.y:
 		return Campaign.NO_CELL
-	var candidates := _frontier(c, seen)
+	var ways := _reach(c, seen, a.cell) # what lies behind mountains is no candidate: it would take the place of one he can walk to
+	var candidates := _frontier(c, seen).filter(func(cell: Vector2i) -> bool: return cell != a.cell and ways[c.grid.idx(cell)] == 1)
 	if candidates.is_empty():
 		return Campaign.NO_CELL
-	var radius := float(CampaignData.SIGHT.army)
+	var base := float(CampaignData.SIGHT.army)
 	var best_few: Array[Vector2i] = []
 	var best_few_score: Array[float] = []
 	for cell: Vector2i in candidates:
-		var score := float(_unseen_in(c, seen, cell, radius)) - CampaignData.AI_EXPLORE_COST * _cheb_turns(a.cell, cell)
+		var score := float(_unseen_in(c, seen, cell, Fog.radius(c.grid, cell, base))) - CampaignData.AI_EXPLORE_COST * _cheb_turns(a.cell, cell)
 		if best_few.size() < 8:
 			best_few.append(cell)
 			best_few_score.append(score)
@@ -635,7 +659,7 @@ static func explore(c: Campaign, a: Dictionary) -> Vector2i:
 		var turns := _turns(c, faction, a.cell, cell)
 		if turns < 0:
 			continue
-		var score := float(_unseen_in(c, seen, cell, radius)) - CampaignData.AI_EXPLORE_COST * turns
+		var score := float(_unseen_in(c, seen, cell, Fog.radius(c.grid, cell, base))) - CampaignData.AI_EXPLORE_COST * turns
 		if score > best_score:
 			best = cell
 			best_score = score

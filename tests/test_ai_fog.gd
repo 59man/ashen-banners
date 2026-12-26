@@ -264,3 +264,35 @@ func test_ai_weighs_army_as_last_seen() -> void:
 	T.eq(CampaignAI._known_army(c, 0, foe).units, before, "men gained out of sight are not known")
 	c.state.turn += CampaignData.AI_MEMORY + 1
 	T.eq(CampaignAI._known_army(c, 0, foe), { }, "after AI_MEMORY turns it is forgotten")
+
+
+## Land the army sees but cannot get to (behind mountains or a river with no crossing) never takes the place of land it can walk to:
+## a computer that held six of seven towns once stood still for good, its eight best cells all shut in (2026-12-26, map 4).
+func test_exploring_goes_round_shut_in_land() -> void:
+	var c := _made(3, "small", 2)
+	c.update_sight(0)
+	var a: Dictionary = c.state.armies.filter(func(x: Dictionary) -> bool: return x.faction == 0)[0]
+	var seen: PackedByteArray = c.state.seen[0]
+	seen.fill(1)
+	var shut := Vector2i(c.grid.size.x / 2, c.grid.size.y / 2)
+	for y in range(-6, 7):
+		for x in range(-6, 7):
+			var cell := shut + Vector2i(x, y)
+			if maxi(absi(x), absi(y)) <= 3:
+				seen[c.grid.idx(cell)] = 0
+			else:
+				c.grid.flags[c.grid.idx(cell)] = MapGrid.RIVER
+				c.grid._astar.set_point_solid(cell, true)
+	var open := Campaign.NO_CELL # one more unseen cell, which he can walk to
+	for cell: Vector2i in c.grid.circle(a.cell, 14.0):
+		if _cells_between(a.cell, cell) >= 10 and _cells_between(shut, cell) > 9 and not c.grid.path(a.cell, cell).is_empty():
+			open = cell
+	T.ok(open != Campaign.NO_CELL, "setup: a cell to find")
+	seen[c.grid.idx(open)] = 0
+	c.state.seen[0] = seen
+	var to := CampaignAI.explore(c, a)
+	T.ok(to != Campaign.NO_CELL and _cells_between(to, open) <= int(CampaignData.SIGHT.army), "goes to see the open cell %s, not nowhere: %s" % [open, to])
+
+
+static func _cells_between(p: Vector2i, q: Vector2i) -> int:
+	return maxi(absi(p.x - q.x), absi(p.y - q.y))
