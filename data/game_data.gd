@@ -2915,6 +2915,17 @@ const TERRAIN := {
 		no_charge = true,
 		desc = "half damage from arrows, cavalry slow and -25 % damage, no charge bonus, movement -20 %",
 	},
+	"jungle": { # its own ground's (CampaignData.GROUND.jungle), never drawn by chance elsewhere
+		name = "Jungle",
+		speed = 0.7,
+		cav_speed = 0.45,
+		cav_dmg = 0.7,
+		ranged_in = 0.4,
+		range = 0.6,
+		no_charge = true,
+		placed = "jungle",
+		desc = "movement -30 %, cavalry slower still and -30 % damage, arrows into it do less than half, a shooter in it sees 40 % less far, no charge bonus",
+	},
 	"marsh": {
 		name = "Marsh",
 		speed = 0.55,

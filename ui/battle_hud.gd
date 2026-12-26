@@ -437,6 +437,8 @@ const MINIMAP_GROUND := {
 	"forest": Color("#4f6040"),
 	"marsh": Color("#4a6a66"),
 	"river": Color("#4f7a90"),
+	"jungle": Color("#3f6238"),
+	"cliff": Color("#77746c"),
 	"wall": Color("#2c2a28"),
 }
 
@@ -458,7 +460,7 @@ func _minimap_ground(sim: BattleSim) -> Image:
 			img.set_pixel(x, y, col.lerp(MINIMAP_GROUND.hill, clampf(sim.land.at(p) / MINIMAP_HIGH, 0.0, 1.0)) if kind in ["", "hill"] else col) # the higher, the paler
 	for b: Dictionary in sim.blocks:
 		var r: Rect2 = b.rect
-		var col: Color = MINIMAP_GROUND["river" if b.piece == "river" else "wall"]
+		var col: Color = MINIMAP_GROUND[b.piece if BattleLand.natural(b.piece) else "wall"]
 		var x0 := clampi(int((r.position.x - sim.arena.position.x) / MINIMAP_CELL), 0, w - 1)
 		var x1 := clampi(ceili((r.end.x - sim.arena.position.x) / MINIMAP_CELL), 0, w)
 		var y0 := clampi(int((r.position.y - sim.arena.position.y) / MINIMAP_CELL), 0, h - 1)
@@ -910,7 +912,7 @@ static func help_pages() -> Array[String]:
 
 const RULE_ICONS: Array[String] = ["sword", "candle", "flame", "shield", "forest", "banner", "plain", "hills", "town", "ladder"] # the rule pages' tabs, in help_pages' order
 const RULE_WORDS := { # a word in a rule's name to its icon (rule_tiles)
-	"hill": "hills", "forest": "forest", "marsh": "marsh", "ford": "river", "river": "river", "bridge": "river", "rain": "rain", "storm": "storm",
+	"hill": "hills", "forest": "forest", "jungle": "jungle", "marsh": "marsh", "ford": "river", "river": "river", "bridge": "river", "rain": "rain", "storm": "storm",
 	"fog": "fog", "charge": "charge", "morale": "banner", "rank": "shape_line", "arrow": "arrows", "over the wall": "arrows", "armour": "armour",
 	"shield wall": "shape_wall", "loose": "shape_loose", "square": "shape_square", "circle": "shape_circle", "ring": "shape_circle", "wedge": "shape_wedge",
 	"line": "shape_line", "shape": "shape_square", "fear": "skull", "raising": "skull", "facing": "eye", "counter": "sword", "before": "clock", "time": "clock",

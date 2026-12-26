@@ -65,8 +65,8 @@ static func faults(st: BattleSetup, ground: String) -> Dictionary:
 			out.in_river = out.in_river or Array(points).any(func(p: Vector2) -> bool: return r.has_point(p))
 		for j in range(i + 1, solid.size()):
 			out.overlap = out.overlap or not Geometry2D.intersect_polygons(points, TerrainShape.polygon(solid[j])).is_empty()
-	if ground in ["hills", "forest", "marsh"]:
-		var own: String = "hill" if ground == "hills" else ground
+	if ground in ["hills", "forest", "marsh", "deep_forest", "jungle"]:
+		var own: String = { hills = "hill", deep_forest = "forest" }.get(ground, ground)
 		var mid := Rect2(st.arena.position.x + st.arena.size.x * 0.35, st.arena.position.y, st.arena.size.x * 0.3, st.arena.size.y)
 		out.no_own = not solid.any(
 			func(f: Dictionary) -> bool:

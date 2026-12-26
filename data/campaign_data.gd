@@ -268,6 +268,7 @@ const BATTLE_TERRAIN_GROW := 2.2
 # cover, `weights` how likely each GameData.TERRAIN kind is for a large feature (the first is always the heaviest kind),
 # `clumps` how many large features, `main_share` the share of the cover they take, `copses` how many small ones fill the rest
 # beside each, up to `copse_reach` metres off its edge. The terrain is drawn from these and the battle seed.
+# `woods`: how many times the usual trees stand beyond the field's edge, `leafy` broad-leaved ones.
 # `roll` and `rise`: metres its swells and its one large form stand high (BattleLand).
 const GROUND_MAX_FEATURES := 30
 const SIEGE_LAND := { roll = 5.0, rise = 8.0 } # the land round a besieged town
@@ -296,6 +297,7 @@ const GROUND := {
 	},
 	"forest": {
 		name = "Forest",
+		woods = 2.0,
 		roll = 6.0,
 		rise = 10.0,
 		cover = 0.32,
@@ -315,6 +317,43 @@ const GROUND := {
 		main_share = 0.85,
 		copses = 2,
 		copse_reach = 8.0,
+	},
+	"deep_forest": { # most of the field is wood, with a few clearings
+		name = "Deep forest",
+		woods = 4.0,
+		roll = 6.0,
+		rise = 10.0,
+		cover = 0.42,
+		weights = { hill = 1, forest = 12 },
+		clumps = 9,
+		main_share = 0.8,
+		copses = 3,
+		copse_reach = 6.0,
+	},
+	"jungle": {
+		name = "Jungle",
+		woods = 3.0,
+		leafy = true,
+		roll = 4.0,
+		rise = 6.0,
+		cover = 0.4,
+		weights = { jungle = 8, marsh = 2 },
+		clumps = 7,
+		main_share = 0.8,
+		copses = 3,
+		copse_reach = 6.0,
+	},
+	"mountain_pass": { # narrow in the middle, between two steep sides nobody can climb (BattleSetup.add_pass)
+		name = "Mountain pass",
+		cliffs = true,
+		roll = 5.0,
+		rise = 6.0,
+		cover = 0.1,
+		weights = { hill = 3, forest = 2 },
+		clumps = 3,
+		main_share = 0.85,
+		copses = 1,
+		copse_reach = 6.0,
 	},
 	# The plain's cover, fought across a river (BattleSetup.add_river): a road that crosses a river means a battle over
 	# the crossing. Only a battle ground; marches ignore rivers (phase 6 adds the bridge rule with the map generator).
@@ -822,10 +861,10 @@ const MAP_TERRAIN := {
 	hills = { cost = 1.6, battle = "hills", sight = 2, cover = 0.7 },
 	forest = { cost = 1.8, battle = "forest", sight = -1, cover = 0.65 },
 	marsh = { cost = 2.5, battle = "marsh", cover = 0.55 },
-	deep_forest = { cost = 2.2, battle = "forest", sight = -2, cover = 0.8 },
-	jungle = { cost = 2.6, battle = "forest", sight = -2, cover = 0.8, hides = 1 },
-	mountains = { cost = INF, battle = "hills", cover = 0.6 }, # nobody enters them
-	mountain_pass = { cost = 2.0, battle = "hills" },
+	deep_forest = { cost = 2.2, battle = "deep_forest", sky = "forest", sight = -2, cover = 0.8 },
+	jungle = { cost = 2.6, battle = "jungle", sky = "forest", sight = -2, cover = 0.8, hides = 1 },
+	mountains = { cost = INF, battle = "mountain_pass", sky = "hills", cover = 0.6 }, # nobody enters them
+	mountain_pass = { cost = 2.0, battle = "mountain_pass", sky = "hills" },
 	road = { cost = 0.6 },
 	ford = { cost = 3.0 },
 }

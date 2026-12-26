@@ -240,12 +240,7 @@ static func built(sides: Array[Dictionary], ground: String, siege: Dictionary, s
 	st.sides[1].at = Vector2(0.7 * st.arena.size.x, st.arena.size.y / 2.0)
 	st.holder = 1 # the army that stood on the ground waits for the other, as in a campaign field battle
 	var g: Dictionary = CampaignData.GROUND[ground]
-	var clear := st.start_zones()
-	if g.get("river", false):
-		st.add_river(rng)
-		clear.append_array(st.river_clear())
-	st.terrain = BattleSetup.ground_terrain(rng, st.arena, g, clear)
-	st.land = g
+	st.lay_ground(rng, g)
 	return st
 
 

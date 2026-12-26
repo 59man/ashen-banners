@@ -184,6 +184,34 @@ func start_zones() -> Array[Rect2]:
 	return out
 
 
+## The ground `g` (a CampaignData.GROUND block) under a field battle: its river (not without `water`) or cliffs, its features, its heights. The
+## arena, the seed and the sides' places must be set.
+func lay_ground(rng: RandomNumberGenerator, g: Dictionary, water := true) -> void:
+	var clear := start_zones()
+	if g.get("river", false) and water:
+		add_river(rng)
+		clear.append_array(river_clear())
+	if g.get("cliffs", false):
+		add_pass()
+		for b in blocks:
+			clear.append(b.rect.grow(GameData.RIVER.terrain_gap))
+	terrain = ground_terrain(rng, arena, g, clear)
+	land = g
+
+
+## Turns this field into a mountain pass: the steep sides (BattleLand.cliff_depth) are blocked ground, cut into columns.
+func add_pass() -> void:
+	const COLUMN := 6.0
+	for south: bool in [false, true]:
+		var x := arena.position.x
+		while x < arena.end.x:
+			var deep := snappedf(BattleLand.cliff_depth(seed, arena, x + COLUMN * 0.5, south), NavGrid.CELL)
+			var w := minf(COLUMN, arena.end.x - x)
+			if deep > 0.0:
+				_block(Rect2(x, arena.end.y - deep if south else arena.position.y, w, deep), Vector2.ZERO, "cliff")
+			x += COLUMN
+
+
 ## Turns this setup into a siege of the city `layout` (a CityLayouts entry) held by side `defender`: the arena becomes a
 ## square with the town in its middle, open field on all four sides (CityLayouts.arena; the sides must be set before), walls all round it; `inner` is the ground inside them. Buildings and the keep always block; the wall, its corners, the gates, the
 ## first `tower_count` of the layout's tower places, the wall sections between them (`sections`) and the ladder places only from

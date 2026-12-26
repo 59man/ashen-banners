@@ -2259,7 +2259,7 @@ func battle_ground_key(cell: Vector2i) -> String:
 		counts[key] = counts.get(key, 0) + 1
 	var best := "plain"
 	var top := -1
-	for key: String in ["plain", "hills", "forest", "marsh"]: # ties in plain, hills, forest, marsh order
+	for key: String in ["plain", "hills", "forest", "marsh", "deep_forest", "jungle", "mountain_pass"]: # ties in this order
 		if counts.get(key, 0) > top:
 			top = counts.get(key, 0)
 			best = key
@@ -2293,12 +2293,7 @@ func battle_setup(size: float, cap := GameData.MAX_BATTLE_UNITS) -> BattleSetup:
 			g = CampaignData.GROUND[String(state.map.nodes[state.pending_battle.node].ground)]
 		elif grid.inside(cell):
 			g = battle_ground(cell)
-		var clear := st.start_zones()
-		if g.get("river", false) and not state.pending_battle.get("sally", false): # a sally is a field too, but fought at the city: the river is on the open road
-			st.add_river(terrain_rng)
-			clear.append_array(st.river_clear())
-		st.terrain = BattleSetup.ground_terrain(terrain_rng, st.arena, g, clear)
-		st.land = g
+		st.lay_ground(terrain_rng, g, not state.pending_battle.get("sally", false)) # a sally is a field too, but fought at the city: the river is on the open road
 	if st.kind == "siege":
 		st.drop_terrain_near_city()
 		st.land = CampaignData.SIEGE_LAND
@@ -3577,7 +3572,8 @@ func _region_grounds() -> Array[String]:
 			var seen := { }
 			for y in range(ry * side, mini((ry + 1) * side, grid.size.y)):
 				for x in range(rx * side, mini((rx + 1) * side, grid.size.x)):
-					var g := String(CampaignData.MAP_TERRAIN[grid.ground_at(Vector2i(x, y))].battle) # the odds know the four old kinds
+					var land: Dictionary = CampaignData.MAP_TERRAIN[grid.ground_at(Vector2i(x, y))]
+					var g := String(land.get("sky", land.battle)) # the odds know four kinds
 					seen[g] = int(seen.get(g, 0)) + 1
 			var best := "plain"
 			var most := -1

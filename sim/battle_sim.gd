@@ -224,6 +224,7 @@ var _ladder_want := PackedInt32Array() # per ladder, charging units on their way
 var _ladder_of := { } # climbing unit id to its ladder
 var _open_hold := PackedFloat32Array() # per gate, seconds the attacker's climbers have stood unopposed at its inner point (_gate_phase)
 var _top_only := false # set while a wall-top melee unit searches: _scan skips units on the ground
+var ground := { } # the setup's `land`: the CampaignData.GROUND block it is fought on, for the view
 var land: BattleLand # the height of the ground (rules: GameData.SLOPE)
 var _high_of := PackedFloat32Array() # per side, _foe_high
 var _high_next := 0.0
@@ -269,6 +270,7 @@ func _init(setup: BattleSetup) -> void:
 		river = setup.rivers[0]
 		crossings = setup.crossings
 		terrain = _with_fords(terrain)
+	ground = setup.land
 	land = BattleLand.new(setup.seed, setup.land, arena, terrain, river, blocks)
 	for f in terrain:
 		_ter_pos.append(f.pos)

@@ -32,7 +32,8 @@ func test_same_seed_same_land_and_every_form_comes_up() -> void:
 func test_heights_are_sane_on_every_ground() -> void:
 	for ground: String in CampaignData.GROUND:
 		for s in 4:
-			var l := _sim(ground, s).land
+			var sim := _sim(ground, s)
+			var l := sim.land
 			var top := 0.0
 			var steepest := 0.0
 			for x in range(0, int(l.arena.size.x), 7):
@@ -40,7 +41,8 @@ func test_heights_are_sane_on_every_ground() -> void:
 					var p := l.arena.position + Vector2(x, y)
 					T.ok(l.at(p) >= 0.0, "%s %d: never below 0" % [ground, s])
 					top = maxf(top, l.at(p))
-					steepest = maxf(steepest, l.slope(p).length())
+					if sim.nav == null or not [Vector2(5, 0), Vector2(-5, 0), Vector2(0, 5), Vector2(0, -5)].any(func(o: Vector2) -> bool: return sim.nav.is_blocked(p + o)): # nobody walks on a pass's sides
+						steepest = maxf(steepest, l.slope(p).length())
 			T.ok(top > 1.0, "%s %d: not flat (%.1f m)" % [ground, s, top])
 			T.ok(steepest < 0.95, "%s %d: nothing too steep to walk (%.2f)" % [ground, s, steepest])
 
@@ -123,3 +125,19 @@ func test_slopes_change_pace_and_reach() -> void:
 	u.target.high = u.high + 1.0
 	sim._set_mods(u)
 	T.near(sim._reach[u.id], u.reach, 0.01, "none against a higher one")
+
+
+## A pass is narrow in the middle, open where the armies form up, and its sides are steep and closed to everyone.
+func test_a_mountain_pass_leads_between_two_closed_sides() -> void:
+	for s in 6:
+		var st := Check.field("mountain_pass", s, 600)
+		var sim := BattleSim.new(st)
+		var mid := 0.0
+		for y in range(0, int(sim.arena.size.y), 2):
+			var p := Vector2(sim.arena.get_center().x, y + 1.0)
+			if not sim.nav.is_blocked(p):
+				mid += 2.0
+		T.ok(mid > sim.arena.size.y * 0.2 and mid < sim.arena.size.y * 0.6, "seed %d: %.0f of %.0f m open in the middle" % [s, mid, sim.arena.size.y])
+		T.ok(sim.land.at(Vector2(sim.arena.get_center().x, 1.0)) > 15.0, "seed %d: high sides" % s)
+		for z in st.start_zones():
+			T.ok(not st.blocks.any(func(b: Dictionary) -> bool: return b.rect.intersects(z)), "seed %d: free where the armies form up" % s)

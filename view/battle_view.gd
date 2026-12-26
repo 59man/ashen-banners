@@ -1643,16 +1643,17 @@ func _land_mesh() -> ArrayMesh:
 	for kind: String in deep:
 		deep[kind].resize(xs.size() * ys.size())
 	for f in _sim.terrain:
-		if not deep.has(f.kind):
+		var kind := "forest" if f.kind == "jungle" else String(f.kind)
+		if not deep.has(kind):
 			continue
 		var edge := TerrainShape.outline(f)
-		var to: PackedFloat32Array = deep[f.kind]
+		var to: PackedFloat32Array = deep[kind]
 		for y in range(ys.bsearch(f.pos.y - f.r), ys.bsearch(f.pos.y + f.r)):
 			for x in range(xs.bsearch(f.pos.x - f.r), xs.bsearch(f.pos.x + f.r)):
 				var off := Vector2(xs[x], ys[y]) - Vector2(f.pos)
 				var i := y * xs.size() + x
 				to[i] = maxf(to[i], 1.0 - off.length() / TerrainShape.radius(edge, off))
-		deep[f.kind] = to
+		deep[kind] = to
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	for i in xs.size() * ys.size():
@@ -1712,7 +1713,7 @@ func _build_surroundings() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var woods: Array[Transform3D] = []
-	for i in SURROUND_TREES:
+	for i in roundi(SURROUND_TREES * float(_sim.ground.get("woods", 1.0))):
 		var out := SURROUND_GAP + (SURROUND_DEPTH - SURROUND_GAP) * sqrt(rng.randf())
 		var r := a.grow(out)
 		var along := rng.randf() * 2.0 * (r.size.x + r.size.y) # a point on the outline of the field grown by `out`
@@ -1724,13 +1725,15 @@ func _build_surroundings() -> void:
 			p += Vector2(0.0 if along < r.size.y else r.size.x, fmod(along, r.size.y))
 		if _sim.river.has_area() and absf(p.x - _sim.river.get_center().x) < _sim.river.size.x:
 			continue
-		woods.append(_stood(rng, p, 0.8, 1.6))
+		if _sim.land.slope(p).length() < 0.7: # no tree on a rock face
+			woods.append(_stood(rng, p, 0.8, 1.6))
 	var cut := roundi(woods.size() * 0.72)
-	add_child(_copies(_get_tree_mesh(), woods.slice(0, cut), rng, "Woods"))
+	add_child(_copies(_get_leaf_tree_mesh() if _sim.ground.get("leafy", false) else _get_tree_mesh(), woods.slice(0, cut), rng, "Woods"))
 	add_child(_copies(_get_dead_tree_mesh(), woods.slice(cut), rng, "BareWoods"))
 	var town := Rect2()
 	for b: Dictionary in _sim.blocks:
-		town = b.rect if not town.has_area() else town.merge(b.rect)
+		if not BattleLand.natural(b.piece):
+			town = b.rect if not town.has_area() else town.merge(b.rect)
 	var k := 0
 	for mesh: ArrayMesh in [_get_boulder_mesh(), _get_bush_mesh(), _get_log_mesh()]:
 		var at: Array[Transform3D] = []
@@ -1778,7 +1781,7 @@ func _grass() -> MultiMeshInstance3D:
 		clear.append(b.rect)
 	var town := Rect2()
 	for b: Dictionary in _sim.blocks:
-		if b.piece != "river":
+		if not BattleLand.natural(b.piece):
 			town = b.rect if not town.has_area() else town.merge(b.rect)
 	clear.append(town)
 	var at: Array[Transform3D] = []
@@ -1939,6 +1942,13 @@ func _build_feature(f: Dictionary) -> Node3D:
 			root.add_child(_scatter(_get_dead_tree_mesh(), f, TREE_AREA * 14.0, 0.95, 0.8, 1.2, 0.12, 2))
 			root.add_child(_scatter(_get_bush_mesh(), f, BUSH_AREA, 1.0, 0.6, 1.3, 0.1, 3))
 			root.add_child(_scatter(_get_log_mesh(), f, TREE_AREA * 9.0, 1.0, 0.7, 1.2, 0.06, 4))
+		"jungle": # high crowns over thick growth, with pools of reeds between
+			root.add_child(_scatter(_get_leaf_tree_mesh(), f, TREE_AREA * 1.9, 0.92, 1.0, 1.75, 0.08))
+			root.add_child(_scatter(_get_bush_mesh(), f, BUSH_AREA * 0.45, 1.0, 0.8, 1.9, 0.15, 3))
+			root.add_child(_scatter(_get_log_mesh(), f, TREE_AREA * 8.0, 1.0, 0.8, 1.3, 0.1, 4))
+			var fern := _scatter(_get_reed_mesh(), f, REED_AREA * 2.5, 1.0, 0.8, 1.5, 0.35, 6)
+			fern.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(fern)
 		"marsh":
 			root.add_child(_scatter(_get_tussock_mesh(), f, REED_AREA * 3.0, 0.95, 0.5, 1.4, 0.1, 6))
 			root.add_child(_scatter(_get_log_mesh(), f, TREE_AREA * 14.0, 0.85, 0.7, 1.1, 0.12, 4))

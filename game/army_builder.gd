@@ -10,7 +10,7 @@ extends Control
 
 const MAIN_MENU := "res://game/main_menu.tscn" # owner 2026-12-21: quick battle is this builder, the ready battles are dev-only
 const BATTLE_SCENE := "res://game/battle.tscn"
-const GROUNDS: Array[String] = ["plain", "hills", "forest", "marsh", "river", "siege"]
+const GROUNDS: Array[String] = ["plain", "hills", "forest", "deep_forest", "jungle", "marsh", "mountain_pass", "river", "siege"]
 const ATTACKER := 0 # in a siege: this side brings the ladders,
 const DEFENDER := 1 # and this one holds the town and pays its wall and towers
 const SIDE_W := 612.0

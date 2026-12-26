@@ -38,6 +38,9 @@ const KINDS: Array[String] = [
 	"plain",
 	"hills",
 	"forest",
+	"deep_forest",
+	"jungle",
+	"mountain_pass",
 	"marsh",
 	"river",
 	"clear",
@@ -538,6 +541,21 @@ static func draw(ci: CanvasItem, rect: Rect2, kind: String, colour := Ink.INK, s
 			hump.call(0.68, 0.3, 0.3)
 			ln.call([p.call(0.36, 0.62), p.call(0.3, 0.72)], Ink.FADED, 1.6)
 			ln.call([p.call(0.74, 0.66), p.call(0.68, 0.74)], Ink.FADED, 1.6)
+		"deep_forest": # three dark pines close together
+			for t: Array in [[0.24, 0.24, 0.8], [0.76, 0.24, 0.8], [0.5, 0.06, 0.92]]:
+				var x: float = t[0]
+				poly.call([p.call(x, t[1]), p.call(x + 0.24, t[2]), p.call(x - 0.24, t[2])], Color(Ink.INK, 0.85))
+				ln.call([p.call(x - 0.12, t[2] - 0.2), p.call(x + 0.12, t[2] - 0.2)], Ink.PAPER_DARK, 1.6)
+		"jungle": # a palm over thick growth
+			ln.call([p.call(0.46, 0.86), p.call(0.5, 0.6), p.call(0.56, 0.34)], Ink.INK, W)
+			for d: Array in [[0.14, 0.3], [0.2, 0.1], [0.56, 0.06], [0.9, 0.12], [0.96, 0.34]]:
+				ln.call([p.call(0.56, 0.34), p.call((0.56 + d[0]) * 0.5, d[1] - 0.02), p.call(d[0], d[1] + 0.12)], Ink.INK, W)
+			for x in [0.1, 0.26, 0.66, 0.84]:
+				poly.call([p.call(x - 0.08, 0.9), p.call(x + 0.02, 0.62), p.call(x + 0.14, 0.9)], Color(Ink.INK, 0.8))
+		"mountain_pass": # a road between two peaks
+			poly.call([p.call(0.0, 0.86), p.call(0.24, 0.12), p.call(0.46, 0.86)], Color(Ink.INK, 0.8))
+			poly.call([p.call(0.58, 0.86), p.call(0.78, 0.2), p.call(1.0, 0.86)], Color(Ink.INK, 0.8))
+			ln.call([p.call(0.42, 0.94), p.call(0.54, 0.76), p.call(0.5, 0.6)], Ink.FADED, 1.8)
 		"forest": # a dark pine
 			poly.call(
 				[

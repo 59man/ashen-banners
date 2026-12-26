@@ -28,10 +28,12 @@ uniform vec4 field = vec4(0.0); // the arena (min x, min z, max x, max z) for th
 varying vec2 wpos;
 varying float steep;
 varying float up;
+varying float level;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	steep = 1.0 - NORMAL.y;
+	level = VERTEX.y;
 	up = high > 0.0 ? clamp(VERTEX.y / high, 0.0, 1.0) : 0.5;
 }
 
@@ -44,12 +46,14 @@ void fragment() {
 	vec3 shade = tint * COLOR.rgb;
 	float gc = grass_cover;
 	float wetness = puddles;
+	float rock = 0.0;
 	if (land > 0.5) {
 		vec3 deep = vec3(UV, UV2.x);
 		float most = max(deep.x, max(deep.y, deep.z));
 		float in_it = smoothstep(0.0, 0.06, most) * (1.0 - smoothstep(0.55, 0.95, 1.0 - most + (mid - 0.5) * 0.5 + (fine - 0.5) * 0.2));
 		w = in_it * deep / max(deep.x + deep.y + deep.z, 0.001);
 		gc += dot(w, vec3(0.62, 0.1, 0.35) - gc) - 0.9 * smoothstep(0.04, 0.12, steep + (mid - 0.5) * 0.03);
+		rock = max(smoothstep(0.2, 0.32, steep + (mid - 0.5) * 0.08), high > 0.0 ? smoothstep(high * 1.7, high * 2.3, level + (mid - 0.5) * 8.0) : 0.0);
 		wetness *= 1.0 - w.x - w.y - 0.6 * w.z;
 		shade *= mix(vec3(0.74, 0.8, 0.74), vec3(1.3, 1.22, 1.05), up);
 		shade = mix(shade, shade * mix(hill_edge, hill_top, 1.0 - (1.0 - deep.x) * (1.0 - deep.x)), w.x);
@@ -64,7 +68,13 @@ void fragment() {
 	vec3 grass = mix(grass_dark, grass_light, clamp(mid * 0.7 + fine * 0.6, 0.0, 1.0));
 	vec3 c = mix(mud, grass, cover * (0.55 + 0.45 * fine));
 	c *= 1.0 - wetness * smoothstep(0.66, 0.8, texture(noise, wpos * 0.03 + 0.83).r) * 0.4;
-	c *= shade;
+	if (rock > 0.0) { // in layers that follow the height, so a steep face is not a smear
+		float layer = texture(noise, vec2((wpos.x + wpos.y) * 0.014, level * 0.045)).g;
+		vec3 stone = mix(vec3(0.1, 0.1, 0.095), vec3(0.36, 0.35, 0.33), clamp(layer * 1.0 + (fine - 0.5) * 0.35 + (mid - 0.5) * 0.3, 0.0, 1.0));
+		c = mix(c * shade, stone, rock);
+	} else {
+		c *= shade;
+	}
 	float rough = mix(roughness, marsh_roughness, w.z);
 	if (w.z > 0.0) {
 		float wet = texture(noise, wpos * 0.045 + 0.11).g * 0.75 + mid * 0.25 - (1.0 - w.z) * 0.45; // pools lie in the middle

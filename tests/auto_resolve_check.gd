@@ -302,13 +302,9 @@ static func setup(m: Dictionary, seed: int) -> BattleSetup:
 		)
 	else: # a field battle is fought on a ground (the seeds take turns, as the campaign's nodes do)
 		var g: Dictionary = CampaignData.GROUND[
-			CampaignData.GROUND.keys()[seed % CampaignData.GROUND.size()]
+			["plain", "hills", "forest", "marsh", "river"][seed % 5] # the grounds the fit was made on
 		]
-		var clear := st.start_zones()
-		if g.get("river", false): # as Campaign.battle_setup: a river ground is fought across a river (Task 11)
-			st.add_river(rng)
-			clear.append_array(st.river_clear())
-		st.terrain = BattleSetup.ground_terrain(rng, st.arena, g, clear)
+		st.lay_ground(rng, g) # as Campaign.battle_setup
 	if m.kind == "siege":
 		st.drop_terrain_near_city()
 	return st

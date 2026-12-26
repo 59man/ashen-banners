@@ -1590,3 +1590,8 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - **The computer** looks for high ground by height (`SideAI._high_ground`): open ground within 90 m, at least 1.5 m above it, each metre of the way counted as 3 cm less height. Before, only a hill feature counted.
 - **Measured**, two equal Human armies of 120 (spearmen, archers, squires), both computer-played, the holder on side 1: the attacker won 35 of 48 battles before (hills 11 of 12) and 19 of 32 after (hills 6 of 8, forest 3 of 8); mean
   length 160 s before, 174 after. Few battles, so only the direction is sure.
+- **New battlegrounds (step 5, `CampaignData.GROUND`):** deep forest (cover 0.42, nine woods, almost nothing else; as the strips where the armies form up stay clear, about half of the land between them is wood), jungle (cover 0.40, own
+  terrain `jungle`: -30 % pace, cavalry slower still, arrows into it x0.4, reach x0.6, no charge) and mountain pass (each side 27 to 35 % of the field's width, closed to everyone, 40 m high; open where the armies form up). More cover than
+  that does not fit without woods lying in each other. 12 fields of each kind counted: no fault. The weather odds still know the four old kinds (`sky`).
+  Fought by two equal computer armies, 11 battles a ground, the attacker won 9 in deep forest, 10 in jungle and 9 in the pass: 28 of 33, more than on the older grounds (19 of 32). In the woods he comes through cover that blunts the holder's
+  arrows, and the computer still only looks for open high ground to hold, never for the edge of a wood. Not corrected: to be judged by playing.
