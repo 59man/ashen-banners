@@ -4407,6 +4407,15 @@ static func model_of(key: String) -> String:
 	return UNITS.get(key, { }).get("model", key)
 
 
+## Where the model file `file` lies: `<model key>`, with `_ss` (what the game draws) or `_v1_ss` (a variant) behind it. The unit models are
+## in a folder for each faction (owner note 82); tools/blender/units.py (`model_dir`) writes them there.
+static func model_path(file: String) -> String:
+	var key := file.trim_suffix("_ss")
+	for v in ["_v1", "_v2"]:
+		key = key.trim_suffix(v)
+	return "res://assets/models/%s/%s.glb" % [UNITS.get(key, { }).get("faction", ""), file]
+
+
 ## What the shader adds to the 6-bit clip ids of a model of `rig` (CLIP_PAGE).
 static func clip_page(rig: String) -> int:
 	return CLIP_PAGE if rig == "engine" else 0

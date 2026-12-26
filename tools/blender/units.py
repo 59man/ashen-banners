@@ -36,6 +36,7 @@ Adding a troop type: write a short function with the @unit decorator at the bott
 import argparse
 import math
 import os
+import re
 import sys
 import functools
 from contextlib import contextmanager
@@ -54,6 +55,18 @@ try:
 except NameError:
     ROOT = os.getcwd()
 OUT_DIR = os.path.join(ROOT, "assets", "models")
+
+
+def model_dir(key):
+    """The folder of a unit's models, assets/models/<faction>: the faction from its block in data/game_data.gd (GameData.model_path)."""
+    with open(os.path.join(ROOT, "data", "game_data.gd")) as f:
+        block = re.search(r'(?ms)^\t"%s": \{.*?^\t\}' % re.sub(r"_v\d$", "", key), f.read())
+    faction = re.search(r'(?m)^\t\tfaction = "(\w+)"', block[0]) if block else None
+    if not faction:
+        raise SystemExit("units.py: %s needs a block with a faction in GameData.UNITS first" % key)
+    out = os.path.join(OUT_DIR, faction[1])
+    os.makedirs(out, exist_ok=True)
+    return out
 PREVIEW_DIR = os.path.join(ROOT, "build", "preview")
 
 # ---------------------------------------------------------------- materials
@@ -1602,7 +1615,7 @@ def export_glb(ob, side):
         if "team" in _mats:  # absent when only enemy units are built (--only swarm)
             _mats["team"].name = "team_player"
         _mats["team_red"].name = "team"
-    path = os.path.join(OUT_DIR, ob.get("key") + ".glb")
+    path = os.path.join(model_dir(ob.get("key")), ob.get("key") + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True)
     if swap:
         _mats["team_red"].name = "team_red"
@@ -1687,7 +1700,7 @@ def export_single_surface(ob):
     bpy.ops.object.select_all(action="DESELECT")
     ss.select_set(True)
     bpy.context.view_layer.objects.active = ss
-    path = os.path.join(OUT_DIR, ss.name + ".glb")
+    path = os.path.join(model_dir(ob.get("key")), ss.name + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True,
                               export_vertex_color="ACTIVE", export_active_vertex_color_when_no_material=True)
     return path

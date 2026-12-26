@@ -36,7 +36,7 @@ func _run() -> void:
 	cam.fov = 30
 	vp.add_child(cam)
 	for k in _keys:
-		var scene: PackedScene = load("res://assets/models/%s.glb" % k)
+		var scene: PackedScene = load(GameData.model_path(k))
 		if scene == null:
 			push_error("no model " + k)
 			continue

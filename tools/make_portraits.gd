@@ -45,7 +45,7 @@ func _run() -> void:
 	for key: String in GameData.UNITS:
 		if GameData.UNITS[key].cls == "structure" or (not _only.is_empty() and not _only.has(key)):
 			continue
-		var path := "res://assets/models/%s.glb" % GameData.model_of(key)
+		var path := GameData.model_path(GameData.model_of(key))
 		var scene := load(path) as PackedScene
 		if scene == null:
 			push_error("no model " + path)

@@ -180,7 +180,7 @@ if signs:
     p=at(.12,.875,4.4); cyl((p.x+.1,p.y+.1,0),(p.x+.1,p.y+.1,p.z+.35),.06,WOOD)
     plate([(-.62,0),(-.42,.2),(-.4,.13),(.5,.14),(.47,.02),(.52,-.13),(-.4,-.13),(-.42,-.2)],p,.07,BOARD); text('Quit',p+V((.05,-.055,-.01)),.19); key(p,22)
 def man(k,x,y,a,team,sc=1.0):
-    old=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath='/home/_59man/Desktop/SCRIPTS_coding/game_create/assets/models/%s.glb'%k); new=[o for o in bpy.data.objects if o not in old]
+    old=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=__import__('glob').glob('/home/_59man/Desktop/SCRIPTS_coding/game_create/assets/models/*/%s.glb'%k)[0]); new=[o for o in bpy.data.objects if o not in old]
     for o in new:
         if o.type=='MESH':
             for sl in o.material_slots:

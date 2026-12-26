@@ -238,7 +238,7 @@ func test_mounts_have_mount_legs_and_a_rig_with_gaits() -> void:
 			continue
 		seen += 1
 		var ids: Dictionary = parts \
-				._parts_of("res://assets/models/%s_ss.glb" % GameData.model_of(k)) \
+				._parts_of(GameData.model_path(GameData.model_of(k) + "_ss")) \
 				.ids
 		for p in [5, 6, 7, 8]:
 			T.ok(ids.has(p), "%s (%s) has the mount leg %d" % [k, rig, p])

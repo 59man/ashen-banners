@@ -7,7 +7,7 @@ extends Node3D
 static func _keys() -> Array[String]:
 	var out: Array[String] = []
 	for key: String in GameData.UNITS:
-		if GameData.UNITS[key].cls != "structure" and ResourceLoader.exists("res://assets/models/%s.glb" % key):
+		if GameData.UNITS[key].cls != "structure" and ResourceLoader.exists(GameData.model_path(key)):
 			out.append(key)
 	return out
 
@@ -98,7 +98,7 @@ func _ready() -> void:
 	var width := SPACING * (KEYS.size() - 1)
 	var i := 0
 	for key in KEYS:
-		var scene: PackedScene = load("res://assets/models/%s.glb" % key)
+		var scene: PackedScene = load(GameData.model_path(key))
 		if scene == null:
 			print("MODEL ", key, " LOAD FAILED")
 			i += 1

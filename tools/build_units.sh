@@ -11,7 +11,7 @@ done
 wait
 godot --headless --path . --import 2>&1 | grep -E 'SCRIPT ERROR|Parse'
 # shellcheck disable=SC2046
-blender -b -P tools/blender/check_parts.py -- $(echo "$1" | tr , '\n' | sed 's/.*/assets\/models\/&.glb/') 2>&1 | grep PART
+blender -b -P tools/blender/check_parts.py -- $(echo "$1" | tr , '\n' | sed 's/.*/find assets\/models -name &.glb/' | sh) 2>&1 | grep PART
 xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tools/make_portraits.gd -- --only="$1" 2>&1 | grep -E 'SCRIPT ERROR'
 godot --headless --path . --import 2>&1 | grep -E 'SCRIPT ERROR|Parse'
 exit 0

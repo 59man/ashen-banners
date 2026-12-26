@@ -25,7 +25,7 @@ func test_the_three_heroes_are_whole() -> void:
 		var d: Dictionary = GameData.UNITS[k]
 		T.eq(d.cls, "hero", "%s is a hero" % k)
 		T.eq(d.faction, "cult", "%s is the Cult's" % k)
-		T.ok(FileAccess.file_exists("res://assets/models/%s.glb" % k), "%s has its model" % k)
+		T.ok(FileAccess.file_exists(GameData.model_path(k)), "%s has its model" % k)
 		T.ok(InkIcons.has(d.icon), "%s has its icon" % k)
 		for e: String in d.start:
 			T.ok(e in Heroes.EFFECT_KEYS, "%s: %s is a known effect" % [k, e])

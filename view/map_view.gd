@@ -1512,7 +1512,7 @@ func _unit_mesh(key: String) -> Mesh:
 		return null
 	if _unit_meshes.has(key):
 		return _unit_meshes[key]
-	var mesh := _load_first_mesh("res://assets/models/%s_ss.glb" % GameData.model_of(key))
+	var mesh := _load_first_mesh(GameData.model_path(GameData.model_of(key) + "_ss"))
 	if mesh == null:
 		push_error("MapView: no unit model '%s'" % key)
 	_unit_meshes[key] = mesh

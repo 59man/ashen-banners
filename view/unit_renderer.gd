@@ -1027,7 +1027,7 @@ func _meshes_of(key: String) -> Array[Mesh]:
 	var model := GameData.model_of(key) # a hero type may share another type's model until it has its own
 	var i := 0
 	while true:
-		var path := "res://assets/models/%s%s_ss.glb" % [model, "" if i == 0 else "_v%d" % i]
+		var path := GameData.model_path(model + ("_ss" if i == 0 else "_v%d_ss" % i))
 		if not ResourceLoader.exists(path):
 			break
 		var mesh := _load_mesh(path)

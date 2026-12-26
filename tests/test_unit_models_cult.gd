@@ -9,7 +9,7 @@ const CULT := [
 
 
 func _mesh_of(key: String) -> MeshInstance3D:
-	var path := "res://assets/models/%s_ss.glb" % key
+	var path := GameData.model_path(key + "_ss")
 	if not ResourceLoader.exists(path):
 		return null
 	var root: Node = (load(path) as PackedScene).instantiate()
@@ -28,7 +28,7 @@ func _mesh_of(key: String) -> MeshInstance3D:
 
 func test_cult_models_exist_with_one_surface():
 	for key in CULT:
-		T.ok(ResourceLoader.exists("res://assets/models/%s.glb" % key), key + ".glb")
+		T.ok(ResourceLoader.exists(GameData.model_path(key)), key + ".glb")
 		var mi := _mesh_of(key)
 		T.ok(mi != null, "%s_ss.glb has a mesh" % key)
 		if mi != null:

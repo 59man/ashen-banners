@@ -21,7 +21,7 @@ const MUST_HAVE := [
 
 
 func _mesh_of(key: String) -> MeshInstance3D:
-	var path := "res://assets/models/%s_ss.glb" % GameData.model_of(key)
+	var path := GameData.model_path(GameData.model_of(key) + "_ss")
 	if not ResourceLoader.exists(path):
 		return null
 	var root: Node = (load(path) as PackedScene).instantiate()
@@ -68,14 +68,14 @@ func test_every_unit_key_has_a_model():
 		if GameData.UNITS[key].get("structure", false):
 			continue
 		T.ok(
-			ResourceLoader.exists("res://assets/models/%s_ss.glb" % GameData.model_of(key)),
+			ResourceLoader.exists(GameData.model_path(GameData.model_of(key) + "_ss")),
 			"%s has its _ss.glb" % key,
 		)
 
 
 func test_new_types_have_the_plain_model_too():
 	for key in troop_keys():
-		T.ok(ResourceLoader.exists("res://assets/models/%s.glb" % GameData.model_of(key)), "%s.glb" % key)
+		T.ok(ResourceLoader.exists(GameData.model_path(GameData.model_of(key))), "%s.glb" % key)
 
 
 ## The Beasts' fourteen models (phase 7 Task 13b, the rock thrower and three heroes phase 8 Part 3 Task 4), read from their
@@ -87,7 +87,7 @@ func test_beasts_models_exist():
 			keys.append(key)
 	T.eq(keys.size(), 15, "fifteen Beasts types")
 	for key in keys:
-		T.ok(ResourceLoader.exists("res://assets/models/%s.glb" % key), "%s.glb" % key)
+		T.ok(ResourceLoader.exists(GameData.model_path(key)), "%s.glb" % key)
 		var mi := _mesh_of(key)
 		T.ok(mi != null, "%s_ss.glb has a mesh" % key)
 		if mi != null:
@@ -172,5 +172,5 @@ func test_every_hero_type_has_a_model() -> void:
 			continue
 		n += 1
 		T.eq(GameData.model_of(k), k, "%s is drawn with its own model" % k)
-		T.ok(ResourceLoader.exists("res://assets/models/%s_ss.glb" % k), "%s has a single-surface model" % k)
+		T.ok(ResourceLoader.exists(GameData.model_path(k + "_ss")), "%s has a single-surface model" % k)
 	T.ok(n >= 5, "the five hero types were checked (%d)" % n)

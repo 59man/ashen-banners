@@ -29,7 +29,7 @@ func _initialize() -> void:
 	for r in rows.size():
 		var key := rows[r].get_slice(":", 0)
 		var a: Dictionary = GameData.ANIM[rows[r].get_slice(":", 1)]
-		var mesh: Mesh = load("res://assets/models/%s_ss.glb" % GameData.model_of(key)).instantiate().find_children("*", "MeshInstance3D", true, false)[0].mesh
+		var mesh: Mesh = load(GameData.model_path(GameData.model_of(key) + "_ss")).instantiate().find_children("*", "MeshInstance3D", true, false)[0].mesh
 		var box := mesh.get_aabb()
 		var step := maxf(maxf(box.size.x, box.size.z) * 0.95, 2.2)
 		width = maxf(width, step * COLS)

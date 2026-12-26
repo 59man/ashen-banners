@@ -292,7 +292,7 @@ func test_every_model_is_one_surface_with_team_faces():
 	for key: String in GameData.UNITS:
 		if GameData.UNITS[key].get("structure", false):
 			continue
-		var root: Node = (load("res://assets/models/%s_ss.glb" % GameData.model_of(key)) as PackedScene).instantiate()
+		var root: Node = (load(GameData.model_path(GameData.model_of(key) + "_ss")) as PackedScene).instantiate()
 		var mesh: Mesh = (root.find_children("*", "MeshInstance3D")[0] as MeshInstance3D).mesh
 		root.free()
 		T.eq(mesh.get_surface_count(), 1, "%s: one surface" % key)

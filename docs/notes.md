@@ -98,7 +98,3 @@ Added 2026-12-24 ("do every note, in order"):
   gave 0.00 in the test.
 - [ ] **79. The Rock Thrower's lower row of spikes on the back sits wrong** (owner, 2026-12-26: "incorrectly placed, the second row, the lower ones"). Looked up: `rock_thrower` in `tools/blender/units.py`, the `thorns`
   line: both rows (heights 1.18 and 1.40 m) start at the same depth, 0.16 m behind the middle, though the back is not equally deep at both heights. Likely cause, not yet looked at in a picture. Look at the other troops with rows of thorns too.
-- [ ] **82. The unit models sorted into folders by faction** (owner, 2026-12-26: easier to search and to look through the models). His sentence was garbled ("please not to split the asset models of units by factions
-  for on main"); read as "please note: split them", on `main`. Looked up: 254 `.glb` files lie side by side in `assets/models/`, each troop twice or more (`<key>.glb` to look at, `<key>_ss.glb` and its variants `_v1`, `_v2` for the game);
-  only `city/` has a folder. The path is written out in about 25 places (`view/unit_renderer.gd`, `view/map_view.gd`, the tools and the tests), so first one function `GameData.model_path(key)`, then the move with `git mv` together
-  with the `.import` files; `units.py`, `tools/build_units.sh` and `tools/view_model.sh` must write and find the same folders. Models that several factions share go into a folder `shared`. Best done after the Crown is merged, or its new models clash with the move.

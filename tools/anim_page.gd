@@ -136,7 +136,7 @@ func _run() -> void:
 		for p in parts:
 			length += GameData.ANIM[p].length
 		var key := _troop(clip)
-		var mesh: Mesh = load("res://assets/models/%s_ss.glb" % GameData.model_of(key)).instantiate().find_children("*", "MeshInstance3D", true, false)[0].mesh
+		var mesh: Mesh = load(GameData.model_path(GameData.model_of(key) + "_ss")).instantiate().find_children("*", "MeshInstance3D", true, false)[0].mesh
 		var box := mesh.get_aabb()
 		var small := minf(1.0, WORLD * 0.62 / maxf(box.size.y, maxf(box.size.x, box.size.z) * 0.8))
 		var px := Vector2i(i % COLS, i / COLS) * CELL

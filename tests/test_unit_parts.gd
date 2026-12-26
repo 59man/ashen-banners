@@ -184,7 +184,7 @@ func test_every_model_has_its_parts():
 		var u: Dictionary = GameData.UNITS[key]
 		if u.get("structure", false):
 			continue
-		var r := _parts_of("res://assets/models/%s_ss.glb" % GameData.model_of(key))
+		var r := _parts_of(GameData.model_path(GameData.model_of(key) + "_ss"))
 		var want := _required(key)
 		for id: int in want:
 			T.ok(r.ids.has(id), "%s has part %d" % [key, id])
@@ -203,7 +203,7 @@ func test_vertex_counts_and_tags_of_every_model_and_variant():
 	var base: Dictionary = JSON.parse_string(f.get_as_text())
 	T.ok(base.size() >= 130, "baseline lists every model (%d)" % base.size())
 	for name: String in base:
-		var r := _parts_of("res://assets/models/%s_ss.glb" % name)
+		var r := _parts_of(GameData.model_path(name + "_ss"))
 		T.eq(r.count, int(base[name]), "%s keeps its vertex count" % name)
 		T.ok(r.uv_ok and r.uv2_ok, "%s has UV0 and UV2 for every vertex" % name)
 		T.ok(r.integral, "%s part ids are whole numbers with v 0" % name)
@@ -222,7 +222,7 @@ func test_a_wielded_weapon_is_built_as_its_clips_expect():
 		if hold.is_empty():
 			continue
 		seen += 1
-		var r := _parts_of("res://assets/models/%s_ss.glb" % GameData.model_of(key))
+		var r := _parts_of(GameData.model_path(GameData.model_of(key) + "_ss"))
 		T.ok(
 			r.kinds.has(5) and r.kinds.has(3) and r.kinds.has(4),
 			"%s: the weapon and the right arm are parts of their own" % key,
@@ -260,7 +260,7 @@ func test_shooters_have_something_to_shoot():
 		var u: Dictionary = GameData.UNITS[key]
 		if not u.has("missile") or u.get("cls", "") == "structure" or key == "shooter" or u.get("powder", false): # the hex comes from the head of the staff, a ball out of the barrel
 			continue
-		var r := _parts_of("res://assets/models/%s_ss.glb" % GameData.model_of(key))
+		var r := _parts_of(GameData.model_path(GameData.model_of(key) + "_ss"))
 		var clip := GameData.clip_for(GameData.rig_of(key), GameData.attack_clip_of(key))
 		T.ok(r.kinds.has(2), "%s has a load" % key)
 		T.eq(
@@ -288,7 +288,7 @@ func test_weapons_move_with_the_arms():
 		var u: Dictionary = GameData.UNITS[key]
 		if u.get("structure", false) or u.get("machine", false) or NOT_CHECKED_CLASSES.has(u.get("cls", "")):
 			continue
-		var r := _parts_of("res://assets/models/%s_ss.glb" % GameData.model_of(key))
+		var r := _parts_of(GameData.model_path(GameData.model_of(key) + "_ss"))
 		if FAR_BODY.has(key):
 			continue
 		T.eq(
@@ -309,7 +309,7 @@ func test_weapons_move_with_the_arms():
 func test_horse_armour_nods_with_the_neck():
 	for key: String in HORSES:
 		T.eq(
-			_parts_of("res://assets/models/%s_ss.glb" % key).ahead,
+			_parts_of(GameData.model_path(key + "_ss")).ahead,
 			0,
 			"%s: nothing a metre ahead of the rider is left on the body" % key,
 		)
@@ -321,7 +321,7 @@ func test_shooters_carry_a_side_arm():
 		var u: Dictionary = GameData.UNITS[key]
 		if u.get("structure", false):
 			continue
-		var g: Vector2i = _parts_of("res://assets/models/%s_ss.glb" % GameData.model_of(key)).gear
+		var g: Vector2i = _parts_of(GameData.model_path(GameData.model_of(key) + "_ss")).gear
 		if u.get("side_arm", false):
 			T.ok(g.x > 100 and g.y > 100, "%s has both sets %s" % [key, g])
 		else:
@@ -347,7 +347,7 @@ func test_flames_are_tagged_and_nothing_else_is():
 		var u: Dictionary = GameData.UNITS[key]
 		if u.get("structure", false):
 			continue
-		var r := _parts_of("res://assets/models/%s_ss.glb" % GameData.model_of(key))
+		var r := _parts_of(GameData.model_path(GameData.model_of(key) + "_ss"))
 		if FLAMES.has(key):
 			T.ok(r.flames > 20, "%s has flame vertices (%d)" % [key, r.flames])
 			T.ok(r.flame_ok, "%s flame bases lie inside the model" % key)
