@@ -40,6 +40,8 @@ const FACE_KEEP := 0.3 # a charging band keeps squaring to the face of its targe
 const FOE_MARGIN := 0.3 # metres beyond touching at which a man in ranks no longer walks into a foe (_crowd_push, _update)
 var _casting := "" # the spell _cast works on: a mage may have two (SPELLS `otherwise`)
 const SALVO_SHIFT := 1.7 # seconds between the first ranks of two regiments that fire by ranks
+const DRIVE_ARC := 1.05 # radians: a machine on wheels rolls while it turns up to this much, beyond it turns on the spot (_drive)
+const DRIVE_NEAR := 1.2 # m from its place at which it stops
 const VOLLEY_AIM := 0.05 # radians: a machine that turns slowly (SimUnit.turn) shoots once it faces its target this closely
 const ENGINE_GAP := 3.0 # metres between shooting engines standing side by side (a mangonel's model is 2.3 m wide)
 const CAV_PREFERS_RANGED := 0.2 # cavalry scales squared distance to ranged units by this
@@ -1925,16 +1927,14 @@ func _update(u: SimUnit) -> void:
 		var cast := not u.routed and _cast(u) # a mage casts first; it stabs only when it has nothing to cast
 		if not cast and t != null and hits_melee(u, t):
 			_hit(u, t)
-	var faced := u.facing
-	if t != null and u.rank >= 0 and t.pos != u.pos: # in ranks he turns to his foe while he keeps his slot
+	if u.turn > 0.0:
+		vel = _drive(u, t, vel)
+	elif t != null and u.rank >= 0 and t.pos != u.pos: # in ranks he turns to his foe while he keeps his slot
 		u.facing = u.pos.direction_to(t.pos)
 	elif vel != Vector2.ZERO:
 		u.facing = vel.normalized()
 	elif t != null and t.pos != u.pos:
 		u.facing = u.pos.direction_to(t.pos)
-	if u.turn > 0.0: # a steam cart swings round slowly
-		var by := deg_to_rad(u.turn) * STEP
-		u.facing = faced.rotated(clampf(faced.angle_to(u.facing), -by, by))
 	if vel == Vector2.ZERO and (u.rank < 0 or sides[u.side].bands[u.band].order != Order.CHARGE):
 		u.run = 0.0 # a man in the ranks of a charging band stands at his slot or at contact: his run counts until his first blow (_hit). Task 4 replaces the run by speed.
 	var mv := (vel + _push[u.id] * PUSH) * STEP
@@ -1972,6 +1972,26 @@ func _update(u: SimUnit) -> void:
 		u.run += before.distance_to(u.pos) # BUG-34: the ground really covered, none when pressed against a wall
 	if u.routed and _at_edge(u):
 		_flee_field(u)
+
+
+## A machine on wheels (`turn` degrees a second) rolls only the way it points (owner note 89: it slid sideways and backwards): it swings
+## round to where it is going, slower the more it has to turn, on the spot beyond DRIVE_ARC; standing, to its target, else as its
+## band faces. Returns how it moves, of the `vel` it wanted.
+func _drive(u: SimUnit, t: SimUnit, vel: Vector2) -> Vector2:
+	var goes := vel != Vector2.ZERO
+	if goes and not u.routed and u.pos.distance_to(u.slot) < DRIVE_NEAR and u.mode == Mode.FORMATION and (u.engine or not sides[u.side].bands[u.band].moves):
+		goes = false # near enough: it does not circle round the last metre
+	var to := u.facing
+	if goes:
+		to = vel.normalized()
+	elif t != null and t.pos != u.pos:
+		to = u.pos.direction_to(t.pos)
+	elif u.band >= 0:
+		to = sides[u.side].bands[u.band].facing
+	var off := u.facing.angle_to(to)
+	var by := deg_to_rad(u.turn) * STEP
+	u.facing = u.facing.rotated(clampf(off, -by, by))
+	return u.facing * vel.length() * maxf(1.0 - absf(off) / DRIVE_ARC, 0.0) if goes else Vector2.ZERO
 
 
 ## A unit on a ladder climbs; a shooter on a wall shoots from its place and walks only to a new one (or a stair door);
@@ -4049,13 +4069,14 @@ func _think(u: SimUnit) -> void:
 		# a mangonel (Ruling 13) shoots the foe's towers, then its gate, never a troop; under Charge it takes its stand
 		# at STOP_AT x its reach from that mark (out of a tower's reach), with none left it stands where it is
 		var t := _engine_mark(u)
+		var fresh := t != u.target
 		u.target = t
 		u.mode = Mode.FORMATION
 		if _charging(u) and t == null:
 			u.slot = u.pos
-		elif _charging(u): # side by side across the line of fire, ENGINE_GAP apart (ponytail: by id, 5 lanes; ids of one block are consecutive)
+		elif _charging(u) and (fresh or u.slot.distance_to(t.pos) > rch): # one stand for each mark: worked out anew every time it wandered round it; side by side across the line of fire, ENGINE_GAP apart (ponytail: by id, 5 lanes; ids of one block are consecutive)
 			var d := t.pos.direction_to(u.pos)
-			u.slot = t.pos + d * rch * STOP_AT + d.orthogonal() * ENGINE_GAP * (_engine_lane(u) - 2)
+			u.slot = (t.pos + d * rch * STOP_AT + d.orthogonal() * ENGINE_GAP * (_engine_lane(u) - 2)).clamp(_lo[u.id], _hi[u.id])
 	elif (
 		u.side != defender and (_own_gate(u.pos) >= 0 or _batters(u))
 		and GameData.CLASSES.get(u.cls, { }).get("gate_first", false) and _charging(u)

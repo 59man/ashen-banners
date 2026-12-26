@@ -1628,3 +1628,6 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - Giants (108): `vs.giant` 1.5 for Halberdier, Pikeman and Bone Spear, on top of the class. 40 Halberdiers against 8 Horned Colossi (2400 gold): giants left 5.8 before, 3.0 after; still lost.
 - A person's regiments and his reinforcements start on Hold (124, `Battle._stand`); the simulation's own start order is still Follow, which the computer replaces at once.
 - The battle music fades in 1 s when the battle is decided (123, `UiSound.hush`). The shots left are a third bar under the morale (125).
+- Steam cart and Great Cannon (89): they roll only the way they point (`BattleSim._drive`): sideways 77 m, backwards 11 m and 582 changes of turn at worst before; 1 m, 0 m and at most 35 small ones after. The cannon turns 30 degrees a second.
+  A siege engine under Charge takes one stand for each mark; it used to work it out anew all the time and circled its tower.
+- The hero is placed before the battle like his men (87); with regiments he stands 10 m behind the middle of their line.

@@ -1430,6 +1430,7 @@ const UNITS := {
 		engine = true,
 		powder = true,
 		muzzle = { ahead = 2.8, height = 1.4, wide = 0.2 },
+		turn = 30.0,
 		hp = 240.0,
 		dmg = 14000.0,
 		reach = 120.0,

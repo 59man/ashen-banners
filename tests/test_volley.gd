@@ -183,3 +183,32 @@ func test_the_computer_holds_with_guns_and_keeps_carts_beside_the_foot() -> void
 		for e in s.events:
 			shot = shot or e.kind == "volley"
 	T.ok(shot, "and it fires")
+
+
+## Owner note 89: a cart rolls the way it points. Before, it slid sideways and backwards when it was sent at a regiment behind it.
+func test_a_cart_never_slides() -> void:
+	var st := BattleSetup.new()
+	st.seed = 3
+	st.arena = Rect2(0, 0, 200, 120)
+	st.sides.append({ faction = "crown", controller = "human", hero = "", units = { ribauldequin = 1 }, at = Vector2(80, 50) })
+	st.sides.append({ faction = "humans", controller = "human", hero = "", units = { spearman = 30 }, at = Vector2(10, 60) })
+	var s := BattleSim.new(st)
+	var cart: SimUnit = null
+	var foe := -1
+	for u in s.units:
+		if u.side == 0:
+			cart = u
+		else:
+			foe = BattleSim.band_key(u)
+			u.hp = 1e6
+	var shots := cart.ammo
+	s.attack(0, [cart.id] as Array[int], foe)
+	var side_ways := 0.0
+	var back := 0.0
+	for i in 900:
+		var p := cart.pos
+		s.step()
+		side_ways += absf((cart.pos - p).dot(cart.facing.orthogonal()))
+		back += maxf(-(cart.pos - p).dot(cart.facing), 0.0)
+	T.ok(side_ways < 1.0 and back < 1.0, "sideways %.1f m, backwards %.1f m" % [side_ways, back])
+	T.ok(cart.ammo < shots, "and it shoots: %d of %d left" % [cart.ammo, shots])

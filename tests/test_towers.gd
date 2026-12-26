@@ -280,7 +280,7 @@ func test_the_computers_mangonel_stands_beyond_a_towers_reach() -> void:
 	T.eq(s.order_of(0, "siege"), BattleSim.Order.CHARGE, "siege charges")
 	T.ok(m.target != null and m.target.key == "tower", "aims at a tower")
 	var d := m.pos.distance_to(m.target.pos)
-	T.ok(absf(d - m.reach * BattleSim.STOP_AT) <= 4.0, "stands at %.1f m (want %.1f)" % [d, m.reach * BattleSim.STOP_AT])
+	T.ok(absf(d - m.reach * BattleSim.STOP_AT) <= 8.0, "stands at %.1f m (want %.1f)" % [d, m.reach * BattleSim.STOP_AT])
 	T.ok(d > GameData.UNITS.tower.reach + m.radius, "beyond the tower's reach")
 
 

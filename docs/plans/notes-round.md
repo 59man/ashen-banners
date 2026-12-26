@@ -51,7 +51,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 86 (built 2026-12-26). The Ribauldequin's range is seen: as a number in the panel of 85, and on the ground in battle.
 - [x] 87 (built 2026-12-26). The hero is placed before a battle like any other troop.
 - [ ] 88. A switch for free fire: shooters and siege engines (not the ram) fire by themselves at what comes into range.
-- [ ] 89. The Ribauldequin drives and turns like a cart when told to shoot at a regiment.
+- [x] 89 (built 2026-12-26). The Ribauldequin drives and turns like a cart when told to shoot at a regiment.
 - [x] 90 (built 2026-12-26). Selected regiments are clearly marked on the battlefield; pictures of two or three ways for him first. **Chosen: a ring under every man (2026-12-26).**
 - [ ] 91. Each building in the town explains itself: what it is for, what each level gives in numbers, what it needs.
 - [ ] 92. Centaurs and mounted shooters switch between shooting and fighting hand to hand. With 88.

@@ -90,9 +90,6 @@ Added 2026-12-24 ("do every note, in order"):
   fire at will or hold fire in `sim`, `game`, `ui`, `data`). Engines are aimed by a click on a tower, wall or gate (`Battle.right_click_target`), and an `engine` never aims at troops today (comment at the Ribauldequin in `GameData.UNITS`).
   Way: a button on the command bar for the selected regiments, with a symbol, shown lit when on; off means they hold their fire until told. The computer uses the same switch. Still to settle: whether engines on their own pick
   only walls, towers and gates, or men too.
-- [ ] **89. The Ribauldequin starts to move weirdly when it is ordered to shoot at a certain regiment** (owner, 2026-12-26). Looked up in `sim/battle_sim.gd`: an attack order is a charge for every troop (`attack` calls
-  `order_units(.., Order.CHARGE)`), and the cart turns only 40 degrees a second (`turn`) while it moves at once in any direction. Likely cause, not yet rebuilt: it rolls sideways or backwards while it still turns, and turns again
-  each time the nearest man of the target changes. Way: rebuild it in a scripted battle; then the cart stands and turns when the foe is in range, else drives forwards in an arc to its range, stops and fires. Same look at the Great Cannon.
 - [ ] **91. A proper explanation of what each building in the town does** (owner, 2026-12-26). Looked up: each level of a building has one short `effect` line only (`CampaignData.BUILDINGS` and `FACTION_BUILDINGS`: "Hires ...", "Stalls and
   horses"). Way: pointing at a building, in the picture or the list, shows a panel in a fixed place: what it is for in a sentence or two, what the present level gives and what the next one adds, in numbers (gold, food, troops
   with their pictures, wall and tower strength), what it needs first, cost and turns. The numbers come from the data, never typed twice; every faction's own buildings too.
