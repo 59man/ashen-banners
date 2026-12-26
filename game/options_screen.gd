@@ -98,13 +98,13 @@ func _ready() -> void:
 	margin.add_child(col)
 	_heading = UiTheme.label(col, "Display", 34, UiTheme.TEXT)
 	var scroll := FitScroll.new() # the rows scroll when a big interface size makes them taller than the screen
-	scroll.max_share = 0.7
+	scroll.beside = 232.0 # the frame, the heading and the buttons
 	col.add_child(scroll)
 	var pages := VBoxContainer.new()
 	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(pages)
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 24)
+	var body := HFlowContainer.new() # the text sample goes below the rows when both do not fit side by side
+	body.add_theme_constant_override("h_separation", 24)
 	pages.add_child(body)
 	_pages["Display"] = body
 	var rows := VBoxContainer.new()
@@ -222,15 +222,15 @@ func show_tab(name: String) -> void:
 	_heading.text = name
 
 
-## The Controls tab: two columns of Controls.bindable(), a button with its key for every action.
+## The Controls tab: Controls.bindable() in columns, as many side by side as the panel is wide (note 104), a button with its key for every action.
 func _key_page() -> Control:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 10)
 	page.visible = false
 	_pages["Controls"] = page
 	_key_text = UiTheme.label(page, "", UiTheme.FONT, UiTheme.TEXT)
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 40)
+	var columns := HFlowContainer.new()
+	columns.add_theme_constant_override("h_separation", 24)
 	page.add_child(columns)
 	var col: VBoxContainer
 	for title: String in Controls.bindable():
@@ -240,8 +240,8 @@ func _key_page() -> Control:
 		UiTheme.label(col, title, UiTheme.FONT + 6, UiTheme.GOLD)
 		for r: Array in Controls.bindable()[title]:
 			var row := _row(col, r[1])
-			row.get_child(0).custom_minimum_size.x = 230
-			var b := UiTheme.button(row, "", Vector2(130, 36), "Click, then press the new key")
+			row.get_child(0).custom_minimum_size.x = 200
+			var b := UiTheme.button(row, "", Vector2(110, 36), "Click, then press the new key")
 			b.pressed.connect(_await_key.bind(r[0]))
 			_key_buttons[r[0]] = b
 	var reset := UiTheme.button(page, "Default keys", Vector2(170, 40), "All keys back to how the game came")

@@ -65,7 +65,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 101. Neutral towns at different stages of building, by size, distance and seed, with a garrison to match.
 - [x] 102 (built 2026-12-26). A right click on a gate sends foot, riders, rams and shooting engines at it, with the ram pointer, the lit gate and a red line to it.
 - [ ] 103. Shooters without ammunition keep their place until the whole regiment is out. With 92 and 95.
-- [ ] 104. **Bug:** the controls pages run out of the screen; every page inside it at each interface size.
+- [x] 104 (built 2026-12-26). The Controls tab of the Options and every pause page lie inside the screen at each interface size (tested down to 960 x 540).
 - [ ] 105. **Bug:** the sim counts every hero as ranged (reach over 5 m): hits, shields and signs; a hero who fights by hand is melee.
 - [ ] 106. Grenadier: a bigger blast (flash, fire, earth, smoke, scorch) and its own sound; harm as today.
 - [ ] 107. Horn-Caller: his buff as a steady aura, and he fights as infantry.

@@ -651,12 +651,18 @@ func _fill_tiles(tiles: Array[Array]) -> void:
 	var about: Label = _help.get_meta("about")
 	about.text = ABOUT
 	var tall := 0.0
+	var wide := minf(HELP_WIDTH, get_viewport().get_visible_rect().size.x - HELP_FRAME)
 	for r in tiles:
-		var tile := _help_tile(r, about)
-		tile.custom_minimum_size.x = (HELP_WIDTH - 12.0 * (grid.columns - 1)) / grid.columns
-		grid.add_child(tile)
-		tall = maxf(tall, about.get_theme_font(&"font").get_multiline_string_size(r[3], HORIZONTAL_ALIGNMENT_LEFT, HELP_WIDTH - 10.0, FONT).y)
-	about.custom_minimum_size = Vector2(HELP_WIDTH, tall * 1.12 + 8.0)
+		grid.add_child(_help_tile(r, about))
+	while true: # tiles of one width, fewer a row where a long one would push the row out of the panel
+		for tile: Control in grid.get_children():
+			tile.custom_minimum_size.x = floorf((wide - 12.0 * (grid.columns - 1)) / grid.columns)
+		if grid.columns == 1 or grid.get_combined_minimum_size().x <= wide:
+			break
+		grid.columns -= 1
+	for r in tiles:
+		tall = maxf(tall, about.get_theme_font(&"font").get_multiline_string_size(r[3], HORIZONTAL_ALIGNMENT_LEFT, wide - 10.0, FONT).y)
+	about.custom_minimum_size = Vector2(wide, tall * 1.12 + 8.0)
 
 
 ## One tile: its icon, a short name, and for a control the keys and mouse buttons as pictures.
@@ -919,7 +925,9 @@ const RULE_WORDS := { # a word in a rule's name to its icon (rule_tiles)
 	"ladder": "ladder", "climb": "ladder", "stair": "ladder", "gate": "town", "keep": "crown", "wall": "town", "engine": "ram", "called": "skull",
 	"card": "shape_square", "mage": "candle", "casting": "flame", "computer": "helm",
 }
-const HELP_WIDTH := 960.0 # of the pause panel's tiles and text
+const HELP_WIDTH := 1040.0 # of the pause panel's tiles and text (the Camera page's three tiles a row fit), less on a narrow screen
+const HELP_FRAME := 88.0 # pixels of the screen's width the pause panel needs beside its page
+const HELP_CHROME := 260.0 # pixels of the screen's height the pause panel needs round its page
 const ABOUT := "Point at a picture to read about it."
 
 
@@ -1593,7 +1601,7 @@ func _build_help() -> void:
 	var page := UiTheme.label(v, "", FONT, UiTheme.INK_DIM)
 	_help.set_meta("title", page)
 	var scroll := FitScroll.new() # a long page scrolls on a small screen; the buttons below stay in view
-	scroll.max_share = 0.6
+	scroll.beside = HELP_CHROME
 	scroll.fixed = true # the tabs and the buttons stay under the mouse from page to page
 	v.add_child(scroll)
 	var pagebox := VBoxContainer.new()
@@ -1605,7 +1613,6 @@ func _build_help() -> void:
 	_help.set_meta("table", table)
 	var about := UiTheme.label(pagebox, ABOUT, FONT, UiTheme.INK) # the text of the tile under the mouse
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	about.custom_minimum_size.x = HELP_WIDTH
 	_help.set_meta("about", about)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
