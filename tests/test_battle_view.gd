@@ -75,10 +75,8 @@ func test_one_terrain_node_per_feature_at_its_position():
 func test_ground_covers_the_arena():
 	var ground: MeshInstance3D = view.ground
 	T.ok(ground != null, "has ground")
-	var size: Vector2 = (ground.mesh as PlaneMesh).size
-	T.ok(size.x >= sim.arena.size.x and size.y >= sim.arena.size.y, "ground at least arena sized")
-	T.near(ground.position.x, sim.arena.get_center().x, 0.001, "centred x")
-	T.near(ground.position.z, sim.arena.get_center().y, 0.001, "centred z")
+	var box := ground.mesh.get_aabb()
+	T.ok(Rect2(box.position.x, box.position.z, box.size.x, box.size.z).encloses(sim.arena.grow(100.0)), "one mesh over the arena and well beyond it")
 
 
 func test_sync_forwards_every_call_and_plays_events_once_per_step():
@@ -316,21 +314,22 @@ func test_real_renderer_is_created_when_none_injected():
 
 func test_ground_height_follows_the_hill_mound():
 	var st := Presets.make("skirmish", 1)
-	st.terrain = [{ kind = "hill", pos = Vector2(50, 50), r = 10.0 }] # only this hill, so nothing overlaps it
+	st.terrain = [{ kind = "hill", pos = Vector2(50, 50), r = 30.0 }] # only this hill, so nothing overlaps it
 	var v := BattleView.new()
 	v.renderer = StubRenderer.new()
 	tree.root.add_child(v)
 	v.setup(BattleSim.new(st), [Color.BLUE, Color.RED] as Array[Color])
-	T.near(v.ground_height_at(Vector2(50, 50)), BattleView.HILL_HEIGHT.x, 0.001, "top of the mound")
+	var top := minf(BattleLand.hill_height(30.0), Array(TerrainShape.outline(st.terrain[0])).min() * BattleLand.STEEPEST)
+	T.near(v.ground_height_at(Vector2(50, 50)), top, 0.15, "top of the mound")
 	var edge := TerrainShape.radius(TerrainShape.outline(st.terrain[0]), Vector2.RIGHT) # uneven (phase 10 Part 4)
 	T.near(
 		v.ground_height_at(Vector2(50 + edge * 0.5, 50)),
-		BattleView.HILL_HEIGHT.x * pow(0.75, 1.5),
-		0.001,
+		top * pow(0.75, 1.5),
+		0.15,
 		"half way out",
 	)
-	T.near(v.ground_height_at(Vector2(60.5, 50)), 0.0, 0.001, "outside the hill")
-	T.ok(BattleView._hill_height(90.0) > BattleView.HILL_HEIGHT.x * 2.0, "a long ridge stands higher")
+	T.near(v.ground_height_at(Vector2(83.5, 50)), 0.0, 0.001, "outside the hill")
+	T.ok(BattleLand.hill_height(90.0) > BattleLand.HILL_HEIGHT.x * 2.0, "a long ridge stands higher")
 	v.free()
 
 

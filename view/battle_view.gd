@@ -10,11 +10,9 @@ const WATER_SHADER := preload("res://view/water.gdshader") # murky water, muddy 
 const GROUND_SHADER := preload("res://view/ground.gdshader") # mud, ruts and grass patches from world-space noise
 const OPEN_COVER := 0.55 # share of the open field that is grass, the rest is trodden mud (ground.gdshader has the same number)
 const OUTER_MARGIN := 200.0 # metres of darker ground beyond each arena edge
-const OUTER_DROP := 0.5 # metres the outer ground lies below the arena: any closer and the depth buffer z-fights the two at max zoom-out (stripes)
+const OUTER_CELL := 12.0 # metres between two heights of the land beyond the field
 const HILL_TOP_COLOUR := Color("#fff6d6") # tints the ground shader: dry, pale grass on the crest
 const HILL_EDGE_COLOUR := Color("#d8cfae") # darker at the foot, so the mound reads from above
-const HILL_HEIGHT := Vector2(2.0, 12.0) # metres at the middle: the least and the most
-const HILL_RISE := 0.11 # and between them this share of its r: a long ridge stands higher than a knoll
 const FOREST_GROUND_TINT := Color("#7d7a58") # dark leaf mould
 const GRASS_COLOUR := Color("#565a30")
 const CLEAR_ROUND := 10.0 # metres round the followed Captain that no tree hides
@@ -206,7 +204,6 @@ var _fill: DirectionalLight3D
 var _lit_mat: StandardMaterial3D
 var _env: Environment
 var _sim: BattleSim
-var _hills: Array[Dictionary] = [] # {pos: Vector2, r: float}, the hill features of the sim
 var _gates: Array[Rect2] = [] # the sim's gate blocks: a unit on the wall-top over one stands at GameData.GATE_HEIGHT
 var _walls: Array[Rect2] = [] # the sim's wall blocks: units on them stand at GameData.WALL_HEIGHT
 var _bridges: Array[Rect2] = [] # the sim's bridge gaps: units on them stand at BRIDGE_LIFT
@@ -282,9 +279,7 @@ func setup(sim: BattleSim, side_colours: Array[Color]) -> void:
 	renderer.set(&"held", _held_deaths) # the renderer lets these units stand though the sim has them dead
 	renderer.set(&"ground_height", ground_height_at) # a stand-in renderer without the property ignores it
 	renderer.set(&"top_height", wall_top_height_at)
-	for f in sim.terrain:
-		if f.kind == "hill":
-			_hills.append({ pos = f.pos, r = f.r, edge = TerrainShape.outline(f), h = _hill_height(f.r) })
+	renderer.set(&"ground_tilt", land_tilt)
 	for b: Dictionary in sim.blocks:
 		if b.piece == "wall" or b.piece == "corner":
 			_walls.append(b.rect)
@@ -362,20 +357,15 @@ func wall_top_height_at(p: Vector2) -> float:
 	return ground_height_at(p)
 
 
-## Height in metres of the drawn land at sim point `p`: the highest hill mound over it (see _dome_point), else 0.
+## Height in metres of the drawn land at sim point `p` (BattleLand).
 func land_height_at(p: Vector2) -> float:
-	var y := 0.0
-	for h: Dictionary in _hills:
-		var d2 := p.distance_squared_to(h.pos)
-		if d2 < h.r * h.r:
-			var e := TerrainShape.radius(h.edge, p - h.pos)
-			if d2 < e * e:
-				y = maxf(y, h.h * pow(1.0 - d2 / (e * e), 1.5)) # as _patch_mesh
-	return y
+	return _sim.land.at(p) if _sim != null else 0.0
 
 
-static func _hill_height(r: float) -> float:
-	return clampf(r * HILL_RISE, HILL_HEIGHT.x, HILL_HEIGHT.y)
+## The turn that lays a flat thing on the land at `p`.
+func land_tilt(p: Vector2) -> Basis:
+	var g := _sim.land.slope(p)
+	return Basis(Quaternion(Vector3.UP, Vector3(-g.x, 1.0, -g.y).normalized()))
 
 
 ## Call every frame. blend (0 to 1) is how far the frame lies between the sim's previous and current step, dt the frame
@@ -976,12 +966,7 @@ func _zone_outline(r: Rect2) -> void:
 func _zone_wash(r: Rect2) -> void:
 	if not r.has_area():
 		return
-	var wash := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = r.size
-	wash.mesh = plane
-	wash.material_override = _flat(Color(ZONE_COLOUR, ZONE_WASH))
-	wash.position = Vector3(r.get_center().x, ZONE_LIFT * 0.5, r.get_center().y)
+	var wash := _mesh_node(_sheet(_sim.land.lines(r.position.x, r.end.x), _sim.land.lines(r.position.y, r.end.y, true), ZONE_LIFT * 0.5), _flat(Color(ZONE_COLOUR, ZONE_WASH)))
 	wash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_zone.add_child(wash)
 
@@ -1020,7 +1005,7 @@ func show_marks(p: Dictionary) -> void:
 	mm.visible_instance_count = places.size() + top.size()
 	for i in places.size():
 		var at := places[i]
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, -p.faces[i].angle()), Vector3(at.x, ground_height_at(at) + MARK_LIFT, at.y)))
+		mm.set_instance_transform(i, Transform3D(land_tilt(at) * Basis(Vector3.UP, -p.faces[i].angle()), Vector3(at.x, ground_height_at(at) + MARK_LIFT, at.y)))
 	for i in top.size():
 		var at := top[i]
 		var out: Vector2 = _sim.out_at(at)
@@ -1035,9 +1020,8 @@ func show_marks(p: Dictionary) -> void:
 		var at: Vector2 = arrow[0]
 		var f: Vector2 = arrow[1]
 		var across := f.orthogonal()
-		var h := ground_height_at(at) + MARK_LIFT
 		for q: Vector2 in [at + f * 1.0 + across * 0.9, at + f * 1.0 - across * 0.9, at + f * 3.5]:
-			st.add_vertex(Vector3(q.x, h, q.y))
+			st.add_vertex(Vector3(q.x, ground_height_at(q) + MARK_LIFT, q.y))
 	_arrows = MeshInstance3D.new()
 	_arrows.mesh = st.commit()
 	_arrows.material_override = _flat(DRAG_COLOUR)
@@ -1631,29 +1615,94 @@ func flush_deaths() -> void:
 
 func _build_ground() -> void:
 	var a := _sim.arena
-	ground = MeshInstance3D.new()
+	ground = _mesh_node(_land_mesh(), _ground_material(Color.WHITE, OPEN_COVER, 1.0, 1.0))
 	ground.name = "Ground"
-	var plane := PlaneMesh.new()
-	plane.size = a.size
-	ground.mesh = plane
-	ground.material_override = _ground_material(Color.WHITE, OPEN_COVER, 1.0, 1.0)
-	ground.position = Vector3(a.get_center().x, 0.0, a.get_center().y)
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # a flat plane shades nothing
+	var m: ShaderMaterial = ground.material_override
+	m.set_shader_parameter(&"land", 1.0)
+	m.set_shader_parameter(&"high", _sim.land.top())
+	m.set_shader_parameter(&"hill_top", HILL_TOP_COLOUR)
+	m.set_shader_parameter(&"hill_edge", HILL_EDGE_COLOUR)
+	m.set_shader_parameter(&"forest_tint", FOREST_GROUND_TINT)
+	m.set_shader_parameter(&"marsh_tint", MARSH_TINT)
+	m.set_shader_parameter(&"marsh_roughness", MARSH_ROUGHNESS)
+	m.set_shader_parameter(&"field", Vector4(a.position.x, a.position.y, a.end.x, a.end.y)) # darker beyond
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
-	var outer := MeshInstance3D.new() # darker ground beyond the edge, so the arena does not end in a void
-	outer.name = "OuterGround"
-	var big := PlaneMesh.new()
-	big.size = a.size + Vector2.ONE * 2.0 * OUTER_MARGIN
-	outer.mesh = big
-	var beyond := _ground_material(Color.WHITE, OPEN_COVER, 1.0, 1.0)
-	beyond.set_shader_parameter(&"field", Vector4(a.position.x, a.position.y, a.end.x, a.end.y))
-	outer.material_override = beyond
-	outer.position = Vector3(a.get_center().x, -OUTER_DROP, a.get_center().y)
-	outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(outer)
 	_grass_tufts = _grass()
 	add_child(_grass_tufts)
 	_build_surroundings()
+
+
+## The land as one mesh: the field in BattleLand's own cells, OUTER_MARGIN metres beyond it in coarse ones. UV.x, UV.y and
+## UV2.x say how deep in a hill, a wood or a marsh a corner lies (0 at the edge, 1 in the middle).
+func _land_mesh() -> ArrayMesh:
+	var a := _sim.arena
+	var xs := _with_margin(_sim.land.lines(a.position.x, a.end.x))
+	var ys := _with_margin(_sim.land.lines(a.position.y, a.end.y, true))
+	var deep := { hill = PackedFloat32Array(), forest = PackedFloat32Array(), marsh = PackedFloat32Array() }
+	for kind: String in deep:
+		deep[kind].resize(xs.size() * ys.size())
+	for f in _sim.terrain:
+		if not deep.has(f.kind):
+			continue
+		var edge := TerrainShape.outline(f)
+		var to: PackedFloat32Array = deep[f.kind]
+		for y in range(ys.bsearch(f.pos.y - f.r), ys.bsearch(f.pos.y + f.r)):
+			for x in range(xs.bsearch(f.pos.x - f.r), xs.bsearch(f.pos.x + f.r)):
+				var off := Vector2(xs[x], ys[y]) - Vector2(f.pos)
+				var i := y * xs.size() + x
+				to[i] = maxf(to[i], 1.0 - off.length() / TerrainShape.radius(edge, off))
+		deep[f.kind] = to
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	for i in xs.size() * ys.size():
+		uv.append(Vector2(deep.hill[i], deep.forest[i]))
+		uv2.append(Vector2(deep.marsh[i], 0.0))
+	return _sheet(xs, ys, 0.0, uv, uv2)
+
+
+## The coordinates `at` with OUTER_MARGIN metres on both sides in steps of OUTER_CELL.
+static func _with_margin(at: PackedFloat32Array) -> PackedFloat32Array:
+	var n := ceili(OUTER_MARGIN / OUTER_CELL)
+	var out := PackedFloat32Array()
+	for i in n:
+		out.append(at[0] - OUTER_MARGIN * (n - i) / n)
+	out.append_array(at)
+	for i in n:
+		out.append(at[-1] + OUTER_MARGIN * (i + 1) / n)
+	return out
+
+
+## A sheet over the land, `lift` metres above it, with a corner at every crossing of `xs` and `ys`; its cells are cut the way
+## BattleLand.at reads them.
+func _sheet(xs: PackedFloat32Array, ys: PackedFloat32Array, lift: float, uv := PackedVector2Array(), uv2 := PackedVector2Array()) -> ArrayMesh:
+	var w := xs.size()
+	var h := ys.size()
+	var verts := PackedVector3Array()
+	for y in h:
+		for x in w:
+			verts.append(Vector3(xs[x], _sim.land.at(Vector2(xs[x], ys[y])) + lift, ys[y]))
+	var normals := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			var along := verts[i + (1 if x < w - 1 else 0)] - verts[i - (1 if x > 0 else 0)]
+			var down := verts[i + (w if y < h - 1 else 0)] - verts[i - (w if y > 0 else 0)]
+			normals.append(down.cross(along).normalized())
+			if x < w - 1 and y < h - 1:
+				idx.append_array([i, i + 1, i + w, i + 1, i + w + 1, i + w])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = idx
+	if not uv.is_empty():
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 ## The land beyond the field's edge: thin woods of pines and bare trees from SURROUND_GAP metres out, thicker further off,
@@ -1675,7 +1724,7 @@ func _build_surroundings() -> void:
 			p += Vector2(0.0 if along < r.size.y else r.size.x, fmod(along, r.size.y))
 		if _sim.river.has_area() and absf(p.x - _sim.river.get_center().x) < _sim.river.size.x:
 			continue
-		woods.append(_stood(rng, p, 0.8, 1.6, -OUTER_DROP))
+		woods.append(_stood(rng, p, 0.8, 1.6))
 	var cut := roundi(woods.size() * 0.72)
 	add_child(_copies(_get_tree_mesh(), woods.slice(0, cut), rng, "Woods"))
 	add_child(_copies(_get_dead_tree_mesh(), woods.slice(cut), rng, "BareWoods"))
@@ -1688,13 +1737,13 @@ func _build_surroundings() -> void:
 		for i in roundi(a.get_area() / LITTER_AREA):
 			var p := a.position + Vector2(rng.randf(), rng.randf()) * a.size
 			if _sim.terrain_at(p) == "" and not town.grow(4.0).has_point(p) and not _sim.river.has_point(p):
-				at.append(_stood(rng, p, 0.3, 0.75, 0.0))
+				at.append(_stood(rng, p, 0.3, 0.75))
 		add_child(_copies(mesh, at, rng, "Litter%d" % k))
 		k += 1
 
 
-func _stood(rng: RandomNumberGenerator, p: Vector2, lo: float, hi: float, y: float) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(lo, hi)), Vector3(p.x, y, p.y))
+func _stood(rng: RandomNumberGenerator, p: Vector2, lo: float, hi: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(lo, hi)), Vector3(p.x, land_height_at(p), p.y))
 
 
 ## A MultiMeshInstance3D of `mesh` at each of `at`, every copy a little lighter or darker, greener or browner.
@@ -1737,7 +1786,7 @@ func _grass() -> MultiMeshInstance3D:
 		var p := a.position + Vector2(rng.randf(), rng.randf()) * a.size
 		var turn := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.3))
 		if _sim.terrain_at(p) == "" and not clear.any(func(r: Rect2) -> bool: return r.has_point(p)):
-			at.append(Transform3D(turn, Vector3(p.x, 0.0, p.y)))
+			at.append(Transform3D(turn, Vector3(p.x, land_height_at(p), p.y)))
 	var parts := []
 	for i in 10: # a clump of thin blades, the outer ones leaning out
 		var lean := Basis(Vector3.UP, i * 2.4) * Basis(Vector3.RIGHT, 0.08 + 0.055 * i)
@@ -1880,23 +1929,17 @@ func set_weather(camera: Camera3D) -> void:
 
 func _build_feature(f: Dictionary) -> Node3D:
 	var root := Node3D.new()
-	var edge := TerrainShape.outline(f)
 	match f.kind:
 		"hill":
-			root.add_child(_mesh_node(_patch_mesh(edge, _hill_height(f.r)), _blend_material(Color.WHITE, 0.62, 1.0, 0.0)))
 			root.add_child(_scatter(_get_boulder_mesh(), f, ROCK_AREA, 0.95, 0.4, 1.5, 0.4))
 			root.add_child(_scatter(_get_bush_mesh(), f, BUSH_AREA * 3.0, 0.9, 0.5, 1.0, 0.1, 5))
 		"forest":
-			root.add_child(_mesh_node(_patch_mesh(edge, 0.0), _blend_material(FOREST_GROUND_TINT, 0.1, 1.0, 0.0), 0.02))
 			root.add_child(_scatter(_get_tree_mesh(), f, TREE_AREA * 1.7, 0.88, 0.7, 1.35, 0.05))
 			root.add_child(_scatter(_get_leaf_tree_mesh(), f, TREE_AREA * 3.6, 0.95, 0.75, 1.25, 0.05, 1))
 			root.add_child(_scatter(_get_dead_tree_mesh(), f, TREE_AREA * 14.0, 0.95, 0.8, 1.2, 0.12, 2))
 			root.add_child(_scatter(_get_bush_mesh(), f, BUSH_AREA, 1.0, 0.6, 1.3, 0.1, 3))
 			root.add_child(_scatter(_get_log_mesh(), f, TREE_AREA * 9.0, 1.0, 0.7, 1.2, 0.06, 4))
 		"marsh":
-			var bog := _blend_material(MARSH_TINT, 0.35, MARSH_ROUGHNESS, 0.4)
-			bog.set_shader_parameter(&"bog", 1.0)
-			root.add_child(_mesh_node(_patch_mesh(edge, 0.0), bog, 0.03))
 			root.add_child(_scatter(_get_tussock_mesh(), f, REED_AREA * 3.0, 0.95, 0.5, 1.4, 0.1, 6))
 			root.add_child(_scatter(_get_log_mesh(), f, TREE_AREA * 14.0, 0.85, 0.7, 1.1, 0.12, 4))
 			var reeds := _scatter(_get_reed_mesh(), f, REED_AREA, 0.95, 0.7, 1.3, 0.3)
@@ -2016,42 +2059,11 @@ func _ground_material(
 	return m
 
 
-## _ground_material for a flat patch whose edge frays (the shader's `ragged`, _patch_mesh's UV.x).
+## _ground_material for a flat patch whose edge frays (the shader's `ragged`; UV.x is the share of the way to the edge).
 func _patch_material(tint: Color, grass_cover: float, roughness: float, puddles: float) -> ShaderMaterial:
 	var m := _ground_material(tint, grass_cover, roughness, puddles)
 	m.set_shader_parameter(&"ragged", 1.0)
 	return m
-
-
-## A feature's ground that turns into the open ground round it at its rim.
-func _blend_material(tint: Color, grass_cover: float, roughness: float, puddles: float) -> ShaderMaterial:
-	var m := _ground_material(tint, grass_cover, roughness, puddles)
-	m.set_shader_parameter(&"blend", 1.0)
-	return m
-
-
-## The ground of a feature inside its outline `edge`: flat, or with `h` > 0 a mound, `h` high at the middle and falling to
-## 0 at the edge, flat at both ends (land_height_at). UV.x is the share of the way to the edge.
-func _patch_mesh(edge: PackedFloat32Array, h: float) -> ArrayMesh:
-	const RINGS := 16
-	var n := edge.size()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for ring in RINGS + 1:
-		var k := ring / float(RINGS)
-		for s in n:
-			var d := Vector2.from_angle(TAU * s / n) * edge[s] * k
-			st.set_color(HILL_EDGE_COLOUR.lerp(HILL_TOP_COLOUR, 1.0 - k * k) if h > 0.0 else Color.WHITE)
-			st.set_uv(Vector2(k, 0.0))
-			st.add_vertex(Vector3(d.x, h * pow(1.0 - k * k, 1.5), d.y))
-	for ring in RINGS:
-		for s in n:
-			var a := ring * n + s
-			var b := ring * n + (s + 1) % n
-			for i: int in [a, a + n, b + n, a, b + n, b]:
-				st.add_index(i)
-	st.generate_normals()
-	return st.commit()
 
 
 ## Keeps the trees from hiding what stands at `pos` (the Captain the camera follows); INF: every tree is whole.

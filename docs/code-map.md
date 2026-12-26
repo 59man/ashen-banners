@@ -73,6 +73,8 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
   `pick`, `walk`) with `map_terrain.gdshader` (reads two pictures made once by `MapView`: `_kinds_image`, the share of hills, forest and marsh, and `_roads_image`, roads as line segments, `ROAD_TEXELS` to a cell), `map_prop.gdshader` and the fog `map_fog.gdshaderinc`.
   The regions of a generated map: `campaign/map_land.gd` (`MapLand.lay` puts the kinds down, `passes` cuts ways through mountains by `MapGrid.carve`, `lift` raises hills and mountains); `MapGrid._generated` calls it when the map
   has `land`. `Campaign._in_view` hides an army in a jungle.
+  The height of a battlefield: `sim/battle_land.gd` (`BattleSim.land`: `at(p)`, `slope(p)`, `lines`), from `BattleSetup.land` (empty = flat but for hills). `BattleView._land_mesh` draws it with the same triangles, its UVs saying how deep in a
+  hill, wood or marsh a place lies (`ground.gdshader`, `land`); `land_tilt` lays rings, marks and engines on it; `CameraRig.ground_point` walks its ray to the land.
   Both maps share one look: `view/land_look.gd` (`LandLook`: `atmosphere()` = sun, fill light, sky, tone mapping; the tree shapes, plain ones with `far` for the campaign map; the ground `noise()`)
   and `view/land.gdshaderinc` (the ground's colours). Each view keeps its own haze (`FOG_DENSITY`) and shadow distance; `apply_graphics` switches shadows on both.
 - `campaign/`: the campaign rules as plain objects, no drawing. `campaign_state.gd` (everything a campaign is, to and

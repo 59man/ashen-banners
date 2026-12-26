@@ -268,10 +268,14 @@ const BATTLE_TERRAIN_GROW := 2.2
 # cover, `weights` how likely each GameData.TERRAIN kind is for a large feature (the first is always the heaviest kind),
 # `clumps` how many large features, `main_share` the share of the cover they take, `copses` how many small ones fill the rest
 # beside each, up to `copse_reach` metres off its edge. The terrain is drawn from these and the battle seed.
+# `roll` and `rise`: metres its swells and its one large form stand high (BattleLand).
 const GROUND_MAX_FEATURES := 30
+const SIEGE_LAND := { roll = 5.0, rise = 8.0 } # the land round a besieged town
 const GROUND := {
 	"plain": {
 		name = "Plain",
+		roll = 5.0,
+		rise = 8.0,
 		cover = 0.16,
 		weights = { hill = 2, forest = 2, marsh = 1 },
 		clumps = 3,
@@ -281,6 +285,8 @@ const GROUND := {
 	},
 	"hills": {
 		name = "Hills",
+		roll = 9.0,
+		rise = 20.0,
 		cover = 0.28,
 		weights = { hill = 6, forest = 2, marsh = 1 },
 		clumps = 3,
@@ -290,6 +296,8 @@ const GROUND := {
 	},
 	"forest": {
 		name = "Forest",
+		roll = 6.0,
+		rise = 10.0,
 		cover = 0.32,
 		weights = { hill = 2, forest = 6, marsh = 1 },
 		clumps = 3,
@@ -299,6 +307,8 @@ const GROUND := {
 	},
 	"marsh": {
 		name = "Marsh",
+		roll = 2.5,
+		rise = 4.0,
 		cover = 0.28,
 		weights = { hill = 1, forest = 2, marsh = 6 },
 		clumps = 3,
@@ -310,6 +320,8 @@ const GROUND := {
 	# the crossing. Only a battle ground; marches ignore rivers (phase 6 adds the bridge rule with the map generator).
 	"river": {
 		name = "River",
+		roll = 5.0,
+		rise = 9.0,
 		river = true,
 		cover = 0.16,
 		weights = { hill = 2, forest = 2, marsh = 1 },

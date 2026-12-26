@@ -118,10 +118,13 @@ var _rings := { } # unit id to ring MeshInstance3D, only for selected living uni
 var _ring_pool: Array[MeshInstance3D] = [] # hidden rings waiting for the next selection
 var _ring_mesh: TorusMesh
 var _ring_material: StandardMaterial3D
-## Ground point (Vector2, sim plane) -> height in metres. BattleView sets it to its terrain shape; flat by default.
 ## Height of a unit on a wall-top at that point (BattleView: the gatehouse deck is higher than the wall's walkway); the ground's by default.
 var top_height := func(p: Vector2) -> float:
 	return ground_height.call(p)
+## Ground point -> the turn that lays a flat thing on the land there; flat by default.
+var ground_tilt := func(_p: Vector2) -> Basis:
+	return Basis()
+## Ground point (Vector2, sim plane) -> height in metres. BattleView sets it to its terrain shape; flat by default.
 var ground_height := func(_p: Vector2) -> float:
 	return 0.0
 var _pointed := -1 # the band_key of the regiment under the pointer, -1 for none
@@ -232,10 +235,10 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 			else:
 				ring = _ring_pool.pop_back()
 				ring.visible = true
-			ring.scale = Vector3(s.radius * 1.4, 1.0, s.radius * 1.4)
 			_rings[id] = ring
 		var at: Vector3 = s.pos
-		_rings[id].position = Vector3(at.x, at.y + 0.03, at.z)
+		var lay := Basis() if s.on_wall else ground_tilt.call(Vector2(at.x, at.z)) as Basis
+		_rings[id].transform = Transform3D(lay.scaled_local(Vector3(s.radius * 1.4, 1.0, s.radius * 1.4)), Vector3(at.x, at.y + 0.03, at.z))
 
 
 ## Reacts to sim events: hit makes the attacker lunge and the target flash, death starts the fall.
@@ -498,6 +501,8 @@ func _pose(s: Slot, id: int, blend: float, dt: float) -> bool:
 				s.lunge = maxf(s.lunge - dt, 0.0)
 				p += s.lunge_dir * (sin(PI * (1.0 - s.lunge / LUNGE_TIME)) * LUNGE_DIST)
 	var b := Basis(Vector3.UP, yaw)
+	if s.rig == "engine" and s.dying < 0.0 and not s.on_wall: # long and stiff: it lies on the slope, men and mounts stand upright
+		b = ground_tilt.call(p) as Basis * b
 	if tip != 0.0:
 		b *= Basis(Vector3.RIGHT.rotated(Vector3.UP, _fall_of(s)), -tip)
 	if sway != 0.0:

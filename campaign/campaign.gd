@@ -2298,8 +2298,10 @@ func battle_setup(size: float, cap := GameData.MAX_BATTLE_UNITS) -> BattleSetup:
 			st.add_river(terrain_rng)
 			clear.append_array(st.river_clear())
 		st.terrain = BattleSetup.ground_terrain(terrain_rng, st.arena, g, clear)
+		st.land = g
 	if st.kind == "siege":
 		st.drop_terrain_near_city()
+		st.land = CampaignData.SIEGE_LAND
 	return st
 
 

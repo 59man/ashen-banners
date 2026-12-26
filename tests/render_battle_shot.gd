@@ -158,6 +158,7 @@ func _initialize() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_n
 		st.terrain = BattleSetup.ground_terrain(rng, st.arena, g, st.start_zones() + st.river_clear())
+		st.land = g
 	if hill:
 		st.terrain = [{ kind = "hill", pos = Presets.HUMANS_AT, r = 14.0 }]
 	if sally:
@@ -204,6 +205,7 @@ func _initialize() -> void:
 	view.set_weather(rig.camera)
 	await process_frame # the tree starts on its first frame: pooled particles need to be in it
 	rig.bounds = sim.arena
+	rig.height_at = view.land_height_at
 	var sum := Vector2.ZERO
 	var n := 0
 	for u in sim.units:

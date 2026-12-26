@@ -14,15 +14,25 @@ uniform float roughness : hint_range(0.0, 1.0) = 1.0;
 uniform float puddles : hint_range(0.0, 1.0) = 0.0; // darkening of low, wet patches
 
 uniform float ragged : hint_range(0.0, 1.0) = 0.0; // 1: UV.x is the share of the way to the feature's edge, which frays there
-uniform float blend : hint_range(0.0, 1.0) = 0.0; // 1: towards that edge the patch turns into the open ground round it (no visible rim)
-uniform float bog : hint_range(0.0, 1.0) = 0.0; // 1: pools of standing water between moss and wet mud
+// 1: the battlefield's one mesh. UV.x, UV.y and UV2.x are how deep in a hill, a wood or a marsh a place lies (0 outside and at the
+// edge, 1 in the middle); each turns into the open ground towards its edge. Steep ground is bare.
+uniform float land : hint_range(0.0, 1.0) = 0.0;
+uniform float high = 0.0; // metres the land reaches: low ground is darker and lusher, high ground pale and dry
+uniform vec3 hill_top : source_color = vec3(1.0);
+uniform vec3 hill_edge : source_color = vec3(1.0);
+uniform vec3 forest_tint : source_color = vec3(1.0);
+uniform vec3 marsh_tint : source_color = vec3(1.0);
+uniform float marsh_roughness = 1.0;
 uniform vec4 field = vec4(0.0); // the arena (min x, min z, max x, max z) for the land beyond it, which darkens with the distance
-const float OPEN_COVER = 0.55; // BattleView.OPEN_COVER: what a blended rim turns into
 
 varying vec2 wpos;
+varying float steep;
+varying float up;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	steep = 1.0 - NORMAL.y;
+	up = high > 0.0 ? clamp(VERTEX.y / high, 0.0, 1.0) : 0.5;
 }
 
 void fragment() {
@@ -30,8 +40,22 @@ void fragment() {
 	float mid = texture(noise, wpos * 0.065 + 0.37).g;
 	float fine = texture(noise, wpos * 0.9).b;
 	float rut = texture(noise, vec2(wpos.x * 0.12, wpos.y * 0.013) + 0.61).g * texture(noise, vec2(wpos.x * 0.011, wpos.y * 0.1) + 0.19).g; // long cart and boot ruts
-	float rim = blend * smoothstep(0.55, 0.95, UV.x + (mid - 0.5) * 0.5 + (fine - 0.5) * 0.2); // 0 inside, 1 at the edge
-	float gc = mix(grass_cover, OPEN_COVER, rim);
+	vec3 w = vec3(0.0); // how much of the ground is hill, wood and marsh
+	vec3 shade = tint * COLOR.rgb;
+	float gc = grass_cover;
+	float wetness = puddles;
+	if (land > 0.5) {
+		vec3 deep = vec3(UV, UV2.x);
+		float most = max(deep.x, max(deep.y, deep.z));
+		float in_it = smoothstep(0.0, 0.06, most) * (1.0 - smoothstep(0.55, 0.95, 1.0 - most + (mid - 0.5) * 0.5 + (fine - 0.5) * 0.2));
+		w = in_it * deep / max(deep.x + deep.y + deep.z, 0.001);
+		gc += dot(w, vec3(0.62, 0.1, 0.35) - gc) - 0.9 * smoothstep(0.04, 0.12, steep + (mid - 0.5) * 0.03);
+		wetness *= 1.0 - w.x - w.y - 0.6 * w.z;
+		shade *= mix(vec3(0.74, 0.8, 0.74), vec3(1.3, 1.22, 1.05), up);
+		shade = mix(shade, shade * mix(hill_edge, hill_top, 1.0 - (1.0 - deep.x) * (1.0 - deep.x)), w.x);
+		shade = mix(shade, forest_tint, w.y);
+		shade = mix(shade, marsh_tint, w.z);
+	}
 	float cover = smoothstep(0.62 - gc * 0.5, 0.74 - gc * 0.5, big * 0.75 + mid * 0.35);
 	if (ragged > 0.5 && UV.x > 0.86 + 0.14 * smoothstep(0.35, 0.65, mid * 0.6 + fine * 0.4)) {
 		discard;
@@ -39,14 +63,14 @@ void fragment() {
 	vec3 mud = mix(mud_dark, mud_light, clamp(mid * 0.9 + fine * 0.5 - rut * 0.5, 0.0, 1.0));
 	vec3 grass = mix(grass_dark, grass_light, clamp(mid * 0.7 + fine * 0.6, 0.0, 1.0));
 	vec3 c = mix(mud, grass, cover * (0.55 + 0.45 * fine));
-	c *= 1.0 - mix(puddles, 1.0, rim) * smoothstep(0.66, 0.8, texture(noise, wpos * 0.03 + 0.83).r) * 0.4;
-	c *= mix(tint * COLOR.rgb, vec3(1.0), rim);
-	float rough = mix(roughness, 1.0, rim);
-	if (bog > 0.0) {
-		float wet = texture(noise, wpos * 0.045 + 0.11).g * 0.75 + mid * 0.25 - rim * 0.45; // pools lie in the middle
+	c *= 1.0 - wetness * smoothstep(0.66, 0.8, texture(noise, wpos * 0.03 + 0.83).r) * 0.4;
+	c *= shade;
+	float rough = mix(roughness, marsh_roughness, w.z);
+	if (w.z > 0.0) {
+		float wet = texture(noise, wpos * 0.045 + 0.11).g * 0.75 + mid * 0.25 - (1.0 - w.z) * 0.45; // pools lie in the middle
 		float pool = smoothstep(0.47, 0.51, wet);
 		float shore = smoothstep(0.38, 0.47, wet) * (1.0 - pool);
-		c = mix(c, moss * (0.65 + 0.8 * fine), (1.0 - rim) * (1.0 - pool) * smoothstep(0.35, 0.6, mid) * 0.85);
+		c = mix(c, moss * (0.65 + 0.8 * fine), w.z * (1.0 - pool) * smoothstep(0.35, 0.6, mid) * 0.85);
 		c = mix(c, mud_dark * 0.55, shore * 0.8);
 		vec3 w = water_dark * (0.8 + 0.6 * big) + moss * 0.35 * smoothstep(0.62, 0.72, fine * 0.5 + mid * 0.5); // duckweed
 		c = mix(c, w, pool);
@@ -54,7 +78,8 @@ void fragment() {
 	}
 	if (field.z > field.x) {
 		vec2 off = max(max(field.xy - wpos, wpos - field.zw), vec2(0.0));
-		c *= mix(0.82, 0.42, smoothstep(0.0, 130.0, length(off)));
+		float beyond = length(off);
+		c *= beyond > 0.0 ? mix(0.82, 0.42, smoothstep(0.0, 130.0, beyond)) : 1.0;
 	}
 	ALBEDO = c;
 	ROUGHNESS = rough;

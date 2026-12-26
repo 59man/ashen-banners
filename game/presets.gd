@@ -233,6 +233,7 @@ static func built(sides: Array[Dictionary], ground: String, siege: Dictionary, s
 		st.fronts = true
 		st.terrain = BattleSetup.random_terrain(rng, st.arena, CampaignData.BATTLE_TERRAIN, st.sides[0].at, [] as Array[Rect2], CampaignData.BATTLE_TERRAIN_GROW)
 		st.drop_terrain_near_city()
+		st.land = CampaignData.SIEGE_LAND
 		return st
 	st.arena = BattleSetup.arena_for(st.total_units(), true)
 	st.sides[0].at = Vector2(0.3 * st.arena.size.x, st.arena.size.y / 2.0)
@@ -244,6 +245,7 @@ static func built(sides: Array[Dictionary], ground: String, siege: Dictionary, s
 		st.add_river(rng)
 		clear.append_array(st.river_clear())
 	st.terrain = BattleSetup.ground_terrain(rng, st.arena, g, clear)
+	st.land = g
 	return st
 
 

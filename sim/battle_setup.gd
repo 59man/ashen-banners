@@ -23,6 +23,7 @@ const TERRAIN_FROM_CITY := 10.0 # no terrain feature this close to a city's wall
 var seed := 0
 var arena := Rect2(Vector2.ZERO, GameData.ARENA_BASE)
 var terrain: Array[Dictionary] = []
+var land := { } # {roll, rise}: how high its ground swells (BattleLand; a CampaignData.GROUND block or SIEGE_LAND); empty = flat but for the hills
 var sides: Array[Dictionary] = []
 var waves: Array[Dictionary] = []
 var blocks: Array[Dictionary] = []

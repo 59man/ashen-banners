@@ -224,6 +224,7 @@ var _ladder_want := PackedInt32Array() # per ladder, charging units on their way
 var _ladder_of := { } # climbing unit id to its ladder
 var _open_hold := PackedFloat32Array() # per gate, seconds the attacker's climbers have stood unopposed at its inner point (_gate_phase)
 var _top_only := false # set while a wall-top melee unit searches: _scan skips units on the ground
+var land: BattleLand # the height of the ground; looks only until the rules for slopes (land step 4)
 var _plain := false # set by _nearest_foe: _nearest does not prefer ranged foes for cavalry
 var _band_men := { } # band_key to the ids of its living men, filed by _aim each think cycle while a band charges or one is `_marked`
 var _marked := { } # id of a shooter on its own wall to the band_key it was sent at (attack)
@@ -266,6 +267,7 @@ func _init(setup: BattleSetup) -> void:
 		river = setup.rivers[0]
 		crossings = setup.crossings
 		terrain = _with_fords(terrain)
+	land = BattleLand.new(setup.seed, setup.land, arena, terrain, river, blocks)
 	for f in terrain:
 		_ter_pos.append(f.pos)
 		_ter_r2.append(f.r * f.r)

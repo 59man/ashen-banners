@@ -1,0 +1,156 @@
+class_name BattleLand
+extends RefCounted
+## The height of a battlefield (owner note 68), from the battle's seed and the kind of land: rolling ground, one large form
+## (a ridge, a valley or a slope), the hills on top of it. Flat at 0 along a river, in a marsh and round a town. The sim
+## stays a plane of Vector2 and looks a height up; the view draws and stands everything on it. A setup without `land`
+## (tests, small presets) is flat but for its hills. Never below 0.
+
+const CELL := 3.0 # metres between two heights of the field, at most
+const FORMS: Array[String] = ["rolling", "ridge", "valley", "slope"]
+const WAVE := 100.0 # metres from one swell of the ground to the next
+const RIVER_BANK := Vector2(6.0, 45.0) # metres from the water where the ground begins to rise, and where it is the land's own
+const TOWN_EDGE := Vector2(12.0, 55.0) # the same from a town's outermost block
+const MARSH_EDGE := 70.0 # metres from a marsh where the ground is the land's own
+const HILL_HEIGHT := Vector2(2.0, 12.0) # metres at the middle of a hill: the least and the most
+const STEEPEST := 0.3 # but no higher than this share of its narrowest half: a man can walk up any side
+const HILL_RISE := 0.11 # and between them this share of its r: a long ridge stands higher than a knoll
+
+var arena := Rect2()
+var form := "rolling"
+var _roll := 0.0 # metres between the lowest and the highest swell
+var _rise := 0.0 # metres the large form stands over the rest
+var _along := Vector2.RIGHT # the way across the large form
+var _noise := FastNoiseLite.new()
+var _river := Rect2()
+var _town := Rect2()
+var _hills: Array[Dictionary] = [] # {pos, r, edge, h}
+var _marshes: Array[Dictionary] = [] # {pos, r, edge}
+var _h := PackedFloat32Array() # the heights at the corners of the cells, made at the first look
+var _nx := 0
+var _ny := 0
+var _step := Vector2.ONE
+var _flat := false
+
+
+func _init(seed: int, land: Dictionary, field: Rect2, terrain: Array[Dictionary], river: Rect2, blocks: Array[Dictionary]) -> void:
+	arena = field
+	_river = river
+	for b in blocks:
+		if b.piece != "river":
+			_town = b.rect if not _town.has_area() else _town.merge(b.rect)
+	for f in terrain:
+		if f.kind == "hill":
+			var edge := TerrainShape.outline(f)
+			var narrow: float = Array(edge).min()
+			_hills.append({ pos = f.pos, r = f.r, edge = edge, h = minf(hill_height(f.r), maxf(narrow * STEEPEST, HILL_HEIGHT.x * 0.5)) })
+		elif f.kind == "marsh":
+			_marshes.append({ pos = f.pos, r = f.r, edge = TerrainShape.outline(f) })
+	_roll = land.get("roll", 0.0)
+	_rise = land.get("rise", 0.0)
+	_flat = _hills.is_empty() and _roll == 0.0 and _rise == 0.0
+	var rng := RandomNumberGenerator.new() # its own: the battle's draws stay as they were
+	rng.seed = hash([seed, "land"])
+	form = FORMS[rng.randi() % FORMS.size()]
+	_along = Vector2.from_angle(rng.randf() * TAU)
+	_noise.seed = rng.randi() & 0x7fffffff
+	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_noise.frequency = 1.0 / WAVE
+	_noise.fractal_octaves = 2
+	_nx = ceili(arena.size.x / CELL)
+	_ny = ceili(arena.size.y / CELL)
+	_step = arena.size / Vector2(_nx, _ny)
+
+
+static func hill_height(r: float) -> float:
+	return clampf(r * HILL_RISE, HILL_HEIGHT.x, HILL_HEIGHT.y)
+
+
+## Height in metres at `p`; on the field exactly the drawn triangle's.
+func at(p: Vector2) -> float:
+	if _flat:
+		return 0.0
+	var x := (p.x - arena.position.x) / _step.x
+	var y := (p.y - arena.position.y) / _step.y
+	if x < 0.0 or y < 0.0 or x > _nx or y > _ny:
+		return _raw(p)
+	if _h.is_empty():
+		_bake()
+	var ix := mini(int(x), _nx - 1)
+	var iy := mini(int(y), _ny - 1)
+	x -= ix
+	y -= iy
+	var i := iy * (_nx + 1) + ix
+	var b := _h[i + 1]
+	var c := _h[i + _nx + 1]
+	if x + y < 1.0:
+		var a := _h[i]
+		return a + x * (b - a) + y * (c - a)
+	var d := _h[i + _nx + 2]
+	return d + (1.0 - x) * (c - d) + (1.0 - y) * (b - d)
+
+
+## Metres the highest swell and the large form reach together, hills left out.
+func top() -> float:
+	return _roll + _rise
+
+
+## How the ground leans at `p`: metres up per metre towards +x and +y.
+func slope(p: Vector2) -> Vector2:
+	if _flat:
+		return Vector2.ZERO
+	return Vector2(at(p + Vector2(1, 0)) - at(p - Vector2(1, 0)), at(p + Vector2(0, 1)) - at(p - Vector2(0, 1))) * 0.5
+
+
+## The lines of the field's cells between `from` and `to` along x (or y), both ends included.
+func lines(from: float, to: float, along_y := false) -> PackedFloat32Array:
+	var start := arena.position.y if along_y else arena.position.x
+	var step := _step.y if along_y else _step.x
+	var out := PackedFloat32Array([from])
+	for i in range(floori((from - start) / step) + 1, ceili((to - start) / step)):
+		if start + i * step > from + 0.01 and start + i * step < to - 0.01:
+			out.append(start + i * step)
+	out.append(to)
+	return out
+
+
+func _bake() -> void:
+	_h.resize((_nx + 1) * (_ny + 1))
+	for y in _ny + 1:
+		for x in _nx + 1:
+			_h[y * (_nx + 1) + x] = _raw(arena.position + Vector2(x, y) * _step)
+
+
+func _raw(p: Vector2) -> float:
+	var h := 0.0
+	if _roll > 0.0 or _rise > 0.0:
+		h = _roll * clampf(0.5 + 0.75 * _noise.get_noise_2dv(p), 0.0, 1.0) + _rise * _form_at(p)
+		if _river.has_area():
+			h *= smoothstep(RIVER_BANK.x, RIVER_BANK.y, absf(p.x - _river.get_center().x) - _river.size.x * 0.5)
+		if _town.has_area():
+			h *= smoothstep(TOWN_EDGE.x, TOWN_EDGE.y, p.distance_to(p.clamp(_town.position, _town.end)))
+		for m in _marshes:
+			var d2 := p.distance_squared_to(m.pos)
+			if d2 < (m.r + MARSH_EDGE) * (m.r + MARSH_EDGE):
+				h *= smoothstep(0.0, MARSH_EDGE, sqrt(d2) - TerrainShape.radius(m.edge, p - m.pos))
+	var dome := 0.0
+	for f in _hills:
+		var d2 := p.distance_squared_to(f.pos)
+		if d2 < f.r * f.r:
+			var e := TerrainShape.radius(f.edge, p - f.pos)
+			if d2 < e * e:
+				dome = maxf(dome, f.h * pow(1.0 - d2 / (e * e), 1.5)) # flat at the top and at the foot
+	return h + dome
+
+
+## The large form at `p`, 0 to 1.
+func _form_at(p: Vector2) -> float:
+	var reach := absf(_along.x) * arena.size.x * 0.5 + absf(_along.y) * arena.size.y * 0.5
+	var t := (p - arena.get_center()).dot(_along) / reach # -1 to 1 over the field
+	match form:
+		"ridge":
+			return 1.0 - smoothstep(0.0, 0.6, absf(t))
+		"valley":
+			return smoothstep(0.1, 0.8, absf(t))
+		"slope":
+			return smoothstep(-0.9, 0.9, t)
+	return 0.0

@@ -1580,3 +1580,8 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - **Passes** are cut where a road link, a camp or shut-in land over 40 cells needs one; smaller shut-in land becomes mountain. A map saved before has no `land` and keeps its old ground.
 - **Counted over 120 maps** (40 of each size): no fault of any kind. New counts in `tests/map_check.gd`: `cut_off`, `no_plain`, `shut_in`, `in_rock`, `idle_bridge` (a crossing no road used) and `slip` (a road over a river between two of
   its cells, with no bridge drawn).
+- **Height of the battlefield (step 3), look only:** `sim/battle_land.gd` draws it from the battle seed: swells 100 m apart and one large form (none, ridge, valley or slope, a quarter each), the hills on top. Metres of swell / form
+  (`roll`, `rise` in `CampaignData.GROUND`): plain 5 / 8, hills 9 / 20, forest 6 / 10, marsh 2.5 / 4, river 5 / 9, round a town 5 / 8. Flat at 0 within 6 m of a river, 12 m of a town and in a marsh. Measured over 8 seeds: mean slope 3 % (marsh),
+  10 % (plain, forest, river), 20 % (hills), steepest spots 60 to 90 %. A hill is no higher than 0.3 of its narrowest half, so small ones are lower than before.
+- **Its cost:** 1002 men on 506 x 317 m: the view's script time per frame 4.9 ms before, 5.1 ms after (inside the noise); the view is built in about 110 ms instead of 57. The ground is one mesh where it was one for each feature.
+  Frame time on the graphics card is not measured.

@@ -1,0 +1,94 @@
+extends RefCounted
+## BattleLand: the height of a battlefield, and what stands on it.
+
+const Check := preload("res://tests/battlefield_check.gd")
+var tree: SceneTree
+
+
+func needs_tree() -> bool:
+	return true
+
+
+func _sim(ground: String, seed: int) -> BattleSim:
+	return BattleSim.new(Check.field(ground, seed, 600))
+
+
+func test_same_seed_same_land_and_every_form_comes_up() -> void:
+	var a := _sim("hills", 4).land
+	var b := _sim("hills", 4).land
+	var c := _sim("hills", 5).land
+	var other := false
+	for i in 40:
+		var p := a.arena.position + a.arena.size * Vector2(fmod(i * 0.37, 1.0), fmod(i * 0.61, 1.0))
+		T.eq(a.at(p), b.at(p), "same seed at %s" % p)
+		other = other or absf(a.at(p) - c.at(p)) > 0.5
+	T.ok(other, "another seed, another land")
+	var forms := { }
+	for s in 30:
+		forms[BattleLand.new(s, { }, Rect2(0, 0, 10, 10), [] as Array[Dictionary], Rect2(), [] as Array[Dictionary]).form] = true
+	T.eq(forms.size(), BattleLand.FORMS.size(), "every form")
+
+
+func test_heights_are_sane_on_every_ground() -> void:
+	for ground: String in CampaignData.GROUND:
+		for s in 4:
+			var l := _sim(ground, s).land
+			var top := 0.0
+			var steepest := 0.0
+			for x in range(0, int(l.arena.size.x), 7):
+				for y in range(0, int(l.arena.size.y), 7):
+					var p := l.arena.position + Vector2(x, y)
+					T.ok(l.at(p) >= 0.0, "%s %d: never below 0" % [ground, s])
+					top = maxf(top, l.at(p))
+					steepest = maxf(steepest, l.slope(p).length())
+			T.ok(top > 1.0, "%s %d: not flat (%.1f m)" % [ground, s, top])
+			T.ok(steepest < 0.95, "%s %d: nothing too steep to walk (%.2f)" % [ground, s, steepest])
+
+
+func test_flat_by_water_in_a_marsh_and_round_a_town() -> void:
+	var river := _sim("river", 2)
+	for y in range(0, int(river.arena.size.y), 10):
+		T.eq(river.land.at(Vector2(river.river.get_center().x, y)), 0.0, "in the river, y %d" % y)
+	for f in _sim("marsh", 2).terrain:
+		if f.kind == "marsh":
+			T.near(_sim("marsh", 2).land.at(f.pos), 0.0, 0.01, "in the marsh at %s" % f.pos)
+			break
+	var town := BattleSim.new(Presets.built([{ faction = "humans", controller = "ai", units = { spearman = 100 } }, { faction = "dead", controller = "ai", units = { swarm = 60 } }] as Array[Dictionary], "siege", { wall = 1 }, 3))
+	for b: Dictionary in town.blocks:
+		for p in [b.rect.position, b.rect.end, b.rect.get_center()]:
+			T.eq(town.land.at(p), 0.0, "a %s at %s" % [b.piece, p])
+
+
+## The drawn corners are the heights the men stand at, and a pick through the lens lands on the same spot.
+func test_mesh_and_picks_agree_with_the_heights() -> void:
+	var sim := _sim("hills", 6)
+	var view := BattleView.new()
+	tree.root.add_child(view)
+	view.setup(sim, [Color.BLUE, Color.RED] as Array[Color])
+	var verts: PackedVector3Array = view.ground.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var worst := 0.0
+	for i in range(0, verts.size(), 13):
+		worst = maxf(worst, absf(verts[i].y - view.land_height_at(Vector2(verts[i].x, verts[i].z))))
+	T.ok(worst < 0.01, "mesh against heights: %.3f m" % worst)
+	var rig := CameraRig.new()
+	tree.root.add_child(rig)
+	rig.bounds = sim.arena
+	rig.height_at = view.land_height_at
+	var picks := 0
+	for d in [20.0, 60.0]:
+		rig.distance = d
+		for k in 5:
+			rig.focus = sim.arena.position + sim.arena.size * Vector2(0.2 + 0.15 * k, 0.5)
+			T.ok(rig.centre_point().distance_to(rig.focus) < 0.2, "the middle of the picture is the focus")
+			for off in [Vector2(6, 4), Vector2(-7, 3), Vector2(2, -6)]:
+				var p: Vector2 = rig.focus + off
+				var at := Vector3(p.x, view.land_height_at(p), p.y)
+				var got: Vector2 = rig.ground_point(rig.camera.unproject_position(at))
+				if got.distance_to(p) > 0.3: # only a crest in front of it may hide it
+					var eye: Vector3 = rig.camera.global_position
+					T.ok(Vector2(eye.x, eye.z).distance_to(got) < Vector2(eye.x, eye.z).distance_to(p), "a miss is nearer: %s for %s" % [got, p])
+				else:
+					picks += 1
+	T.ok(picks >= 25, "picks land where they point (%d of 30)" % picks)
+	rig.free()
+	view.free()

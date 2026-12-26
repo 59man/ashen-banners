@@ -22,6 +22,7 @@ const CLOSE_PITCH := 30.0
 const CLOSE_FOV := 50.0
 const FAR_FOV := 75.0
 const FAR_VIEW := 60.0
+const RAY_STEP := 3.0 # metres a pick walks along its ray before it looks at the land again
 var close_view := true
 ## Ground height at a sim point (BattleView.land_height_at); the camera looks at the land under its focus, not at sea level.
 ## Unset (the campaign map, tests) = flat at 0.
@@ -100,13 +101,39 @@ func follow(point: Vector2, dt: float) -> void:
 	focus = focus.lerp(point, 1.0 - exp(-FOLLOW_RATE * dt))
 
 
-## Where the ray through `screen_pos` meets the level plane `height` metres up (the ground by default), as a sim point.
-func ground_point(screen_pos: Vector2, height := 0.0) -> Vector2:
+## Where the ray through `screen_pos` meets the land, or the level plane `height` metres up when one is given, as a sim point.
+func ground_point(screen_pos: Vector2, height := NAN) -> Vector2:
 	var o := camera.project_ray_origin(screen_pos)
 	var n := camera.project_ray_normal(screen_pos)
 	if n.y > -0.0001:
 		return focus # parallel or upward: cannot happen at pitch 55
-	var hit := o + n * ((height - o.y) / n.y)
+	if is_nan(height) and height_at.is_valid():
+		return _land_point(o, n)
+	var hit := o + n * (((0.0 if is_nan(height) else height) - o.y) / n.y)
+	return Vector2(hit.x, hit.z)
+
+
+## The first place the ray from `o` along `n` goes under the land (never below 0): walked in RAY_STEP metres, then halved.
+func _land_point(o: Vector3, n: Vector3) -> Vector2:
+	var end := -o.y / n.y
+	var over := 0.0
+	var under := end
+	var t := RAY_STEP
+	while t < end:
+		var p := o + n * t
+		if p.y <= height_at.call(Vector2(p.x, p.z)):
+			under = t
+			break
+		over = t
+		t += RAY_STEP
+	for i in 10:
+		var mid := (over + under) * 0.5
+		var p := o + n * mid
+		if p.y <= height_at.call(Vector2(p.x, p.z)):
+			under = mid
+		else:
+			over = mid
+	var hit := o + n * under
 	return Vector2(hit.x, hit.z)
 
 
@@ -114,11 +141,12 @@ func ground_point(screen_pos: Vector2, height := 0.0) -> Vector2:
 ## camera's view box for the minimap.
 func view_corners() -> PackedVector2Array:
 	var s := camera.get_viewport().get_visible_rect().size
+	var level := target_height() # one level will do for the map's box
 	var corners := PackedVector2Array()
-	corners.append(ground_point(Vector2.ZERO))
-	corners.append(ground_point(Vector2(s.x, 0.0)))
-	corners.append(ground_point(s))
-	corners.append(ground_point(Vector2(0.0, s.y)))
+	corners.append(ground_point(Vector2.ZERO, level))
+	corners.append(ground_point(Vector2(s.x, 0.0), level))
+	corners.append(ground_point(s, level))
+	corners.append(ground_point(Vector2(0.0, s.y), level))
 	return corners
 
 
