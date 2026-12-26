@@ -86,6 +86,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 122. **Bug:** men on the march move unnaturally. First after the merge of 115 and 116, which change the same thing: film it, measure, fix the cause.
 - [ ] 123. **Bug:** battle music and the defeat or victory music play at once: the battle music fades out first. Small: right after 122.
 - [ ] 124. A person's regiments start the battle on Hold, not on Follow; reinforcements too. Small: with 122 and 123.
+- [ ] 125. The bar of shots left (95) lies flat under the morale bar, not upright at the card's edge. Small: with 124.
 - [ ] 78, second half. Remake the 19 tracks that do not sound medieval or orchestral (no longer on hold: owner, 2026-12-26). One take at a time in the background, beside the other work.
 - The owner's choices for 69, 76, 84, 90, 110 and 119 are laid out in `docs/suggestions/README.md` (2026-12-26); all answered on 2026-12-26.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.

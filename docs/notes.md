@@ -216,3 +216,5 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **124. At the start of a battle the regiments hold their position by themselves; they do not follow the captain** (owner, 2026-12-26). Looked up: every regiment is made under the order to follow (`BattleSim._new_band` with `Order.FOLLOW` where
   the armies are placed), so it walks after the hero as soon as he moves. Way: a person's regiments start on Hold where they were deployed, facing the foe; Follow stays an order he can give. The computer gives its own orders and is not touched;
   reinforcements that arrive later the same way; the tutorial and the help say so.
+- [ ] **125. The bar of shots left stands below the morale bar on a shooting regiment's card** (owner, 2026-12-26). Looked up: a bar of shots is already built with note 95 (not yet in the game he plays), but as an upright bar at the edge of the
+  card (`UnitCard.set_ammo`, drawn in the regiment card). Way: a third flat bar under health and morale, the same width, in its own colour, amber when low and red when empty; only on shooters; the small card too.
