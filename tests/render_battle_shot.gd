@@ -6,6 +6,7 @@ extends SceneTree
 ## --spell: after --seconds the sim steps on with the view drawing every step until that spell is cast (at most 20 s more), and
 ## the camera looks at its ring (a spell's ring shows 0.6 s, BattleView._show_spell).
 ## --live=S: after the rest, S more seconds with the view drawing a frame every step (missiles fly, dust and blood play; phase 10).
+## --bodies: with --live=S, the camera goes where most men have fallen (owner note 74).
 ## --raise: the same for the first raise event (phase 8 Part 2; BattleView._show_raise draws a short green-grey ring there).
 ## --ground (field preset): the terrain a campaign field battle on that ground gets (CampaignData.GROUND); use --distance=140 for the widest view.
 ## --all-buildings (a siege preset, after --size and --style): every building that holds a place stands, one on each place.
@@ -50,6 +51,7 @@ func _initialize() -> void:
 	var rams := 0
 	var mangonels := 0
 	var rocks := 0
+	var bodies := false # --bodies: the whole of --live is played but only its end drawn, and the camera looks where most fell
 	var volley_wait := false # --volley: step on until the first Ribauldequin fires, --live=S later is the picture
 	var volley_by := "" # --volley=musketeer: until the first shot of this troop
 	var rock_wait := false # phase 8 Part 3: step on until the first rock event and look at its dust burst
@@ -70,6 +72,8 @@ func _initialize() -> void:
 			raise_wait = true
 		elif a.begins_with("--weather="):
 			weather = a.get_slice("=", 1)
+		elif a == "--bodies":
+			bodies = true
 		elif a.begins_with("--live="):
 			live = float(a.get_slice("=", 1))
 		elif a.begins_with("--seconds="):
@@ -284,8 +288,18 @@ func _initialize() -> void:
 		sim.step()
 		view.set_banners(sim.band_banners(viewer), { }) # as in the game: a landed charge is marked over them
 		view.sync(1.0, BattleSim.STEP, sim.events)
-		if not volley_wait or sim.time > live_end - 0.7: # after a volley only the last moments are drawn: the frames are slow without a graphics card
+		if not (volley_wait or bodies) or sim.time > live_end - 0.7: # after a volley only the last moments are drawn: the frames are slow without a graphics card
 			await process_frame
+	if bodies:
+		var most := 0
+		var fell := sim.units.filter(func(u: SimUnit) -> bool: return u.dead and not u.structure)
+		for u: SimUnit in fell:
+			var heap := fell.filter(func(o: SimUnit) -> bool: return o.pos.distance_to(u.pos) < 6.0).size()
+			if heap > most:
+				most = heap
+				focus = u.pos
+		rig.focus = focus
+		print("BODIES ", view.renderer.body_count(), " fallen=", fell.size(), " here=", most)
 	if live > 0.0 and focus == Vector2.INF: # look where the newest arrows came down
 		for m in view.missiles._queue:
 			if m.stuck:

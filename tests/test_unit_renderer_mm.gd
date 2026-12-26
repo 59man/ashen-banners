@@ -77,7 +77,28 @@ func test_flash_and_death_and_release() -> void:
 	for i in 100:
 		frame(us, 2 + i, 1.0)
 	T.eq(r.visible_count(), 0, "the corpse is gone after the fall")
-	T.eq(groups()[0].multimesh.visible_instance_count, 0, "nothing left to draw")
+	T.eq(groups()[0].multimesh.visible_instance_count, 0, "no longer among the living")
+	T.eq(r.body_count(), 1, "his body stays (owner note 74)")
+	var body: PackedFloat32Array = r._bodies.values()[0].mm.buffer
+	T.near(body[3], 2.0, 0.01, "where he fell")
+	T.eq(body[17], float(UnitRenderer.BODY_TINT), "darker than the living")
+	r.play({ kind = "raise", id = 2, at = Vector2(9, 9) })
+	T.eq(r.body_count(), 1, "somebody else was raised")
+	r.play({ kind = "raise", id = 2, at = Vector2(2.5, 2) })
+	frame(us, 200)
+	T.eq(r.body_count(), 0, "raised: he gets up")
+	T.eq(r._bodies.values()[0].mm.visible_instance_count, 0, "and is no longer drawn there")
+
+
+func test_what_was_called_from_below_leaves_no_body() -> void:
+	var u := unit(1, "spearman", 0, Vector2(2, 2))
+	u.summoned = true
+	var us: Array[SimUnit] = [u]
+	frame(us, 0)
+	u.dead = true
+	for i in 10:
+		frame(us, 1 + i, 1.0)
+	T.eq(r.body_count(), 0, "gone where it came from")
 
 
 func test_ring_follows_the_unit() -> void:

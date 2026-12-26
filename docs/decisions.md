@@ -1689,3 +1689,10 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
   Gilded Lancer -0.51 (Doom Rider -0.64), Ash Arbalest -0.73 and Longshot -0.77 (Longbowman -0.74). The Buckler Man was far too cheap (0.71 at 17 gold): 22 gold, as the Pikeman. Not measured again after that.
 - The big ones, 1500 gold of foot with and without one of them, mean value left: Bone Giant better than its price (-0.02 against -0.28 without it, with Ossuary Guards), Mortar and Tusk Ram a little under it, as the older Volley Cart and Colossus; the Ember Censer
   and the Boiler Wagon were well under it: Censer 230 to 190 gold and its burst 70 to 100, Wagon 430 to 340. The Censer stayed weak in the open (0.07 against 0.29 without): it is made for sieges, and belongs to the price round (29) with the others.
+
+## Dead bodies stay (note 74), 2026-12-26
+
+- A fallen man, horse, beast or giant lies where he fell until the battle ends, along the slope, darker than the living and with his flames out; a broken engine leans there as a wreck. Who falls off a ladder falls to the ground. What was called from
+  below leaves no body. A man who is raised takes the nearest body within 1.6 m with him.
+- Drawn by `UnitRenderer._lay_down` into a second MultiMesh for each look, written once when he lies still and without a shadow. No limit was needed: living and dead together are never more than came to the battle (and were drawn at its start).
+  The simulation keeps every fallen unit with its place (`BattleSim.units`, `dead`), which is what the snake people of note 71 will eat.

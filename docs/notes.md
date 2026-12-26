@@ -53,8 +53,6 @@ Added 2026-12-24 ("do every note, in order"):
   To settle in the design: how their fear differs from the Hollow Host's (`fear` in a unit block).
   Bodies are mixed: common troops and spider riders have legs, with a snake head, scales and a tail (the present animations fit); elites and heroes have a snake's lower body instead of legs (new rig). They live in real towns that look
   like Mayan pyramids. Creatures besides the spider riders: a giant snake, poison spitters, big hunting cats; big gorillas are possible too.
-- [ ] **74. Dead bodies stay on the battlefield** (owner, 2026-12-25). Looked up: a fallen man tips over and sinks into the ground within 1 s (`DEATH_TIME`, `DEATH_SINK` in `view/unit_renderer.gd`), and the simulation keeps no place
-  for him. For note 71 the simulation must know where bodies lie and how much is left to eat. To measure first: up to 3000 bodies drawn at once. Before 71.
 - [ ] **75. Skeleton animation for animals: snakes and spiders, and the mounts and beasts there are now** (owner, 2026-12-25: "for the beast ones also, probably for Briarhorn Kin and horses"). Looked up: every unit is moved as stiff parts by the
   vertex shader (`GameData.ANIM`, `view/unit_anim.gdshaderinc`); a horse's leg has one joint below the hip, its back and neck do not bend. Four-legged today: horses of the riders (Squire, Rider, Outrider, Knight, Barrow Rider, Doom Rider),
   the beasts (Charger, Ghoul Hound, War Hound) and the centaurs of the Kin with the Brood Chief. The Kin on two legs (Brute, Gorehorn, Bramblehide, Horn Caller) and the men stay with stiff parts; the giants (Colossus,

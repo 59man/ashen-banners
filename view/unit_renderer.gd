@@ -19,7 +19,11 @@ const FLASH_TIME := 0.1
 const FLASH_ALPHA := 0.5 # fixed for the whole flash, no fade
 const DEATH_TIME := 1.0 # tip over for the first part, sink for the rest
 const DEATH_TIP := 0.4 # fraction of DEATH_TIME spent tipping
-const DEATH_SINK := 0.6 # metres
+const DEATH_SINK := 0.6 # metres, for one that leaves no body (called from below, or drawn as a node)
+const BODY_TINT := 5 # the tint step of a dead man: darker, his flames out (team_colour_mm.gdshader)
+const BODY_LIFT := { man = 0.14, giant = 0.45, rider = 0.34, beast = 0.34, engine = 0.0 } # metres: half the thickness of what lies there
+const WRECK_TILT := 0.3 # radians: a broken engine leans, it does not lie down
+const BODY_NEAR := 1.6 # metres round the spot where a man is raised: that body gets up
 const FALLBACK_COLOUR := Color(0.5, 0.5, 0.5)
 const POINTED := 1024 # added to a man's blend code while the pointer is on his regiment
 const POINT_FOE := Color(0.75, 0.08, 0.04)
@@ -52,6 +56,7 @@ class Group extends RefCounted:
 	var arm := "" # the GameData.ARMS block its blow leads with (a weapon led by both hands, a drawn bow), for the cheer
 	var buf := PackedFloat32Array()
 	var n := 0
+	var dirty := false # the bodies: written once, sent once
 
 
 const ROLL_STEPS := 128 # of a wheel's turn (team_colour_mm.gdshader)
@@ -100,6 +105,7 @@ class Slot extends RefCounted:
 	var lunge_dir := Vector2.ZERO
 	var flash := 0.0 # seconds left
 	var flash_on := false # the overlay is on (a frame hitch longer than FLASH_TIME still shows it for one frame)
+	var stays := false # his body stays where it fell (owner note 74)
 	var dying := -1.0 # seconds since death started, -1 = alive
 	var radius := 0.5
 	var climb_y := -1.0 # height on a ladder or the stairs (the sim's SimUnit.climb, .stair), -1 when not on one
@@ -116,6 +122,7 @@ var multimesh := false # set before setup(): draw by MultiMesh (the view takes S
 var struck: Array[Dictionary] = [] # blows about to land, of the last sync: { by, on } unit ids, for the sounds
 var held := { } # ids of dead units that stay standing until a `death` event plays (BattleView holds them while their killing missile flies)
 var _groups := { } # key, look index and side -> Group
+var _bodies := { } # the Group of the living -> the Group of its dead (never more men in both than came to the battle)
 var _mm_shader: Shader
 var _meshes := { } # key to Array[Mesh]: the looks of that troop (empty when the model could not be loaded)
 var _slots := { } # unit id to Slot
@@ -208,6 +215,10 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 			drawn += 1
 	for g: Group in _groups.values():
 		_flush(g)
+	for g: Group in _bodies.values():
+		if g.dirty:
+			g.dirty = false
+			_flush(g)
 	if drawn != _slots.size(): # some slot's unit left the list
 		for id: int in _slots:
 			if _slots[id].seen != _stamp:
@@ -269,6 +280,8 @@ func play(event: Dictionary) -> void:
 			var s: Slot = _slots.get(event.id)
 			if s != null and s.dying < 0.0:
 				_start_dying(s)
+		"raise":
+			_take_body(event.at)
 
 
 ## A shooter about to shoot draws his bow (the sim shoots when `cooldown` is over and his target is in reach): the aim clip
@@ -441,6 +454,54 @@ func _start_dying(s: Slot) -> void:
 	_play_once(s, GameData.clip_for(s.rig, "die"))
 	s.prev_pos = s.cur_pos
 	s.prev_yaw = s.cur_yaw
+	s.climb_y = -1.0 # off the ladder: he falls to the ground
+
+
+## The dead man lies there from now on, in the look he had.
+func _lay_down(s: Slot, b: Basis) -> void:
+	var body: Group = _bodies.get(s.group)
+	if body == null:
+		body = Group.new()
+		_make_mesh(body, s.group.mm.mesh)
+		body.node.material_override = s.group.node.material_override
+		body.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_bodies[s.group] = body
+	s.group = body
+	s.tint = BODY_TINT
+	s.flash_on = false
+	s.fade = 0.0
+	s.under = 0
+	s.band = -2
+	_write(s, b)
+	body.dirty = true
+
+
+## The body nearest to `at` is gone: he stands up again, or was eaten.
+func _take_body(at: Vector2) -> void:
+	var best: Group = null
+	var pick := -1
+	var near := BODY_NEAR
+	for g: Group in _bodies.values():
+		for i in g.n:
+			var d := at.distance_to(Vector2(g.buf[i * MM_STRIDE + 3], g.buf[i * MM_STRIDE + 11]))
+			if d < near:
+				near = d
+				best = g
+				pick = i
+	if best == null:
+		return
+	best.n -= 1 # the last one takes its place
+	for k in MM_STRIDE:
+		best.buf[pick * MM_STRIDE + k] = best.buf[best.n * MM_STRIDE + k]
+	best.dirty = true
+
+
+## Test hook: how many bodies lie on the field.
+func body_count() -> int:
+	var n := 0
+	for g: Group in _bodies.values():
+		n += g.n
+	return n
 
 
 ## Positions and poses one slot; returns false when its death animation ended and the slot was released.
@@ -467,12 +528,15 @@ func _pose(s: Slot, id: int, blend: float, dt: float) -> bool:
 			s.node.material_overlay = null
 	if s.dying >= 0.0:
 		s.dying += dt
-		if s.dying >= DEATH_TIME:
+		var k := minf(s.dying / DEATH_TIME, 1.0)
+		tip = smoothstep(0.0, DEATH_TIP, k)
+		if s.stays:
+			y += BODY_LIFT.get(s.rig, 0.2) * s.scale * tip
+		else:
+			y -= DEATH_SINK * smoothstep(DEATH_TIP, 1.0, k)
+		if k >= 1.0 and not s.stays:
 			_release(id)
 			return false
-		var k := s.dying / DEATH_TIME
-		tip = smoothstep(0.0, DEATH_TIP, k) * (PI / 2.0)
-		y -= DEATH_SINK * smoothstep(DEATH_TIP, 1.0, k)
 		if s.group != null:
 			_advance(s, dt)
 	else:
@@ -490,12 +554,18 @@ func _pose(s: Slot, id: int, blend: float, dt: float) -> bool:
 	if s.rig == "engine" and s.dying < 0.0 and not s.on_wall: # long and stiff: it lies on the slope, men and mounts stand upright
 		b = ground_tilt.call(p) as Basis * b
 	if tip != 0.0:
-		b *= Basis(Vector3.RIGHT.rotated(Vector3.UP, _fall_of(s)), -tip)
+		if s.stays and not s.on_wall: # he lies along the slope
+			b = Basis().slerp(ground_tilt.call(p), tip) * b
+		b *= Basis(Vector3.RIGHT.rotated(Vector3.UP, _fall_of(s)), -tip * (WRECK_TILT if s.rig == "engine" else PI / 2.0))
 	if sway != 0.0:
 		b *= Basis(Vector3.FORWARD, sway)
 	if s.scale != 1.0:
 		b = b.scaled_local(Vector3.ONE * s.scale)
 	s.pos = Vector3(p.x, y, p.y)
+	if s.dying >= DEATH_TIME:
+		_lay_down(s, b)
+		_release(id)
+		return false
 	if s.group != null:
 		_write(s, b)
 	else:
@@ -508,7 +578,7 @@ func _fall_of(s: Slot) -> float:
 	match s.rig:
 		"man", "giant":
 			return s.phase * 0.5 - PI * 0.5 if int(s.phase * 100.0) % 4 != 0 else s.phase # most on the back half, some on the face
-		"rider", "beast":
+		"rider", "beast", "engine":
 			return PI * 0.5 if s.phase > PI else -PI * 0.5
 	return 0.0
 
@@ -657,6 +727,7 @@ func _new_slot(u: SimUnit) -> Slot:
 		var blow := GameData.clip_for(s.rig, s.attack)
 		s.group.arm = GameData.ANIM[blow].get("arm", "") if blow != "" else ""
 		_dress(s.group)
+		s.stays = not u.summoned
 		_slots[u.id] = s
 		return s
 	var n: MeshInstance3D = _free.pop_back() if not _free.is_empty() else MeshInstance3D.new()
@@ -680,10 +751,11 @@ func _release(id: int) -> void:
 
 
 func _exit_tree() -> void:
-	for g: Group in _groups.values(): # no MultiMesh outlives the node (they leaked at exit)
+	for g: Group in _groups.values() + _bodies.values(): # no MultiMesh outlives the node (they leaked at exit)
 		g.node.multimesh = null
 		g.mm.mesh = null
 	_groups.clear()
+	_bodies.clear()
 	_slots.clear()
 
 
@@ -692,14 +764,7 @@ func _group_of(key: String, side: int, look: int, mesh: Mesh) -> Group:
 	var g: Group = _groups.get(gk)
 	if g == null:
 		g = Group.new()
-		g.mm = MultiMesh.new()
-		g.mm.transform_format = MultiMesh.TRANSFORM_3D
-		g.mm.use_colors = true
-		g.mm.use_custom_data = true
-		g.mm.mesh = mesh
-		g.mm.custom_aabb = AABB(Vector3(-600, -10, -600), Vector3(1200, 60, 1200)) # units spread over the arena: never culled by the origin
-		g.node = MultiMeshInstance3D.new()
-		g.node.multimesh = g.mm
+		_make_mesh(g, mesh)
 		if _mm_shader == null:
 			_mm_shader = load("res://view/team_colour_mm.gdshader")
 		var m := ShaderMaterial.new()
@@ -711,9 +776,20 @@ func _group_of(key: String, side: int, look: int, mesh: Mesh) -> Group:
 		m.set_shader_parameter("point_color", _point_colour(side))
 		g.side = side
 		g.node.material_override = m
-		add_child(g.node)
 		_groups[gk] = g
 	return g
+
+
+func _make_mesh(g: Group, mesh: Mesh) -> void:
+	g.mm = MultiMesh.new()
+	g.mm.transform_format = MultiMesh.TRANSFORM_3D
+	g.mm.use_colors = true
+	g.mm.use_custom_data = true
+	g.mm.mesh = mesh
+	g.mm.custom_aabb = AABB(Vector3(-600, -10, -600), Vector3(1200, 60, 1200)) # units spread over the arena: never culled by the origin
+	g.node = MultiMeshInstance3D.new()
+	g.node.multimesh = g.mm
+	add_child(g.node)
 
 
 func _colour_of(side: int) -> Color:
