@@ -1640,3 +1640,6 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
   fight on. Measured against 100 defenders of a town: 180 and 300 attackers win as before; 100 broke after a third of them had fallen (before: one win of two with 74 dead). The Dead crumble instead.
 - Neutral towns (101): `CampaignData.NEUTRAL_STAGES`, three building sets a size drawn by the map's seed, the garrison x1.0 to 1.3 with them; the one nearest to each home is always plain. Scripted campaigns, small and medium, seeds 1 and 2: 3 to 4 neutral
   towns left on turn 30 (before 2 to 4), first town taken on turn 6 to 11 (6 to 15): the pace stayed.
+- Horn-Caller (107): an infantryman with a thorned club (130 hp, 18 dmg, 0.9 s, 20 to a regiment, 37 gold); while he stands, every man of his side within 12 m moves 1.2 and strikes 1.25 times as well (`aura` in his block, `BattleSim._auras`, no
+  casting). 20 of him beside 40, 80 or 120 Brutes are worth 27 to 31 more Brutes. Any troop block may have an `aura`.
+- Grenade (106): the same harm as before, only seen and heard (`BattleView._blast`, `blast_1..3.ogg`).

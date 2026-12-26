@@ -1748,7 +1748,6 @@ func test_a_mages_card_tells_what_its_spell_did() -> void:
 	T.near(card.spell_sum[1], hurt.hp - before, 0.01, "as much as he got")
 	T.eq(UnitStats.spell_done("lamp_sister", card.spell_sum), "Healed %d health so far" % roundi(hurt.hp - before), "in words")
 	T.eq(UnitStats.spell_done("lamp_sister", []), "", "nothing before the first")
-	T.eq(UnitStats.spell_done("horn_caller", [1, 0.0]), "Cast 1 time so far", "a buff counts its casts")
 	for k: String in GameData.UNITS:
 		if GameData.UNITS[k].has("spell"):
 			T.ok(UnitStats.spell_done(k, [2, 3.0]).ends_with(" so far"), k)

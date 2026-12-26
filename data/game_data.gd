@@ -12,7 +12,8 @@ class_name GameData
 ## summoned = called onto the field by a summon spell (SPELLS kind "summon"), never hired: no army, no loss, vanishes when only summoned troops (and engines) of its side are left. martyr = an ember_mend heal takes its share (SPELLS sacrifice) from the nearest one.
 ## cleave = a melee blow also hits up to this many foes in all (the target first, then the nearest others in reach in front of the troop; BattleSim._hit). A cav troop with a reach of RANGED_REACH or more is a mounted shooter: it shoots as a shooter and rides as cavalry.
 ## undead = immune to fear (phase 8 Part 2, design Ruling 5; fear_immune); fear = the morale a second its band takes from each living foe band within FEAR_RADIUS of one of its men; raise = { radius, max }: men of either side that die within radius of one of its band's men rise as its side's raise_key troop (RAISE_DELAY, RAISE_CHANCE, at most max a battle a band).
-## spell = a SPELLS key: the troop is a mage (cls "mage"; the Beasts' Horn-Caller is infantry with a horn) that casts it every attack_time instead of shooting (BattleSim._cast); its dmg is the spell's power (damage, or health for a heal), melee_dmg its dagger inside min_reach. batch = troops hired at once (default CampaignData.RECRUIT_BATCH).
+## aura = { radius, effect }: while the troop stands, every man of its side within `radius` metres of one of them has the EFFECTS key `effect` (BattleSim._auras).
+## spell = a SPELLS key: the troop is a mage (cls "mage") that casts it every attack_time instead of shooting (BattleSim._cast); its dmg is the spell's power (damage, or health for a heal), melee_dmg its dagger inside min_reach. batch = troops hired at once (default CampaignData.RECRUIT_BATCH).
 ## missile = a MISSILES key: what the troop shoots, drawn flying from the shooter to the target (view/missiles.gd; every rng troop, the centaurs, the shooting engines and the tower have one; mages, heroes and rams none).
 ## ammo = a shooter's shots in a battle (absent = no limit; a siege's defenders have none); at 0 its reach is min_reach and it fights as a melee man (audit PLAY-07).
 ## kite = a mounted shooter rides away from a foe closer than this x its reach while its band has Charge (BattleSim._update).
@@ -1635,20 +1636,19 @@ const UNITS := {
 		name = "Horn-Caller",
 		icon = "horn_blast",
 		faction = "beasts",
-		cls = "inf", # not a mage: it stands in the line and blows its horn (`spell` war_horn, a buff)
+		cls = "inf", # he fights in the line, his horn at his hip; the men round him go faster and hit harder while he stands (`aura`, owner note 107)
 		sub = "horn",
 		tier = 1, # hired; never promoted
-		spell = "war_horn",
-		hp = 70.0,
-		dmg = 0.0,
-		reach = 25.0,
-		min_reach = 4.0,
-		melee_dmg = 8.0,
-		attack_time = 8.0,
+		aura = { radius = 12.0, effect = "horn_call" },
+		regiment = 20,
+		hp = 130.0,
+		dmg = 18.0,
+		reach = 1.3,
+		attack_time = 0.9,
 		speed = 9.5,
-		upkeep = 2.8,
+		upkeep = 1.8,
 		radius = 0.45,
-		cost = 70,
+		cost = 37, # 40 Brutes and 20 of him beat 66 Brutes and lose to 72, near the same with 80 and 120
 		recruit = { building = "pens", level = 2 },
 		batch = 2,
 		morale = 45.0,
@@ -3297,7 +3297,8 @@ const EFFECTS := {
 	"war_cry": { time = 5.0, attack_speed = 2.0 },
 	"steadfast": { time = 8.0, armour = 2.0, morale_loss = 0.5 },
 	"rot": { time = 12.0, dmg = 0.6, dmg_taken = 1.4 },
-	"frenzy": { time = 8.0, speed = 1.2, dmg = 1.2 }, # the war horn's (Task 13 mage_check: dmg 1.15, radius 10, every 10 s won 0/5; 1.2, 12 m, every 8 s 3/5)
+	"frenzy": { time = 8.0, speed = 1.2, dmg = 1.2 }, # the heroes' war horn (Task 13 mage_check: dmg 1.15, radius 10, every 10 s won 0/5; 1.2, 12 m, every 8 s 3/5)
+	"horn_call": { time = 1.2, speed = 1.2, dmg = 1.25 }, # the Horn-Caller's aura, given anew every half second (BattleSim._auras)
 	"blind": { time = 18.0, reach = 0.6, attack_speed = 0.5 }, # phase E Task 11 mage_check: 20 s 5/5, 10 and 15 s 1/5, 18 s 3/5; the Veiled Seer's (Task 13d mage_check: the plan's x1.5 attack time for 10 s won 0/5 or 1/5 at any power; x2 for 20 s: see the Seer's dmg)
 	"bulwark": { time = 10.0, armour = 2.0, dmg_taken = 0.8 }, # the Castellan's (phase 9 Part 3; the four are first guesses, see tests/hero_check.gd)
 	"grave_vigour": { time = 10.0, attack_speed = 1.25, dmg_taken = 0.85 }, # the Bone Reeve's
@@ -4321,21 +4322,6 @@ const SPELLS := {
 		ai_dps = 3.5,
 		short = "weakens the strongest foe in reach",
 		desc = "strikes the foe in reach with the most health (the Captain first, one not rotting yet) for its power; it then deals x0.6 and takes x1.4 damage for 12 s.",
-	},
-	"war_horn": {
-		name = "War horn",
-		kind = "buff",
-		targets = 1,
-		below = 1.0,
-		radius = 12.0,
-		effect = "frenzy",
-		friendly = 0.0,
-		morale = 0.0,
-		colour = Color("#e0a050"),
-		fx = { look = "pulse" },
-		ai_dps = 0.0,
-		short = "speed and harder blows for the men nearest the foe",
-		desc = "own troops within 12 m of the own troop nearest the foe move x1.2 as fast and deal x1.2 damage for 8 s.",
 	},
 	"ash_storm": {
 		name = "Ash storm",

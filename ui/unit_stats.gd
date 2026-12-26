@@ -169,6 +169,8 @@ static func rows(key: String, side: int, sim: BattleSim, selected := -1, hp := -
 		out.append(["Called", "never a loss, never routs", "skull"])
 	if u.martyr:
 		out.append(["Martyr", "heals cost it health", "heart"])
+	if d.has("aura"):
+		out.append(["Aura", "all within %d m: %s" % [roundi(d.aura.radius), effect_words(d.aura.effect)], "charge"])
 	if d.has("spell"):
 		out.append(["Craft" if GameData.SPELLS[d.spell].get("craft", false) else "Spell", GameData.SPELLS[d.spell].name, d.get("icon", "flame")])
 	if d.get("engine", false):

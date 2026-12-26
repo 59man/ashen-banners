@@ -86,9 +86,6 @@ Added 2026-12-24 ("do every note, in order"):
   First a list for him to choose from, as with 69.
   **His answer (2026-12-26): yes to the lists for 69 and 84 in `docs/suggestions/README.md`, the Bone Giant and the Lamp Wagon too.** Read as the recommended ones: Kin: the four chosen before and the Antler Warden (K1); Covenant: the three chosen before, the
   Drowned Brother (S1) and the Thing from the Well (S2); Crown: Sun Guard, Longshot, Gilded Lancer, Mortar, Buckler Man, Boiler Wagon (N1 to N6); Lamp Wagon (L1); Bone Giant (H1). Not taken: Moss Stalker (K2), Tide Maw (S3).
-- [ ] **107. The Horn-Caller should give his buff passively and fight as an infantry unit** (owner, 2026-12-26). Looked up: he is an infantry block with a horn (`UNITS.horn_caller`), but blows it as a spell at every `attack_time` instead of
-  striking (`BattleSim._cast`). Way: his buff becomes an aura round him that always works while he lives and has not routed (as the heroes' army skills, shown by the gold ring), no casting; he gets a real blow (club or axe, its clip through
-  the skill `unit-animation`), and the horn hangs at his belt or is blown once when a charge begins. Balance measured, his regiment size looked at.
 - [ ] **109. Fewer formations: remove those no longer needed, keep a few for the troops they fit** (owner, 2026-12-26). His examples: a charge formation for cavalry, a shield wall for shield units, and a spear wall in which spears, halberds and
   similar weapons are braced; each gives buffs and debuffs (higher defence, lower speed and so on). Looked up: `GameData.SHAPES` has six (line, shield wall, loose, hollow square, ring, wedge), given out by class (`classes`), so any infantry can
   form a shield wall. Way: line stays as the normal state; shield wall only for troops with a shield, wedge only for cavalry, a new spear wall for long weapons (braced against charges, slow, weak in the flank); hollow square, ring and loose go,

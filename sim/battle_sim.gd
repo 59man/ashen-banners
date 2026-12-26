@@ -27,6 +27,7 @@ enum Morale {
 	CRUMBLING,
 }
 
+const AURA_EVERY := 15 # steps between two calls of _auras (half a second)
 const ROUT_AHEAD := 30.0 # metres ahead a routed runner looks for blocked ground (nav waypoint)
 const MARCH_SPEED := 0.4 # m/s: a man faster than this is on the move (band_banners)
 const BAND_KEY := 100000 # BUG-56: a band key is side * BAND_KEY + band (more bands than this on one side never happen)
@@ -153,6 +154,7 @@ var _summoned_alive := 0 # living summoned troops; while any live, _vanish_summo
 var _raises: Array[Dictionary] = [] # men rising this battle, {key, side, rk, pos, at}: they arrive at `at` s (_spawn_raises)
 var _raise_band := { } # raiser key (_raiser_key) to the band its risen men join while one of them stands (_spawn_raised)
 var _raised_count := { } # raiser key to the men it has raised this battle (GameData.UNITS raise.max)
+var _aura_ids: Array[int] = [] # ids of the units with an `aura`, in spawn order (_auras)
 var _raiser_ids: Array[int] = [] # ids of the units with a `raise`, in spawn order
 var _has_fear := false # a unit with `fear` has been spawned
 var _raisers := false # a unit with `raise` is on the field (set by spawn): no raiser, _die skips the search
@@ -423,6 +425,8 @@ func step() -> void:
 			_ladder_phase(k)
 	if _summoned_alive > 0:
 		_vanish_summons()
+	if not _aura_ids.is_empty() and _step_index % AURA_EVERY == 0:
+		_auras()
 	if morale_on and _step_index % THINK_EVERY == THINK_EVERY - 1: # every man has thought once since the last (phase E Task 5)
 		_morale_bands()
 		_fear_step() # phase 8 Part 2: the Dead's aura, after the bands' own morale step
@@ -489,6 +493,8 @@ func spawn(key: String, side: int, pos: Vector2, band := -1) -> SimUnit:
 	if not (GameData.UNITS[key].get("raise", { }) as Dictionary).is_empty(): # phase 8 Part 2: _die looks only while one is here
 		_raisers = true
 		_raiser_ids.append(u.id) # OPT-05: _raiser_at looks at these only
+	if GameData.UNITS[key].has("aura"):
+		_aura_ids.append(u.id)
 	if float(GameData.UNITS[key].get("fear", 0.0)) > 0.0:
 		_has_fear = true # OPT-02: _fear_step does nothing until one is here
 	units.append(u)
@@ -1433,6 +1439,29 @@ func apply_effect(u: SimUnit, key: String, machines := false) -> void:
 	u.fx[key] = GameData.EFFECTS[key].time
 	u.refresh_fx()
 	_set_mods(u)
+
+
+## Every man of a side within the `aura` of a standing man of it gets that effect again (owner note 107: the Horn-Caller). The effect lasts
+## a little longer than the time to the next call, so it ends just after he falls, runs or walks off.
+func _auras() -> void:
+	var got := { }
+	for id in _aura_ids:
+		var u := units[id]
+		if u.dead or u.routed:
+			continue
+		var a: Dictionary = GameData.UNITS[u.key].aura
+		var r: float = a.radius
+		var lo := _cell(u.pos - Vector2(r, r), CELL)
+		var hi := _cell(u.pos + Vector2(r, r), CELL)
+		for x in range(maxi(lo.x, 0), mini(hi.x + 1, _gw)):
+			for y in range(maxi(lo.y, 0), mini(hi.y + 1, _gh)):
+				var i := _ghead[y * _gw + x]
+				while i != -1:
+					var o := i
+					i = _gnext[i]
+					if _side[o] == u.side and not got.has(o) and not _dead[o] and _pos[o].distance_squared_to(u.pos) <= r * r:
+						got[o] = true
+						apply_effect(units[o], a.effect)
 
 
 ## One step of every live effect, in id order: time runs down, an effect whose time is up ends on this step (its

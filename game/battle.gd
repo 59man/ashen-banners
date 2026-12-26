@@ -1583,7 +1583,7 @@ func _show_route() -> void:
 
 ## The rings Space shows, each {pos, r, kind, unit}: "own" = the reach of every ranged band of the selection (all own
 ## units when nothing is selected) and of the person's towers, centred on the band's units; "foe" = the same for the
-## other sides, drawn darker; "aura" = the war cry round the Captain. Read from the units' stats, so a new unit type
+## other sides, drawn darker; "aura" = the war cry round the Captain, and a troop's own aura (the Horn-Caller's). Read from the units' stats, so a new unit type
 ## with a reach shows without code. A band's ring is as far as its longest reach (a hill or wall-top lengthens it).
 ## Wall troops are in no band: they are grouped by 20 m cell.
 func range_rings() -> Array[Dictionary]:
@@ -1600,7 +1600,8 @@ func range_rings() -> Array[Dictionary]:
 		var own := u.side == human
 		if own and u.cls == "hero":
 			out.append({ pos = u.pos, r = GameData.MORALE.hero_aura_radius, kind = "aura", unit = u.id })
-		if not u.ranged or u.ammo == 0: # nothing left to shoot: no reach
+		var aura: float = GameData.UNITS[u.key].get("aura", { }).get("radius", 0.0) if own and not u.routed else 0.0
+		if aura == 0.0 and (not u.ranged or u.ammo == 0): # nothing left to shoot: no reach
 			continue
 		if own and not u.structure and not picked.is_empty() and not picked.has(u.id):
 			continue
@@ -1618,14 +1619,14 @@ func range_rings() -> Array[Dictionary]:
 				n = 0,
 				r = 0.0,
 				unit = u.id,
-				kind = "own" if own else "foe",
+				kind = "aura" if aura > 0.0 else ("own" if own else "foe"),
 				fan = deg_to_rad(u.volley.get("spread", 0.0)), # a volley cart: the angle its balls cover, towards `dir`
 				dir = u.facing,
 			}
 		var g: Dictionary = groups[key]
 		g.sum += u.pos
 		g.n += 1
-		g.r = maxf(g.r, u.reach * u.mods.get("range", 1.0) * u.high_range)
+		g.r = aura if aura > 0.0 else maxf(g.r, u.reach * u.mods.get("range", 1.0) * u.high_range)
 	for g: Dictionary in groups.values():
 		out.append({ pos = g.sum / g.n, r = g.r, kind = g.kind, unit = g.unit, fan = g.fan, dir = g.dir })
 	return out

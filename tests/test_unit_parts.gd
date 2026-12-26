@@ -58,7 +58,6 @@ const FAR_BODY := {
 	"hero": "the banner on the Captain's back, a standard carried on the body, 4.3 m up",
 	"bramblehide": "its horns and briars grow from the body, they are not carried",
 	"gorehorn": "a bull-man's horns are part of the head",
-	"horn_caller": "the war horn at the mouth is blown, not swung",
 	"fiend_caller": "the ring of ash chains round its feet lies on the ground",
 	"horror_binder": "the chains and the binding ring lie on the ground round it",
 	"bound_horror": "a monster: horns, tentacles and bound chains are its body",

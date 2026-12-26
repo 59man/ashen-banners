@@ -3037,7 +3037,7 @@ def colossus(m):
 @unit("horn_caller", "Horn-Caller", "enemy")
 def horn_caller(m):
     m.scale = FOOT
-    # a goat-horned beast-priest blowing a huge war-horn with a team pennant, a long team tabard over fur and hide
+    # a goat-horned beast-priest with a thorned club, his great war-horn at his hip, a long team tabard over fur and hide
     hoof_legs(m, "pelt", stance=.15, fy=(-.10, .10), r=.078)
     torso(m, ["hide", "hide", "pelt"], bulk=1.02)
     tabard(m, "team", zt=1.46, zb=.40, w=.17, y=.14)
@@ -3046,15 +3046,17 @@ def horn_caller(m):
     belt(m, "leather", w=.33, d=.23)
     beast_head(m, 1.62, y=-.02, s=1.0, mat_="hide", snout=.10, horns=(.16, .22, -.18))  # horns sweep back
     m.limb((0, -.11, 1.50), (0, -.13, 1.34), .04, 0, "pelt", n=4)  # goat beard
-    # the horn: mouthpiece at the lips, rising forward to a flared bell
-    mp, mid, bell = V((0, -.20, 1.56)), V((.04, -.60, 1.72)), V((.10, -1.05, 2.10))
-    with m.carry(V((.12, -.62, 1.66))):
-        m.limb(mp, mid, .022, .045, "horn", n=6)
-        m.limb(mid, bell - V((0, .08, .12)), .045, .075, "horn", n=6)
-        m.limb(bell - V((0, .08, .12)), bell + V((.01, -.09, .10)), .075, .19, "bone", n=6)  # flared bell
-        m.plate([(0, .05), (-.12, .10), (-.34, .05), (-.40, -.08), (-.22, -.10), (0, -.06)], .02, "team", X(mid + V((0, .02, -.04)), (0, 0, 0)) @ RZ)
-    barm(m, R, (-.05, -.38, 1.56), r=.05, sleeve="pelt", hint=(0, .3, -1), sw=.24, sz=1.40)
-    barm(m, L, (.12, -.62, 1.66), r=.05, sleeve="pelt", hint=(0, .3, -1), sw=.24, sz=1.40)
+    # the horn hangs from the belt at his left hip by two thongs, behind his hand: mouthpiece up at the back, bone bell down
+    mp, mid, bell = V((.26, .34, 1.10)), V((.36, .24, .86)), V((.38, .02, .68))
+    m.limb(mp, mid, .020, .050, "horn", n=6)
+    m.limb(mid, bell, .050, .080, "horn", n=6)
+    m.limb(bell, bell + V((.01, -.16, -.03)), .080, .14, "bone", n=6)  # flared bell
+    for c, hook in ((mid + (mp - mid) * .45, V((.15, .10, 1.06))), (bell + (mid - bell) * .35, V((.17, -.03, 1.06)))):
+        m.limb(c - V((0, .02, 0)), c + V((0, .02, 0)), .075, .075, "leather", n=6)  # a band round the horn
+        m.limb(c, hook, .018, .018, "leather", n=4)  # and its thong up to the belt
+    hand = barm(m, R, (-.32, -.30, 1.16), r=.055, sleeve="pelt", sw=.24, sz=1.40)
+    spiked_club(m, hand, V((.05, -.45, 1)), length=.62, head_r=.105)
+    barm(m, L, (.36, -.28, 1.06), r=.055, sleeve="pelt", hint=(0, .3, -1), sw=.24, sz=1.40)
 
 
 # ---------------------------------------------------------------- the centaurs

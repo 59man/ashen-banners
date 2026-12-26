@@ -61,7 +61,7 @@ func test_the_roster_is_data() -> void:
 	for k: String in KEYS:
 		var d: Dictionary = GameData.UNITS[k]
 		T.ok(
-			not d.has("spell") or k == "horn_caller",
+			not d.has("spell"),
 			"%s: no mages (the Horn-Caller is no mage)" % k,
 		)
 		T.ok(d.cls != "mage", "%s: no mage class (the rock thrower is the Beasts' one siege engine)" % k)
@@ -85,7 +85,7 @@ func test_promotion_lists_resolve() -> void:
 		centaur_bow = 105,
 		stampede_lord = 185,
 		war_hound = 12,
-		horn_caller = 70,
+		horn_caller = 37,
 	}
 	for k: String in want:
 		T.eq(Campaign.unit_value(k), want[k], "%s value" % k)
@@ -165,21 +165,27 @@ func test_a_troop_without_cleave_hits_one() -> void:
 	T.eq(a.hp, a.max_hp, "the next one not")
 
 
-func test_the_war_horn_drives_the_troops_near_the_foe() -> void:
+## Owner note 107: he fights in the line and drives the men round him while he stands.
+func test_the_horn_caller_drives_the_men_round_him() -> void:
 	var s := _sim()
 	var h := s.spawn("horn_caller", 0, Vector2(50, 100))
-	T.eq(h.cls, "inf", "the Horn-Caller stands with the infantry")
-	var near := s.spawn("brute", 0, Vector2(62, 100))
-	var beside := s.spawn("brute", 0, Vector2(62, 107))
-	var back := s.spawn("brute", 0, Vector2(45, 100))
+	T.ok(h.cls == "inf" and not h.mage and not h.ranged and h.dmg > 0.0, "the Horn-Caller fights with the infantry")
+	var near := s.spawn("brute", 0, Vector2(60, 100))
+	var beside := s.spawn("brute", 0, Vector2(50, 107))
+	var back := s.spawn("brute", 0, Vector2(35, 100))
 	s.spawn("recruit", 1, Vector2(70, 100))
 	s._build_grids()
-	T.ok(s._cast(h), "it blows")
+	s._auras()
 	for u: SimUnit in [near, beside]:
-		T.ok(u.fx.has("frenzy"), "frenzy within 10 m of the troop nearest the foe")
-		T.near(u.fx_speed, GameData.EFFECTS.frenzy.speed, 0.0001, "faster")
-		T.near(u.fx_dmg, GameData.EFFECTS.frenzy.dmg, 0.0001, "harder")
-	T.ok(not back.fx.has("frenzy"), "not 17 m away")
+		T.ok(u.fx.has("horn_call"), "driven within 12 m of him")
+		T.near(u.fx_speed, GameData.EFFECTS.horn_call.speed, 0.0001, "faster")
+		T.near(u.fx_dmg, GameData.EFFECTS.horn_call.dmg, 0.0001, "harder")
+	T.ok(not back.fx.has("horn_call"), "not 15 m away")
+	h.dead = true
+	s._auras()
+	for i in 60:
+		s._fx_step()
+	T.ok(not near.fx.has("horn_call"), "gone when he has fallen")
 
 
 ## Side 0 (brutes and centaurs) against spearmen and archers, every side computer-played: the centaurs ride out and shoot
