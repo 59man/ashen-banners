@@ -1601,5 +1601,9 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - **The computer on the broken land (step 7):** it explored by the eight best-looking cells it had seen, and mountains or valleys shut in by them could fill all eight: on small map 4 it held six of seven towns from turn 60 and then stood
   still for good. Now only cells it can walk to count (`CampaignAI._reach`), each by the sight it would really have there, and its armies do not all head for the same place. Ten scripted campaigns (small maps 1 to 8, medium 2 and 3) all end;
   its first attack on a home comes at turn 45 to 71 on the small ones, middle 61 (before the land, small maps 2 to 5: 52, 57, 56, 66). Slightly slower, as the land costs more to cross.
+- **Auto-resolve against fought battles on the land (step 7), all 92 setups:** `AUTO` 19/24 (0.128; it was 22/24, 0.085 on 2026-12-22), `AUTO_HOLDOUT` 29/32 (0.086), `AUTO_ROSTER` 6/8 (0.163), `AUTO_MANGONEL` 3/4 (0.113), `AUTO_LOSER` 0.206,
+  `AUTO_SIEGE` 12/24 (0.149; it was 22/24). The sieges are not the land's doing: two of them (72 and 77, one seed) were fought on `main` without the land as well, with the same course. In them the Dead stand at the gate for the whole siege
+  and it does not fall: 599 against 45 took it from 82500 to about 36000 in 9 minutes. That came between 2026-12-22 and the land, and belongs to notes 27 and O.
+  Field battles were not compared with `main`.
 - **Battle checksums** in five test files moved with step 4 and only with it: run at steps 3, 4 and 6, they are the old ones at 3 and the same new ones at 4 and 6. A simulation step on a plain with 1002 men went from about 4.9 to 6.1 ms (plains
   have slopes now); on hills it stayed at 6.1.

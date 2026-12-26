@@ -59,17 +59,25 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 95. The ammunition left is seen on each shooter's card and flag.
 - [ ] 96. Every trait, skill and gear effect names whom it affects (hero, army, a kind of troop, a radius, the enemy) and when.
 - [ ] 97. A beaten horde army leaves the place: it falls back, or is gone when beaten in its camp or with too few men.
-- [ ] 98. An attack no longer eats all movement points: the winner keeps what is left, less a fixed cost. Ask him first. With 97.
-- [ ] 99. What is left of a burnt town and of the Kin's start place, and what it takes to settle there. Ask him first. With 97.
+- [ ] 98. An attack no longer eats all movement points: the winner keeps what is left, less a fixed cost (his yes, 2026-12-26). With 97.
+- [ ] 99. The Kin stand in one place and must be beaten several times (his answer, 2026-12-26; nothing about ruins). Built as part of 97; check too why the computer's horde does not move.
 - [ ] 100. No yellow square round the back button on the tutorial's victory screen.
 - [ ] 101. Neutral towns at different stages of building, by size, distance and seed, with a garrison to match.
-- [ ] 102. **Bug, first of this list:** a right click on the gate does nothing for a ram or foot troops, only for shooting engines. And a pointer, light and mark on the gate for every troop that can strike it, not only engines. With 90.
+- [x] 102 (built 2026-12-26). A right click on a gate sends foot, riders, rams and shooting engines at it, with the ram pointer, the lit gate and a red line to it.
 - [ ] 103. Shooters without ammunition keep their place until the whole regiment is out. With 92 and 95.
 - [ ] 104. **Bug:** the controls pages run out of the screen; every page inside it at each interface size.
 - [ ] 105. **Bug:** the sim counts every hero as ranged (reach over 5 m): hits, shields and signs; a hero who fights by hand is melee.
 - [ ] 106. Grenadier: a bigger blast (flash, fire, earth, smoke, scorch) and its own sound; harm as today.
 - [ ] 107. Horn-Caller: his buff as a steady aura, and he fights as infantry.
 - [ ] 108. Halberdiers and Pikemen: a bonus against giants.
+- [ ] 109. Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go. Ask about loose first.
+- [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105.
+- [ ] 111. Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.
+- [ ] 112. A soft sound in place of the horn when units are moved before the battle.
+- [ ] 113. Reach of attacks and range of influence in two clearly different colours. With 86 and 107.
+- [ ] 114. Damage dealt and kills of a regiment in the panel under the pointer and on its card. With 85.
+- [ ] 115. **Bug:** which way troops face after a right click or a drawn line; the gold arrows and the men's marks disagree. With the bugs 102, 104, 105.
+- [ ] 116. **Bug:** troops told to go somewhere re-form first; they must set off at once. With 115.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
