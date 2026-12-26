@@ -210,3 +210,6 @@ Added 2026-12-24 ("do every note, in order"):
   on the branch, not in the game he plays); since the land each man's pace follows the slope under his own feet (`BattleSim._set_mods`, `u.grade`), so men of one rank drift apart; a man runs to catch his slot and stops dead there, and turns at once
   to where he steps (`BattleSim._update`, `u.facing`). Way: film a regiment of each kind marching, turning and wheeling on flat and hilly ground, on the merged branch; measure speed jumps, turns and sliding feet; then fix the cause.
   Through the skill `unit-animation`.
+- [ ] **123. Bug: when the defeat (or victory) screen comes up, the battle music and the defeat or victory music play at once** (owner, 2026-12-26). Looked up: the end of a battle plays the short piece over everything
+  (`Battle` to `BattleAudio.victory` / `defeat`, `_sting_play`), and nothing found so far stops or lowers the battle music for it. Way: the battle music fades out in about a second when the battle is decided, the end piece plays alone, and
+  the next screen starts its own music only after it; the end of a campaign (`UiSound.ensure` with `victory_music` / `defeat_music`) checked for the same overlap.
