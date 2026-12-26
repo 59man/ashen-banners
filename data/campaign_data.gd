@@ -480,7 +480,7 @@ const BUILDINGS := {
 		name = "Towers",
 		place = false,
 		count = [0, 2, 4],
-		tower_hp = [0.0, 9000.0, 13500.0], # a tower's hit points by the WALL's level (x GameData.GATE_HP_SCALE and the size in battle; phase 7 Ruling 13)
+		tower_hp = [0.0, 20000.0, 30000.0], # a tower's hit points by the WALL's level (x GameData.GATE_HP_SCALE and the size in battle; phase 7 Ruling 13)
 		requires = { wall = 1 },
 		levels = [
 			{ cost = 250, turns = 3, effect = "{count} towers shoot attackers" },

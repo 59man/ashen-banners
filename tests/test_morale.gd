@@ -3,7 +3,7 @@ extends RefCounted
 ## keep each rule on its own; the stepped tests run the whole sim.
 
 const MORALE_STATE_SKIRMISH := 1008116902 # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 1746337975 (older changes: git log)
-const MORALE_STATE_SIEGE := 1721478551 # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 2796777789 (older changes: git log)
+const MORALE_STATE_SIEGE := 509049191 # gates and engines (note 27, 2026-12-26) changed it on purpose, from 1721478551 (older changes: git log)
 
 
 func side(faction: String, units: Dictionary, at: Vector2, hero := "") -> Dictionary:

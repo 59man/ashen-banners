@@ -54,13 +54,19 @@ const SIEGE_LADDERS := 2 # the attacker of siege and defence brings this many la
 ## The Sun-Forged Crown (note 72) as far as it is built: three steam carts behind foot lent by the Humans.
 const CROWN_ARMY := { ribauldequin = 3, musketeer = 80, grenadier = 30, pikeman = 60, swordbearer = 40, pistoleer = 24, cuirassier = 24, engineer = 12, powder_master = 12, sun_guard = 20, longshot = 20, gilded_lancer = 16, buckler_man = 40, mortar = 1, boiler_wagon = 1 }
 const CROWN_FOE := { swarm = 160, ossuary_guard = 60, bone_spear = 60, barrow_rider = 30 }
-const OPEN_FIELD := ["field", "crossing", "roster", "starters", "crown"] # army against army in a field arena, both on open ground
+## The Coiled Throne (note 71), every kind of it that fights in the open.
+const THRONE_ARMY := {
+	fangling = 80, scaleguard = 60, flayer = 40, coil_guard = 24, dartman = 60, venom_spitter = 30, coil_archer = 20, spider_rider = 30, brood_rider = 20,
+	hunting_cat = 30, great_serpent = 1, temple_ape = 1, blood_priestess = 12, dream_speaker = 12,
+}
+const THRONE_FOE := { spearman = 120, swordsman = 60, halberdier = 30, archer = 80, crossbowman = 40, rider = 40, knight = 20, lamp_sister = 12 }
+const OPEN_FIELD := ["field", "crossing", "roster", "starters", "crown", "throne"] # army against army in a field arena, both on open ground
 const HUMANS_AT := Vector2(40, 50)
 const MIRROR_AT := Vector2(120, 50)
 
 
 static func names() -> Array[String]:
-	return ["skirmish", "last_stand", "mirror", "field", "siege", "defence", "crossing", "roster", "starters", "crown"]
+	return ["skirmish", "last_stand", "mirror", "field", "siege", "defence", "crossing", "roster", "starters", "crown", "throne"]
 
 
 ## `size` multiplies every troop count exactly (no ceiling here, the measurement needs that); the game applies
@@ -130,6 +136,11 @@ static func make(
 			st.sides = [
 				_side("crown", "human", "captain_general", CROWN_ARMY.duplicate(), Vector2.ZERO),
 				_side("dead", "ai", "", CROWN_FOE.duplicate(), Vector2.ZERO),
+			]
+		"throne":
+			st.sides = [
+				_side("throne", "human", "coiled_queen", THRONE_ARMY.duplicate(), Vector2.ZERO),
+				_side("humans", "ai", "", THRONE_FOE.duplicate(), Vector2.ZERO),
 			]
 		"crossing":
 			st.sides = [

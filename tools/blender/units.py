@@ -101,6 +101,7 @@ _mats = {}
 BODY, LEG_L, LEG_R, ARM_L, ARM_R = 0, 1, 2, 3, 4
 MOUNT_FL, MOUNT_FR, MOUNT_BL, MOUNT_BR, MOUNT_NECK = 5, 6, 7, 8, 9
 ENGINE_ARM, WHEEL = 10, 11
+TAIL, SPIDER_A, SPIDER_B = 12, 13, 14  # what creeps by the ground covered, see Model.creep and Model.stride
 
 
 def lin(h):
@@ -265,6 +266,35 @@ class Model:
             self.part_id, self.pivot = old
 
     @contextmanager
+    def creep(self, path, turn, sway, ease=.5):
+        """What is built inside is a snake's body along `path` (points from the trunk to the tip): a wave of `turn` metres runs down it with the ground
+        covered (GameData.CREEP) and swings it `sway` metres to each side, from 0 at the trunk to all of it after `ease` metres. Set m.scale first."""
+        n0 = len(self.bm.verts)
+        with self.part(TAIL, (0, 0, 0)):
+            yield
+        pts = [V(p) + self.off for p in path]
+        for v in list(self.bm.verts)[n0:]:
+            best, run = (1e9, 0.0), 0.0
+            for a, b in zip(pts, pts[1:]):
+                d = b - a
+                t = max(0.0, min(1.0, (v.co - a).dot(d) / d.length_squared))
+                best = min(best, ((a + d * t - v.co).length, run + t * d.length))
+                run += d.length
+            v[self.pl[2]], v[self.pl[1]] = best[1] * self.scale / turn, -sway * min(1.0, best[1] / ease)
+
+    @contextmanager
+    def stride(self, group, hip, foot, step, lift):
+        """What is built inside is one spider's leg from hip to foot: its foot goes `step` metres forward and back and `lift` metres up, the hip stays."""
+        n0 = len(self.bm.verts)
+        with self.part(group, (0, 0, 0)):
+            yield
+        h, d = V(hip) + self.off, V(foot) - V(hip)
+        d.z = 0
+        for v in list(self.bm.verts)[n0:]:
+            w = max(0.0, min(1.0, (v.co - h).dot(d) / d.length_squared))
+            v[self.pl[2]], v[self.pl[1]] = step * w, -lift * w
+
+    @contextmanager
     def hold(self, grip, reach=.2):
         """A weapon or shield built inside takes the part of the arm whose hand is nearest to grip (within reach);
         held by no hand (a sidearm on the belt, a banner) it stays BODY. Inside an explicit part it does nothing."""
@@ -425,8 +455,9 @@ class Model:
         zmin = min(v.co.z for v in bm.verts)
         bmesh.ops.translate(bm, vec=(0, 0, -zmin), verts=bm.verts[:])
         for v in bm.verts:  # the pivots follow the same scale and lift
-            v[self.pl[1]] *= self.scale
-            v[self.pl[2]] = v[self.pl[2]] * self.scale - zmin
+            if v[self.pl[0]] & 15 < TAIL:
+                v[self.pl[1]] *= self.scale
+                v[self.pl[2]] = v[self.pl[2]] * self.scale - zmin
             for i, (k, lift) in enumerate(zip(self.gl, (0, 0, zmin, 0, 0))):
                 if v[self.gl[2]] or i > 2:
                     v[k] = v[k] * self.scale - lift
@@ -5220,6 +5251,758 @@ def bone_giant(m):
                     m.blob(b + o - d * .10, (.17, .17, .19), "bone", n=7)
                     m.limb(b + o - d * .10, b + o * 3.0 + d * .06, .060, 0, "bone", n=5)
                 m.limb(b, b + d * .34, .10, 0, "bone", n=6)
+
+
+# ---------------- The Coiled Throne (note 71)
+# Snake people of the jungle: scales, bone, jade and obsidian. Common troops walk on legs with a tail behind them; the elites have a snake's body from the hips
+# down. Spiders and beasts of the jungle. Wave and stride lengths are those of GameData.CREEP: change both together.
+PALETTE.update({
+    "scale": ("#48663b", 0.75, 0.0),
+    "scale_dark": ("#2a3f2c", 0.75, 0.0),
+    "belly": ("#a99a68", 0.85, 0.0),
+    "jade": ("#4f9478", 0.45, 0.0),
+    "obsidian": ("#22252b", 0.25, 0.0),
+    "gold": ("#ad8236", 0.42, 0.55),
+    "blood": ("#5a1c17", 0.9, 0.0),
+    "chitin": ("#2e2723", 0.55, 0.0),
+    "chitin_red": ("#6a2a1c", 0.6, 0.0),
+    "venom": ("#c3d13c", 0.5, 0.0),
+    "ape": ("#38332f", 1.0, 0.0),
+    "cat": ("#8a6a3a", 0.95, 0.0),
+})
+SNAKE_TURN, TAIL_TURN, SPIDER_STEP = 1.7, 1.8, .40  # GameData.CREEP: snake, tail, a quarter of spider
+
+
+def fine(path, radii, step):
+    """The same body with a point every `step` metres on a smooth curve, so that a wave bends it round and not in corners."""
+    P = [V(p) for p in path]
+    P, out, rr = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]], [], []
+    for i in range(1, len(P) - 2):
+        a, b, c, d = P[i - 1:i + 3]
+        k = max(1, round((c - b).length / step))
+        for j in range(k):
+            t = j / k
+            out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+            rr.append(radii[i - 1] + (radii[i] - radii[i - 1]) * t)
+    return out + [V(path[-1])], rr + [radii[-1]]
+
+
+def snake_body(m, path, radii, mats, n=8, squash=1.0, step=.17):
+    """A round body along path, one radius for each point; mats: a name for each stretch of `step` metres, gone round."""
+    pts, radii = fine(path, radii, step)
+    rings = []
+    for i, (p, r) in enumerate(zip(pts, radii)):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        u = V((1, 0, 0))
+        w = u.cross(t).normalized()  # the way its back faces
+        rings.append([p + u * r * cos(a) + w * r * squash * sin(a) for a in (2 * pi * k / n for k in range(n))])
+    m.loft(rings, [mats[i % len(mats)] for i in range(len(rings) - 1)])
+
+
+def back_ridge(m, path, radii, size, mat_="bone", every=.16, start=0.0, until=1e9):
+    """Spikes along the back of a snake_body, each rooted in it."""
+    pts, run, at = [V(p) for p in path], 0.0, start
+    for (a, ra), (b, rb) in zip(zip(pts, radii), zip(pts[1:], radii[1:])):
+        d = b - a
+        l = d.length
+        up = V((1, 0, 0)).cross(d.normalized())
+        if up.z < 0 or (abs(up.z) < .2 and up.y < 0):
+            up = -up
+        while at < min(run + l, until):
+            t = (at - run) / l
+            c, r = a + d * t, ra + (rb - ra) * t
+            k = min(1.0, .35 + r * 4)
+            m.limb(c + up * r * .72, c + up * (r + size * k) + d.normalized() * size * .5, size * .30 * k, 0, mat_, n=4, wide=(.5, 1))
+            at += every
+        run += l
+
+
+NAGA = [(0, .0, 1.02), (0, .055, .80), (0, .13, .56), (0, .14, .33), (0, .30, .155), (0, .62, .12), (0, .98, .105), (0, 1.34, .085), (0, 1.66, .06), (0, 1.94, .035)]
+NAGA_R = [.165, .170, .178, .182, .165, .140, .115, .086, .054, .014]
+
+
+def naga(m, big=1.0, mats=("scale", "scale", "scale_dark"), ridge="bone", belly="belly", ring_mat=None):
+    """From the hips down a snake: it stands on the bend and trails the rest. big: how thick."""
+    radii = [r * big for r in NAGA_R]
+    with m.creep(NAGA, SNAKE_TURN, .20):
+        snake_body(m, NAGA, radii, mats, step=.15)
+        for (a, ra), (b, rb) in zip(zip(NAGA[:4], radii), zip(NAGA[1:5], radii[1:])):  # the broad plates of the belly, on the front of the bend
+            for t in (.0, .34, .67):
+                p, r = V(a).lerp(V(b), t), ra + (rb - ra) * t
+                m.box(p + V((0, -r * .80, 0)), (r * 1.30, r * .52, .062), belly, rot=(-.12, 0, 0), taper=.86)
+        back_ridge(m, NAGA, radii, .085, ridge, every=.15, start=.30, until=1.9)
+        if ring_mat:
+            for i in (6, 7):  # rings of metal round the tail
+                m.lathe([(radii[i] * 1.16, -.028), (radii[i] * 1.16, .028)], 8, ring_mat, X(NAGA[i], (pi / 2 - .05, 0, 0)))
+
+
+def scale_tail(m, z=.90, s=1.0, mats=("scale", "scale_dark")):
+    """The tail of those who walk on legs, free of the ground."""
+    path = [(0, .06, z), (0, .20, z - .10), (0, .40, z - .34), (0, .62, z - .54), (0, .88, z - .62), (0, 1.14, z - .58)]
+    path = [(x, .06 + (y - .06) * s, z + (zz - z) * s) for x, y, zz in path]
+    with m.creep(path, TAIL_TURN, .13):
+        snake_body(m, path, [.095 * s, .100 * s, .082 * s, .060 * s, .036 * s, .008], mats, n=6)
+        back_ridge(m, path, [.095 * s, .100 * s, .082 * s, .060 * s, .036 * s, .008], .05, "bone", every=.13, start=.12)
+
+
+def snake_head(m, z=1.60, s=1.0, mat_="scale", crest=None, hood_=0.0, y=0.0, eye="venom"):
+    """A snake's head facing -Y on a scaled neck: flat wedge, brow ridges over slit eyes, open mouth with two fangs, forked tongue. hood_: how wide a cobra's hood spreads."""
+    c = V((0, y - .01, z))
+    P = lambda x, yy, zz: c + V((x, yy, zz)) * s
+    m.limb(P(0, .035, -.24), P(0, .02, .02), .078 * s, .072 * s, mat_, n=6)  # neck
+    m.loft([[P(x * w, yy, zz) for x, zz in ((-1, 0), (-.55, h), (.55, h), (1, 0), (.6, -.028), (-.6, -.028))]
+            for yy, w, h in ((.105, .060, .075), (.02, .105, .100), (-.09, .088, .078), (-.20, .058, .048), (-.255, .034, .026))], mat_)  # upper head
+    m.loft([[P(x * w, yy, zz + dz) for x, zz in ((-1, 0), (1, 0), (.7, -.035), (-.7, -.035))]
+            for yy, w, dz in ((.06, .080, -.030), (-.08, .070, -.062), (-.215, .036, -.105))], "belly")  # lower jaw, hanging open
+    m.loft([[P(x * w, yy, zz + dz) for x, zz in ((-1, .012), (1, .012), (.8, 0), (-.8, 0))]
+            for yy, w, dz in ((.02, .070, -.034), (-.08, .060, -.054), (-.19, .028, -.088))], "blood")  # inside of the mouth
+    for sx in (L, R):
+        m.limb(P(sx * .026, -.215, -.004), P(sx * .024, -.200, -.082), .0105 * s, 0, "bone", n=4)
+        m.limb(P(sx * .046, .02, .092), P(sx * .070, -.125, .060), .016 * s, .010 * s, "scale_dark", n=4)  # brow
+        m.blob(P(sx * .073, -.082, .044), (.016 * s, .024 * s, .018 * s), eye, n=6)
+        m.box(P(sx * .087, -.084, .044), (.006 * s, .007 * s, .030 * s), "hair")
+        m.limb(P(sx * .006, -.165, -.072), P(sx * .020, -.36, -.100), .0055 * s, 0, "blood", n=3)  # tongue
+    if hood_:
+        pts = [(.05, .13), (.13, .10), (.20 * hood_, .0), (.21 * hood_, -.10), (.15 * hood_, -.22), (.07, -.30)]
+        with m.at((0, 0, 0)):
+            m.plate([(-x * s, v * s) for x, v in pts] + [(x * s, v * s) for x, v in reversed(pts)], .035 * s, ("belly", mat_, mat_), X(c + V((0, .055 * s, 0)), (-.10, 0, 0)))
+    if crest:
+        for k in range(5):  # a comb of feathers or spines over the head
+            a = -.5 + k * .38
+            b = P(0, .02 + .045 * sin(a) + .01 * k, .095 - .012 * k)
+            m.limb(b, b + V((0, sin(a), cos(a))) * (.20 - .012 * abs(k - 1)) * s, .030 * s, .006, crest, n=4, wide=(.35, 1))
+
+
+def scaled_torso(m, bulk=1.0, d=.125, mat_="scale", plates="belly"):
+    """A lean scaled body with the plates of the belly up its front."""
+    torso(m, [mat_, "scale_dark", mat_], bulk, d)
+    for k in range(6):
+        z = .97 + k * .085
+        w = (.150 - .010 * abs(k - 3.5)) * bulk
+        m.box((0, -d * (.80 + .03 * k), z), (w, .050, .072), plates, rot=(-.10, 0, 0), taper=.9)
+
+
+def claw_legs(m, mat_="scale", wrap="leather"):
+    """Legs of the common folk: scaled, bound shins, three claws on each foot."""
+    legs(m, (mat_, mat_), ("scale_dark", "scale_dark"), shin=(mat_, mat_), boot_h=.16)
+    for i, sx in enumerate((L, R)):
+        fy = (-.12, .10)[i]
+        with m.part(LEG_L if sx == L else LEG_R, (sx * .10, 0, .92)):
+            for k in (-1, 0, 1):
+                m.limb((sx * .16 + k * .035, fy - .19, .045), (sx * .16 + k * .055, fy - .31, .012), .020, 0, "bone", n=4)
+            m.limb((sx * .148, fy - .01, .34), (sx * .150, fy - .01, .27), .070, .070, wrap, n=6)
+
+
+def loin(m, mat_="team", z=1.0, w=.17, drop=.52):
+    """A belt with a long cloth before and behind."""
+    m.belt = (.36, .27, z)
+    m.lathe([(.195, -.035), (.195, .035)], 8, "leather", X((0, 0, z), (0, 0, 0), (1, .74, 1)))
+    for s, jit in ((-1, (0, .07, .02, .09, .03)), (1, (.05, 0, .08, .02, .07))):
+        xs = [-w * .5, -w * .25, 0, w * .25, w * .5]
+        m.plate([(-w * .62, 0), (w * .62, 0)] + [(x, -drop + jit[i]) for i, x in reversed(list(enumerate(xs)))], .022, mat_, X((0, s * .158, z)))
+    m.blob((0, -.172, z), (.050, .022, .050), "jade", n=6)
+
+
+def fang_collar(m, z=1.455, r=.155, n=9, mat_="bone"):
+    """A string of fangs on the chest and shoulders."""
+    m.lathe([(r, -.014), (r, .014)], 10, "leather", X((0, 0, z), (0, 0, 0), (1.12, .82, 1)))
+    for k in range(n):
+        a = -pi / 2 + (k - (n - 1) / 2) * .34
+        p = V((cos(a) * r * 1.12, sin(a) * r * .82, z))
+        m.limb(p, p + V((cos(a) * .025, sin(a) * .035, -.075)), .013, 0, mat_, n=4)
+
+
+def sharktooth(m, grip, d, length=.62, w=.052, edge=None):
+    """A flat wooden club set with blades of obsidian along both edges."""
+    g, d = V(grip), V(d).normalized()
+    e = V(edge).normalized() if edge else V((0, -1, 0)) - d * V((0, -1, 0)).dot(d)
+    e.normalize()
+    m.limb(g - d * .16, g + d * .12, .019, .021, "wood", n=6)
+    m.blob(g - d * .17, .030, "jade", n=6)
+    m.limb(g - d * .05, g + d * .05, .026, .026, "leather", n=6)
+    side = d.cross(e)
+    M = Matrix.Translation(g + d * .10) @ Matrix((e, side, d)).transposed().to_4x4()
+    m.plate([(-w * .7, 0), (w * .7, 0), (w, length * .3), (w, length), (w * .5, length + .035), (-w * .5, length + .035), (-w, length), (-w, length * .3)], .034, "wood", M)
+    k = max(4, int(length / .105))
+    for i in range(k):
+        v = length * (.22 + .78 * i / k) + .03
+        for sx in (1, -1):
+            m.plate([(sx * w * .9, v), (sx * w * .9, v + .072), (sx * (w + .052), v + .056), (sx * (w + .046), v + .012)][::sx], .013, "obsidian", M)
+
+
+@unit("coil_guard", "Coil Guard", "player")
+def coil_guard(m):
+    # the throne's own guard: snake from the hips down, jade and bone over scales, a comb of the side's feathers, a great toothed blade in both hands
+    m.scale = FOOT * 1.14
+    naga(m, 1.12, ring_mat="gold")
+    scaled_torso(m, 1.16, .140)
+    loin(m, drop=.40, z=1.03, w=.22)
+    for k in range(3):  # breastplate of jade bars on cords
+        m.box((0, -.166 - .004 * k, 1.40 - k * .062), (.25 - .03 * k, .026, .048), "jade")
+    fang_collar(m, 1.475, .172, 9)
+    for sx in (L, R):
+        m.lathe([(.125, -.06), (.135, .0), (.095, .075), (0, .10)], 7, ["gold", "scale_dark", "scale_dark"], X((sx * .275, .0, 1.455), (0, sx * .45, 0)))
+        for k in range(3):
+            m.limb((sx * (.25 + .05 * k), .02, 1.53 - .02 * k), (sx * (.30 + .10 * k), .05, 1.70 - .06 * k), .024, 0, "bone", n=4)
+    with wield(m, "great", ("scale", "scale", "gold"), ("scale", "scale", "gold"), r=.058) as (fist, d, edge):
+        sharktooth(m, fist + d * .10, d, 1.02, .066, edge)
+        m.limb(fist - d * .30, fist + d * .10, .021, .021, "wood", n=6)
+        m.blob(fist - d * .32, .034, "jade", n=6)
+    snake_head(m, 1.63, 1.10, crest="team", hood_=1.0)
+
+
+def spider(m, size=1.0, shell="chitin", mark="team", hair="chitin_red"):
+    """A riding spider facing -Y: chest and belly joined by a waist, eight legs in two groups that take turns, eyes, fangs and feelers."""
+    chest = [(-.62, 1.06, .15, .13), (-.44, 1.10, .27, .22), (-.10, 1.12, .32, .27), (.20, 1.11, .20, .18), (.30, 1.11, .10, .10)]
+    belly = [(.28, 1.12, .10, .10), (.42, 1.16, .27, .24), (.74, 1.20, .44, .37), (1.12, 1.18, .42, .35), (1.42, 1.08, .24, .21), (1.56, 1.01, .08, .08)]
+    m.loft([ring_xz(y, z, rx, rz, 8) for y, z, rx, rz in chest], shell)
+    m.loft([ring_xz(y, z, rx, rz, 8) for y, z, rx, rz in belly], [shell, hair, shell, hair, shell])
+    for k, (y, z) in enumerate(((.62, 1.575), (.86, 1.605), (1.10, 1.560))):  # the side's colour painted on its back
+        m.box((0, y, z - .035), (.24 - .03 * k, .15, .05), mark, rot=(.10 - .14 * k, 0, 0))
+    for y, z in ((1.00, 1.56), (1.22, 1.46), (1.38, 1.32)):
+        for sx in (L, R):
+            m.limb((sx * .19, y, z - .10), (sx * .26, y + .10, z + .13), .020, 0, hair, n=3)
+    for sx in (L, R):
+        m.limb((sx * .085, -.60, 1.04), (sx * .100, -.76, .93), .060, .050, shell, n=6)  # jaws and fangs
+        m.limb((sx * .100, -.76, .95), (sx * .055, -.80, .72), .034, 0, "bone", n=5)
+        for x, z, r in ((.045, 1.150, .030), (.105, 1.165, .022), (.060, 1.205, .017), (.135, 1.120, .015)):
+            m.blob((sx * x, -.615 + abs(x) * .35, z), r, "venom", n=6)
+        tube(m, [V((sx * .15, -.54, 1.02)), V((sx * .24, -.80, 1.08)), V((sx * .20, -.98, .84))], .034, .016, hair, n=5)  # feelers
+        for i, (turn, reach, hy) in enumerate(((-56, 1.42, -.42), (-20, 1.34, -.22), (16, 1.36, -.02), (54, 1.62, .16))):
+            a = rad(turn)
+            out = V((sx * cos(a), sin(a), 0))
+            hip = V((sx * .24, hy, 1.06))
+            knee, shin, foot = hip + out * reach * .40 + V((0, 0, .50)), hip + out * reach * .80 + V((0, 0, -.12)), hip + out * reach
+            foot.z = 0
+            with m.stride(SPIDER_A if (i + (sx == R)) % 2 == 0 else SPIDER_B, hip, foot, SPIDER_STEP, .30):
+                m.blob(hip, (.085, .085, .075), shell, n=6)
+                m.limb(hip, knee, .070, .056, shell, n=6)
+                m.blob(knee, .064, hair, n=6)
+                m.limb(knee, shin, .056, .036, shell, n=6)
+                m.limb(knee.lerp(shin, .30), knee.lerp(shin, .42), .060, .056, hair, n=6)
+                m.limb(shin, foot, .036, .010, hair, n=5)
+
+
+@unit("spider_rider", "Spider Rider", "player")
+def spider_rider(m):
+    spider(m)
+    m.box((0, -.10, 1.40), (.50, .50, .045), "leather")  # saddle cloth and girth
+    m.loft([ring_xz(y, 1.12, .335, .285, 8) for y in (-.14, -.04)], "leather")
+    with m.at((0, -.12, .56)):
+        seat(m, sx_leg=.33, trousers="scale", boots="scale_dark", r=.062)
+        scaled_torso(m, .92)
+        loin(m, w=.16, drop=.26)
+        fang_collar(m)
+        with wield(m, "spear", ("scale", "scale", "leather")) as (fist, d, edge):
+            m.limb(fist - d * .80, fist + d * 1.50, .020, .018, "wood", n=6)
+            m.plate([(-.050, 0), (.050, 0), (.062, .10), (0, .34), (-.062, .10)], .018, "obsidian", Matrix.Translation(fist + d * 1.48) @ Matrix((edge, d.cross(edge), d)).transposed().to_4x4())
+            m.limb(fist + d * 1.40, fist + d * 1.52, .034, .034, "leather", n=6)
+            for k in range(3):
+                m.limb(fist + d * (1.36 - .03 * k) + edge * .02, fist + d * (1.10 - .05 * k) + edge * (.10 + .02 * k), .022, .006, "team", n=4, wide=(.3, 1))
+        arm(m, L, (.30, -.26, 1.14), "scale", "scale", "leather")
+        shield_round(m, (.33, -.36, 1.16), r=.22, face="team", boss="jade")
+        snake_head(m, 1.60, .95, crest="bone")
+
+
+@unit("great_serpent", "Great Serpent", "player")
+def great_serpent(m):
+    # a snake as long as four men: it carries its head man-high on a raised neck, the rest runs in waves behind it
+    path = [(0, -.62, 1.30), (0, -.44, .98), (0, -.40, .66), (0, -.26, .38), (0, .10, .27), (0, .70, .27), (0, 1.35, .27), (0, 2.05, .25), (0, 2.75, .21), (0, 3.45, .155), (0, 4.10, .10), (0, 4.70, .05)]
+    radii = [.150, .185, .225, .265, .290, .300, .295, .270, .225, .165, .100, .018]
+    mats = ("scale", "scale", "scale_dark", "chitin_red", "scale_dark")
+    neck_, rn = path[:4], radii[:4]
+    with m.part(MOUNT_NECK, (0, -.10, .34)):  # it strikes with all that is off the ground
+        snake_body(m, neck_, rn, mats, n=9, step=.2)
+        back_ridge(m, neck_, rn, .10, "bone", every=.16, start=.10)
+        for (a, ra), (b, rb) in zip(zip(neck_, rn), zip(neck_[1:], rn[1:])):
+            for t in (0, .5):
+                p, r = V(a).lerp(V(b), t), ra + (rb - ra) * t
+                m.box(p + V((0, -r * .80, -.02)), (r * 1.25, r * .5, .13), "belly", rot=(-.25, 0, 0), taper=.86)
+        with m.at((0, -.70, 0)):
+            snake_head(m, 1.42, 2.15, hood_=.92, crest="bone")
+        m.lathe([(.205, -.05), (.215, .05)], 9, "team", X((0, -.435, .92), (.35, 0, 0)))  # the band of its keepers
+    with m.creep(path[3:], 2 * SNAKE_TURN, .42, ease=1.1):
+        snake_body(m, path[2:], radii[2:], mats, n=9, step=.27)
+        back_ridge(m, path[3:], radii[3:], .17, "bone", every=.24, start=.15, until=4.4)
+
+
+def feather_cape(m, zt=1.50, zb=1.05, w=.24, mat_="team"):
+    """A short cape of long feathers over the shoulders, each rooted under the collar."""
+    for row, (z0, l) in enumerate(((zt - .10, zt - zb), (zt, (zt - zb) * .62))):
+        for k in range(9):
+            a = pi / 2 + (k - 4) * .30
+            p = V((cos(a) * w * .80, .02 + sin(a) * .115, z0))
+            q = V((cos(a) * w * 1.22, .05 + sin(a) * .24, z0 - l + .03 * (k % 2)))
+            m.limb(p, q, .050, .012, mat_ if (k + row) % 3 else "bone", n=4, wide=(1, .30))
+
+
+def dart_case(m, a, b, n=5):
+    """Darts with feathered butts in a bark case on the back."""
+    a, b = V(a), V(b)
+    d = (b - a).normalized()
+    m.limb(a, b, .062, .074, "wood", n=7)
+    m.limb(b - d * .04, b + d * .012, .082, .082, "leather", n=7)
+    for k in range(n):
+        t = k * 2 * pi / n
+        o = V((cos(t), sin(t) * .8, 0)) * .040
+        m.limb(b + o - d * .1, b + o * 1.3 + d * .26, .009, .009, "wood", n=3)
+        m.limb(b + o * 1.2 + d * .17, b + o * 1.4 + d * .30, .026, .012, "team" if k % 2 else "bone", n=3)
+
+
+@unit("fangling", "Fangling", "player")
+def fangling(m):
+    # the young of the throne: bare scales, a short toothed club and a hide buckler
+    m.scale = FOOT * .97
+    claw_legs(m)
+    scaled_torso(m, .92)
+    loin(m, drop=.38)
+    scale_tail(m)
+    fang_collar(m, n=5)
+    sharktooth(m, arm(m, R, (-.30, -.30, 1.16), "scale", "scale", "leather"), (.05, -.42, .90), .44, .044)
+    c = arm(m, L, (.27, -.34, 1.16), "scale", "scale", "leather")
+    shield_round(m, c + V((.01, -.055, .01)), r=.20, face="hide", boss="bone")
+    snake_head(m, 1.60, .98)
+
+
+@unit("flayer", "Flayer", "player")
+def flayer(m):
+    # they cut the fallen open: two hooked knives, blood to the elbows, a flayed skin for a cape
+    m.scale = FOOT
+    claw_legs(m, wrap="blood")
+    scaled_torso(m, .98)
+    loin(m, "blood", drop=.30, w=.20)
+    scale_tail(m)
+    skirt(m, "team", 1.50, 1.12, .20, .14, cy=.02, flare=1.5, mud=None, jit=(0, .14, .04, .20, .02, .16, .08, .22))
+    fang_collar(m, 1.51, .165, 9)
+    for sx in (L, R):
+        h = arm(m, sx, (sx * .30, -.32, 1.18 if sx == L else 1.24), "scale", "blood", "blood")
+        with m.carry(h):
+            d = V((0, -.50, .86)).normalized()
+            e = V((0, -.86, -.50))
+            m.limb(h - d * .11, h + d * .08, .020, .020, "bone", n=6)
+            pts = [(-.012, .06), (-.030, .20), (-.004, .36), (.075, .46), (.17, .47), (.090, .42), (.040, .32), (.028, .18), (.036, .06)]
+            m.plate(pts, .015, "obsidian", Matrix.Translation(h) @ Matrix((e, d.cross(e), d)).transposed().to_4x4())
+    for k, x in enumerate((-.13, .0, .13)):  # what he took, on the belt behind
+        grim_skull(m, (x, .185, .90 - .02 * (k % 2)), .62, jaw=False)
+    snake_head(m, 1.61, 1.0, mat_="scale_dark", crest="bone")
+
+
+@unit("scaleguard", "Scaleguard", "player")
+def scaleguard(m):
+    # the line of the throne: a long obsidian spear, a tall shield of turtle shell, a jade gorget and half a helm of bone
+    m.scale = FOOT * 1.03
+    claw_legs(m, "scale_dark", wrap="gold")
+    scaled_torso(m, 1.06, .130)
+    loin(m)
+    scale_tail(m, s=.95)
+    for k in range(3):
+        m.box((0, -.150 - .003 * k, 1.41 - k * .060), (.23 - .03 * k, .024, .046), "jade")
+    m.lathe([(.205, -.03), (.190, .03)], 9, "gold", X((0, 0, 1.475), (0, 0, 0), (1, .76, 1)))
+    for sx in (L, R):
+        m.lathe([(.105, -.05), (.112, .0), (.080, .060), (0, .08)], 7, ["bone", "scale_dark", "scale_dark"], X((sx * .255, .0, 1.440), (0, sx * .45, 0)))
+    with wield(m, "spear", ("scale", "scale", "leather")) as (fist, d, edge):
+        m.limb(fist - d * .85, fist + d * 1.40, .021, .019, "wood", n=6)
+        m.plate([(-.050, 0), (.050, 0), (.060, .10), (0, .32), (-.060, .10)], .018, "obsidian", Matrix.Translation(fist + d * 1.38) @ Matrix((edge, d.cross(edge), d)).transposed().to_4x4())
+        m.limb(fist + d * 1.30, fist + d * 1.42, .034, .034, "leather", n=6)
+    c = arm(m, L, (.25, -.36, 1.14), "scale", "scale", "leather")
+    with m.carry(c):  # the shell: a domed oval of plates with the side's cloth hung below
+        s = c + V((.0, -.075, -.02))
+        m.lathe([(.27, 0), (.245, .045), (.13, .095), (0, .105)], 9, ["bone", "scale_dark", "jade"], X(s, (pi / 2, 0, 0), (1, 1.42, 1)))
+        m.lathe([(.27, 0), (0, -.012)], 9, "leather", X(s, (pi / 2, 0, 0), (1, 1.42, 1)))
+        for k in range(6):
+            t = k * pi / 3
+            m.limb(s + V((cos(t) * .10, -.088, sin(t) * .14)), s + V((cos(t) * .235, -.045, sin(t) * .335)), .012, .010, "gold", n=4)
+        m.plate([(-.15, 0), (.15, 0), (.12, -.30), (.05, -.22), (0, -.33), (-.07, -.23), (-.13, -.28)], .016, "team", X(s + V((0, -.030, -.30))))
+    snake_head(m, 1.62, 1.03)
+    m.loft([[V((x * w, y, z)) for x, z in ((-1, z0), (-.6, z0 + h), (.6, z0 + h), (1, z0))] for y, w, z0, h in ((.10, .085, 1.66, .075), (.0, .118, 1.675, .085), (-.10, .098, 1.675, .062))], "bone")  # the helm over the skull
+    m.limb((0, .06, 1.735), (0, .16, 1.98), .040, .008, "team", n=4, wide=(.35, 1))
+
+
+@unit("dartman", "Dartman", "player")
+def dartman(m):
+    # a hunter who throws poisoned darts: a bark case on the back, a green-smeared point in the hand
+    m.scale = FOOT * .98
+    claw_legs(m)
+    scaled_torso(m, 1.0)
+    loin(m, drop=.34)
+    scale_tail(m)
+    for sy in (-1, 1):
+        tube(m, [(-.17, sy * .10, 1.50), (.0, sy * .150, 1.27), (.16, sy * .125, 1.03)], .022, .022, "leather", n=4, wide=(1.4, .7))
+    dart_case(m, (.05, .205, .96), (-.16, .215, 1.42))
+    fang_collar(m, n=5)
+    with m.gear("far"):
+        arm(m, L, (.30, -.34, 1.22), "scale", "scale", "leather", r=.050, hint=(0, .3, -1))
+        hand = arm(m, R, (-.24, .06, 1.66), "scale", "scale", "leather", r=.050, hint=(.4, .6, -.2), elbow=True)
+        with m.carry(hand), m.swing(hand), m.loose(LOAD):
+            d = V((0, -1, .10)).normalized()
+            m.limb(hand - d * .34, hand + d * .52, .012, .012, "wood", n=4)
+            m.limb(hand - d * .36, hand - d * .16, .032, .012, "team", n=4)
+            m.limb(hand + d * .50, hand + d * .68, .022, 0, "venom", n=4)
+    side_arm(m, lambda mm, g, drawn: sharktooth(mm, g if drawn else g + V((0, .02, -.02)), (0, -.45, .9) if drawn else (.04, .40, -.90), .30, .034), "scale", "scale", "leather")
+    snake_head(m, 1.60, .98, crest="team")
+
+
+@unit("venom_spitter", "Venom Spitter", "player")
+def venom_spitter(m):
+    # a swollen throat full of venom and a wide hood; its hands are free, it spits
+    m.scale = FOOT * 1.02
+    claw_legs(m, "scale_dark")
+    scaled_torso(m, 1.04, .135, plates="venom")
+    loin(m, drop=.44)
+    scale_tail(m)
+    m.blob((0, -.105, 1.455), (.098, .085, .100), "venom", n=8)
+    for sx in (L, R):
+        arm(m, sx, (sx * .34, -.30, 1.10), "scale_dark", "scale", "scale_dark", r=.047)
+        for k in (-1, 0, 1):
+            with m.carry((sx * .34, -.30, 1.10)):
+                m.limb((sx * .34 + k * .025, -.33, 1.09), (sx * .34 + k * .040, -.42, 1.07), .013, 0, "bone", n=4)
+        m.limb((sx * .165, -.06, .95), (sx * .175, -.07, .80), .050, .058, "hide", n=6)  # gourds of venom at the belt
+        m.limb((sx * .165, -.06, .95), (sx * .165, -.06, .985), .022, .026, "bone", n=5)
+    snake_head(m, 1.62, 1.10, mat_="scale_dark", hood_=1.15)
+
+
+@unit("coil_archer", "Coil Archer", "player")
+def coil_archer(m):
+    # a snake from the hips down that rears up to draw a bow of horn taller than a man
+    m.scale = FOOT * 1.03
+    naga(m, 1.0)
+    scaled_torso(m, 1.0)
+    loin(m, drop=.34, z=1.03)
+    fang_collar(m, 1.475)
+    m.lathe([(.075, -.05), (.085, .05)], 7, "gold", X((-.255, 0, 1.36), (0, 0, 0)))
+    quiver(m, (.12, .18, .98), (-.12, .19, 1.46), r=.06, arrows=6)
+    for sy in (-1, 1):
+        tube(m, [(-.17, sy * .10, 1.50), (.0, sy * .150, 1.27), (.16, sy * .125, 1.05)], .022, .022, "leather", n=4, wide=(1.4, .7))
+    with m.gear("far"):
+        archer_arms(m, ("scale", "leather", "leather"), ("scale", "scale", "leather"), h=1.95, bulge=.30, mat_="bone")
+    side_arm(m, lambda mm, g, drawn: sharktooth(mm, g if drawn else g + V((0, .02, -.02)), (0, -.45, .9) if drawn else (.04, .40, -.90), .34, .036), "scale", "scale", "leather")
+    snake_head(m, 1.63, 1.02, crest="team")
+
+
+@unit("brood_rider", "Brood Rider", "player")
+def brood_rider(m):
+    # a keeper of spiders on a red-backed mother with egg sacks on her; he throws nets of web
+    spider(m, shell="chitin_red", hair="chitin")
+    for x, y, z, r in ((.0, .52, 1.545, .13), (.20, .70, 1.51, .11), (-.21, .74, 1.51, .12), (.02, .94, 1.60, .14), (.22, 1.08, 1.46, .10), (-.20, 1.12, 1.45, .11)):
+        m.blob((x, y, z), (r, r, r * .85), "bone", n=7)
+    m.box((0, -.10, 1.40), (.50, .50, .045), "leather")
+    m.loft([ring_xz(y, 1.12, .335, .285, 8) for y in (-.14, -.04)], "leather")
+    with m.at((0, -.12, .56)):
+        seat(m, sx_leg=.33, trousers="scale_dark", boots="scale_dark", r=.062)
+        scaled_torso(m, .94)
+        loin(m, w=.16, drop=.26)
+        feather_cape(m)
+        fang_collar(m)
+        with m.gear("far"):
+            arm(m, L, (.30, -.34, 1.22), "scale", "scale", "leather", r=.050, hint=(0, .3, -1))
+            hand = arm(m, R, (-.24, .06, 1.66), "scale", "scale", "leather", r=.050, hint=(.4, .6, -.2), elbow=True)
+            with m.carry(hand), m.swing(hand), m.loose(LOAD):
+                m.blob(hand + V((0, -.05, .07)), (.105, .105, .095), "bone", n=7)
+                for k in range(6):
+                    t = k * pi / 3
+                    m.limb(hand + V((0, -.05, .07)), hand + V((cos(t) * .17, -.05 + sin(t) * .17, .06 + .06 * (k % 2))), .012, .004, "bone", n=3)
+        side_arm(m, lambda mm, g, drawn: sharktooth(mm, g, (0, -.45, .9), .40, .040), "scale", "scale", "leather", hip=False)
+        snake_head(m, 1.60, .98, mat_="scale_dark", crest="team")
+
+
+@unit("hunting_cat", "Hunting Cat", "player")
+def hunting_cat(m):
+    # a spotted cat of the jungle as heavy as a man, long and low, a collar of the side's cloth
+    B = [(-.56, .72, .12, .16), (-.34, .72, .19, .23), (.02, .70, .175, .19), (.38, .71, .165, .19), (.64, .72, .175, .20), (.80, .72, .10, .13)]
+    m.loft([ring_xz(y, zc, rx, rz, 8) for y, zc, rx, rz in B], "cat")
+    for i, (y0, y1) in enumerate(((-.42, .0), (.0, .40), (.40, .72))):
+        for sx in (L, R):
+            for k in range(4):  # spots, sunk into the coat
+                y, t = y0 + (y1 - y0) * (k + .5) / 4, .35 + .42 * (k % 2) + .1 * i
+                rx, rz, zc = .172, .195, .71
+                m.blob((sx * cos(t) * rx * .80, y, zc + sin(t) * rz * .80), (.036, .044, .036), "ape", n=6)
+    m.limb((0, -.46, .80), (0, -.72, .93), .135, .110, "cat", n=7)
+    m.lathe([(.142, -.035), (.138, .035)], 8, "team", X((0, -.60, .865), (1.12, 0, 0)))
+    m.blob((0, -.82, .97), (.115, .130, .110), "cat", n=7)  # skull
+    m.limb((0, -.88, .945), (0, -1.02, .915), .078, .056, "belly", n=6)  # muzzle
+    m.limb((0, -.86, .885), (0, -1.00, .840), .050, .036, "blood", n=5, wide=(1.2, .7))  # jaw, open
+    m.blob((0, -1.025, .940), (.024, .016, .016), "hair", n=5)
+    for sx in (L, R):
+        m.limb((sx * .034, -1.00, .895), (sx * .032, -1.00, .815), .013, 0, "bone", n=4)
+        m.limb((sx * .070, -.80, 1.045), (sx * .100, -.78, 1.125), .038, .012, "cat", n=5)
+        m.blob((sx * .052, -.925, .995), (.018, .014, .015), "venom", n=5)
+    stand = [(.13, -.42, .06), (-.13, -.42, .06), (.13, .72, .06), (-.13, .68, .06)]
+    for i, (fx, fy, fz) in enumerate(stand):
+        front = i < 2
+        hip = V((fx * 1.05, -.38 if front else .60, .64))
+        kn, ft = ik(hip, V((fx, fy, fz)), .31, .32, (0, -.5 if front else -1, 0))
+        with m.part(MOUNT_FL + i, hip):
+            m.limb(hip, kn, .088 if front else .105, .058, "cat", n=6)
+            m.limb(kn, ft, .056, .044, "cat", n=6)
+            m.blob(ft + V((0, -.035, -.015)), (.058, .078, .042), "belly", n=6)
+            for k in (-1, 0, 1):
+                m.limb(ft + V((k * .028, -.095, -.015)), ft + V((k * .032, -.145, -.045)), .010, 0, "bone", n=3)
+    tail = [(0, .78, .76), (0, .98, .68), (0, 1.22, .50), (0, 1.48, .44), (0, 1.72, .56), (0, 1.84, .70)]
+    with m.creep(tail, TAIL_TURN, .14):
+        snake_body(m, tail, [.050, .046, .040, .036, .034, .026], ("cat", "cat", "ape"), n=6, step=.10)
+
+
+def ape(m, mark="team"):
+    """A temple ape, built man-sized and scaled: great arms and shoulders, short legs, a crested skull with bared fangs, a jade gorget."""
+    for sx, fy in ((L, -.14), (R, .10)):
+        hip, ank = V((sx * .16, .06, .86)), V((sx * .25, fy, .10))
+        kn, _ = ik(hip, ank, .42, .42, (sx * .5, -1, 0))
+        with m.part(LEG_L if sx == L else LEG_R, hip):
+            m.limb(hip, kn, .150, .110, "ape", n=7)
+            m.limb(kn, ank, .108, .080, "ape", n=7)
+            m.lathe([(.086, -.04), (.090, .04)], 8, "gold", X(ank + V((0, 0, .10))))
+            m.box(ank + V((0, -.09, -.055)), (.16, .32, .09), "ape", taper=.85)
+    m.loft([ring(0, .05, .78, .22, .17, 8), ring(0, .03, 1.00, .25, .20, 8), ring(0, -.03, 1.22, .30, .22, 8), ring(0, -.07, 1.42, .34, .21, 8), ring(0, -.05, 1.56, .22, .17, 8)], ["ape", "ape", "ape", "ape"])
+    m.blob((0, -.205, 1.30), (.21, .075, .15), "grey", n=8)  # bare chest
+    m.blob((0, .11, 1.50), (.25, .16, .13), "grey", n=8)  # silver back
+    m.lathe([(.262, -.05), (.262, .05)], 9, "leather", X((0, .03, .96), (0, 0, 0), (1, .82, 1)))
+    for s, y, dz in ((-1, -.195, 0), (1, .255, .02)):
+        m.plate([(-.15, 0), (.15, 0), (.13, -.44), (.06, -.36), (0, -.47), (-.07, -.35), (-.12, -.42)], .024, mark, X((0, y, .98 + dz)))
+    c = V((0, -.24, 1.60))
+    m.blob(c, (.135, .145, .150), "ape", n=8)
+    m.blob(c + V((0, .045, .085)), (.034, .130, .082), "ape", n=10)  # the ridge along the skull
+    m.blob(c + V((0, -.095, -.03)), (.100, .070, .095), "grey", n=7)
+    m.box(c + V((0, -.125, .045)), (.190, .060, .038), "ape")  # brow
+    m.box(c + V((0, -.155, -.085)), (.110, .055, .050), "blood")  # open mouth
+    for sx in (L, R):
+        m.blob(c + V((sx * .042, -.152, .012)), (.017, .012, .014), "venom", n=5)
+        m.limb(c + V((sx * .036, -.180, -.055)), c + V((sx * .036, -.186, -.115)), .013, 0, "bone", n=4)
+        m.limb(c + V((sx * .030, -.178, -.112)), c + V((sx * .032, -.184, -.070)), .010, 0, "bone", n=4)
+        m.blob(c + V((sx * .135, .01, .01)), (.020, .035, .045), "grey", n=5)
+    m.lathe([(.20, -.03), (.215, .02)], 9, "jade", X((0, -.13, 1.445), (.45, 0, 0), (1.15, .85, 1)))
+
+
+def ape_arm(m, sx, end, pid=None, hint=None):
+    sh = V((sx * .37, -.05, 1.44))
+    el, hand = ik(sh, V(end), .44, .42, hint or (sx * .7, .5, -.5))
+    pid = pid or (ARM_L if sx == L else ARM_R)
+    with m.part(pid, sh):
+        m.blob(sh, (.150, .150, .145), "ape", n=8)
+        m.limb(sh, el, .120, .098, "ape", n=7)
+        m.limb(el, hand, .108, .078, "ape", n=7)
+        d = (hand - el).normalized()
+        m.limb(hand - d * .16, hand - d * .08, .098, .094, "gold", n=8)
+        m.blob(hand, (.085, .090, .080), "grey", n=7)
+    m.hands.append((V(hand) + m.off, pid, sh + m.off))
+    return hand
+
+
+@unit("temple_ape", "Temple Ape", "player")
+def temple_ape(m):
+    m.scale = 2.05
+    ape(m)
+    for sx, end in ((L, (.62, -.36, .72)), (R, (-.60, -.44, .84))):
+        h = ape_arm(m, sx, end)
+        with m.carry(h):  # iron-hard fists: knuckles bound with obsidian
+            for k in range(4):
+                m.limb(h + V(((k - 1.5) * .040, -.055, -.02)), h + V(((k - 1.5) * .052, -.155, -.045)), .020, 0, "obsidian", n=4)
+    for x, z in ((-.15, .90), (.15, .90)):
+        grim_skull(m, (x, -.215, z), .62, jaw=False)
+
+
+@unit("ape_ram", "Ape Ram", "player")
+def ape_ram(m):
+    # a temple ape that breaks gates with a stone head of the god on a tree trunk
+    m.scale = 2.15
+    ape(m)
+    ape_arm(m, L, (.46, -.52, .92))
+    h = ape_arm(m, R, (-.36, -.56, 1.12))
+    with m.carry(h):
+        d = V((.10, -.50, .86)).normalized()
+        m.limb(h - d * .34, h + d * .72, .050, .060, "wood", n=8)
+        for t in (-.22, .10, .52):
+            m.limb(h + d * (t - .03), h + d * (t + .03), .066, .070, "leather", n=8)
+        idol(m, h + d * .84, 1.0)
+
+
+def idol(m, c, s=1.0):
+    """The god's head in grey stone, squared, with jade eyes and a row of teeth."""
+    c = V(c)
+    P = lambda x, y, z: c + V((x, y, z)) * s
+    m.box(c, (.27 * s, .25 * s, .26 * s), "stone", taper=.86)
+    m.box(P(0, -.125, .065), (.23 * s, .045 * s, .040 * s), "stone")
+    m.box(P(0, -.135, .0), (.050 * s, .050 * s, .100 * s), "stone")
+    m.box(P(0, -.124, -.078), (.17 * s, .020 * s, .055 * s), "hair")
+    for k in range(5):
+        m.box(P((k - 2) * .032, -.134, -.070), (.020 * s, .012 * s, .036 * s), "bone")
+    for sx in (L, R):
+        m.blob(P(sx * .066, -.122, .022), (.026 * s, .014 * s, .022 * s), "jade", n=6)
+        m.box(P(sx * .150, 0, -.01), (.045 * s, .10 * s, .14 * s), "gold")
+
+
+@unit("idol_thrower", "Idol Thrower", "player")
+def idol_thrower(m):
+    # an ape that hurls stone heads: one over its shoulder, two in a net on the back
+    m.scale = 1.95
+    ape(m)
+    ape_arm(m, L, (.52, -.34, .86))
+    h = ape_arm(m, R, (-.40, -.30, 1.92), pid=ENGINE_ARM, hint=(-1, .5, -.2))
+    with m.part(ENGINE_ARM, m.hands[-1][2] - m.off), m.loose(LOAD):
+        idol(m, h + V((0, -.02, .17)), .95)
+    for x, z in ((.10, 1.32), (-.10, 1.12)):
+        idol(m, (x, .28, z), .72)
+    for sx in (L, R):  # the net's ropes over the shoulders
+        tube(m, [(sx * .20, .44, 1.02), (sx * .24, .44, 1.42), (sx * .19, .20, 1.63), (sx * .19, -.16, 1.52), (sx * .21, -.24, 1.12), (sx * .22, -.10, 1.00)], .020, .020, "leather", n=5)
+    for z in (1.00, 1.22, 1.44):
+        tube(m, [(-.24, .24, z), (-.22, .45, z), (.0, .50, z), (.22, .45, z), (.24, .24, z)], .015, .015, "leather", n=4)
+
+
+def snake_staff(m, hand, h=2.05, orb="venom"):
+    """A staff with a carved snake wound round its head."""
+    h0 = V((hand[0], hand[1], 0))
+    m.limb(h0, h0 + V((0, 0, h)), .026, .022, "wood", n=6)
+    pts = [h0 + V((cos(a) * .050, sin(a) * .050, h - .42 + a * .035)) for a in (k * pi / 3 for k in range(13))]
+    tube(m, pts + [h0 + V((0, -.09, h + .16)), h0 + V((0, -.17, h + .10))], .017, .022, "jade", n=5)
+    m.blob(h0 + V((0, -.02, h + .05)), .058, orb, n=7)
+
+
+@unit("blood_priestess", "Blood Priestess", "player")
+def blood_priestess(m):
+    # she gives the blood of the fallen to her own: a long stained robe, a bowl in one hand, an obsidian knife in the other
+    m.scale = FOOT
+    scaled_torso(m, .92)
+    skirt(m, "blood", 1.02, .10, .165, .130, flare=1.75, n=10, jit=(0, .06, .02, .10, .03, .08, .01, .05, .09, .04))
+    m.plate([(-.09, 0), (.09, 0), (.11, -.74), (.03, -.66), (-.02, -.78), (-.10, -.68)], .020, "team", X((0, -.185, 1.02), (-.13, 0, 0)))
+    belt(m, "gold", z=1.00, w=.35, d=.27)
+    scale_tail(m, .72, .80)
+    feather_cape(m, 1.51, 1.02)
+    fang_collar(m, 1.485, .160, 9)
+    for sx in (L, R):
+        m.lathe([(.060, -.04), (.064, .04)], 7, "gold", X((sx * .262, 0, 1.33)))
+    c = arm(m, L, (.25, -.42, 1.22), "scale", "scale", "gold")
+    with m.carry(c):
+        m.lathe([(.03, .0), (.085, .025), (.125, .085), (.110, .080), (0, .066)], 9, ["bone", "bone", "bone", "blood"], X(c + V((0, -.03, .045))))
+    k = arm(m, R, (-.29, -.34, 1.24), "scale", "scale", "gold")
+    with m.carry(k):
+        d = V((0, -.40, .92)).normalized()
+        m.limb(k - d * .09, k + d * .07, .018, .018, "jade", n=6)
+        m.plate([(-.030, .06), (.030, .06), (.036, .16), (0, .32), (-.036, .16)], .014, "obsidian", Matrix.Translation(k) @ Matrix((V((0, -.92, -.40)), V((1, 0, 0)), d)).transposed().to_4x4())
+    snake_head(m, 1.62, .98, crest="team", hood_=.80)
+
+
+@unit("dream_speaker", "Dream Speaker", "player")
+def dream_speaker(m):
+    # an old one, snake from the hips down, pale with age, who sends evil dreams from the smoke of her staff
+    m.scale = FOOT * 1.06
+    naga(m, 1.0, mats=("belly", "scale", "scale"), ridge="jade")
+    scaled_torso(m, .94)
+    loin(m, z=1.03, drop=.44, w=.24)
+    skirt(m, "team", 1.52, 1.10, .20, .14, cy=.01, flare=1.55, mud=None, jit=(0, .10, .02, .13, .05, .11, .0, .08))
+    fang_collar(m, 1.53, .168, 9, "jade")
+    h = arm(m, R, (-.33, -.34, 1.18), "scale", "scale", "bone")
+    with m.carry(h):
+        snake_staff(m, h, 2.15)
+    c = arm(m, L, (.32, -.38, 1.24), "scale", "scale", "bone")
+    with m.carry(c):
+        grim_skull(m, c + V((.0, -.03, .085)), .80, jaw=False)
+    snake_head(m, 1.63, 1.04, mat_="belly", crest="bone", hood_=.95)
+
+
+@unit("coiled_queen", "Coiled Queen", "player")
+def coiled_queen(m):
+    # the war leader: the greatest of the snake-bodied, gold and jade from hood to tail, a great toothed blade
+    m.scale = FOOT * 1.12
+    naga(m, 1.12, mats=("scale", "jade", "scale_dark"), ring_mat="gold")
+    scaled_torso(m, 1.05, .135)
+    loin(m, drop=.46, z=1.03, w=.24)
+    hero_sash(m)
+    for sx in (L, R):
+        m.blob((sx * .080, -.128, 1.335), (.078, .052, .070), "gold", n=8)
+        m.lathe([(.120, -.06), (.130, .0), (.092, .075), (0, .10)], 8, ["gold", "jade", "gold"], X((sx * .268, .0, 1.455), (0, sx * .45, 0)))
+        for k in range(4):
+            m.limb((sx * (.23 + .04 * k), .03, 1.54 - .02 * k), (sx * (.30 + .10 * k), .10, 1.86 - .10 * k), .030, .006, "team", n=4, wide=(.35, 1))
+    m.lathe([(.215, -.035), (.175, .035)], 10, "gold", X((0, -.005, 1.505), (0, 0, 0), (1, .78, 1)))
+    with wield(m, "great", ("scale", "scale", "gold"), ("scale", "scale", "gold"), r=.054) as (fist, d, edge):
+        sharktooth(m, fist + d * .10, d, 1.08, .072, edge)
+        m.limb(fist - d * .30, fist + d * .10, .021, .021, "gold", n=6)
+        m.blob(fist - d * .33, .040, "jade", n=7)
+    snake_head(m, 1.65, 1.10, hood_=1.25)
+    m.lathe([(.108, -.018), (.112, .030)], 9, "gold", X((0, .015, 1.745), (-.10, 0, 0), (1, 1.05, 1)))  # crown with tall feathers
+    for k in range(7):
+        a = (k - 3) * .30
+        b = V((sin(a) * .085, .055, 1.77))
+        m.limb(b, b + V((sin(a) * .34, .10, cos(a) * .46)), .034, .008, "team" if k % 2 else "jade", n=4, wide=(1, .3))
+
+
+@unit("brood_matron", "Brood Matron", "player")
+def brood_matron(m):
+    # she leads the riders from the back of the oldest spider, white with age
+    spider(m, shell="bone", hair="chitin_red", mark="team")
+    m.box((0, -.10, 1.40), (.54, .54, .050), "team")
+    m.loft([ring_xz(y, 1.12, .338, .288, 8) for y in (-.16, -.02)], "gold")
+    with m.at((0, -.12, .56)):
+        seat(m, sx_leg=.33, trousers="scale_dark", boots="gold", r=.062)
+        scaled_torso(m, .96)
+        loin(m, w=.17, drop=.26)
+        hero_sash(m)
+        feather_cape(m, 1.53, .95, .27)
+        fang_collar(m, 1.485, .165, 11)
+        with wield(m, "spear", ("scale_dark", "gold", "leather")) as (fist, d, edge):
+            m.limb(fist - d * .80, fist + d * 1.60, .022, .020, "bone", n=6)
+            for sx in (1, -1):  # two fangs of a spider for a point
+                q = d.cross(edge) * sx
+                tube(m, [fist + d * 1.54 + q * .02, fist + d * 1.72 + q * .085, fist + d * 1.96 + q * .045], .030, .004, "obsidian", n=5)
+            m.limb(fist + d * 1.46, fist + d * 1.60, .040, .040, "gold", n=6)
+        arm(m, L, (.30, -.30, 1.14), "scale_dark", "gold", "leather")
+        shield_round(m, (.33, -.40, 1.16), r=.26, face="team", boss="gold")
+        snake_head(m, 1.61, 1.02, mat_="scale_dark", hood_=.9)
+        for k in range(5):
+            a = (k - 2) * .34
+            b = V((sin(a) * .07, .045, 1.70))
+            m.limb(b, b + V((sin(a) * .26, .08, cos(a) * .34)), .030, .007, "team" if k % 2 else "bone", n=4, wide=(1, .3))
+
+
+@unit("first_priestess", "First Priestess", "player")
+def first_priestess(m):
+    # the oldest voice of the throne: a snake's body in blood-red and gold, a staff with the coiled god, a mask of bone
+    m.scale = FOOT * 1.12
+    naga(m, 1.02, mats=("scale_dark", "blood", "scale_dark"), ridge="gold", ring_mat="gold")
+    scaled_torso(m, .96, mat_="scale_dark")
+    loin(m, z=1.03, drop=.50, w=.26)
+    hero_sash(m)
+    feather_cape(m, 1.54, .92, .28)
+    m.lathe([(.225, -.040), (.175, .035)], 10, "gold", X((0, -.005, 1.505), (0, 0, 0), (1, .80, 1)))
+    h = arm(m, R, (-.34, -.36, 1.20), "scale_dark", "scale_dark", "gold")
+    with m.carry(h):
+        snake_staff(m, h, 2.35, "ember")
+    c = arm(m, L, (.34, -.40, 1.26), "scale_dark", "scale_dark", "gold")
+    with m.carry(c):
+        m.blob(c + V((0, -.02, .085)), (.055, .050, .065), "blood", n=7)  # a heart
+        m.limb(c + V((.01, -.02, .135)), c + V((.03, -.01, .185)), .018, .014, "blood", n=5)
+    snake_head(m, 1.65, 1.08, mat_="scale_dark", hood_=1.2, crest="team")
+    m.plate([(-.075, .055), (.075, .055), (.060, -.02), (.035, -.055), (-.035, -.055), (-.060, -.02)], .020, "bone", X((0, -.115, 1.745), (.95, 0, 0)))
+
+
+@unit("beast_caller", "Beast Caller", "player")
+def beast_caller(m):
+    # a hunter on legs under the hide of a great cat, with a horn of bone at the belt and a hooked goad
+    m.scale = FOOT * 1.09
+    claw_legs(m, wrap="cat")
+    scaled_torso(m, 1.08, .135)
+    loin(m, drop=.46)
+    scale_tail(m, s=1.05)
+    hero_sash(m)
+    skirt(m, "cat", 1.55, .98, .235, .160, cy=.02, flare=1.45, mud=None, jit=(0, .12, .03, .20, .02, .15, .05, .10))
+    for sx in (L, R):  # its paws crossed on the chest
+        m.limb((sx * .20, -.12, 1.47), (sx * .035, -.205, 1.24), .046, .034, "cat", n=6)
+        m.blob((sx * .030, -.212, 1.22), (.044, .034, .044), "belly", n=6)
+    fang_collar(m, 1.56, .160, 9)
+    horn_a, horn_b, horn_c = V((.20, -.10, 1.02)), V((.28, -.06, .86)), V((.30, -.18, .70))
+    m.limb(horn_a, horn_b, .022, .045, "bone", n=6)
+    m.limb(horn_b, horn_c, .045, .080, "bone", n=6)
+    m.limb(horn_a, V((.17, -.06, 1.03)), .014, .014, "leather", n=4)
+    with wield(m, "pole", ("scale", "cat", "leather"), ("scale", "cat", "leather"), r=.055) as (g, d, edge):
+        m.limb(g - d * .70, g + d * 1.10, .024, .022, "wood", n=6)
+        M = Matrix.Translation(g + d * 1.06) @ Matrix((edge, d.cross(edge), d)).transposed().to_4x4()
+        m.plate([(-.03, 0), (.03, 0), (.05, .16), (.20, .26), (.30, .16), (.27, .32), (.12, .40), (-.02, .34)], .020, "obsidian", M)
+        m.limb(g + d * 1.00, g + d * 1.12, .036, .036, "gold", n=6)
+        for k in range(3):
+            m.limb(g + d * (.98 - .04 * k), g + d * (.70 - .06 * k) + edge * (.08 + .03 * k), .024, .006, "team", n=4, wide=(.3, 1))
+    snake_head(m, 1.63, 1.05)
+    m.blob((0, .045, 1.745), (.125, .125, .060), "cat", n=8)  # the cat's skull and ears over his own
+    for sx in (L, R):
+        m.limb((sx * .080, .04, 1.77), (sx * .115, .05, 1.88), .040, .010, "cat", n=5)
+        m.limb((sx * .055, -.065, 1.745), (sx * .058, -.095, 1.685), .012, 0, "bone", n=4)
 
 
 if __name__ == "__main__":

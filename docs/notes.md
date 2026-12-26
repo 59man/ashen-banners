@@ -29,17 +29,6 @@ Added 2026-12-24 ("do every note, in order"):
 
 ## Notes
 
-- [ ] **27. Make siege engines stronger against walls and gates, and give gates and walls fewer hit points** (two messages: "make sieges stronger against
-  the walls and gates", then "make gates and walls weaker, having less hit points"). Looked up, one engine against a level 1 town:
-  a Ram breaks the gate in about 195 s with the march, a Mangonel a tower in about 120 s and a wall section in about 215 s; two Mangonels against a level 2
-  wall with four towers open the first breach only after 631 s, of the 900 s a siege lasts (`docs/decisions.md`). Gate, wall sections and towers share one factor, `GameData.GATE_HP_SCALE`
-  (3.75; gate 30000 / 60000, section 6000 / 9000 by wall level). The two changes multiply: double damage and half the hit points would be four times as
-  fast. Fewer hit points also let soldiers break a gate faster by hand, so that question is answered by the second message. Careful: in phase 6 a factor
-  of 3.5 let the walls hold 4 of 5 against 1.5 times the men and 3 let them hold 0 of 5; troops and gates have changed since, today such an attacker without engines
-  or ladders never breaks the gate (small task 4), so there is room, but it can tip suddenly. Recommendation: a third fewer hit points (3.75 to 2.5) and
-  half as much damage again for the engines, together about 2.25 times as fast; towers were not named, so their own hit points go up to stay as they
-  are. Numbers only in `data/`. Measure 3, 2.75 and 2.5 with `tests/siege_balance.gd`, keep `walls_hold` at 3 of 5 or more, fit the calculated sieges again, and
-  do it together with small task 4.
 - [ ] **29. Check the balance of the gold cost per unit for every faction.** Not checked yet, only the prices in `data/game_data.gd` were read (gold a man, promotions included): first
   tier Humans 20 to 30, Beasts 12 to 45, Cult 18 to 25, the Dead 3 to 10 plus 1 to 3 bones; second tier for example Spearman 50 (130 hit points, damage 15),
   Bone Spear 15 plus bones (90, 13), Rider 70 (100, 17), Barrow Rider 50 plus bones (110, 18, with armour). The Dead's low gold prices are meant (they

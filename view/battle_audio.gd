@@ -47,7 +47,7 @@ const WIND_DB := -22.0
 const WEATHER_DB := -14.0 # a weather loop (GameData.WEATHER look.loops) on the SFX bus, so the SFX volume setting rules it
 const THUNDER_DB := -6.0
 ## Seconds before a clip of the same key sounds again: a rout or a death comes once per man, the ear needs one voice.
-const CALL_GAP := { rout_horn = 3.0, rally_horn = 3.0, spell = 0.5, heal = 0.5, raise = 1.0, death = 0.25, crumble = 0.25, charge = 2.0, war_cry = 2.0 }
+const CALL_GAP := { rout_horn = 3.0, rally_horn = 3.0, spell = 0.5, heal = 0.5, raise = 1.0, feast = 0.8, death = 0.25, crumble = 0.25, charge = 2.0, war_cry = 2.0 }
 
 const SPELL_CLIP := { heal = "heal", buff = "ward_1", curse = "hex_2", area = "fire_throw_1", summon = "raise" } # by the spell's kind (note 111)
 
@@ -225,6 +225,8 @@ func _event_sound(e: Dictionary, sim: BattleSim) -> void:
 			var sp: Dictionary = GameData.SPELLS.get(e.get("spell", ""), { })
 			key = "spell" if sp.get("craft", false) and sp.kind != "heal" else SPELL_CLIP.get(sp.get("kind", ""), "spell")
 			player = _magic
+		"feast":
+			key = "feast"
 		"raise":
 			key = "raise"
 			player = _magic

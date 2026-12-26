@@ -31,6 +31,8 @@ const KINDS: Array[String] = [
 	"bone",
 	"meat",
 	"coal",
+	"captive",
+	"web",
 	"convert",
 	"grain",
 	"ladder",
@@ -494,6 +496,23 @@ static func draw(ci: CanvasItem, rect: Rect2, kind: String, colour := Ink.INK, s
 					var knob: Vector2 = e + across * 0.13 * s * side
 					ci.draw_circle(knob, 0.12 * s, BONE, true, -1.0, true)
 					Ink.ring(ci, knob, 0.12 * s, Ink.INK, 1.8, seed)
+		"captive": # a bound man on his knees behind bars (the Coiled Throne's captives, note 71)
+			ci.draw_circle(p.call(0.5, 0.28), 0.13 * s, Color("#c9a27c"), true, -1.0, true)
+			poly.call([p.call(0.34, 0.44), p.call(0.66, 0.44), p.call(0.76, 0.9), p.call(0.24, 0.9)], Color("#7a5a42"))
+			ln.call([p.call(0.3, 0.62), p.call(0.7, 0.62)], GOLD, W + 1.0)
+			for x in [0.12, 0.38, 0.62, 0.88]:
+				ln.call([p.call(x, 0.06), p.call(x, 0.96)], Ink.INK, W + 0.6)
+			ln.call([p.call(0.04, 0.08), p.call(0.96, 0.08)], Ink.INK, W + 1.6)
+		"web": # a spider's web: spokes and three rounds of thread
+			for k in 8:
+				var out := Vector2.from_angle(TAU * k / 8.0) * 0.46
+				ln.call([p.call(0.5, 0.5), p.call(0.5 + out.x, 0.5 + out.y)], colour, 1.8)
+			for r: float in [0.16, 0.29, 0.42]:
+				var ring: Array = []
+				for k in 9:
+					var q := Vector2.from_angle(TAU * k / 8.0) * r
+					ring.append(p.call(0.5 + q.x, 0.5 + q.y))
+				ln.call(ring, colour, 1.6)
 		"coal": # two black lumps and a third on top, one edge glowing
 			for q: Array in [[0.3, 0.68, 0.2], [0.68, 0.7, 0.19], [0.5, 0.4, 0.2]]:
 				var r: float = q[2]

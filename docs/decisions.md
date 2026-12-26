@@ -1696,3 +1696,20 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
   below leaves no body. A man who is raised takes the nearest body within 1.6 m with him.
 - Drawn by `UnitRenderer._lay_down` into a second MultiMesh for each look, written once when he lies still and without a shadow. No limit was needed: living and dead together are never more than came to the battle (and were drawn at its start).
   The simulation keeps every fallen unit with its place (`BattleSim.units`, `dead`), which is what the snake people of note 71 will eat.
+
+## Gates, walls and siege engines (note 27)
+
+2026-12-26. The owner: engines stronger against gates and walls, and gates and walls with fewer hit points. `GATE_HP_SCALE` 2.75 to 1.85 (a third fewer), every engine's `dmg` x1.5
+(ram, martyr ram, tusk ram, great cannon 21000; mangonel, rock thrower 11250; bone catapult 9450). `tower_hp` was raised to 20000 / 30000 so that a tower stands as long as before.
+Five battles each (`tests/siege_balance.gd`):
+
+| Case | Before | Now |
+|---|---|---|
+| 1.5 x attackers without engines, walls held for 900 s | 5/5 | 5/5 |
+| 2.5 x attackers without engines, gate broken | 463 s | 317 s |
+| two rams, gate broken | 164 s | 79 s |
+| two mangonels, four towers down | 394 s | 394 s |
+| two mangonels, first breach | 530 s | 458 s |
+
+One ram alone on a level 1 gate: 55 s; one mangonel on one wall section: 32 s; a Colossus on the gate: 47 s. The old target `gate_time` (men alone through a gate in 30 to 120 s) is
+dropped: without a ram a gate is meant to hold.

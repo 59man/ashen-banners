@@ -55,12 +55,38 @@ const EXACT := {
 	"martyr_ram": [1, 2, 3, 4, 10, 11], # the ram's beam on its chains is the engine arm
 	# the rock thrower is a giant whose right arm is the engine arm (the boulder in its hand)
 	"rock_thrower": [1, 2, 3, 10],
+	# the Coiled Throne (note 71): 12 = a snake's body or a tail, 13 and 14 = a spider's legs in two groups; they move by the ground covered (GameData.CREEP)
+	# whose arms hold a spear, a great blade or a pole are led by it (wield): no arm part
+	"coiled_queen": [12],
+	"first_priestess": [3, 4, 12],
+	"coil_guard": [12],
+	"coil_archer": [3, 4, 12],
+	"dream_speaker": [3, 4, 12],
+	"blood_priestess": [3, 4, 12],
+	"beast_caller": [1, 2, 12],
+	"fangling": [1, 2, 3, 4, 12],
+	"scaleguard": [1, 2, 3, 12],
+	"flayer": [1, 2, 3, 4, 12],
+	"dartman": [1, 2, 3, 4, 12],
+	"venom_spitter": [1, 2, 3, 4, 12],
+	"brood_matron": [1, 2, 3, 13, 14],
+	"spider_rider": [1, 2, 3, 13, 14],
+	"brood_rider": [1, 2, 3, 4, 13, 14],
+	"hunting_cat": [5, 6, 7, 8, 12],
+	"great_serpent": [9, 12],
+	"ape_ram": [1, 2, 3, 4],
+	"idol_thrower": [1, 2, 3, 10],
 }
 ## Troops allowed BODY vertices far from the torso (more than WEAPON_REACH in front of it or above WEAPON_UP), with the reason.
 ## Every other foot troop, hero and mage must have its weapon, shield, staff and banner on an arm part.
 const WEAPON_REACH := 0.62
 const WEAPON_UP := 2.6
 const FAR_BODY := {
+	"coiled_queen": "her feathers and hood are 2.7 m up, the blade leads her arms",
+	"brood_matron": "the spider's chest, fangs and feelers lie in front of its rider",
+	"fangling": "its forked tongue",
+	"coil_archer": "its forked tongue and comb of feathers",
+	"temple_ape": "a gorilla 3.6 m high: chest and head are far from a man's",
 	"grand_lancer": "a rider: the horse's cloth lies in front of the man and his plumes are 3 m up, the lance is tagged with the arm",
 	"hero": "the banner on the Captain's back, a standard carried on the body, 4.3 m up",
 	"bramblehide": "its horns and briars grow from the body, they are not carried",
@@ -200,7 +226,7 @@ func test_every_model_has_its_parts():
 			T.ok(r.ids.has(id), "%s has part %d" % [key, id])
 		for id: int in r.ids:
 			T.ok(id == 0 or want.has(id), "%s has no unexpected part %d" % [key, id])
-		T.ok(r.ids.has(0), "%s keeps body vertices" % key)
+		T.ok(r.ids.has(0) or key == "great_serpent", "%s keeps body vertices" % key) # the serpent is all neck and tail
 		if u.get("engine", false) and u.get("missile", "") != "":
 			T.ok(r.ids.has(10), "%s (engine with a missile) has the throwing arm part 10" % key)
 
@@ -219,7 +245,7 @@ func test_vertex_counts_and_tags_of_every_model_and_variant():
 		T.ok(r.integral, "%s part ids are whole numbers with v 0" % name)
 		T.ok(r.pivots_ok, "%s pivots lie inside the model's box" % name)
 		for id: int in r.ids:
-			T.ok(id >= 0 and id <= 11, "%s part id %d is 0..11" % [name, id])
+			T.ok(id >= 0 and id <= 14, "%s part id %d is 0..14" % [name, id])
 		for kind: int in r.kinds:
 			T.ok(kind <= 9, "%s kind %d is known" % [name, kind])
 
@@ -268,7 +294,7 @@ func _same_arm(key: String, built: Array, arm: Dictionary, hand: Vector3) -> voi
 func test_shooters_have_something_to_shoot():
 	for key: String in GameData.UNITS:
 		var u: Dictionary = GameData.UNITS[key]
-		if not u.has("missile") or u.get("cls", "") == "structure" or key == "shooter" or u.get("powder", false): # the hex comes from the head of the staff, a ball out of the barrel
+		if not u.has("missile") or u.get("cls", "") == "structure" or key in ["shooter", "venom_spitter"] or u.get("powder", false): # venom comes out of the mouth, the hex comes from the head of the staff, a ball out of the barrel
 			continue
 		var r := _parts_of(GameData.model_path(GameData.model_of(key) + "_ss"))
 		var clip := GameData.clip_for(GameData.rig_of(key), GameData.attack_clip_of(key))

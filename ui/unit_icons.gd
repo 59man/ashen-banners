@@ -20,11 +20,15 @@ const BASES := {
 	"hound": ["war", "boar"],
 	"centaur": ["javelin", "lance", "bow", "banner"],
 	"horn": ["blast", "mother"],
-	"giant": ["horned", "seer", "bone"],
+	"giant": ["horned", "seer", "bone", "ape"],
 	"cowl": ["torch", "scourge", "shield", "pyre", "sling", "cross", "marshal", "mother", "chain", "arbalest", "maul", "drowned"], # the Cult, foot and shooters
-	"staff": ["lamp", "candle", "grave", "rot", "veil", "brazier", "ember", "fiend", "binder", "prophet", "wrench", "linstock"], # every mage
+	"staff": ["lamp", "candle", "grave", "rot", "veil", "brazier", "ember", "fiend", "binder", "prophet", "wrench", "linstock", "blood", "dream", "first"], # every mage
 	"imp": ["ash", "bound", "well"], # summoned
-	"engine": ["ram", "catapult", "martyr", "bone", "rock", "ribauldequin", "cannon", "tusk", "censer", "mortar", "boiler", "lamp"],
+	"engine": ["ram", "catapult", "martyr", "bone", "rock", "ribauldequin", "cannon", "tusk", "censer", "mortar", "boiler", "lamp", "ape", "idol"],
+	"hood": ["club", "shield", "knives", "great", "dart", "spit", "bow", "queen", "caller"], # the Coiled Throne, foot, shooters and heroes: a hooded snake's head
+	"spider": ["rider", "brood", "matron"],
+	"cat": ["hunting"],
+	"serpent": ["great"],
 }
 const WOOD := Color("#6a4a2a")
 const LEATHER := Color("#8a6a45")
@@ -35,6 +39,10 @@ const FLAME := Color("#c4501c")
 const ASH := Color("#5a4a44")
 const HIDE := Color("#5a4030")
 const GRAVE_GREEN := Color("#7fa05a")
+const SCALE := Color("#4c6b45")
+const JADE := Color("#5fa582")
+const VENOM := Color("#a6d432")
+const BLOOD := Color("#8f2f28")
 const VIOLET := Color("#6a2a8a")
 const HEX := Color("#8fc42f")
 const W := 2.2
@@ -96,6 +104,14 @@ static func draw(ci: CanvasItem, rect: Rect2, icon: String, colour := Ink.INK, s
 			_imp(g, d)
 		"engine":
 			_engine(g, d)
+		"hood":
+			_hood(g, d)
+		"spider":
+			_spider(g, d)
+		"cat":
+			_cat(g)
+		"serpent":
+			_serpent(g)
 
 
 ## The pen: unit coordinates to pixels, wobbled lines, outlined polygons.
@@ -596,6 +612,9 @@ static func _horn(g: G, d: String) -> void:
 
 
 static func _giant(g: G, d: String) -> void:
+	if d == "ape":
+		_ape(g)
+		return
 	if d == "bone": # ribs under a horned helm with a skull's face
 		for side: float in [-1.0, 1.0]:
 			g.tube([Vector2(0.5 + side * 0.14, 0.18), Vector2(0.5 + side * 0.34, 0.16), Vector2(0.5 + side * 0.4, 0.0)], 0.1, 0.02, BONE)
@@ -694,6 +713,17 @@ static func _cowl(g: G, d: String) -> void:
 static func _staff(g: G, d: String) -> void:
 	g.ln([Vector2(0.5, 0.98), Vector2(0.5, 0.46)], WOOD, W + 1.6)
 	match d:
+		"blood": # a bowl of blood, a drop over it
+			g.poly([Vector2(0.18, 0.34), Vector2(0.82, 0.34), Vector2(0.68, 0.58), Vector2(0.32, 0.58)], BONE)
+			g.ell(0.5, 0.34, 0.32, 0.07, BLOOD)
+			g.poly([Vector2(0.5, 0.0), Vector2(0.58, 0.16), Vector2(0.5, 0.24), Vector2(0.42, 0.16)], BLOOD)
+		"dream", "first": # a snake wound round the head of the staff, an orb in its coil
+			g.dot(0.5, 0.26, 0.14, VENOM if d == "dream" else FLAME)
+			g.tube([Vector2(0.38, 0.72), Vector2(0.64, 0.6), Vector2(0.3, 0.46), Vector2(0.28, 0.16), Vector2(0.52, 0.04), Vector2(0.8, 0.14)], 0.1, 0.07, JADE)
+			g.dot(0.8, 0.14, 0.075, JADE)
+			if d == "first": # rays of gold
+				for a: float in [-2.7, -2.1, -1.0, -0.4]:
+					g.ln([Vector2(0.5, 0.26) + Vector2(cos(a), sin(a)) * 0.34, Vector2(0.5, 0.26) + Vector2(cos(a), sin(a)) * 0.48], GOLD, W + 0.8)
 		"lamp": # a lantern with its roof, glass and light
 			g.arc(0.5, 0.06, 0.06, 0.0, TAU, Ink.INK, W)
 			g.poly([Vector2(0.28, 0.24), Vector2(0.5, 0.1), Vector2(0.72, 0.24)], IRON)
@@ -794,6 +824,15 @@ static func _imp(g: G, d: String) -> void:
 static func _engine(g: G, d: String) -> void:
 	var wood := WOOD
 	match d:
+		"ape": # an ape's face before a trunk with a stone head
+			_ape(g)
+			g.ln([Vector2(0.1, 0.98), Vector2(0.84, 0.3)], wood, W + 5.0)
+			_idol(g, 0.82, 0.2, 0.2)
+			return
+		"idol": # a stone head in the air over a hand
+			g.poly([Vector2(0.3, 0.98), Vector2(0.32, 0.74), Vector2(0.18, 0.62), Vector2(0.26, 0.54), Vector2(0.42, 0.62), Vector2(0.6, 0.62), Vector2(0.76, 0.54), Vector2(0.82, 0.62), Vector2(0.68, 0.76), Vector2(0.7, 0.98)], HIDE)
+			_idol(g, 0.5, 0.3, 0.28)
+			return
 		"tusk": # a boar with a log slung under its jaw
 			_hound(g, "boar")
 			g.poly([Vector2(0.02, 0.8), Vector2(0.8, 0.8), Vector2(0.8, 0.94), Vector2(0.02, 0.94)], wood)
@@ -868,3 +907,120 @@ static func _engine(g: G, d: String) -> void:
 			g.dot(0.76, 0.1, 0.13, IRON)
 	for x: float in ([0.22, 0.78] if d in ["catapult", "bone", "rock", "ribauldequin", "censer", "mortar", "boiler", "lamp"] else [0.24, 0.56]):
 		g.dot(x, 0.88, 0.09, Ink.INK)
+
+
+## The Coiled Throne (note 71): a snake's head from the front with its hood spread, the weapon behind it.
+static func _hood(g: G, d: String) -> void:
+	match d:
+		"shield", "caller":
+			g.spear(0.9, 0.98, 0.9, 0.04, 0.2, 0.06, IRON if d == "shield" else BONE)
+		"great": # a toothed blade
+			g.poly([Vector2(0.82, 0.98), Vector2(0.82, 0.12), Vector2(0.88, 0.02), Vector2(0.94, 0.12), Vector2(0.94, 0.98)], WOOD)
+			for k in 5:
+				for side: float in [-1.0, 1.0]:
+					var y := 0.18 + k * 0.13
+					g.poly([Vector2(0.88 + side * 0.06, y), Vector2(0.88 + side * 0.12, y + 0.04), Vector2(0.88 + side * 0.06, y + 0.09)], Ink.INK)
+		"bow":
+			g.arc(0.72, 0.5, 0.46, -1.3, 1.3, BONE, W + 1.6)
+			g.ln([Vector2(0.84, 0.06), Vector2(0.84, 0.94)], Ink.INK, 1.4)
+		"queen": # feathers over a crown
+			for k in 5:
+				var a := -PI / 2.0 + (k - 2) * 0.34
+				g.tube([Vector2(0.5, 0.24), Vector2(0.5, 0.24) + Vector2(cos(a), sin(a)) * 0.24], 0.09, 0.03, JADE if k % 2 == 0 else GOLD)
+	g.poly([Vector2(0.5, 0.16), Vector2(0.68, 0.2), Vector2(0.86, 0.4), Vector2(0.84, 0.64), Vector2(0.66, 0.82), Vector2(0.66, 0.98), Vector2(0.34, 0.98), Vector2(0.34, 0.82), Vector2(0.16, 0.64), Vector2(0.14, 0.4), Vector2(0.32, 0.2)], SCALE)
+	for k in 3: # the plates of the throat
+		g.ln([Vector2(0.38, 0.72 + k * 0.1), Vector2(0.62, 0.72 + k * 0.1)], BONE, W)
+	g.poly([Vector2(0.38, 0.18), Vector2(0.62, 0.18), Vector2(0.67, 0.38), Vector2(0.58, 0.62), Vector2(0.42, 0.62), Vector2(0.33, 0.38)], SCALE.lightened(0.18))
+	for side: float in [-1.0, 1.0]:
+		g.ell(0.5 + side * 0.1, 0.36, 0.05, 0.036, VENOM)
+		g.ln([Vector2(0.5 + side * 0.1, 0.33), Vector2(0.5 + side * 0.1, 0.39)], Ink.INK, 1.6)
+		g.poly([Vector2(0.5 + side * 0.08, 0.58), Vector2(0.5 + side * 0.03, 0.58), Vector2(0.5 + side * 0.055, 0.7)], BONE)
+	match d:
+		"club":
+			g.ln([Vector2(0.92, 0.98), Vector2(0.92, 0.36)], WOOD, W + 3.4)
+			for y: float in [0.4, 0.52, 0.64]:
+				g.poly([Vector2(0.88, y), Vector2(0.8, y + 0.04), Vector2(0.88, y + 0.08)], Ink.INK)
+		"shield":
+			g.ell(0.26, 0.76, 0.2, 0.22, JADE)
+			g.arc(0.26, 0.76, 0.12, 0.0, TAU, GOLD, W)
+		"knives":
+			for side: float in [-1.0, 1.0]:
+				g.ln([Vector2(0.5 + side * 0.24, 0.98), Vector2(0.5 + side * 0.32, 0.78)], BONE, W + 1.4)
+				g.tube([Vector2(0.5 + side * 0.32, 0.8), Vector2(0.5 + side * 0.42, 0.62), Vector2(0.5 + side * 0.34, 0.46)], 0.08, 0.02, IRON)
+		"dart":
+			g.ln([Vector2(0.04, 0.96), Vector2(0.96, 0.62)], WOOD, W + 0.4)
+			g.poly([Vector2(0.99, 0.61), Vector2(0.86, 0.6), Vector2(0.89, 0.7)], VENOM)
+		"spit":
+			for q: Array in [[0.5, 0.78, 0.07], [0.44, 0.92, 0.05], [0.58, 0.94, 0.04]]:
+				g.dot(q[0], q[1], q[2], VENOM)
+		"queen":
+			g.poly([Vector2(0.34, 0.26), Vector2(0.38, 0.14), Vector2(0.5, 0.2), Vector2(0.62, 0.14), Vector2(0.66, 0.26)], GOLD)
+		"caller": # a cat's ears and fangs over the brow
+			g.poly([Vector2(0.3, 0.26), Vector2(0.28, 0.06), Vector2(0.42, 0.14), Vector2(0.58, 0.14), Vector2(0.72, 0.06), Vector2(0.7, 0.26)], LEATHER)
+
+
+## A spider from above, its legs spread; the rider is a snake's head on its back, the brood a ring of eggs, the matron a crown.
+static func _spider(g: G, d: String) -> void:
+	var shell := HIDE.darkened(0.3) if d == "rider" else BLOOD if d == "brood" else BONE
+	for side: float in [-1.0, 1.0]:
+		for k in 4:
+			var y := 0.3 + k * 0.1
+			g.ln([Vector2(0.5 + side * 0.1, y), Vector2(0.5 + side * 0.34, y - 0.2 + k * 0.1), Vector2(0.5 + side * 0.47, 0.06 + k * 0.29)], Ink.INK, W + 1.2)
+	g.ell(0.5, 0.68, 0.23, 0.27, shell)
+	g.ell(0.5, 0.34, 0.15, 0.15, shell.darkened(0.1))
+	for side: float in [-1.0, 1.0]:
+		g.dot(0.5 + side * 0.05, 0.25, 0.028, VENOM)
+		g.poly([Vector2(0.5 + side * 0.09, 0.2), Vector2(0.5 + side * 0.03, 0.2), Vector2(0.5 + side * 0.05, 0.06)], BONE.darkened(0.2))
+	match d:
+		"rider":
+			g.poly([Vector2(0.5, 0.52), Vector2(0.6, 0.66), Vector2(0.5, 0.86), Vector2(0.4, 0.66)], JADE)
+		"brood":
+			for k in 6:
+				g.dot(0.5 + cos(TAU * k / 6.0) * 0.11, 0.7 + sin(TAU * k / 6.0) * 0.13, 0.05, BONE)
+		"matron":
+			g.poly([Vector2(0.36, 0.78), Vector2(0.34, 0.56), Vector2(0.43, 0.66), Vector2(0.5, 0.52), Vector2(0.57, 0.66), Vector2(0.66, 0.56), Vector2(0.64, 0.78)], GOLD)
+
+
+## A spotted cat's head, its jaws open.
+static func _cat(g: G) -> void:
+	var fur := Color("#b58a4a")
+	for side: float in [-1.0, 1.0]:
+		g.poly([Vector2(0.5 + side * 0.12, 0.2), Vector2(0.5 + side * 0.36, 0.04), Vector2(0.5 + side * 0.38, 0.32)], fur)
+	g.poly([Vector2(0.3, 0.16), Vector2(0.7, 0.16), Vector2(0.88, 0.42), Vector2(0.78, 0.72), Vector2(0.62, 0.94), Vector2(0.38, 0.94), Vector2(0.22, 0.72), Vector2(0.12, 0.42)], fur)
+	g.poly([Vector2(0.36, 0.66), Vector2(0.64, 0.66), Vector2(0.58, 0.88), Vector2(0.42, 0.88)], BLOOD)
+	g.poly([Vector2(0.42, 0.52), Vector2(0.58, 0.52), Vector2(0.5, 0.62)], Ink.INK)
+	for side: float in [-1.0, 1.0]:
+		g.ell(0.5 + side * 0.17, 0.42, 0.06, 0.04, VENOM)
+		g.poly([Vector2(0.5 + side * 0.12, 0.66), Vector2(0.5 + side * 0.05, 0.66), Vector2(0.5 + side * 0.09, 0.8)], BONE)
+		for q: Array in [[0.1, 0.24], [0.26, 0.3], [0.28, 0.56], [0.22, 0.68]]:
+			g.dot(0.5 + side * q[0], q[1], 0.03, Ink.INK)
+
+
+## A great snake reared out of its coils.
+static func _serpent(g: G) -> void:
+	g.ell(0.5, 0.84, 0.46, 0.14, SCALE.darkened(0.2))
+	g.ell(0.5, 0.7, 0.34, 0.12, SCALE)
+	g.tube([Vector2(0.62, 0.7), Vector2(0.36, 0.54), Vector2(0.38, 0.32), Vector2(0.58, 0.2)], 0.24, 0.2, SCALE)
+	g.poly([Vector2(0.44, 0.1), Vector2(0.62, 0.04), Vector2(0.96, 0.2), Vector2(0.92, 0.28), Vector2(0.62, 0.3), Vector2(0.46, 0.28)], SCALE.lightened(0.15))
+	g.poly([Vector2(0.62, 0.3), Vector2(0.88, 0.32), Vector2(0.82, 0.42), Vector2(0.58, 0.38)], BLOOD)
+	g.poly([Vector2(0.8, 0.27), Vector2(0.87, 0.26), Vector2(0.83, 0.4)], BONE)
+	g.dot(0.66, 0.15, 0.035, VENOM)
+
+
+static func _ape(g: G) -> void:
+	var fur := Color("#3a3230")
+	g.poly([Vector2(0.02, 0.98), Vector2(0.08, 0.6), Vector2(0.3, 0.44), Vector2(0.7, 0.44), Vector2(0.92, 0.6), Vector2(0.98, 0.98)], fur)
+	g.poly([Vector2(0.5, 0.02), Vector2(0.68, 0.14), Vector2(0.76, 0.4), Vector2(0.64, 0.66), Vector2(0.36, 0.66), Vector2(0.24, 0.4), Vector2(0.32, 0.14)], fur.lightened(0.08))
+	g.poly([Vector2(0.34, 0.3), Vector2(0.66, 0.3), Vector2(0.66, 0.5), Vector2(0.58, 0.64), Vector2(0.42, 0.64), Vector2(0.34, 0.5)], IRON)
+	g.ln([Vector2(0.32, 0.3), Vector2(0.68, 0.3)], Ink.INK, W + 2.0)
+	g.poly([Vector2(0.4, 0.52), Vector2(0.6, 0.52), Vector2(0.57, 0.62), Vector2(0.43, 0.62)], BLOOD)
+	for side: float in [-1.0, 1.0]:
+		g.dot(0.5 + side * 0.09, 0.37, 0.028, VENOM)
+		g.poly([Vector2(0.5 + side * 0.08, 0.52), Vector2(0.5 + side * 0.03, 0.52), Vector2(0.5 + side * 0.055, 0.6)], BONE)
+
+
+static func _idol(g: G, x: float, y: float, r: float) -> void:
+	g.poly([Vector2(x - r * 0.8, y - r), Vector2(x + r * 0.8, y - r), Vector2(x + r, y + r), Vector2(x - r, y + r)], IRON.lightened(0.15))
+	for side: float in [-1.0, 1.0]:
+		g.dot(x + side * r * 0.42, y - r * 0.2, r * 0.2, JADE)
+	g.ln([Vector2(x - r * 0.55, y + r * 0.5), Vector2(x + r * 0.55, y + r * 0.5)], BONE, W + 2.0)

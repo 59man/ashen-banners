@@ -29,6 +29,9 @@ var cleave := 1 # a melee blow hits up to this many foes in all, the target firs
 var undoes: Array = Combat.NONE # shapes whose protection does not count against it (GameData.UNITS undoes; Combat._guard, BattleSim._hit)
 var inflicts := "" # the GameData.EFFECTS key its blow, or a shooter's shot, puts on who lives through it (BattleSim._hit, _splash)
 var hunts: Array = Combat.NONE # classes a shooter shoots before all others in reach (BattleSim._quarry)
+var feeds := 0.0 # the share of its full health it gets back from a body it eats (GameData.UNITS feeds; BattleSim._feast)
+var fed_until := 0.0 # the time it can eat again
+var sure_foot := false # woods and marsh do not slow it (GameData.UNITS sure_foot; BattleSim._set_mods)
 var remains := { } # { key, count }: men who rise where it falls (BattleSim._die)
 var fog_k := 1.0 # what its reach was divided by for the fog (BattleSim.apply_weather); a light gives part of it back (EFFECTS clears)
 var giant := false # GameData.rig_of: a long spear's `vs` giant counts against it
@@ -155,12 +158,14 @@ static func from_data(key: String, side: int, pos: Vector2, id: int) -> SimUnit:
 	u.brace = d.get("brace", false)
 	u.shield = d.get("shield", false)
 	u.vs = d.get("vs", { })
-	u.giant = GameData.rig_of(key) == "giant"
+	u.giant = d.get("giant", GameData.rig_of(key) == "giant")
 	u.cleave = d.get("cleave", 1)
 	u.undoes = d.get("undoes", Combat.NONE)
 	u.inflicts = d.get("inflicts", "")
 	u.hunts = d.get("hunts", Combat.NONE)
 	u.remains = d.get("remains", { })
+	u.feeds = d.get("feeds", 0.0)
+	u.sure_foot = d.get("sure_foot", false)
 	u.spell = d.get("spell", "")
 	u.mage = u.spell != ""
 	u.casts_left = GameData.SPELLS[u.spell].get("uses", 0) if u.mage else 0

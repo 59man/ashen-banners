@@ -147,6 +147,7 @@ static func _land(sim: BattleSim, p: Dictionary) -> void:
 			_hurt(sim, h, t, a, 1.0 if foe else a.friendly)
 		if foe and not t.dead:
 			if a.has("effect"):
+				t.lit_by = p.by # who a fire or a poison is counted for
 				sim.apply_effect(t, a.effect)
 			_shake(sim, t, a, shaken)
 

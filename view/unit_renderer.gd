@@ -86,7 +86,8 @@ class Slot extends RefCounted:
 	var last_u := 0.0
 	var under := 0 # the gait that moves the legs under a one-shot (0 = none), at under_u
 	var under_u := 0.0
-	var roll := 0.0 # turns a wheel has made (an engine rig only), packed into the clip time for the shader
+	var creep := "" # a GameData.CREEP key: its body or legs move by `roll`
+	var roll := 0.0 # turns a wheel has made (an engine rig) or a snake, tail or spider (`creep`), packed into the clip time for the shader
 	var attack := "" # the clip its blow plays (GameData.attack_clip_of)
 	var aim := "" # a shooter's clip up to the moment of the shot (the ANIM `aim` of his attack clip): draws the bow, whirls the sling
 	var speed := 0.0 # metres per second it moved over the last sim step
@@ -280,7 +281,7 @@ func play(event: Dictionary) -> void:
 			var s: Slot = _slots.get(event.id)
 			if s != null and s.dying < 0.0:
 				_start_dying(s)
-		"raise":
+		"raise", "feast":
 			_take_body(event.at)
 
 
@@ -575,6 +576,8 @@ func _pose(s: Slot, id: int, blend: float, dt: float) -> bool:
 
 ## Which way a dead man falls, in radians from straight back: men any way, a mount or beast on its side, an engine back.
 func _fall_of(s: Slot) -> float:
+	if s.creep in ["snake", "serpent"]: # a long body rolls on its side
+		return PI * 0.5 if s.phase > PI else -PI * 0.5
 	match s.rig:
 		"man", "giant":
 			return s.phase * 0.5 - PI * 0.5 if int(s.phase * 100.0) % 4 != 0 else s.phase # most on the back half, some on the face
@@ -602,6 +605,10 @@ func _advance(s: Slot, dt: float) -> void:
 			s.once_t = 0.0
 	if s.rig == "engine" and _since_step <= STALL: # wheels roll with the ground covered, and only then
 		s.roll = fposmod(s.roll + s.speed * dt / GameData.WHEEL_CIRCUMFERENCE, 1.0)
+	elif s.creep != "" and _since_step <= STALL and s.dying < 0.0:
+		s.roll = fposmod(s.roll + s.speed * dt / GameData.CREEP[s.creep], 1.0)
+		if s.creep == "spider" and s.speed <= 0.05 * s.base_speed: # it stands with all eight feet on the ground
+			s.roll = fposmod(move_toward(s.roll, roundf(s.roll * 2.0) * 0.5, dt), 1.0)
 	var c := clip_of(s)
 	s.fade = maxf(s.fade - dt / FADE_TIME, 0.0)
 	if c != s.clip:
@@ -713,6 +720,7 @@ func _new_slot(u: SimUnit) -> Slot:
 		s.tint = mini(int(_noise(u.id, 2) * TINTS), TINTS - 1)
 	s.phase = fmod(u.id * 0.7, TAU)
 	s.rig = GameData.rig_of(u.key)
+	s.creep = GameData.UNITS[u.key].get("creep", "")
 	s.attack = GameData.attack_clip_of(u.key)
 	var shot := GameData.clip_for(s.rig, s.attack)
 	s.aim = GameData.ANIM[shot].get("aim", "") if u.ranged and shot != "" else ""

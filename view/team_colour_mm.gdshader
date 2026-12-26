@@ -25,7 +25,7 @@ void vertex() {
 	pointed = step(1023.5, INSTANCE_CUSTOM.r);
 	flash = float((g >> 3) & 1);
 	flame = flame_flicker(VERTEX, UV.y, MODEL_MATRIX[3].x * 3.7 + MODEL_MATRIX[3].z * 5.3) * (1.0 - dead);
-	unit_anim(VERTEX, NORMAL, UV, UV2, CUSTOM0, abs(INSTANCE_CUSTOM.b), INSTANCE_CUSTOM.r - 1024.0 * pointed, INSTANCE_CUSTOM.a, float(g >> 4) / 128.0);
+	unit_anim(VERTEX, NORMAL, UV, UV2, CUSTOM0, abs(INSTANCE_CUSTOM.b), INSTANCE_CUSTOM.r - 1024.0 * pointed, INSTANCE_CUSTOM.a, float(g >> 4) / 128.0, clamp(normalize(MODEL_MATRIX[1].xyz).y, 0.0, 1.0));
 	if (gear_hidden(UV.y, INSTANCE_CUSTOM.b < 0.0)) {
 		VERTEX = vec3(0.0);
 	}

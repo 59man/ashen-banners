@@ -115,6 +115,13 @@ func play(e: Dictionary, from: Vector3) -> void:
 		"thorns":
 			_grow(s, at, e, 34, func() -> Mesh: return _briar(), colour, 0.0)
 			_sparks(s, at, e.radius * 0.8, Color("#4b4a2a"), { amount = 30, life = 1.0, up = 2.0, size = 0.8, stop = 0.8, smoke = true })
+		"web": # nets that settle over the men
+			_grow(s, at, { radius = e.radius, time = GameData.EFFECTS[a.effect].time }, 12, func() -> Mesh: return _net(_rng.randf_range(1.8, 2.8)), colour, 0.0)
+			_sparks(s, at + Vector3.UP, e.radius * 0.9, colour, { amount = 40, life = 1.2, up = 0.6, size = 0.7, stop = 0.8, smoke = true })
+		"venom":
+			_sparks(s, at + Vector3.UP * 0.6, e.radius * 1.1, colour, { amount = 110, life = 2.4, up = 0.7, size = 2.6, stop = e.time, smoke = true })
+			_sparks(s, at + Vector3.UP * 0.4, e.radius, colour.lightened(0.3), { amount = 40, life = 1.4, up = 1.4, size = 0.3, stop = e.time })
+			_ring(s, at, e.radius, colour, 1.0)
 		"frost":
 			_grow(s, at, { radius = e.radius, time = 3.0 }, 26, func() -> Mesh: return _cone(_rng.randf_range(0.5, 1.3), 0.16), Color("#cfeaff"), 0.0)
 			_sparks(s, at + Vector3.UP * 0.6, e.radius, colour, { amount = 60, life = 1.6, up = 0.4, size = 1.0, stop = 1.6, smoke = true })
@@ -569,6 +576,23 @@ func _briar() -> Mesh:
 		var out := Vector3(_rng.randf_range(-0.6, 0.6), 1.0, _rng.randf_range(-1.0, 1.0)).normalized()
 		var side := out.cross(Vector3.RIGHT).normalized()
 		st.append_from(_cone(0.6, 0.10), 0, Transform3D(Basis(out.cross(side), out, side), line[i]))
+	return st.commit()
+
+
+## A round net of `r` metres, higher in the middle: spokes and rounds of thread.
+func _net(r: float) -> Mesh:
+	var at_ := func(k: float, turn: float) -> Vector3: return Vector3(cos(turn) * r * k, 0.15 + 0.9 * (1.0 - k * k), sin(turn) * r * k)
+	var st := SurfaceTool.new()
+	for i in 9:
+		var spoke: Array[Vector3] = []
+		for j in 5:
+			spoke.append(at_.call(j / 4.0, TAU * i / 9.0))
+		st.append_from(_tube(spoke, 0.03, 0.02), 0, Transform3D.IDENTITY)
+	for k: float in [0.3, 0.55, 0.8, 1.0]:
+		var ring: Array[Vector3] = []
+		for i in 19:
+			ring.append(at_.call(k * (1.0 if i % 2 == 0 else 0.9), TAU * i / 18.0))
+		st.append_from(_tube(ring, 0.022, 0.022), 0, Transform3D.IDENTITY)
 	return st.commit()
 
 

@@ -119,14 +119,14 @@ func test_a_ram_ignores_a_man_beside_it_and_hits_the_gate() -> void:
 	T.ok(on_gate > 0, "hits the gate")
 
 
-## Ruling 12's target: one ram alone breaks a level 1 gate (battle hit points) in 70 to 120 s, its march included (owner note 27: twice as fast as before).
-func test_one_ram_breaks_a_level_1_gate_in_70_to_120_s() -> void:
+## Ruling 12's target: one ram alone breaks a level 1 gate (battle hit points) in 40 to 90 s, its march included (owner note 27).
+func test_one_ram_breaks_a_level_1_gate_in_40_to_90_s() -> void:
 	var s := siege({ ram = 1 }, { }, "ai", CampaignData.BUILDINGS.wall.gate_hp[1])
 	while not s.gate.dead and s.time < 400.0:
 		s.step()
 	T.ok(s.gate.dead, "broken")
 	print("RAM_GATE level=1 s=%.1f" % s.time)
-	T.ok(s.time >= 70.0 and s.time <= 120.0, "in %.1f s" % s.time)
+	T.ok(s.time >= 40.0 and s.time <= 90.0, "in %.1f s" % s.time)
 
 
 func test_a_battle_with_only_engines_left_ends_and_they_are_lost() -> void:

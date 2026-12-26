@@ -158,6 +158,8 @@ var powers: Array[Dictionary] = [] # hero skills and spells under way (Powers.st
 var risen := { } # ids of the fallen that a spell has raised
 var _aura_ids: Array[int] = [] # ids of the units with an `aura`, in spawn order (_auras)
 var _raiser_ids: Array[int] = [] # ids of the units with a `raise`, in spawn order
+var _feaster_ids: Array[int] = [] # who eats the fallen (note 71, _feast)
+var _bodies := { } # cell (_cell of FEAST_REACH) -> PackedInt32Array of the fallen nobody has eaten; filled only while an eater is here
 var _has_fear := false # a unit with `fear` has been spawned
 var _raisers := false # a unit with `raise` is on the field (set by spawn): no raiser, _die skips the search
 var _orders_dirty := false # an order changed: slots are recomputed and every unit re-thinks in the next step
@@ -431,6 +433,8 @@ func step() -> void:
 		Powers.step(self)
 	if not _aura_ids.is_empty() and _step_index % AURA_EVERY == 0:
 		_auras()
+	if not _feaster_ids.is_empty() and _step_index % AURA_EVERY == 0:
+		_feast()
 	if morale_on and _step_index % THINK_EVERY == THINK_EVERY - 1: # every man has thought once since the last (phase E Task 5)
 		_morale_bands()
 		_fear_step() # phase 8 Part 2: the Dead's aura, after the bands' own morale step
@@ -499,6 +503,8 @@ func spawn(key: String, side: int, pos: Vector2, band := -1) -> SimUnit:
 		_raiser_ids.append(u.id) # OPT-05: _raiser_at looks at these only
 	if GameData.UNITS[key].has("aura"):
 		_aura_ids.append(u.id)
+	if u.feeds > 0.0 or GameData.SPELLS.get(u.spell, { }).get("bodies", false):
+		_feaster_ids.append(u.id)
 	if float(GameData.UNITS[key].get("fear", 0.0)) > 0.0:
 		_has_fear = true # OPT-02: _fear_step does nothing until one is here
 	units.append(u)
@@ -1433,6 +1439,8 @@ func ability_wait(side: int, k: int) -> float:
 ## Puts effect `key` (GameData.EFFECTS) on `u`: a new kind is added, one it already carries gets its time refreshed (no
 ## stacking); different kinds multiply (SimUnit.refresh_fx). `_fx_units` keeps the carriers in id order.
 func apply_effect(u: SimUnit, key: String, machines := false) -> void:
+	if GameData.EFFECTS[key].get("living", false) and GameData.UNITS[u.key].get("undead", false): # no poison in dry bones
+		return
 	if u.dead or (u.machine and not machines) or u.structure: # machines and gates are never buffed (the war cry, a mage's spell, a rot) but by the Powder Master
 		return
 	if u.fx.is_empty():
@@ -2274,7 +2282,7 @@ func _foe_high(side: int) -> float:
 
 func _set_mods(u: SimUnit) -> void:
 	var m := u.mods # locals and one write each: this runs at every think of every unit
-	var sp: float = u.speed * m.get("speed", 1.0) * (m.get("cav_speed", 1.0) if u.cls == "cav" else 1.0)
+	var sp: float = u.speed if u.sure_foot else u.speed * m.get("speed", 1.0) * (m.get("cav_speed", 1.0) if u.cls == "cav" else 1.0)
 	if u.shape != "line":
 		sp *= GameData.SHAPES[u.shape].get("speed", 1.0)
 	if u.grade != 0.0:
@@ -2421,7 +2429,7 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 
 ## Puts what `u` inflicts on `t`; a fire remembers who lit it.
 func _afflict(u: SimUnit, t: SimUnit) -> void:
-	if not t.fx.has(u.inflicts) and GameData.EFFECTS[u.inflicts].has("burn"):
+	if not t.fx.has(u.inflicts) and GameData.EFFECTS[u.inflicts].has("burn") and not GameData.EFFECTS[u.inflicts].get("living", false):
 		events.append({ kind = "lit", at = t.pos })
 	apply_effect(t, u.inflicts)
 	t.lit_by = u.id
@@ -2614,6 +2622,11 @@ func _die(t: SimUnit) -> void:
 	while not _deaths.is_empty() and _deaths[0].x < time - GameData.AI_HOLDER_STALL:
 		_deaths.pop_front()
 	events.append({ kind = "death", id = t.id })
+	if not _feaster_ids.is_empty() and not (t.structure or t.machine or t.summoned or GameData.UNITS[t.key].get("undead", false)): # old bones feed nobody
+		var cell := _cell(t.pos, GameData.FEAST_REACH)
+		if not _bodies.has(cell):
+			_bodies[cell] = []
+		_bodies[cell].append(t.id)
 	if t.rank >= 0:
 		Formations.step_up(self, t.side, t.band)
 	if t.summoned:
@@ -4697,6 +4710,9 @@ func _spell_ids(c: Vector2, r: float, side: int, which: int) -> Array[int]:
 ## share of each heal from the nearest own `martyr` troop in reach other than the one healed (_sacrifice); with none, that
 ## troop gets nothing.
 func _cast_heal(u: SimUnit, sp: Dictionary, rch: float) -> bool:
+	var body := _body_near(u.pos, rch) if sp.get("bodies", false) else -1
+	if body < 0 and sp.get("bodies", false):
+		return false
 	var share: float = sp.get("sacrifice", 0.0)
 	var hurt: Array[SimUnit] = []
 	var martyrs: Array[SimUnit] = []
@@ -4731,6 +4747,8 @@ func _cast_heal(u: SimUnit, sp: Dictionary, rch: float) -> bool:
 		t.hp += gain
 		_spell_event(u, t, 0.0, gain)
 		done = true
+	if done and body >= 0:
+		_eat(u, body)
 	return done
 
 
@@ -4918,6 +4936,57 @@ func _spawn_summons() -> void:
 ## Whose called troops stand together: the band_key of unit `id`'s band; -1 - id for a unit in none.
 func _caller(id: int) -> int:
 	return band_key(units[id]) if id >= 0 and units[id].band >= 0 else -1 - id
+
+
+# ---------- the eaters of the fallen (note 71) ----------
+
+
+## Everyone with `feeds` who is hurt, stands in no fight and has a body beside him eats it: he gets that share of his full health back, the
+## body is gone, and the foes near enough to see it lose heart (FEAST_FEAR). Each eater once in FEAST_WAIT.
+func _feast() -> void:
+	for id in _feaster_ids:
+		var u := units[id]
+		if u.feeds <= 0.0 or u.dead or u.routed or u.on_wall or time < u.fed_until or u.hp > u.max_hp * GameData.FEAST_BELOW:
+			continue
+		if u.target != null and not u.target.dead and _in_contact(u, u.target):
+			continue
+		var b := _body_near(u.pos, GameData.FEAST_REACH)
+		if b < 0:
+			continue
+		u.fed_until = time + GameData.FEAST_WAIT
+		u.hp = minf(u.hp + u.max_hp * u.feeds, u.max_hp)
+		_eat(u, b)
+
+
+## The nearest of the fallen within `r` of `at` whom nobody has eaten or raised, -1 for none.
+func _body_near(at: Vector2, r: float) -> int:
+	var best := -1
+	var bd := r * r
+	var lo := _cell(at - Vector2(r, r), GameData.FEAST_REACH)
+	var hi := _cell(at + Vector2(r, r), GameData.FEAST_REACH)
+	for x in range(lo.x, hi.x + 1):
+		for y in range(lo.y, hi.y + 1):
+			for i: int in _bodies.get(Vector2i(x, y), []):
+				var d := units[i].pos.distance_squared_to(at)
+				if d <= bd and not risen.has(i) and (d < bd or best < 0 or i < best):
+					bd = d
+					best = i
+	return best
+
+
+## `u` eats body `b`: nobody can raise it any more, and every foe regiment with a man within FEAST_SIGHT is shaken once.
+func _eat(u: SimUnit, b: int) -> void:
+	risen[b] = true
+	(_bodies[_cell(units[b].pos, GameData.FEAST_REACH)] as Array).erase(b)
+	events.append({ kind = "feast", id = u.id, at = units[b].pos })
+	if not morale_on:
+		return
+	var seen := { }
+	for i in _spell_ids(units[b].pos, GameData.FEAST_SIGHT, u.side, -1):
+		var t := units[i]
+		if t.band >= 0 and not seen.has(t.band + t.side * BAND_KEY) and not GameData.fear_immune(GameData.UNITS[t.key]):
+			seen[t.band + t.side * BAND_KEY] = true
+			_shake_band(t.side, t.band, GameData.FEAST_FEAR)
 
 
 # ---------- fear and the raised (phase 8 Part 2) ----------

@@ -446,6 +446,8 @@ func sync(blend: float, dt: float, step_events: Variant = null) -> void:
 				_show_raise(e) # phase 8 Part 2: a short rising ring where the fallen came back
 			elif e.kind == "lit":
 				_fx_burst("lick", e.at)
+			elif e.kind == "feast": # note 71
+				_fx_burst("gore", e.at)
 			elif e.kind == "rock":
 				_show_rock(e) # phase 8 Part 3: a dust burst where a boulder landed
 			elif e.kind == "volley":
@@ -633,6 +635,7 @@ const FX_BURSTS := {
 	charge = { amount = 14, speed = 3.2, size = 0.6, life = 0.9, colour = ROCK_DUST_COLOUR, cap = CHARGE_POOL, lift = 0.5 },
 	# a grenade's blast (owner note 106): a ball of fire, earth thrown up, smoke that hangs
 	fire = { amount = 16, speed = 5.5, size = 1.5, life = 0.4, colour = Color("#ff9a3c"), cap = 24, lift = 0.7, gravity = 1.0, look = "glow" },
+	gore = { amount = 14, speed = 2.6, size = 0.16, life = 0.7, colour = BLOOD_COLOUR, cap = 24, lift = 0.4, gravity = -6.0, look = "speck" }, # somebody eats there
 	lick = { amount = 7, speed = 1.3, size = 0.55, life = 0.9, colour = Color("#ff9a3c"), cap = 40, lift = 0.9, gravity = 1.4, look = "glow" }, # a man set alight
 	earth = { amount = 22, speed = 9.0, size = 0.17, life = 1.1, colour = Color("#4a3a2a"), cap = 24, lift = 0.3, gravity = -13.0, look = "speck" },
 	smoke = { amount = 12, speed = 2.4, size = 1.9, life = 3.2, colour = Color(0.3, 0.28, 0.26, 0.42), cap = 24, lift = 0.9, gravity = 0.35 },

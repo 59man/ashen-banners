@@ -10,7 +10,7 @@ extends SceneTree
 ## SIEGE case=<name> wins=<defender wins>/<seeds> gate_break_s=<median over all seeds, a gate
 ## that held = never; - when that is never> time_s=<median> breaks=<n> lost_whole=<defender losses
 ## with the gate whole> attackers=<count> ratio=<x> target="<the case's target>"
-## gate_time is the walls_hold battles read for their gate break time (not run twice). Targets: walls_hold 3 of 5 or more, no_walls 1 of 5 or fewer, assault 4 of 5 lost, gate_time 30 to 120 s;
+## gate_time is the walls_hold battles read for their gate break time (not run twice). Targets: walls_hold 3 of 5 or more, no_walls 1 of 5 or fewer, assault 4 of 5 lost, gate_time only measured;
 ## the assault with --ladders above 0: LADDER_ASSAULT_TARGET (phase 4 Ruling 8). rams (only with --rams above 0, phase 7 Ruling 12):
 ## walls_hold's town and 1.5 x attacker with N Rams on top; breaks_600 counts the gates broken within 600 s. mangonels (only
 ## with --mangonels above 0, Ruling 13): the same with N Mangonels on top; towers_down = towers broken (all seeds),
@@ -35,7 +35,7 @@ const CASES := {
 	rams = { wall = 2, towers = 4, ratio = 1.5, rams = true, target = "breaks_600 >= 3/5" },
 	mangonels = { wall = 2, towers = 4, ratio = 1.5, mangonels = true, target = "measured: towers_down, towers_s, breach_s" },
 }
-const GATE_TIME_TARGET := "gate_break_s 30 to 120"
+const GATE_TIME_TARGET := "measured" # note 27: men alone are not meant to get through a gate
 # Phase 4 Ruling 8: with ladders the assault may also be won over the wall, so lost_whole is not asked; breaks counts a
 # gate opened from inside by climbers as well as one battered down.
 const LADDER_ASSAULT_TARGET := "defender wins <= 1/5, breaks >= 2"

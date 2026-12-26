@@ -29,8 +29,8 @@ const HASHES := {
 	last_stand = 1650298689, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 2072372266 (older changes: git log)
 	mirror = 254585174, # spears hold in a spear wall against riders (note 109, 2026-12-26) changed it on purpose, from 188508544 (older changes: git log)
 	field = 1792421880, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 2621383067 (older changes: git log)
-	siege = 2424269013, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 3442354696 (older changes: git log)
-	defence = 2961645087, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 919146154 (older changes: git log)
+	siege = 1259556982, # gates and engines (note 27, 2026-12-26) changed it on purpose, from 2424269013 (older changes: git log)
+	defence = 892275733, # gates and engines (note 27, 2026-12-26) changed it on purpose, from 2961645087 (older changes: git log)
 	crossing = 299362928, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 1127780903 (older changes: git log)
 }
 
