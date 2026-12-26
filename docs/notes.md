@@ -131,3 +131,8 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **94. Routing made clear and set anew: how long a routing regiment stays on the field before it is gone for good** (owner, 2026-12-26; he wants to be asked first). Looked up (`GameData.MORALE`, `BattleSim._rout`, `_rally_band`): at
   morale 0 the whole regiment runs at 1.3 times its speed from the nearest foe within 30 m, else to its own edge, and is gone at the edge. There is no time limit. It rallies at most once a battle: after 10 s with no foe within 40 m,
   with at least half its men, at 40 % morale. Broken a second time, or with fewer men, it runs off for good. Men who reach the edge are survivors. Routing works in field battles only, not in sieges.
+  **His answers (2026-12-26):** a routing regiment has about 20 s on the field in which it can still rally; after that it is broken for good and only runs off. It rallies by itself when no foe is near, and faster with the hero close to
+  it. It rallies once a battle; the second break is final. In sieges the attackers can rout, the defenders fight on.
+- [ ] **95. How much ammunition each unit has cannot be seen** (owner, 2026-12-26). Looked up: only the stat card shows it ("Shots", `UnitStats.rows` in `ui/unit_stats.gd`), as the full number a man starts a battle with; nothing in `ui`,
+  `game` or `view` shows how much is left. Way: on every shooter's regiment card in battle a bar or number with an arrow, ball or stone, for what is left; a mark on its flag when it runs low and when it is empty; the full number in
+  the stat panel of notes 85 and 93.
