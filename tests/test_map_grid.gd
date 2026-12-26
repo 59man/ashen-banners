@@ -116,6 +116,37 @@ func test_avoid_blocks_but_target_allowed() -> void:
 	T.eq(to_mid[to_mid.size() - 1], mid, "and the path ends on it")
 
 
+func test_regions_have_no_faults() -> void: # owner note 73
+	var lands := { }
+	for size: String in CampaignData.MAP_SIZES:
+		for s in SEEDS:
+			var m := MapGen.make(s + 1, size, CampaignData.MAP_SIZES[size].factions[1])
+			lands[m.land] = true
+			var faults: Dictionary = MapCheck.land_faults(MapGrid.of(m), m)
+			for kind: String in faults:
+				T.ok(faults[kind].is_empty(), "%s seed %d (%s): %s at %s" % [size, s + 1, m.land, kind, faults[kind]])
+	T.ok(lands.size() >= 5, "%d seeds draw many lands, not only %s" % [SEEDS, lands.keys()])
+
+
+## A save from before the regions has no `land` in its map: its armies must not wake up inside a mountain.
+func test_a_map_without_land_stays_as_it_was() -> void:
+	var m := MapGen.make(6, "medium", 3)
+	T.eq(m.land, "mountains", "the seed this test is about")
+	var g := MapGrid.of(m)
+	T.ok(g.ground.has(g.kind_index("mountains")), "mountains with the land")
+	T.eq(g.cost(_first(g, "mountains")), INF, "nobody enters a mountain")
+	m.erase("land")
+	g = MapGrid.of(m)
+	for kind: String in ["mountains", "mountain_pass", "jungle", "deep_forest"]:
+		T.ok(not g.ground.has(g.kind_index(kind)), "no %s without it" % kind)
+
+
+func _first(g: MapGrid, kind: String) -> Vector2i:
+	var i := g.ground.find(g.kind_index(kind))
+	@warning_ignore("integer_division")
+	return Vector2i(i % g.size.x, i / g.size.x)
+
+
 func test_circle() -> void:
 	var g := MapGrid.of(CampaignData.MAP)
 	T.eq(g.circle(Vector2i(5, 5), 1.5).size(), 9, "a circle of 1.5 cells holds nine")

@@ -16,10 +16,12 @@ uniform vec3 rock : source_color = vec3(0.32, 0.305, 0.28);
 
 varying vec2 wpos;
 varying vec3 up;
+varying float high;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	up = NORMAL;
+	high = VERTEX.y;
 }
 
 float grain(vec2 p) {
@@ -31,7 +33,7 @@ void fragment() {
 	vec3 mid = texture(noise, wpos * 0.011).rgb;
 	float g = grain(wpos);
 	vec2 bend = (vec2(mid.g, texture(noise, wpos * 0.011 + 0.43).g) - 0.5) * 14.0 + (vec2(mid.b, far.b) - 0.5) * 6.0;
-	vec3 k = texture(kinds, (wpos + bend - grid_origin) / (cell_size * grid_cells)).rgb;
+	vec4 k = texture(kinds, (wpos + bend - grid_origin) / (cell_size * grid_cells));
 	float ragged = (g - 0.5) * 0.35;
 	float tone = smoothstep(0.3, 0.7, far.r * 0.45 + g * 0.55);
 	vec3 mud = mix(mud_dark, mud_light, clamp(g * 1.2, 0.0, 1.0));
@@ -42,6 +44,8 @@ void fragment() {
 	float wet = smoothstep(0.40, 0.50, k.b + ragged);
 	float pool = wet * smoothstep(0.52, 0.56, mid.g * 0.6 + mid.b * 0.4);
 	c = mix(c, mix(mix(mud_dark, moss, 0.6), water_dark, pool), wet);
+	vec3 stone = mix(rock * (0.55 + 0.6 * g), vec3(0.40, 0.42, 0.44), 0.8 * smoothstep(62.0, 84.0, high + g * 34.0)); // bare rock, snow on the peaks
+	c = mix(c, stone, smoothstep(0.35, 0.55, k.a + ragged));
 	float steep = smoothstep(0.90, 0.78, normalize(up).y + (g - 0.5) * 0.12);
 	c = mix(c, rock * (0.75 + g * 0.5), steep);
 	float way = texture(roads, (wpos + bend * 0.2 - grid_origin) / (cell_size * grid_cells)).r + ragged * 0.3;

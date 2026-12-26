@@ -1574,3 +1574,9 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - **One look (step 1):** the campaign map takes the battle's light, trees, ground colours and shadows; open battlefields have more grass (cover 0.55, was 0.3). 10 trees to a forest cell (was 6), 35 % of them broad-leaved.
   Draw calls of the map with everything in view: 88 before, 145 after. Frame time on the graphics card not measured.
 - **No screen-space ambient occlusion:** tried in the Compatibility renderer; it works, but nothing of it shows at play distance.
+- **Regions (step 2):** a generated map draws its land by seed (`CampaignData.MAP_LANDS`): mixed (weight 5), plains, woodland, jungle, hills, mountains (2 each) or fens (1). With a main kind, 60 % of the regions (24 cells apart) are of that
+  kind, the rest from the mix. New ground: deep forest (cost 2.2, sight -2), jungle (cost 2.6, sight -2, an army off the road is seen only from the next cell), mountains (nobody enters), mountain pass (cost 2.0). Until step 5 their
+  battles use the forest and hills grounds. Homes have 5 cells of plain round them, rivers 2 cells without mountains.
+- **Passes** are cut where a road link, a camp or shut-in land over 40 cells needs one; smaller shut-in land becomes mountain. A map saved before has no `land` and keeps its old ground.
+- **Counted over 120 maps** (40 of each size): no fault of any kind. New counts in `tests/map_check.gd`: `cut_off`, `no_plain`, `shut_in`, `in_rock`, `idle_bridge` (a crossing no road used) and `slip` (a road over a river between two of
+  its cells, with no bridge drawn).

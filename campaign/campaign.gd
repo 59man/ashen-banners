@@ -1207,7 +1207,7 @@ func foe_near(i: int) -> int:
 
 
 func _foes_in_sight(f: int) -> Array:
-	return state.armies.filter(func(a: Dictionary) -> bool: return a.faction != f and sees_cell(f, a.cell)).map(func(a: Dictionary) -> int: return a.id)
+	return state.armies.filter(func(a: Dictionary) -> bool: return a.faction != f and _in_view(f, a)).map(func(a: Dictionary) -> int: return a.id)
 
 
 ## The index of regiment `rid` in `regs`, -1 if it is not there.
@@ -1358,7 +1358,7 @@ func update_sight(faction: int) -> void:
 			known_camps[ci] = camp_seen(camp)
 	var last: Dictionary = state.last_seen[faction]
 	for a: Dictionary in state.armies:
-		if a.faction != faction and grid.inside(a.cell) and sight[grid.idx(a.cell)] != 0:
+		if a.faction != faction and _in_view(faction, a):
 			last[a.id] = army_seen(a)
 	for id: int in last.keys(): # BUG-24: a remembered army whose cell is in sight with nobody there (or that is gone) is forgotten
 		var at: Vector2i = last[id].cell
@@ -1482,7 +1482,21 @@ func sees_army(faction: int, id: int) -> bool:
 	if i < 0:
 		return false
 	var a: Dictionary = state.armies[i]
-	return a.faction == faction or sees_cell(faction, a.cell)
+	return a.faction == faction or _in_view(faction, a)
+
+
+## Whether the foe army `a` shows to `faction`: its cell is in sight, and when its ground hides it (a jungle, off the road) one of the
+## faction's armies or towns stands as near as MAP_TERRAIN `hides` cells.
+func _in_view(faction: int, a: Dictionary) -> bool:
+	if not sees_cell(faction, a.cell):
+		return false
+	var hides := int(CampaignData.MAP_TERRAIN[grid.ground_at(a.cell)].get("hides", 0))
+	if hides == 0 or grid.has(a.cell, MapGrid.ROAD):
+		return true
+	return (
+		state.armies.any(func(o: Dictionary) -> bool: return o.faction == faction and _cheb(o.cell, a.cell) <= hides)
+		or state.cities.any(func(ct: Dictionary) -> bool: return ct.owner == faction and _cheb(ct.cell, a.cell) <= hides)
+	)
 
 
 ## Chebyshev (king-move) distance between two cells.
@@ -3561,7 +3575,7 @@ func _region_grounds() -> Array[String]:
 			var seen := { }
 			for y in range(ry * side, mini((ry + 1) * side, grid.size.y)):
 				for x in range(rx * side, mini((rx + 1) * side, grid.size.x)):
-					var g := grid.ground_at(Vector2i(x, y))
+					var g := String(CampaignData.MAP_TERRAIN[grid.ground_at(Vector2i(x, y))].battle) # the odds know the four old kinds
 					seen[g] = int(seen.get(g, 0)) + 1
 			var best := "plain"
 			var most := -1

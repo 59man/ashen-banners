@@ -26,6 +26,7 @@ func _initialize() -> void:
 			var map := MapGen.make(s, size, 4)
 			var g := MapGrid.of(map)
 			var f := road_faults(g, map)
+			f.merge(land_faults(g, map))
 			for y in g.size.y:
 				for x in g.size.x:
 					roads += int(g.has(Vector2i(x, y), MapGrid.ROAD))
@@ -88,6 +89,33 @@ static func road_faults(g: MapGrid, map: Dictionary) -> Dictionary:
 					return o != c and maxi(absi(o.x - c.x), absi(o.y - c.y)) == 1,
 			),
 	)
+	return out
+
+
+## The faults of the land's regions, kind -> the cells: `cut_off`, a town, home or camp no way from the first town leads to; `no_plain`, a
+## cell beside a home that is not plain; `shut_in`, one cell of each piece of land closed in by mountains; `in_rock`, a town, camp, road or river in the mountains; `idle_bridge`,
+## a crossing no road uses; `slip`, a road over a river between two of its cells, where no bridge is drawn.
+static func land_faults(g: MapGrid, map: Dictionary) -> Dictionary:
+	var out := { cut_off = [], no_plain = [], shut_in = [], in_rock = [], idle_bridge = g.idle_bridges(), slip = g.slips(map).map(func(p: Array) -> Vector2i: return p[0]) }
+	var places: Array[Vector2i] = []
+	for i: int in map.nodes.size():
+		places.append(g.town_cell(map, i))
+	for camp: Dictionary in map.camps:
+		places.append(camp.cell)
+	for p in places:
+		if g.path(places[0], p).is_empty():
+			out.cut_off.append(p)
+	for h: int in map.homes:
+		for c in g.circle(g.town_cell(map, h), 4.0):
+			if g.ground_at(c) != "plain":
+				out.no_plain.append(c)
+	for piece: Array in MapLand.shut_in(g, map):
+		out.shut_in.append(piece[0])
+	for y in g.size.y:
+		for x in g.size.x:
+			var c := Vector2i(x, y)
+			if g.ground_at(c) == "mountains" and g.flags[g.idx(c)] != 0:
+				out.in_rock.append(c)
 	return out
 
 

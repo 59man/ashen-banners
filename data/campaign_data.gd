@@ -802,15 +802,35 @@ const MAP := {
 
 ## The land grid (campaign/map_grid.gd, phase D Task 1): map units per cell, the ground kinds with their move costs and
 ## what a field battle on them is fought on, and how many fords lie on each river besides the road bridges. Starting
-## values: Task 8 tunes them. `battle` is a GROUND key; `sight` adds cells to sight from that cell.
+## values: Task 8 tunes them. `battle` is a GROUND key; `sight` adds cells to sight from that cell. Of the kinds that come in regions
+## (MapLand): `cover` the share of its region the kind fills, `hides` how near a foe must stand to see an army in it (cells).
 const MAP_CELL := 10.0
 const MAP_TERRAIN := {
 	plain = { cost = 1.0, battle = "plain" },
-	hills = { cost = 1.6, battle = "hills", sight = 2 },
-	forest = { cost = 1.8, battle = "forest", sight = -1 },
-	marsh = { cost = 2.5, battle = "marsh" },
+	hills = { cost = 1.6, battle = "hills", sight = 2, cover = 0.7 },
+	forest = { cost = 1.8, battle = "forest", sight = -1, cover = 0.65 },
+	marsh = { cost = 2.5, battle = "marsh", cover = 0.55 },
+	deep_forest = { cost = 2.2, battle = "forest", sight = -2, cover = 0.8 },
+	jungle = { cost = 2.6, battle = "forest", sight = -2, cover = 0.8, hides = 1 },
+	mountains = { cost = INF, battle = "hills", cover = 0.6 }, # nobody enters them
+	mountain_pass = { cost = 2.0, battle = "hills" },
 	road = { cost = 0.6 },
 	ford = { cost = 3.0 },
+}
+## What a generated map's regions are (MapLand, owner note 73), drawn by its seed: `weight` how often, `kinds` how likely each
+## MAP_TERRAIN kind is for a region of the main kind; the other regions draw from the mix.
+const MAP_LANDS := {
+	mix = {
+		name = "Mixed land",
+		weight = 5,
+		kinds = { plain = 3.0, forest = 2.0, deep_forest = 1.5, jungle = 1.0, hills = 2.0, marsh = 1.0, mountains = 2.0 },
+	},
+	plain = { name = "Open plains", weight = 2, kinds = { plain = 1.0 } },
+	forest = { name = "Woodland", weight = 2, kinds = { forest = 1.0, deep_forest = 1.0 } },
+	jungle = { name = "Jungle", weight = 2, kinds = { jungle = 1.0 } },
+	hills = { name = "Hill country", weight = 2, kinds = { hills = 1.0 } },
+	mountains = { name = "Mountains", weight = 2, kinds = { mountains = 1.0 } },
+	marsh = { name = "Fens", weight = 1, kinds = { marsh = 1.0 } },
 }
 ## Generated maps (campaign/map_gen.gd, phase 6 Ruling 8; phase D Task 1). Per size: `cities` (the towns, homes
 ## included), the map `rect` size, `city_gap` (no two towns closer; about two turns' march), `rivers` across the map and

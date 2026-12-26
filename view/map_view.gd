@@ -49,8 +49,11 @@ const RAID_EDGE := Color(0.95, 0.38, 0.12, 0.85) # its border
 const RAID_EDGE_WIDTH := 0.12 # cells
 const ROAD_TEXELS := 4 # per cell of the roads texture
 const ROAD_REACH := 0.7 # cells
-const TREES_PER_CELL := 10 # of a forest
-const LEAF_SHARE := 0.35 # of a wood's trees are broad-leaved, as on the battlefield
+const WOODS := { # trees on a cell, how many of them are broad-leaved, their size
+	"forest": [10, 0.35, 1.0],
+	"deep_forest": [16, 0.15, 1.3],
+	"jungle": [15, 1.0, 1.25],
+}
 const UNIT_SCALE := 4.0 # unit models are man-sized; on a 10 m cell they are lifted to read
 const FIGURE_SCALE := 3.0 # an army's figure: 0.75 x UNIT_SCALE, standing a bit under a keep (phase 9 UI Task 4)
 const PICK_PAD := 8.0 # px round a figure that still picks it
@@ -876,21 +879,28 @@ func _build_beyond(verts: PackedVector3Array, w: int, h: int) -> void:
 	mat.roughness = 1.0
 	mat.metallic_specular = 0.0
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_receive_shadows = true # the mountains at the edge would lay long streaks over it
 	var land := MeshInstance3D.new()
 	land.name = "Beyond"
 	land.mesh = st.commit()
 	land.material_override = mat
+	land.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(land)
 
 
-## What the terrain shader draws each cell as: one texel per cell, r hills, g forest, b marsh.
+## What the terrain shader draws each cell as: one texel per cell, r hills, g woods, b marsh, a mountains.
 func _kinds_image() -> Image:
-	var img := Image.create_empty(grid.size.x, grid.size.y, false, Image.FORMAT_RGB8)
+	var img := Image.create_empty(grid.size.x, grid.size.y, false, Image.FORMAT_RGBA8)
 	for y in grid.size.y:
 		for x in grid.size.x:
 			var c := Vector2i(x, y)
 			var k := grid.ground_at(c)
-			img.set_pixel(x, y, Color(float(k == "hills"), float(k == "forest"), float(k == "marsh")))
+			img.set_pixel(x, y, Color(
+				float(k == "hills" or k == "mountain_pass"),
+				float(k in WOODS),
+				0.35 if k == "jungle" else float(k == "marsh"), # wet here and there
+				float(k == "mountains"),
+			))
 	return img
 
 
@@ -930,17 +940,18 @@ func _build_trees() -> void:
 	for y in grid.size.y:
 		for x in grid.size.x:
 			var c := Vector2i(x, y)
-			if grid.ground_at(c) == "forest" and not grid.has(c, MapGrid.ROAD) and not grid.has(c, MapGrid.RIVER):
+			if grid.ground_at(c) in WOODS and not grid.has(c, MapGrid.ROAD) and not grid.has(c, MapGrid.RIVER):
 				cells.append(c)
 	if cells.is_empty():
 		return
 	var stands: Array = [[], []] # pines, leaf trees
 	for c in cells:
 		var rng := _cell_rng(c)
-		for i in TREES_PER_CELL:
+		var wood: Array = WOODS[grid.ground_at(c)]
+		for i in int(wood[0]):
 			var at := grid.centre(c) + Vector2(rng.randf_range(-0.55, 0.55), rng.randf_range(-0.55, 0.55)) * CampaignData.MAP_CELL
-			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * rng.randf_range(0.7, 1.35))
-			stands[1 if rng.randf() < LEAF_SHARE else 0].append(Transform3D(b, Vector3(at.x, ground_height_at(at), at.y)))
+			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * rng.randf_range(0.7, 1.35) * float(wood[2]))
+			stands[1 if rng.randf() < float(wood[1]) else 0].append(Transform3D(b, Vector3(at.x, ground_height_at(at), at.y)))
 	trees = _stand("Trees", _get_tree_mesh(), stands[0])
 	add_child(trees)
 	if _leaf_mesh == null:

@@ -47,7 +47,7 @@ func _plain_run(g: MapGrid, steps: int) -> Array[Vector2i]:
 
 ## A player's army standing on the first plain cell found.
 func test_army_walks_its_points() -> void:
-	var c := _made(3, 2)
+	var c := _made(5, 2)
 	var run := _plain_run(c.grid, 30)
 	T.ok(run.size() == 2, "the map has 30 plain cells in a line")
 	if run.size() != 2:
@@ -80,7 +80,7 @@ func test_army_walks_its_points() -> void:
 
 
 func test_a_computer_army_marches_on_by_itself_and_an_order_can_be_dropped() -> void:
-	var c := _made(3, 2)
+	var c := _made(5, 2)
 	var run := _plain_run(c.grid, 30)
 	c.state.armies.clear()
 	var foe := _army(c, 1, run[0])
@@ -93,7 +93,7 @@ func test_a_computer_army_marches_on_by_itself_and_an_order_can_be_dropped() -> 
 
 
 func test_plan_ends_per_turn() -> void:
-	var c := _made(3, 2)
+	var c := _made(5, 2)
 	var run := _plain_run(c.grid, 30)
 	T.ok(run.size() == 2, "the map has 30 plain cells in a line")
 	if run.size() != 2:
@@ -106,7 +106,7 @@ func test_plan_ends_per_turn() -> void:
 
 
 func test_unreachable_order_moves_nothing() -> void:
-	var c := _made(3, 2)
+	var c := _made(5, 2)
 	var run := _plain_run(c.grid, 4)
 	T.ok(run.size() == 2, "a plain start")
 	if run.size() != 2:

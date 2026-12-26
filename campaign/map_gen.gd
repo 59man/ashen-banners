@@ -2,7 +2,7 @@ class_name MapGen
 extends RefCounted
 ## A generated campaign map (phase 6 Ruling 8; phase D Task 1): the shape of CampaignData.MAP (nodes {pos, city, ground},
 ## towns only; roads as node pairs) plus `rect`, `rivers` (one PackedVector2Array each, running off the map edges) and
-## `homes` (one city per faction, the farthest apart first). `features` stays an empty list for the old ink previews.
+## `homes` (one city per faction, the farthest apart first) and `land` (what its regions are, see MapLand). `features` stays an empty list for the old ink previews.
 ## Same seed and size, same map: it draws only on its own RandomNumberGenerator. The number of factions only picks the
 ## homes (and, rarely, needs a further attempt).
 ##
@@ -32,9 +32,20 @@ static func make(seed: int, size: String, factions: int) -> Dictionary:
 		if not m.is_empty():
 			m.seed = seed
 			m.size = size
+			m.land = _land(seed)
 			return m
 	push_error("MapGen: no map for seed %d size %s factions %d" % [seed, size, factions])
 	return { }
+
+
+## The CampaignData.MAP_LANDS key of a seed, on a generator of its own: towns, roads and camps of a seed stay where they were.
+static func _land(seed: int) -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("land kind %d" % seed)
+	var weights := { }
+	for k: String in CampaignData.MAP_LANDS:
+		weights[k] = float(CampaignData.MAP_LANDS[k].weight)
+	return MapLand.draw(rng, weights)
 
 
 ## One try; {} when a guarantee fails.

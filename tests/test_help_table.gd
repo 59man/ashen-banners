@@ -156,6 +156,9 @@ func test_the_campaign_help_names_the_ground_costs_and_the_three_fog_states() ->
 			t.contains("%s %s" % [key, _cost(CampaignData.MAP_TERRAIN[key].cost)]),
 			"the help names the %s cost %s" % [key, _cost(CampaignData.MAP_TERRAIN[key].cost)],
 		)
+	for key: String in ["deep_forest", "jungle", "mountain_pass"]:
+		var says := "%s %s" % [key.replace("_", " "), _cost(CampaignData.MAP_TERRAIN[key].cost)]
+		T.ok(t.contains(says), "the help names " + says)
 	for word in ["dark", "grey", "in sight"]:
 		T.ok(t.contains(word), "the help names the fog state '%s'" % word)
 

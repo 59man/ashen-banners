@@ -143,6 +143,28 @@ func test_hills_see_farther() -> void:
 	T.ok(not plain.sees_army(0, pfoe), "plain does not see %d cells" % far)
 
 
+## An army in a jungle shows only to a foe on the next cell, and on a road through it to everyone in range.
+func test_a_jungle_hides_an_army() -> void:
+	var c := _bare("plain")
+	var at := c.grid.town_cell(c.map(), 0)
+	var foe_at := at + Vector2i(3, 0)
+	var i := c.grid.idx(foe_at)
+	c.grid.flags[i] = 0
+	c.grid.ground[i] = c.grid.kind_index("jungle")
+	var me := _army(c, 0, at)
+	var foe := _army(c, 1, foe_at)
+	T.ok(c.sees_cell(0, foe_at), "its cell is in sight")
+	T.ok(not c.sees_army(0, foe), "the army in it is not seen")
+	T.ok(c.sees_army(1, foe), "its own side knows it")
+	c.update_sight(0)
+	T.ok(not c.state.last_seen[0].has(foe), "nor remembered as seen")
+	_at(c, me).cell = foe_at - Vector2i(1, 0)
+	T.ok(c.sees_army(0, foe), "seen from the next cell")
+	_at(c, me).cell = at
+	c.grid.flags[i] = MapGrid.ROAD
+	T.ok(c.sees_army(0, foe), "seen on a road")
+
+
 # ---- remembered towns ----
 
 ## A town that changes hands out of sight is still known by its last seen owner.

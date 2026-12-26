@@ -30,7 +30,7 @@ mixed woods, fields round towns; then the battlefield shows its place: its road,
 ## Plan
 
 - [x] 1. One look on both maps, with before and after pictures for him. No rule changes.
-- [ ] 2. Regions on the campaign map with deep forest, jungle, mountains and passes; the computer's ways and sight; `map-check` over 120 maps.
+- [x] 2. Regions on the campaign map with deep forest, jungle, mountains and passes; the computer's ways and sight; `map-check` over 120 maps.
 - [ ] 3. The height map of the battlefield: mesh, units, trees, missiles, marks and camera stand on it. Look only, rules as today; frame time before and after.
 - [ ] 4. The rules for slopes; the computer looks for high ground by height; help texts; balance measured against today.
 - [ ] 5. A battlefield for each new kind of land; rivers and siege fields on the new ground.

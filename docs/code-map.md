@@ -71,6 +71,8 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
   reads foes only through these and explores unseen land (`explore`, `AI_MEMORY`, `AI_EXPLORE_COST`). The 3D map:
   `view/map_view.gd` (`MapView`: terrain mesh, river ribbons, one stone bridge for each crossing of a road (`bridges`, `_find_bridges`, `_deck_height`; `ground_height_at` answers with the deck, `spot(cell)` says where an army on a river cell stands), fords, trees, towns (`set_towns` entries carry the owner's `style`: the keep comes from `assets/models/city/<style>/`), armies, path and reach marks,
   `pick`, `walk`) with `map_terrain.gdshader` (reads two pictures made once by `MapView`: `_kinds_image`, the share of hills, forest and marsh, and `_roads_image`, roads as line segments, `ROAD_TEXELS` to a cell), `map_prop.gdshader` and the fog `map_fog.gdshaderinc`.
+  The regions of a generated map: `campaign/map_land.gd` (`MapLand.lay` puts the kinds down, `passes` cuts ways through mountains by `MapGrid.carve`, `lift` raises hills and mountains); `MapGrid._generated` calls it when the map
+  has `land`. `Campaign._in_view` hides an army in a jungle.
   Both maps share one look: `view/land_look.gd` (`LandLook`: `atmosphere()` = sun, fill light, sky, tone mapping; the tree shapes, plain ones with `far` for the campaign map; the ground `noise()`)
   and `view/land.gdshaderinc` (the ground's colours). Each view keeps its own haze (`FOG_DENSITY`) and shadow distance; `apply_graphics` switches shadows on both.
 - `campaign/`: the campaign rules as plain objects, no drawing. `campaign_state.gd` (everything a campaign is, to and

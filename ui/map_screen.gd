@@ -488,6 +488,10 @@ func _minimap_ground() -> Image:
 		"hills": Color("#8a7a5a"),
 		"forest": Color("#5a6a4a"),
 		"marsh": Color("#6a7a6a"),
+		"deep_forest": Color("#46573c"),
+		"jungle": Color("#4d6b35"),
+		"mountains": Color("#5e5a56"),
+		"mountain_pass": Color("#9a8b6c"),
 		"river": Color("#5a7a8a"),
 	}
 	for y in g.size.y:

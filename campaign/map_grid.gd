@@ -84,11 +84,15 @@ func ground_at(c: Vector2i) -> String:
 	return String(_keys[ground[idx(c)]])
 
 
+func kind_index(kind: String) -> int:
+	return _index[kind]
+
+
 func has(c: Vector2i, bit: int) -> bool:
 	return inside(c) and (flags[idx(c)] & bit) != 0
 
 
-## The cost to walk into `c`: a road's or a ford's own cost, else its ground's, times its weather's map_cost_mult; INF where a river is not crossed.
+## The cost to walk into `c`: a road's or a ford's own cost, else its ground's, times its weather's map_cost_mult; INF in mountains and where a river is not crossed.
 func cost(c: Vector2i) -> float:
 	if not inside(c):
 		return INF
@@ -229,9 +233,20 @@ func town_cell(map: Dictionary, node: int) -> Vector2i:
 func _generated(map: Dictionary) -> void:
 	_init_grid(map.rect)
 	_land(int(map.get("seed", 0)))
+	var regions := map.has("land") # not in a save from before the regions: its armies stand where this land would have mountains
+	if regions:
+		MapLand.lay(self, map)
 	_towns(map)
 	rivers = _rasterise_rivers(map.get("rivers", []))
+	if regions:
+		MapLand.passes(self, map)
 	_roads(map)
+	if regions:
+		_thin_roads(map)
+		_square_crossings(map)
+		for c in idle_bridges():
+			flags[idx(c)] = flags[idx(c)] & ~BRIDGE
+		MapLand.lift(self, map)
 	_fords(map, rivers)
 	_camps(map)
 
@@ -358,6 +373,7 @@ func _roads(map: Dictionary) -> void:
 		var cells := _search(strict, a, b)
 		if cells.is_empty(): # a river corner the straight line missed: bridge where the probe crosses
 			var across := _search(probe, a, b)
+			carve(across, probe, strict)
 			var bridged := false
 			for c: Vector2i in across:
 				for o in circle(c, 2.5):
@@ -417,6 +433,98 @@ func _settle_roads(map: Dictionary) -> void:
 			flags[i] = flags[i] & ~ROAD
 
 
+## The corner pairs where a link's way slips diagonally between two river cells without touching either.
+func slips(map: Dictionary) -> Array:
+	var out := []
+	var walk := _make_astar(false)
+	for link: Array in map.roads:
+		var cells := _search(walk, town_cell(map, link[0]), town_cell(map, link[1]))
+		for i in range(1, cells.size()):
+			var a := Vector2i(cells[i - 1].x, cells[i].y)
+			var b := Vector2i(cells[i].x, cells[i - 1].y)
+			if a != b and has(a, RIVER) and has(b, RIVER) and not has(cells[i - 1], RIVER) and not has(cells[i], RIVER):
+				out.append([a, b])
+	return out
+
+
+## Such a way gets a real bridge: one of the two cells is river again, so the road leads over the other.
+func _square_crossings(map: Dictionary) -> void:
+	for round in 4:
+		var found := slips(map)
+		if found.is_empty():
+			return
+		for pair: Array in found:
+			if has(pair[0], BRIDGE) and has(pair[1], BRIDGE):
+				var drop: Vector2i = pair[1] if not has(pair[1], ROAD) else pair[0]
+				flags[idx(drop)] = flags[idx(drop)] & ~(BRIDGE | ROAD)
+		_settle_roads(map)
+
+
+## River cells made a crossing for a road that went another way in the end: walkable, and no bridge is drawn there.
+func idle_bridges() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var seen := { }
+	for y in size.y:
+		for x in size.x:
+			var c := Vector2i(x, y)
+			if seen.has(c) or not has(c, BRIDGE):
+				continue
+			var group: Array[Vector2i] = [c]
+			seen[c] = true
+			var used := false
+			var k := 0
+			while k < group.size():
+				used = used or has(group[k], ROAD)
+				for o in circle(group[k], 1.5):
+					if has(o, BRIDGE) and not seen.has(o):
+						seen[o] = true
+						group.append(o)
+				k += 1
+			if not used:
+				out.append_array(group)
+	return out
+
+
+## Every link's way is on roads all along.
+func _on_roads(map: Dictionary, walk: AStarGrid2D) -> bool:
+	return map.roads.all(
+		func(link: Array) -> bool:
+			return _search(walk, town_cell(map, link[0]), town_cell(map, link[1])).all(
+				func(c: Vector2i) -> bool: return has(c, ROAD) or has(c, TOWN),
+			),
+	)
+
+
+## Two links' ways of the same cost can run side by side, a road two cells wide: takes such cells out as long as every link still
+## has a road all the way. A copse grows there, or the short cut over the gap would stay the cheapest way.
+func _thin_roads(map: Dictionary) -> void:
+	var square := func(c: Vector2i) -> bool:
+		return [c, c + Vector2i.RIGHT, c + Vector2i.DOWN, c + Vector2i.ONE].all(
+			func(o: Vector2i) -> bool: return has(o, ROAD) and not has(o, TOWN),
+		)
+	var walk: AStarGrid2D = null
+	for y in size.y:
+		for x in size.x:
+			var c := Vector2i(x, y)
+			if not (square.call(c) and (square.call(c + Vector2i.RIGHT) or square.call(c + Vector2i.DOWN))):
+				continue
+			if walk == null:
+				walk = _make_astar(false)
+			for o: Vector2i in [c, c + Vector2i.RIGHT, c + Vector2i.DOWN, c + Vector2i.ONE]:
+				if has(o, RIVER) or not has(o, ROAD):
+					continue
+				var was := ground[idx(o)]
+				flags[idx(o)] = flags[idx(o)] & ~ROAD
+				ground[idx(o)] = _forest
+				walk.set_point_weight_scale(o, _base_weight(o))
+				if not _on_roads(map, walk):
+					flags[idx(o)] = flags[idx(o)] | ROAD
+					ground[idx(o)] = was
+					walk.set_point_weight_scale(o, _base_weight(o))
+	if walk != null:
+		_settle_roads(map)
+
+
 ## Marks a bridge on each river the straight link from `from` to `to` crosses; true when one was added.
 func _bridge_crossings(map: Dictionary, from: Vector2, to: Vector2, strict: AStarGrid2D) -> bool:
 	var added := false
@@ -437,6 +545,7 @@ func _bridge_crossings(map: Dictionary, from: Vector2, to: Vector2, strict: ASta
 ## Fords on each river where no road crosses it.
 func _fords(map: Dictionary, rivers: Array) -> void:
 	var count := int(CampaignData.MAP_FORDS.get(String(map.get("size", "")), 0))
+	var walk: AStarGrid2D = _make_astar(false) if map.has("land") else null
 	for cells: Array in rivers:
 		var usable: Array[Vector2i] = []
 		for c: Vector2i in cells:
@@ -451,6 +560,14 @@ func _fords(map: Dictionary, rivers: Array) -> void:
 			)
 		for c: Vector2i in spots:
 			flags[idx(c)] = flags[idx(c)] | FORD
+			if walk == null:
+				continue
+			walk.set_point_solid(c, false)
+			walk.set_point_weight_scale(c, _base_weight(c))
+			if not _on_roads(map, walk): # a short cut that would leave the road useless
+				flags[idx(c)] = flags[idx(c)] & ~FORD
+				walk.set_point_solid(c, cost(c) == INF)
+				walk.set_point_weight_scale(c, _base_weight(c))
 
 
 func _near_road(c: Vector2i, reach: int) -> bool:
@@ -475,13 +592,41 @@ func _make_astar(cross_rivers: bool) -> AStarGrid2D:
 			var c := Vector2i(x, y)
 			var f := flags[idx(c)]
 			var river := (f & RIVER) != 0 and (f & BRIDGE) == 0 and (f & FORD) == 0
-			astar.set_point_solid(c, river and not cross_rivers)
+			astar.set_point_solid(c, not cross_rivers and cost(c) == INF)
 			if cross_rivers and river:
 				astar.set_point_weight_scale(c, _weight(CampaignData.MAP_TERRAIN.ford.cost))
+			elif cross_rivers and cost(c) == INF:
+				astar.set_point_weight_scale(c, _weight(MapLand.CROSS))
 			else:
 				astar.set_point_weight_scale(c, _base_weight(c))
 	astar.update()
 	return astar
+
+
+## A path grid that may cross rivers and mountains anywhere, at a price: it finds where a bridge or a pass should be.
+func probe() -> AStarGrid2D:
+	return _make_astar(true)
+
+
+func search(astar: AStarGrid2D, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	return _search(astar, from, to)
+
+
+## Makes the mountain cells on `cells` a pass, and both corners of a diagonal step, which a march cannot cut. The grids given
+## (the probe, and the strict one when there is one) follow.
+func carve(cells: Array[Vector2i], probe_grid: AStarGrid2D, strict: AStarGrid2D = null) -> void:
+	for i in cells.size():
+		var a := cells[maxi(i - 1, 0)]
+		for c: Vector2i in [cells[i], Vector2i(a.x, cells[i].y), Vector2i(cells[i].x, a.y)]:
+			if ground_at(c) != "mountains":
+				continue
+			ground[idx(c)] = _index.mountain_pass
+			if has(c, RIVER):
+				continue
+			for grid: AStarGrid2D in [probe_grid, strict]:
+				if grid != null:
+					grid.set_point_solid(c, false)
+					grid.set_point_weight_scale(c, _base_weight(c))
 
 
 func _search(astar: AStarGrid2D, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
