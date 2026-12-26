@@ -218,3 +218,6 @@ Added 2026-12-24 ("do every note, in order"):
   reinforcements that arrive later the same way; the tutorial and the help say so.
 - [ ] **125. The bar of shots left stands below the morale bar on a shooting regiment's card** (owner, 2026-12-26). Looked up: a bar of shots is already built with note 95 (not yet in the game he plays), but as an upright bar at the edge of the
   card (`UnitCard.set_ammo`, drawn in the regiment card). Way: a third flat bar under health and morale, the same width, in its own colour, amber when low and red when empty; only on shooters; the small card too.
+- [ ] **126. Bigger regiments for the special troops: Lamp Sisters, Gravediggers and the like, in all factions** (owner, 2026-12-26). Looked up: every troop of the class mage has 4 men in a regiment (`GameData.CLASSES.mage.regiment`), the
+  fighting troops 30 to 100. Read as more men, not taller men. Way: 12 as the first number, one number for the whole class; each man's spell weaker or its waiting time longer in the same measure where the regiment would otherwise be three
+  times as strong (`tests/mage_check.gd`, target 3 or 4 of 5 wins), price and upkeep for the regiment kept in proportion. Together with the troop part of note 110 (spells cost a waiting time).
