@@ -125,3 +125,6 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **92. Centaurs and mounted shooters can also be told to fight hand to hand** (owner, 2026-12-26). Looked up: the Pistoleer, the Centaur and the Centaur with the bow (`GameData.UNITS`) strike only at a foe within 4 m, with 40 % of
   their shot's damage (13.6, 4.8 and 4.8), and they ride away from a foe nearer than half their range (`kite` 0.5), so they never close by themselves. Way: a switch on the command bar for these regiments, shoot or charge: with
   charge they draw a melee weapon, stop riding away and charge like cavalry, with damage of their own to be set and measured; the computer uses it too, against shooters and when its arrows are spent. Belongs with note 88.
+- [ ] **93. On the campaign map, pointing at a unit does not show its stats and its upkeep** (owner, 2026-12-26). Looked up: a regiment card in the army panel says only name and men (`tooltip_text`, `ui/army_panel.gd` 520), and the
+  panel gives one upkeep figure for the whole army (`_line`, 124); a town's garrison card has name and men too (`ui/city_screen.gd` 744). Only the cards for hiring name upkeep and stats, as text. Way: the stat panel of note 85, with symbols
+  and numbers, on every regiment card in the campaign (army, garrison, hiring), with the upkeep of that regiment in a turn and its food or coal.
