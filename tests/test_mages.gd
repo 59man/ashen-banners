@@ -243,7 +243,7 @@ func test_a_mage_casts_at_its_attack_time_not_faster() -> void:
 	var m := _at(s, "lamp_sister", 0, 50)
 	_at(s, "spearman", 0, 55, 50.0, 0.2)
 	var at: Array[int] = []
-	for i in 200:
+	for i in 400:
 		s.step()
 		for e in s.events:
 			if e.kind == "spell" and e.caster == m.id:
@@ -251,7 +251,7 @@ func test_a_mage_casts_at_its_attack_time_not_faster() -> void:
 	T.ok(at.size() >= 3, "it casts: %s" % [at])
 	for k in range(1, at.size()):
 		var gap := at[k] - at[k - 1]
-		T.ok(gap >= 60 and gap <= 61, "2 s between casts: %d steps" % gap)
+		T.ok(gap >= 120 and gap <= 121, "4 s between casts: %d steps" % gap)
 
 
 func test_a_routed_mage_does_not_cast() -> void:
@@ -456,7 +456,7 @@ func test_the_cult_roster_is_data() -> void:
 			T.eq(GameData.UNITS[n].tier, d.tier + 1, "%s: one tier up from %s" % [n, k])
 	var value := {
 		zealot = 25, flagellant = 60, ashguard = 60, pyre_warden = 120, slinger = 18, penitent_xbow = 48,
-		pyre_priest = 90, veiled_seer = 80, ember_mother = 80, fiend_caller = 100, horror_binder = 200, martyr_ram = 130,
+		pyre_priest = 45, veiled_seer = 40, ember_mother = 40, fiend_caller = 50, horror_binder = 200, martyr_ram = 130,
 	}
 	for k: String in value:
 		T.eq(Campaign.unit_value(k), value[k], "%s value" % k)
@@ -475,7 +475,8 @@ func test_a_fiend_caller_never_has_more_than_max_alive_of_its_own() -> void:
 		T.eq(f.side, 0, "on its side")
 		T.eq(f.key, sp.unit, "Ash Fiends")
 		T.ok(f.pos.distance_to(m.pos) <= sp.radius + 2.0, "beside the caster")
-	T.ok(_cast_and_step(s, m), "second call")
+	if sp.count < sp.max_alive:
+		T.ok(_cast_and_step(s, m), "second call")
 	T.eq(_called(s, m).size(), sp.max_alive, "max_alive")
 	T.ok(not _cast_and_step(s, m), "a third call finds max_alive alive: nothing")
 	T.eq(_called(s, m).size(), sp.max_alive, "still max_alive")

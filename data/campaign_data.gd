@@ -1025,7 +1025,7 @@ const HOME := {
 		gold = 400,
 		buildings = { keep = 1, pyre_yard = 1, penitent_hall = 1, market = 1, wall = 1 },
 		garrison = { zealot = 60, slinger = 40 },
-		army = { zealot = 120, slinger = 60, pyre_priest = 4 },
+		army = { zealot = 120, slinger = 60, pyre_priest = 12 },
 	},
 	"crown": { # few, dear men and one steam cart
 		gold = 400,

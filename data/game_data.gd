@@ -935,13 +935,13 @@ const UNITS := {
 		reach = 25.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
-		attack_time = 2.0,
+		attack_time = 4.0,
 		speed = 8.0,
-		upkeep = 6.0,
+		upkeep = 3.0,
 		radius = 0.4,
-		cost = 60,
+		cost = 30,
 		recruit = { building = "sanctum", level = 1 },
-		batch = 2,
+		batch = 4,
 		morale = 40.0,
 	},
 	"chaplain": {
@@ -957,14 +957,14 @@ const UNITS := {
 		reach = 25.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
-		attack_time = 8.0,
+		attack_time = 16.0,
 		speed = 8.0,
 		armour = 1,
-		upkeep = 6.0,
+		upkeep = 3.0,
 		radius = 0.45,
-		cost = 90,
+		cost = 45,
 		recruit = { building = "sanctum", level = 2 },
-		batch = 2,
+		batch = 4,
 		morale = 60.0,
 	},
 	"corpse_candle": {
@@ -981,15 +981,15 @@ const UNITS := {
 		reach = 40.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
-		attack_time = 6.0,
+		attack_time = 12.0,
 		speed = 4.5,
 		food = 0.25,
-		upkeep = 6.0,
+		upkeep = 3.0,
 		radius = 0.4,
-		cost = 30, # a bones troop: its bones a man too (Campaign.bone_price)
+		cost = 15, # a bones troop: its bones a man too (Campaign.bone_price)
 		bones = 8,
 		recruit = { building = "sanctum", level = 1 },
-		batch = 2,
+		batch = 4,
 		morale = 40.0,
 		breaks = "crumble",
 	},
@@ -1008,15 +1008,15 @@ const UNITS := {
 		reach = 45.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
-		attack_time = 5.0,
+		attack_time = 10.0,
 		speed = 4.5,
 		food = 0.25,
-		upkeep = 6.0,
+		upkeep = 3.0,
 		radius = 0.4,
-		cost = 27, # a bones troop: its bones a man too (Campaign.bone_price)
+		cost = 14, # a bones troop: its bones a man too (Campaign.bone_price)
 		bones = 7,
 		recruit = { building = "sanctum", level = 2 },
-		batch = 2,
+		batch = 4,
 		morale = 40.0,
 		breaks = "crumble",
 	},
@@ -1075,6 +1075,7 @@ const UNITS := {
 		icon = "spade_grave",
 		faction = "dead",
 		cls = "siege",
+		regiment = 12, # owner note 126 (one man each until then)
 		sub = "sapper",
 		undead = true, # immune to fear (phase 8 Part 2)
 		tier = 1,
@@ -1366,14 +1367,14 @@ const UNITS := {
 		reach = 22.0,
 		min_reach = 4.0,
 		melee_dmg = 3.0,
-		attack_time = 6.0,
+		attack_time = 12.0,
 		speed = 8.25,
 		armour = 1,
-		upkeep = 6.0,
+		upkeep = 3.0,
 		radius = 0.45,
-		cost = 85,
+		cost = 43,
 		recruit = { building = "sanctum", level = 1 },
-		batch = 2,
+		batch = 4,
 		morale = 60.0,
 	},
 	"powder_master": { # The Sun-Forged Crown (note 72): no magic, a craft worked like a spell (SPELLS `craft`)
@@ -1389,13 +1390,13 @@ const UNITS := {
 		reach = 30.0,
 		min_reach = 4.0,
 		melee_dmg = 3.0,
-		attack_time = 10.0,
+		attack_time = 20.0,
 		speed = 8.0,
-		upkeep = 6.0,
+		upkeep = 3.0,
 		radius = 0.45,
-		cost = 95,
+		cost = 48,
 		recruit = { building = "sanctum", level = 2 },
-		batch = 2,
+		batch = 4,
 		morale = 60.0,
 	},
 	"pistoleer": { # The Sun-Forged Crown (note 72)
@@ -1838,13 +1839,13 @@ const UNITS := {
 		reach = 40.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
-		attack_time = 7.0,
+		attack_time = 14.0,
 		speed = 8.0,
-		upkeep = 6.0,
+		upkeep = 3.0,
 		radius = 0.4,
-		cost = 90,
+		cost = 45,
 		recruit = { building = "temple", level = 1 },
-		batch = 2,
+		batch = 4,
 		morale = 60.0,
 	},
 	"veiled_seer": {
@@ -1860,13 +1861,13 @@ const UNITS := {
 		reach = 45.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
-		attack_time = 5.0,
+		attack_time = 10.0,
 		speed = 8.0,
-		upkeep = 6.0,
+		upkeep = 3.0,
 		radius = 0.4,
-		cost = 80,
+		cost = 40,
 		recruit = { building = "temple", level = 2 },
-		batch = 2,
+		batch = 4,
 		morale = 50.0,
 	},
 	"ember_mother": {
@@ -1882,13 +1883,13 @@ const UNITS := {
 		reach = 25.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
-		attack_time = 3.0,
+		attack_time = 6.0,
 		speed = 8.0,
-		upkeep = 6.0,
+		upkeep = 3.0,
 		radius = 0.4,
-		cost = 80,
+		cost = 40,
 		recruit = { building = "temple", level = 1 },
-		batch = 2,
+		batch = 4,
 		morale = 60.0,
 	},
 	"fiend_caller": {
@@ -1904,13 +1905,13 @@ const UNITS := {
 		reach = 30.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
-		attack_time = 15.0,
+		attack_time = 30.0,
 		speed = 8.0,
-		upkeep = 6.0,
+		upkeep = 3.0,
 		radius = 0.4,
-		cost = 100,
+		cost = 50,
 		recruit = { building = "temple", level = 2 },
-		batch = 2,
+		batch = 4,
 		morale = 55.0,
 	},
 	"horror_binder": {
@@ -1918,6 +1919,7 @@ const UNITS := {
 		icon = "staff_binder",
 		faction = "cult",
 		cls = "mage",
+		regiment = 4, # each binds a giant of his own: twelve would call twelve (owner note 126)
 		sub = "summoner",
 		tier = 1,
 		spell = "bind_horror",
@@ -3190,7 +3192,7 @@ const CLASSES := {
 		name = "Mages",
 		pick = KEY_M, # Ctrl + this key selects all of them (Controls.pick_action)
 		icon = "flame",
-		regiment = 4, # men in one regiment (phase E Ruling 1)
+		regiment = 12, # men in one regiment (4 until owner note 126: twice the men for the money, each casting half as often)
 		impact = 0.0, # charge impact weight (Ruling 7)
 		place = "back",
 		behind = AI_MAGE_BEHIND,
@@ -4726,7 +4728,7 @@ const SPELLS := {
 		morale = 0.0,
 		colour = Color("#ffb050"),
 		fx = { look = "motes" },
-		ai_dps = 4.0, # a guess
+		ai_dps = 2.0, # a guess
 		short = "mends machines, else throws grenades",
 		desc = "mends the most damaged own machine in reach by his power; with none to mend he throws a grenade that hurts everyone within 2.4 m for his power, and he waits while as many own troops stand there as foes.",
 	},
@@ -4742,7 +4744,7 @@ const SPELLS := {
 		morale = 0.0,
 		colour = Color("#ffb45a"),
 		fx = { look = "burst", missile = { speed = 22.0, arc = 0.3, size = 0.2 } },
-		ai_dps = 4.0, # a guess
+		ai_dps = 2.0, # a guess
 		short = "bursts among the foes in front of him",
 		desc = "hurts everyone within 2.4 m of a point just beyond the nearest foe in reach for his power, own troops as hard.",
 	},
@@ -4774,7 +4776,7 @@ const SPELLS := {
 		morale = 0.0,
 		colour = Color("#ffd47a"),
 		fx = { look = "motes" },
-		ai_dps = 6.0, # measured 5.84 health/s at the Lamp Sister's 20 a target (mage_check 4/5)
+		ai_dps = 3.0, # measured 5.84 health/s at the Lamp Sister's 20 a target (mage_check 4/5)
 		short = "heals the worst wounded near it",
 		desc = "heals the 3 most wounded own troops in reach (the Captain too, below 95 % health) by its power each, never above full health.",
 	},
@@ -4804,7 +4806,7 @@ const SPELLS := {
 		morale = 0.0, # phase E Task 11 mage_check: 3 -> 0 (3 won 5/5 in about 120 s; 0 at power 35: 3/5)
 		colour = Color("#7fe05a"),
 		fx = { look = "burst", missile = { speed = 30.0, arc = 0.3, size = 0.45 } },
-		ai_dps = 7.0,
+		ai_dps = 3.5,
 		short = "burns the foes in front of it",
 		desc = "burns everyone within 3.25 m of a point just beyond the nearest foe in reach for its power (own troops x0.5); it waits while as many own troops stand there as foes.",
 	},
@@ -4819,7 +4821,7 @@ const SPELLS := {
 		morale = 0.0,
 		colour = Color("#c27ee8"),
 		fx = { look = "wisps" },
-		ai_dps = 3.5,
+		ai_dps = 1.75,
 		short = "weakens the strongest foe in reach",
 		desc = "strikes the foe in reach with the most health (the Captain first, one not rotting yet) for its power; it then deals x0.6 and takes x1.4 damage for 12 s.",
 	},
@@ -4834,7 +4836,7 @@ const SPELLS := {
 		morale = 0.1, # shakes each foe regiment hit once (phase E Task 11 mage_check: 3 -> 0.1; 0 1/5, 0.05 2/5, 0.1 4/5, 0.25 5/5)
 		colour = Color("#ff7a2a"),
 		fx = { look = "burst", missile = { speed = 36.0, arc = 0.35, size = 0.6 } },
-		ai_dps = 4.5, # measured 4.55 (mage_check)
+		ai_dps = 2.25, # measured 4.55 (mage_check)
 		short = "burns and frightens the foes in front of it",
 		desc = "burns everyone within 5 m of a point just beyond the nearest foe in reach for its power, own troops x1 as hard, and shakes each foe regiment hit (-0.1 morale); it waits while as many own troops stand there as foes.",
 	},
@@ -4850,7 +4852,7 @@ const SPELLS := {
 		morale = 0.0,
 		colour = Color("#d8d0a8"),
 		fx = { look = "wisps" },
-		ai_dps = 4.0, # measured 3.97 (mage_check)
+		ai_dps = 2.0, # measured 3.97 (mage_check)
 		short = "blinds foe shooters and mages",
 		desc = "strikes the nearest foe shooter or mage in reach (else the nearest foe; one not blind yet) for its power; it then reaches x0.6 as far and attacks half as fast for 18 s.",
 	},
@@ -4866,7 +4868,7 @@ const SPELLS := {
 		sacrifice = 0.5, # share of each heal taken from the nearest own martyr troop in reach (UNITS martyr), never below 1 health
 		colour = Color("#ff9a5a"),
 		fx = { look = "motes" },
-		ai_dps = 5.0, # measured 4.89 health/s (mage_check, spearmen and zealots)
+		ai_dps = 2.5, # measured 4.89 health/s (mage_check, spearmen and zealots)
 		short = "heals the wounded with the life of its own zealots",
 		desc = "heals the 3 most wounded own troops in reach (below 95 %) by its power, never above full; half of each heal is taken from the nearest own Zealot, Flagellant, Ashguard or Pyre Warden in reach (none: no heal) and never kills it.",
 	},
@@ -4875,7 +4877,7 @@ const SPELLS := {
 		kind = "summon",
 		unit = "ash_fiend",
 		count = 2, # phase E Task 11 mage_check (regiments; was 4): 4/5, 8/10 with max_alive 3
-		max_alive = 3, # of this caster's own at once (phase E Task 11; was 8)
+		max_alive = 2, # of this caster's own at once (3 until the regiments doubled, note 126)
 		uses = 0, # 0 = every attack_time for the whole battle
 		near = 60.0, # casts only with a foe this close
 		targets = 0,
@@ -4885,9 +4887,9 @@ const SPELLS := {
 		morale = 0.0,
 		colour = Color("#e04a2a"),
 		fx = { look = "circle" },
-		ai_dps = 8.0, # a guess: the fiends it keeps alive count in the odds themselves once called
+		ai_dps = 4.0, # a guess: the fiends it keeps alive count in the odds themselves once called
 		short = "calls Ash Fiends to fight for you",
-		desc = "with a foe within 60 m, calls 2 Ash Fiends within 3 m, at most 3 of its own alive.",
+		desc = "with a foe within 60 m, calls 2 Ash Fiends within 3 m, at most 2 of its own alive.",
 	},
 	"bind_horror": {
 		name = "Bind horror",
@@ -4904,7 +4906,7 @@ const SPELLS := {
 		morale = 0.0,
 		colour = Color("#a04ae0"),
 		fx = { look = "circle" },
-		ai_dps = 10.0, # a guess, as call_fiends
+		ai_dps = 5.0, # a guess, as call_fiends
 		short = "binds one huge demon, once a battle",
 		desc = "once per battle, with a foe within 60 m, binds one Bound Horror within 3 m of the caster: a huge demon whose blows hit up to 3 foes.",
 	},

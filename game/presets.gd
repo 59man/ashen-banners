@@ -24,12 +24,12 @@ const FIELD_DEAD := { swarm = 460, charger = 60, shooter = 40 }
 # with the Captain). The measuring battle for spells (frame time: --preset=roster --size=1.99 --profile).
 const ROSTER_HUMANS := {
 	recruit = 48, spearman = 60, swordsman = 40, halberdier = 20, hunter = 30, archer = 40, crossbowman = 30, longbowman = 20,
-	squire = 20, rider = 30, outrider = 20, knight = 20, lamp_sister = 12, chaplain = 8, ram = 2,
+	squire = 20, rider = 30, outrider = 20, knight = 20, lamp_sister = 24, chaplain = 12, ram = 2,
 }
 const ROSTER_DEAD := {
 	swarm = 222, ossuary_guard = 60, bone_spear = 30, deathless_guard = 20, shooter = 40, gravebow = 30, bone_crossbow = 20,
-	wight_archer = 15, charger = 40, barrow_rider = 30, ghoul_hound = 30, doom_rider = 15, corpse_candle = 24,
-	rot_cantor = 16, gravedigger = 6, bone_catapult = 2,
+	wight_archer = 15, charger = 40, barrow_rider = 30, ghoul_hound = 30, doom_rider = 15, corpse_candle = 48,
+	rot_cantor = 36, gravedigger = 12, bone_catapult = 2,
 }
 # starters (phase 7 Tasks 13 and 13d, a dev preset, not in the self-check): every type of the Beasts but the Rock
 # Thrower, which shoots at walls only (the person's side, no Captain), against every hired type of the Cult but the Martyr
@@ -39,8 +39,8 @@ const STARTERS_BEASTS := {
 	stampede_lord = 20, war_hound = 60, horn_caller = 8,
 }
 const STARTERS_FOE := {
-	zealot = 200, flagellant = 70, ashguard = 60, pyre_warden = 25, slinger = 80, penitent_xbow = 50, pyre_priest = 12,
-	veiled_seer = 10, ember_mother = 12, fiend_caller = 12, horror_binder = 3,
+	zealot = 200, flagellant = 70, ashguard = 60, pyre_warden = 25, slinger = 80, penitent_xbow = 50, pyre_priest = 24,
+	veiled_seer = 24, ember_mother = 24, fiend_caller = 24, horror_binder = 3,
 }
 # crossing: the humans (200, holding) against 2.1 times as many dead, across a river with a bridge and a ford.
 const CROSSING_HUMANS := { spearman = 80, recruit = 40, archer = 60, rider = 20 }
@@ -52,7 +52,7 @@ const DEFENCE_HUMANS := { spearman = 100, recruit = 60, archer = 80 }
 const DEFENCE_DEAD := { swarm = 600, charger = 60, shooter = 40 }
 const SIEGE_LADDERS := 2 # the attacker of siege and defence brings this many ladders (phase 4 Ruling 7)
 ## The Sun-Forged Crown (note 72) as far as it is built: three steam carts behind foot lent by the Humans.
-const CROWN_ARMY := { ribauldequin = 3, musketeer = 80, grenadier = 30, pikeman = 60, swordbearer = 40, pistoleer = 24, cuirassier = 24, engineer = 4, powder_master = 2 }
+const CROWN_ARMY := { ribauldequin = 3, musketeer = 80, grenadier = 30, pikeman = 60, swordbearer = 40, pistoleer = 24, cuirassier = 24, engineer = 12, powder_master = 12 }
 const CROWN_FOE := { swarm = 160, ossuary_guard = 60, bone_spear = 60, barrow_rider = 30 }
 const OPEN_FIELD := ["field", "crossing", "roster", "starters", "crown"] # army against army in a field arena, both on open ground
 const HUMANS_AT := Vector2(40, 50)

@@ -128,7 +128,7 @@ static func charge_extra(a: SimUnit) -> float:
 
 ## The weight of `a`'s impact: its troop block's own `impact`, else its class's (cavalry 1.0, infantry 0.25, others 0).
 static func impact_weight(a: SimUnit) -> float:
-	return GameData.UNITS[a.key].get("impact", GameData.CLASSES[a.cls].impact)
+	return GameData.UNITS[a.key].get("impact", GameData.CLASSES.get(a.cls, { }).get("impact", 0.0)) # a hero is of no class
 
 
 ## `melee`: a ranged attacker hitting a foe inside its min_reach does `melee_dmg` as a melee unit (flank and rear

@@ -138,3 +138,11 @@ func test_the_computer_uses_them() -> void:
 				if e.kind == "power":
 					used[hero] = used.get(hero, 0) + 1
 		T.ok(used.get(hero, 0) >= 2, "%s: used %d times" % [hero, used.get(hero, 0)])
+
+
+## Heroes have no class block: a rider among them still charges home (it crashed on the way, note 126).
+func test_a_mounted_hero_charges() -> void:
+	var s := _sim("grand_lancer")
+	T.ok(Combat.charge_extra(s.sides[0].hero) > 0.0 and Combat.impact_weight(s.sides[0].hero) == 1.0, "the Grand Lancer")
+	s = _sim("hero")
+	T.eq(Combat.impact_weight(s.sides[0].hero), 0.0, "a hero on foot has none")

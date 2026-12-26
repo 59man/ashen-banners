@@ -9,7 +9,7 @@ extends SceneTree
 
 const BASE := "spearman"
 const BASE_N := 120
-const MAGES := 6
+const MAGES := 12
 const CAP := 20.0 * 60.0
 # spell, base troop, base count. Curse against knights waits for Task 6's Knight: riders against riders end at the first
 # clash (5 to 110 s, side 0 or 1 by the seed), before a curse can matter.

@@ -18,7 +18,7 @@ func test_size_of_overrides() -> void:
 		swarm = 120,
 		colossus = 1,
 		bound_horror = 1,
-		lamp_sister = 4,
+		lamp_sister = 12,
 		ram = 1,
 		hunter = 60,
 	}

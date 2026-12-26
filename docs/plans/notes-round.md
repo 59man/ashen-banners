@@ -87,7 +87,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 123 (built 2026-12-26). **Bug:** battle music and the defeat or victory music play at once: the battle music fades out first. Small: right after 122.
 - [x] 124 (built 2026-12-26). A person's regiments start the battle on Hold, not on Follow; reinforcements too. Small: with 122 and 123.
 - [x] 125 (built 2026-12-26). The bar of shots left (95) lies flat under the morale bar, not upright at the card's edge. Small: with 124.
-- [ ] 126. Special troops (class mage: Lamp Sisters, Gravediggers and the others) 12 to a regiment instead of 4, spells and prices balanced with `mage_check`. With 110.
+- [x] 126 (built 2026-12-26). Special troops (class mage: Lamp Sisters, Gravediggers and the others) 12 to a regiment instead of 4, spells and prices balanced with `mage_check`. With 110.
 - [ ] 78, second half. Remake the 19 tracks that do not sound medieval or orchestral (no longer on hold: owner, 2026-12-26). One take at a time in the background, beside the other work.
 - The owner's choices for 69, 76, 84, 90, 110 and 119 are laid out in `docs/suggestions/README.md` (2026-12-26); all answered on 2026-12-26.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
