@@ -206,3 +206,7 @@ Added 2026-12-24 ("do every note, in order"):
   bar with the gain or loss a turn; the computer manages it by the same rule. Read "regeneration" as the refilling of regiments. Balance of the campaign measured before and after.
 - [ ] **121. In the settings one must see properly that a switch is off** (owner, 2026-12-26). Seen in a picture of the Options: a switch that is on has a box with a tick, one that is off ("Show FPS in battle") shows no box at all, only an empty
   place before its words. Way: a clearly drawn empty box when off and the same box with a gold tick when on, in one place for every switch of the game (the theme, `UiTheme`), with a picture of both on the dark panel and on parchment.
+- [ ] **122. Bug: units on the battlefield move in a broken, unnatural way when they are on the march** (owner, 2026-12-26). Looked up, not reproduced yet; likely causes: a move order re-forms the regiment first (note 116, already fixed
+  on the branch, not in the game he plays); since the land each man's pace follows the slope under his own feet (`BattleSim._set_mods`, `u.grade`), so men of one rank drift apart; a man runs to catch his slot and stops dead there, and turns at once
+  to where he steps (`BattleSim._update`, `u.facing`). Way: film a regiment of each kind marching, turning and wheeling on flat and hilly ground, on the merged branch; measure speed jumps, turns and sliding feet; then fix the cause.
+  Through the skill `unit-animation`.
