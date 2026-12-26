@@ -81,6 +81,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 117. Town screen: buildings stand in the ground, not over it (contact edge, earth, path to the door), all four towns; a brighter night.
 - [ ] 118. Town screen: people walk between places chosen by lot and go into buildings; guards on the wall, before the gates and the keep. With 117.
 - [ ] 119. Town screen: one special scene for each faction (the Covenant worships its deity). Ideas in the note, for him to choose from first. With 118.
+- [ ] 120. One special resource for each faction (bones, coal, meat, converts, one for the Lantern Holds) pays for refilling regiments; clear in the top bar beside the gold. Ask which for the Lantern Holds.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
