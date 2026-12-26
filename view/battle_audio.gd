@@ -258,12 +258,23 @@ func _exit_tree() -> void:
 ## The order horn. `cue` says which order it was: "run" and "halt" sound the horn on the cue player at another
 ## pitch, "ability" the war cry and "charge" the hooves and shouts of a charge (cavalry; the computer's charges are not
 ## cued), anything else the plain horn.
+const TAP_GAP := 0.4
+var _tapped := -1.0
 const CUE_PITCH := { run = 1.3, halt = 0.75 }
 const CUE_CLIP := { ability = "war_cry", charge = "charge" }
 
 
-func order_given(cue := "") -> void:
+## `quiet`: before the battle, where a soft drum tap answers instead of the horn, once in TAP_GAP seconds at most (owner note 112).
+func order_given(cue := "", quiet := false) -> void:
 	if _horn == null:
+		return
+	if quiet:
+		var now := Time.get_ticks_msec() / 1000.0
+		if now - _tapped >= TAP_GAP:
+			_tapped = now
+			_cue.stream = _stream("drum_tap_%d" % _rng.randi_range(1, 3))
+			_cue.pitch_scale = 1.0
+			_cue.play()
 		return
 	if CUE_CLIP.has(cue):
 		if _clock - _last.get(CUE_CLIP[cue], -99.0) >= CALL_GAP[CUE_CLIP[cue]]:

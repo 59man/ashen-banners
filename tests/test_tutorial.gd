@@ -202,7 +202,8 @@ func test_battle_lesson_from_start_to_end() -> void:
 	T.ok(not t._box.visible, "the box leaves the result panel free")
 	T.eq(Settings.seen_tips, _seen, "no tip was marked")
 	await tree.create_timer(1.1).timeout # the result panel's lock against stray presses
-	await _click(t.target().get_center()) # Back to the menu
+	T.eq(t.target().size, Vector2.ZERO, "no gold frame on the result panel (owner note 100)")
+	await _click(b.hud._result_back.get_global_rect().get_center()) # Back to the menu
 	T.eq(Tutorial.lesson, "", "over")
 
 

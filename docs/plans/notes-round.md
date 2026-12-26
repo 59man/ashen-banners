@@ -61,7 +61,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 97 (built 2026-12-26). A beaten horde army leaves the place: it falls back, or is gone when beaten in its camp or with too few men.
 - [x] 98 (built 2026-12-26). An attack no longer eats all movement points: the winner keeps what is left, less a fixed cost (his yes, 2026-12-26). With 97.
 - [x] 99 (built 2026-12-26). The Kin stand in one place and must be beaten several times (his answer, 2026-12-26; nothing about ruins). Built as part of 97; check too why the computer's horde does not move.
-- [ ] 100. No yellow square round the back button on the tutorial's victory screen.
+- [x] 100 (built 2026-12-26). No yellow square round the back button on the tutorial's victory screen.
 - [ ] 101. Neutral towns at different stages of building, by size, distance and seed, with a garrison to match.
 - [x] 102 (built 2026-12-26). A right click on a gate sends foot, riders, rams and shooting engines at it, with the ram pointer, the lit gate and a red line to it.
 - [x] 103 (built 2026-12-26). Shooters without ammunition keep their place until the whole regiment is out. With 92 and 95.
@@ -73,7 +73,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 109. Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go, loose too (his yes, 2026-12-26).
 - [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105. **Grand Lancer: a supercharge in place of the pistol volley; spells cost only a waiting time for now; the Lamp Bearer is made (2026-12-26).**
 - [ ] 111. Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.
-- [ ] 112. A soft sound in place of the horn when units are moved before the battle.
+- [x] 112 (built 2026-12-26). A soft sound in place of the horn when units are moved before the battle.
 - [x] 113 (built 2026-12-26). Reach of attacks and range of influence in two clearly different colours. With 86 and 107.
 - [x] 114 (built 2026-12-26). Damage dealt and kills of a regiment in the panel under the pointer and on its card. With 85.
 - [x] 115 (built 2026-12-26). **Bug:** which way troops face after a right click or a drawn line; the gold arrows and the men's marks disagree. With the bugs 102, 104, 105.

@@ -724,7 +724,7 @@ func _moves_to(px: Vector2) -> bool:
 
 ## An order was given: its sound, and the last order's marks go.
 func _ordered(kind := "") -> void:
-	audio.order_given(kind)
+	audio.order_given(kind, deploying)
 	view.hide_marks()
 
 

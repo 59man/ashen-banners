@@ -366,9 +366,7 @@ static func battle_steps() -> Array[Dictionary]:
 		},
 		{
 			title = "Lesson over",
-			text = "You can command a battle.",
-			at = func(b: Battle) -> Rect2:
-				return _of(b.hud._result_back),
+			text = "You can command a battle.", # no frame: the result panel's one button needs none (owner note 100)
 		},
 	]
 	return out
@@ -624,7 +622,7 @@ func _process(_delta: float) -> void:
 		words = s.away
 	var title: String = s.title if failed else "%s  %d/%d" % [s.title, step + 1, _steps.size()]
 	_show(title, words, at, corner)
-	# the result panel fills the middle of the screen: nothing may lie on it, its Back button is framed instead
+	# the result panel fills the middle of the screen: nothing may lie on it
 	_box.visible = not (host is Battle and (host as Battle).over and not failed) \
 			and not (host is CampaignScene and not s.has("done")
 	and (host as CampaignScene).flow_visible())

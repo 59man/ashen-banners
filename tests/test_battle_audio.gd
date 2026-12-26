@@ -235,6 +235,23 @@ func test_music_playlists() -> void:
 	host.free()
 
 
+## Owner note 112: before the battle a soft drum tap answers an order, not the horn.
+func test_orders_before_the_battle_are_quiet() -> void:
+	var a := BattleAudio.new()
+	var rig := CameraRig.new()
+	tree.root.add_child(rig)
+	tree.root.add_child(a)
+	a.setup(rig)
+	a.order_given("run", true)
+	T.ok(a._cue.stream.resource_path.contains("drum_tap"), "a tap: %s" % a._cue.stream.resource_path)
+	T.ok(not a._horn.playing, "no horn")
+	a.order_given()
+	T.ok(a._horn.playing, "the horn in battle")
+	a.free()
+	rig.free()
+	await tree.create_timer(0.2).timeout
+
+
 ## Owner note 123: the battle's music and the piece of its end played at once.
 func test_the_music_dies_away_at_the_end() -> void:
 	var host := Node.new()
