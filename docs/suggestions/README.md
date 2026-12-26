@@ -1,16 +1,13 @@
 # Suggestions to choose from
 
-Nothing on this page is built. Answer in the chat with the codes, for example "90 B, 84 all but N3, 119 yes". What you choose moves to `docs/notes.md`, and its part here is deleted once it is built.
+Nothing on this page is built yet. Everything except 75 is answered and waits its turn. Answer in the chat with the codes, for example "75 B". What you choose moves to `docs/notes.md`, and its part here is deleted once it is built.
 
-## 90. How a selected regiment is marked
+## 75. How animals move: stiff parts or a skeleton (still open, pictures follow)
 
-![Today and three ways](90_selected_regiment.jpg)
+One horse and one giant snake, each made both ways, 300 of each on the battlefield, with moving pictures side by side and the frame rate.
 
-Seen from play distance, the same regiment selected each time (drawn in the real battle view, only for this picture).
-
-- **A** ring under every man: shows exactly who belongs to it, also in a melee. **Chosen, 2026-12-26.**
-- **B** one line round the regiment: calmer, but in a melee it also goes round foes.
-- **C** a bigger flag: the smallest change, but the men themselves are not marked and the flag hides more of them.
+- **75 A** stiff parts, as today: the back and neck do not bend, a leg has one joint below the hip.
+- **75 B** a real skeleton: back, neck, legs and the body of the snake bend. If you choose it, horses, hounds, the Charger and the centaurs are rebuilt with it, and the snakes and spiders of the new faction use it.
 
 ## 76. The new campaign screen
 
