@@ -47,6 +47,8 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 64. A button Clear beside Random in the quick battle's army builder, for each side.
 - [ ] 83. The army builder of the quick battle stands still while the pointer moves over the cards.
 - [ ] 85. Pointing at a troop in the army builder shows a stat panel with symbols and numbers in a fixed place, not a text below. Together with 83.
+- [ ] 86. The Ribauldequin's range is seen: as a number in the panel of 85, and on the ground in battle.
+- [ ] 87. The hero is placed before a battle like any other troop.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.

@@ -105,3 +105,8 @@ Added 2026-12-24 ("do every note, in order"):
   First a list for him to choose from, as with 69.
 - [ ] **85. In the quick battle's army builder, pointing at a troop shows its stats properly, not as a text below** (owner, 2026-12-26). Looked up: `_describe` in `game/army_builder.gd` writes one line of text (`UnitStats.facts`) under
   the cards. Way: a stat panel in a fixed place with a symbol and a number for each stat, as he asked for the other panels; it replaces the text label, so it also removes the likely cause of note 83. Build 83 and 85 together.
+- [ ] **86. The range of the Ribauldequin cannot be seen** (owner, 2026-12-26). He did not say on which screen. Looked up: its reach is 55 m (4 m at the nearest) in `GameData.UNITS`; the army builder writes it into the text line
+  (`UnitStats.facts`), the stat card has a "Reach" row (`UnitStats.rows`), and in battle holding Space draws a full ring for every ranged troop (`Battle.range_rings`). None of these was checked in play. Way: rebuild both places; the
+  range stands in the stat panel of note 85 as a number with its symbol, and in battle the ring shows for the cart too, better as the fan its barrels really cover.
+- [ ] **87. Before a battle the hero can be moved like the other troops** (owner, 2026-12-26). Looked up: the deployment moves regiments (`BattleSim.deploy_line`, `_deploy_own`, `_deploy_band`), and the picking in
+  `game/battle.gd` skips every man without a regiment (`band` -1); likely cause, not yet rebuilt: the hero has none. Way: he can be picked and dragged in the deployment zone, on a wall too; the computer's side places its hero by the same rules.
