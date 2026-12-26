@@ -23,7 +23,7 @@ Maps are made by code from a seed, so one good map proves nothing. Count faults 
 | Picture of a campaign map | `tests/render_map3d_shot.gd -- --out=build/shots/map.png --size=medium --seed=7` (`--town=N` goes close) |
 | Picture of a battlefield | `tests/render_battle_shot.gd -- --out=build/shots/f.png --preset=field --seconds=2 --ground=forest` (`--river`, `--focus=x,y`, `--distance=m`) |
 
-Start pictures one after the other: two `xvfb-run -a` at the same moment can take the same screen, and one picture is missing without a word.
+Pictures at the same time: give each its own screen (`xvfb-run -n 701`, `-n 702` ...). Two `xvfb-run -a` at the same moment can take the same screen, and one picture is missing without a word.
 
 ## Ask of a campaign map
 

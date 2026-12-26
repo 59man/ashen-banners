@@ -114,3 +114,8 @@ Added 2026-12-24 ("do every note, in order"):
   fire at will or hold fire in `sim`, `game`, `ui`, `data`). Engines are aimed by a click on a tower, wall or gate (`Battle.right_click_target`), and an `engine` never aims at troops today (comment at the Ribauldequin in `GameData.UNITS`).
   Way: a button on the command bar for the selected regiments, with a symbol, shown lit when on; off means they hold their fire until told. The computer uses the same switch. Still to settle: whether engines on their own pick
   only walls, towers and gates, or men too.
+- [ ] **89. The Ribauldequin starts to move weirdly when it is ordered to shoot at a certain regiment** (owner, 2026-12-26). Looked up in `sim/battle_sim.gd`: an attack order is a charge for every troop (`attack` calls
+  `order_units(.., Order.CHARGE)`), and the cart turns only 40 degrees a second (`turn`) while it moves at once in any direction. Likely cause, not yet rebuilt: it rolls sideways or backwards while it still turns, and turns again
+  each time the nearest man of the target changes. Way: rebuild it in a scripted battle; then the cart stands and turns when the foe is in range, else drives forwards in an arc to its range, stops and fires. Same look at the Great Cannon.
+- [ ] **90. A selected regiment is marked more clearly on the battlefield** (owner, 2026-12-26). First step: a picture of today's marks at play distance, then two or three ways for him to choose from (a bright ground ring under every man,
+  an outline round the whole regiment, a lit flag).
