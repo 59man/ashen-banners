@@ -88,7 +88,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
-- [ ] 68. One height map for the battlefield: hills as part of the land, varied fields, slopes with rules. Big: its own design and plan first.
+- [x] 68. One height map for the battlefield: hills as part of the land, varied fields, slopes with rules. Big: its own design and plan first.
 - [ ] 69. More units for the Briarhorn Kin (11) and the Covenant (14), about 16 like the other two; first a list for him to choose from.
 - [ ] 84. At least 15 units for every faction, in tiers for each kind of troop, and some special ones: Covenant +1, Kin +4, Crown +5 or more. One list for him together with 69. **The list is approved (2026-12-26), with the Bone Giant and the Lamp Wagon.**
 
@@ -106,7 +106,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 20. The menu's gate.
 - [x] 32. A main menu picture for each faction, one drawn by lot at each start.
 - [x] 31. Victory and defeat: eight scenes, two music tracks, a short ending on the battlefield.
-- [ ] 70. The battle map and the campaign map look alike and get more detail. After the merge of this round; step 1 (one look) first, with before and after pictures for him; the battlefield's ground after 68.
+- [x] 70. The battle map and the campaign map look alike and get more detail. After the merge of this round; step 1 (one look) first, with before and after pictures for him; the battlefield's ground after 68.
 - [ ] 76. The new campaign screen: a hand-drawn map with its land, and faction cards with story, strong and weak sides, playstyle and heroes. A picture of the layout for him first. **His changes to the layout (2026-12-26): the faction cards scroll sideways for more factions; "How to play" covers the campaign too.**
 - [x] 77. Realistic, grim, detailed skulls (three shared shapes in `tools/blender/`), then the pictures that show them drawn again.
 - [x] 78, first half. Skills `game-music` and `acestep-songwriting`, the listening check and the MCP server `audio-analyzer` are installed. Remaking the tracks is put off by the owner (`docs/notes.md`).
@@ -124,7 +124,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 Each is too big for a note task: a short design with his answers (in `docs/notes.md`) first, then its own plan. Order chosen by him, 2026-12-25.
 
 - [x] 72. New faction: The Sun-Forged Crown (built 2026-12-26; numbers in `docs/decisions.md`).
-- [ ] 73. More varied land on the generated map: jungle, deep forest, mountains, plains. Together with 68 and 70: `docs/plans/land.md`, approved 2026-12-26.
+- [x] 73. More varied land on the generated map: jungle, deep forest, mountains, plains. Together with 68 and 70: built 2026-12-26, numbers in `docs/decisions.md`, "The land".
 - [ ] 74. Dead bodies stay on the battlefield. Before 71, whose people eat them.
 - [ ] 75. Baked skeletons for animals: first a test with one horse and one snake, he chooses from the result. Before 71.
 - [ ] 71. New faction: the cannibal snake people of the jungle, with spider riders.
