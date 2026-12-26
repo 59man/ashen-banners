@@ -119,3 +119,6 @@ Added 2026-12-24 ("do every note, in order"):
   each time the nearest man of the target changes. Way: rebuild it in a scripted battle; then the cart stands and turns when the foe is in range, else drives forwards in an arc to its range, stops and fires. Same look at the Great Cannon.
 - [ ] **90. A selected regiment is marked more clearly on the battlefield** (owner, 2026-12-26). First step: a picture of today's marks at play distance, then two or three ways for him to choose from (a bright ground ring under every man,
   an outline round the whole regiment, a lit flag).
+- [ ] **91. A proper explanation of what each building in the town does** (owner, 2026-12-26). Looked up: each level of a building has one short `effect` line only (`CampaignData.BUILDINGS` and `FACTION_BUILDINGS`: "Hires ...", "Stalls and
+  horses"). Way: pointing at a building, in the picture or the list, shows a panel in a fixed place: what it is for in a sentence or two, what the present level gives and what the next one adds, in numbers (gold, food, troops
+  with their pictures, wall and tower strength), what it needs first, cost and turns. The numbers come from the data, never typed twice; every faction's own buildings too.
