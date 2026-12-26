@@ -26,6 +26,11 @@ var arc := false # shoots high: may shoot over a wall for GameData.ARC_DMG of it
 var brace := false # braced against a charge into its front also while walking (GameData.UNITS brace; Combat.charge_applies)
 var shield := false # arrows into its front do GameData.SHIELD_RANGED_IN of their damage (Combat.hit_multiplier)
 var cleave := 1 # a melee blow hits up to this many foes in all, the target first (GameData.UNITS cleave; BattleSim._hit)
+var undoes: Array = Combat.NONE # shapes whose protection does not count against it (GameData.UNITS undoes; Combat._guard, BattleSim._hit)
+var inflicts := "" # the GameData.EFFECTS key its blow, or a shooter's shot, puts on who lives through it (BattleSim._hit, _splash)
+var hunts: Array = Combat.NONE # classes a shooter shoots before all others in reach (BattleSim._quarry)
+var remains := { } # { key, count }: men who rise where it falls (BattleSim._die)
+var fog_k := 1.0 # what its reach was divided by for the fog (BattleSim.apply_weather); a light gives part of it back (EFFECTS clears)
 var giant := false # GameData.rig_of: a long spear's `vs` giant counts against it
 var vs := { } # extra damage multiplier against a class (class key to x); the class counters come on top (Combat.hit_multiplier)
 var spell := "" # a mage: its GameData.SPELLS key, cast every attack_time instead of a shot (BattleSim._cast); "" for every other troop
@@ -94,12 +99,14 @@ var fx_reach := 1.0
 var fx_morale := 1.0
 var fx_charge := 1.0 # x the charge of its first blow
 var fx_magic := 1.0 # x the harm a spell does to it
+var fx_burn := 0.0 # hit points a second it loses to fire
+var lit_by := -1 # who set it alight, for the tally
 var duel := -1 # the hero who has challenged him (Powers), until duel_until
 var duel_until := 0.0
 var impact_k := 1.0 # x its charge impact (the battle's weather, BattleSim.apply_weather; Combat.impact)
 var survived := 0
 var max_morale := 0.0 # its troop's morale; field battles keep it on the band (BattleSim bands[b].morale, phase E Task 5); 0 = never routs
-var breaks := "rout" # at 0 morale: "rout" runs, "crumble" fights on and loses hit points (GameData.MORALE.crumble_rate)
+var breaks := "rout" # at 0 morale: "rout" runs, "crumble" fights on and loses hit points (GameData.MORALE.crumble_rate); "never": it has no morale to lose
 var crumbling := false # its band crumbles (BattleSim.Morale.CRUMBLING): keeps its order, loses hp until the band's morale is above waver_at
 var routed := false # its band broke (BattleSim._break_band): running, no target, takes no order (BattleSim._update); rallies with it or has fled
 var fled := false # reached the arena edge while routed: left the field, dead = true for every loop, a survivor in the result
@@ -116,10 +123,11 @@ func refresh_fx() -> void:
 	fx_taken = GameData.effect_product(keys, "dmg_taken")
 	fx_armour = GameData.effect_sum(keys, "armour")
 	fx_speed = GameData.effect_product(keys, "speed")
-	fx_reach = GameData.effect_product(keys, "reach")
+	fx_reach = GameData.effect_product(keys, "reach") * (1.0 + (fog_k - 1.0) * minf(GameData.effect_sum(keys, "clears"), 1.0))
 	fx_morale = GameData.effect_product(keys, "morale_loss")
 	fx_charge = GameData.effect_product(keys, "charge")
 	fx_magic = GameData.effect_product(keys, "magic")
+	fx_burn = GameData.effect_sum(keys, "burn") * GameData.TROOP_DMG_SCALE
 
 
 static func from_data(key: String, side: int, pos: Vector2, id: int) -> SimUnit:
@@ -149,6 +157,10 @@ static func from_data(key: String, side: int, pos: Vector2, id: int) -> SimUnit:
 	u.vs = d.get("vs", { })
 	u.giant = GameData.rig_of(key) == "giant"
 	u.cleave = d.get("cleave", 1)
+	u.undoes = d.get("undoes", Combat.NONE)
+	u.inflicts = d.get("inflicts", "")
+	u.hunts = d.get("hunts", Combat.NONE)
+	u.remains = d.get("remains", { })
 	u.spell = d.get("spell", "")
 	u.mage = u.spell != ""
 	u.casts_left = GameData.SPELLS[u.spell].get("uses", 0) if u.mage else 0
@@ -180,6 +192,8 @@ static func from_data(key: String, side: int, pos: Vector2, id: int) -> SimUnit:
 	if not d.get("structure", false) and d.cls != "hero" and not u.machine:
 		u.max_morale = d.get("morale", GameData.MORALE.default)
 		u.breaks = d.get("breaks", "rout")
+		if u.breaks == "never": # nothing shakes them (the Chained Penitents)
+			u.max_morale = 0.0
 	u.structure = d.get("structure", false)
 	if u.structure:
 		u.mods = { cav_in = d.get("cav_in", 1.0) } # Combat reads it like a terrain's (its ranged_in is the field above)

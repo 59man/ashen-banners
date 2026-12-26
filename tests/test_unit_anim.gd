@@ -604,6 +604,7 @@ func shots() -> Array:
 		"rider_shoot",
 		"crossbow",
 		"throw",
+		"javelin",
 		"rider_throw",
 		"giant_throw",
 		"engine_fire",

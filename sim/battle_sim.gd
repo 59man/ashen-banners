@@ -1477,6 +1477,13 @@ func _fx_step() -> void:
 		if u.dead:
 			u.fx.clear()
 			continue
+		if u.fx_burn > 0.0:
+			_tally(units[u.lit_by], u, u.fx_burn * STEP)
+			u.hp -= u.fx_burn * STEP
+			if u.hp <= 0.0:
+				_die(u)
+				u.fx.clear()
+				continue
 		var ended := false
 		_fx_expired.clear() # OPT-08: one scratch list, not a keys() copy per carrier
 		for k: String in u.fx:
@@ -1772,6 +1779,9 @@ func _sides_in_play() -> Dictionary:
 	for s in sides:
 		if not s.waiting.is_empty(): # a side with regiments still to march in is not beaten
 			in_play[s.index] = true
+	for r in _raises: # nor one whose Bone Giant just fell: his guards are getting up
+		if r.has("last"):
+			in_play[r.side] = true
 	return in_play
 
 
@@ -1992,6 +2002,10 @@ func _update(u: SimUnit) -> void:
 			if u.cls == "cav" and u.brawl and t.band >= 0 and mine.burst != band_key(t) and (band_key(t) == mine.target or (mine.target < 0 and mine.burst < 0)):
 				mine.burst = band_key(t)
 				mine.over = Vector2.ZERO # until the next _aim
+		if u.cooldown <= 0.0 and not u.hunts.is_empty() and not _marked.has(u.id) and not hits_melee(u, t):
+			t = _quarry(u, t)
+			u.target = t
+			dist = u.pos.distance_to(t.pos)
 		if u.cooldown <= 0.0 and dist <= rch + t.radius + slack and not u.mage:
 			if u.turn > 0.0 and u.pos != t.pos and absf(u.facing.angle_to(u.pos.direction_to(t.pos))) > VOLLEY_AIM:
 				pass # still turning to it
@@ -2202,10 +2216,13 @@ func apply_weather(u: SimUnit) -> void:
 	var w := weather
 	if u.powder: # a gun shoots as far and as hard in the rain, but slower, and not always; fog hides its marks too
 		if w.reach_cap > 0.0 and not u.engine:
+			u.fog_k = maxf(u.reach / w.reach_cap, 1.0)
 			u.reach = minf(u.reach, w.reach_cap)
 		u.misfire = w.misfire
 		u.attack_time *= w.powder_reload
 	elif u.ranged and not u.engine: # an engine keeps its reach and its blow in every weather
+		if w.reach_cap > 0.0:
+			u.fog_k = maxf(u.reach * w.reach_mult / w.reach_cap, 1.0)
 		u.reach = minf(u.reach * w.reach_mult, w.reach_cap) if w.reach_cap > 0.0 else u.reach * w.reach_mult
 		if u.mage:
 			if GameData.SPELLS[u.spell].kind == "area":
@@ -2351,7 +2368,7 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 				_emptied.append(u.id)
 	dmg += imp
 	var back := 0.0 # what he runs onto: a spear wall's points
-	if t.shape != "line" and not swept and side == Combat.FRONT and not u.ranged and u.charge > 1.0 and u.run >= GameData.CHARGE_RUN and u.rest <= 0.0:
+	if t.shape != "line" and not swept and side == Combat.FRONT and not u.ranged and u.charge > 1.0 and u.run >= GameData.CHARGE_RUN and u.rest <= 0.0 and not t.shape in u.undoes:
 		back = GameData.SHAPES[t.shape].get("charge_back", 0.0)
 	if not swept:
 		u.blocked = false
@@ -2384,6 +2401,8 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 			cost += GameData.MORALE.rear_hit / GameData.BATTLE_PACE
 		if cost > 0.0:
 			_shake(t, cost)
+	if u.inflicts != "" and not melee and not t.dead:
+		_afflict(u, t)
 	if imp > 0.0 and morale_on and not t.dead: # phase E Ruling 7: the impact shakes the hit band (its morale, Task 5), weighed as the blow; BUG-34: not after a killing blow (_death_shock did). A called troop's impact still shakes, on purpose
 		_shake(t, GameData.MORALE.impact_shock * Combat.impact_weight(u) * Combat.impact_fraction(u))
 	if imp > 0.0 and (u.cls == "cav" or u.cls == "hero") and not t.structure and _wall[t.id] == 0:
@@ -2400,6 +2419,14 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 		_splash(u, t.pos, u.splash) # phase 8 Part 3 Task 3: a boulder bursts where it lands on its mark (_engine_mark)
 
 
+## Puts what `u` inflicts on `t`; a fire remembers who lit it.
+func _afflict(u: SimUnit, t: SimUnit) -> void:
+	if not t.fx.has(u.inflicts) and GameData.EFFECTS[u.inflicts].has("burn"):
+		events.append({ kind = "lit", at = t.pos })
+	apply_effect(t, u.inflicts)
+	t.lit_by = u.id
+
+
 ## `u` has run onto the points of `t`, who stands in a spear wall: a blow of `k` times his damage at the pace of a charge, on top of his own next one.
 func _spiked(t: SimUnit, u: SimUnit, k: float) -> void:
 	var dmg := Combat.damage(t, u, Combat.FRONT) * k * GameData.BATTLE_PACE * GameData.CHARGE_MIGHT
@@ -2408,6 +2435,21 @@ func _spiked(t: SimUnit, u: SimUnit, k: float) -> void:
 	u.hp -= dmg
 	if u.hp <= 0.0 and not u.dead:
 		_die(u)
+
+
+## What a man with `hunts` shoots at: the nearest foe of those classes he reaches and may shoot, else `t`.
+func _quarry(u: SimUnit, t: SimUnit) -> SimUnit:
+	var best := t
+	var bd := INF
+	for i in _ids_near(u.pos, _reach[u.id]):
+		var o := units[i]
+		if o.side == u.side or o.dead or not o.cls in u.hunts:
+			continue
+		var d := u.pos.distance_squared_to(o.pos)
+		if d < bd and d <= _reach[u.id] * _reach[u.id] and not over_wall(u, o):
+			bd = d
+			best = o
+	return best
 
 
 ## Volley by ranks (note 72): the reload is shared out among the ranks of `u`'s band, the front rank first, and a rank fires only in
@@ -2512,6 +2554,8 @@ func _splash(u: SimUnit, at: Vector2, sp: Dictionary, kind := "rock") -> void:
 			t.hp -= dmg
 			if t.hp <= 0.0:
 				_die(t)
+			elif u.inflicts != "" and not u.dead: # not a boiler that burst
+				_afflict(u, t)
 	events.append({ kind = kind, at = at, radius = r, by = u.id, side = u.side })
 
 
@@ -2588,6 +2632,8 @@ func _die(t: SimUnit) -> void:
 		events.append({ kind = "tower_break", id = t.id })
 	if not t.boiler.is_empty():
 		_splash(t, t.pos, t.boiler) # the boiler bursts: men of either side round it
+	for k: int in t.remains.get("count", 0): # the dead a Bone Giant is made of stand up again, in a ring where he fell
+		_raises.append({ key = t.remains.key, side = t.side, rk = -1 - t.id, pos = t.pos + Vector2.from_angle(TAU * k / t.remains.count) * t.radius, at = time + GameData.RAISE_DELAY, last = true })
 	if _raisers and not t.structure and not t.summoned and not t.machine and t.cls != "hero": # BUG-27: no machine or hero rises
 		_raise_fallen(t) # phase 8 Part 2: a raiser of either side near the spot may bring him back
 

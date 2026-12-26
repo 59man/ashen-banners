@@ -444,6 +444,8 @@ func sync(blend: float, dt: float, step_events: Variant = null) -> void:
 				_show_power(e)
 			elif e.kind == "raise":
 				_show_raise(e) # phase 8 Part 2: a short rising ring where the fallen came back
+			elif e.kind == "lit":
+				_fx_burst("lick", e.at)
 			elif e.kind == "rock":
 				_show_rock(e) # phase 8 Part 3: a dust burst where a boulder landed
 			elif e.kind == "volley":
@@ -631,6 +633,7 @@ const FX_BURSTS := {
 	charge = { amount = 14, speed = 3.2, size = 0.6, life = 0.9, colour = ROCK_DUST_COLOUR, cap = CHARGE_POOL, lift = 0.5 },
 	# a grenade's blast (owner note 106): a ball of fire, earth thrown up, smoke that hangs
 	fire = { amount = 16, speed = 5.5, size = 1.5, life = 0.4, colour = Color("#ff9a3c"), cap = 24, lift = 0.7, gravity = 1.0, look = "glow" },
+	lick = { amount = 7, speed = 1.3, size = 0.55, life = 0.9, colour = Color("#ff9a3c"), cap = 40, lift = 0.9, gravity = 1.4, look = "glow" }, # a man set alight
 	earth = { amount = 22, speed = 9.0, size = 0.17, life = 1.1, colour = Color("#4a3a2a"), cap = 24, lift = 0.3, gravity = -13.0, look = "speck" },
 	smoke = { amount = 12, speed = 2.4, size = 1.9, life = 3.2, colour = Color(0.3, 0.28, 0.26, 0.42), cap = 24, lift = 0.9, gravity = 0.35 },
 }
@@ -644,8 +647,8 @@ signal blasted(at: Vector2) # a grenade burst there: the picture jolts (Battle)
 var noises: Array[Dictionary] = []
 var _flown := { } # indexes in this frame's events of the hits whose shot flies a missile
 var _blood_frame := 0 # sprays started this frame
-var _fx_pools := { blood = [], charge = [], fire = [], earth = [], smoke = [] } # finished bursts waiting for reuse
-var _fx_made := { blood = 0, charge = 0, fire = 0, earth = 0, smoke = 0 } # nodes made per kind (the cap)
+var _fx_pools := { blood = [], charge = [], fire = [], earth = [], smoke = [], lick = [] } # finished bursts waiting for reuse
+var _fx_made := { blood = 0, charge = 0, fire = 0, earth = 0, smoke = 0, lick = 0 } # nodes made per kind (the cap)
 var _fx_mesh: SphereMesh
 var _puff_mesh: QuadMesh
 var _dust_idle: Array[CPUParticles3D] = [] # emitters of bands that left
@@ -1483,8 +1486,8 @@ func _show_salvo(men: Array[SimUnit]) -> void:
 		hi = maxf(hi, (u.pos - mid).dot(across))
 	var muzzle: Dictionary = GameData.UNITS[men[0].key].muzzle
 	var at := mid + dir * float(muzzle.ahead) + across * (lo + hi) * 0.5
-	_powder(at, dir, shot_height(men[0]) - SHOT_HEIGHT + float(muzzle.height), hi - lo + float(muzzle.wide), mini(men.size() * (8 if men[0].engine else 1), 24))
-	noises.append({ clip = "volley" if men.size() >= 6 or men[0].engine else "musket", at = mid })
+	_powder(at, dir, shot_height(men[0]) - SHOT_HEIGHT + float(muzzle.height), hi - lo + float(muzzle.wide), mini(men.size() * (8 if men[0].machine else 1), 24))
+	noises.append({ clip = "volley" if men.size() >= 6 or men[0].machine else "musket", at = mid })
 
 
 ## All barrels of a cart at once (BattleSim._volley): a flash along the row of muzzles, a bank of smoke, one sound.
@@ -1709,7 +1712,7 @@ func _on_missile_landed(info: Dictionary) -> void:
 	renderer.play({ kind = "hit", attacker = -1, target = info.target_id, ranged = true }) # the target flashes as it lands
 	var at := Vector2(info.at.x, info.at.z)
 	noises.append({ clip = GameData.MISSILES[info.kind].lands, at = at })
-	if info.kind == "grenade":
+	if GameData.MISSILES[info.kind].get("bursts", false):
 		_blast(at)
 	if info.target_id < _sim.units.size() and _sim.units[info.target_id].structure:
 		_debris(at, info.at.y) # a shot on a wall, gate or tower: chunks and dust

@@ -39,6 +39,8 @@ const EXACT := {
 	# riderless beasts: four legs only (the charger is a horse with a neck and no rider)
 	"ghoul_hound": [5, 6, 7, 8],
 	"war_hound": [5, 6, 7, 8],
+	"boar_pack": [5, 6, 7, 8, 9], # a boar gores with its head
+	"tusk_ram": [5, 6, 7, 8, 9], # the log hangs from the head
 	"charger": [5, 6, 7, 8, 9],
 	# engines: the throwing arm or the wheels, and the crew's legs and arms where it has a crew
 	"mangonel": [1, 2, 3, 4, 10, 11],
@@ -46,6 +48,10 @@ const EXACT := {
 	"ribauldequin": [1, 2, 3, 4, 10, 11], # the rack of barrels is the engine arm; the gunner walks, the stoker rides
 	"bone_catapult": [1, 2, 3, 4, 10, 11],
 	"ram": [1, 2, 3, 4, 10, 11],
+	"ember_censer": [1, 2, 3, 4, 10, 11],
+	"mortar": [1, 2, 3, 4, 10, 11],
+	"boiler_wagon": [10, 11], # the crew sits behind the plates
+	"lamp_wagon": [1, 2, 3, 4, 11], # its light is a spell, nothing swings
 	"martyr_ram": [1, 2, 3, 4, 10, 11], # the ram's beam on its chains is the engine arm
 	# the rock thrower is a giant whose right arm is the engine arm (the boulder in its hand)
 	"rock_thrower": [1, 2, 3, 10],
@@ -66,11 +72,15 @@ const FAR_BODY := {
 	"swarm": "a ghoul's jaw and claws are its body",
 	"shooter": "the Hexer's hood front and bone charm hang on the head and chest",
 	"brute": "a tusked brute's tusks and horns are its head",
+	"antler_warden": "antlers 2.7 m up are part of the head",
+	"axe_lord": "a bull-man's horns are part of the head",
+	"well_thing": "a monster 4 m high: dome, mouth and the stones of the well are its body",
+	"bone_giant": "a giant 4.4 m high: ribs, skull and horns are its body, the pillar is on the arm",
 	"colossus": "the giant is 2.4 times a man's size: its body passes both limits, the club is tagged (spiked_club is @held)",
 	"brood_chief": "a centaur-bodied chief: the horse half's head and horns are body, the glaive is tagged (bone_spear is @held)",
 }
 const NOT_CHECKED_CLASSES := ["cav", "siege"] # mounts and engines: the horse's head and the engine's frame are body
-const HORSES := ["squire", "rider", "outrider", "knight", "barrow_rider", "doom_rider", "pistoleer", "cuirassier", "grand_lancer"] # man on a horse: man parts + 5 to 9
+const HORSES := ["squire", "rider", "outrider", "knight", "barrow_rider", "doom_rider", "pistoleer", "cuirassier", "gilded_lancer", "grand_lancer"] # man on a horse: man parts + 5 to 9
 
 
 ## {count, ids, uv_ok, uv2_ok, integral, pivots_ok} of one single-surface model.
@@ -339,6 +349,7 @@ const FLAMES := [
 	"zealot",
 	"ash_fiend",
 	"martyr_ram",
+	"ember_censer",
 ]
 
 

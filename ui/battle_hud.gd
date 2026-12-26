@@ -1185,9 +1185,9 @@ static func _wrap(text: String, width := 125) -> String:
 	return out + line + "\n"
 
 
-## One line a troop type with a trait (brace, shield, vs, cleave, a mounted shooter, martyr, summoned), from GameData.UNITS: what it does that the others do not.
+## One line a rule that only some troops have (brace, shield, vs, cleave, a mounted shooter, martyr, summoned, UnitStats.special_words) and who has it, from GameData.UNITS.
 static func _traits_help() -> String:
-	var o := ""
+	var who := { } # a rule to the troops that have it: a rule many share is told once
 	for k: String in GameData.UNITS:
 		var d: Dictionary = GameData.UNITS[k]
 		var parts: Array[String] = []
@@ -1211,9 +1211,13 @@ static func _traits_help() -> String:
 			parts.append("an Ember Mother's heal takes its share from it")
 		if d.get("summoned", false):
 			parts.append("called by a summoner, never routs (it crumbles)")
-		if not parts.is_empty():
-			o += _wrap("%s: %s." % [d.name, ", ".join(parts)])
-	return ("TRAITS   " + o) if o != "" else ""
+		parts.append_array(UnitStats.special_words(d))
+		for p in parts:
+			who[p] = who.get(p, []) + [d.name]
+	var o := "TRAITS   "
+	for p: String in who:
+		o += _wrap("%s: %s." % [", ".join(who[p]), p])
+	return o
 
 
 static func _terrain_help() -> String:

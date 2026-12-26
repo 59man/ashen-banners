@@ -5,6 +5,11 @@ extends RefCounted
 ## horde) and gave them three heroes and their siege engine, the rock thrower.
 
 const KEYS := [
+	"antler_warden",
+	"axe_lord",
+	"thorn_thrower",
+	"boar_pack",
+	"tusk_ram",
 	"brute",
 	"gorehorn",
 	"bramblehide",
@@ -46,7 +51,7 @@ func test_the_roster_is_data() -> void:
 	T.eq(f.get("campaign", true), true, "a campaign faction now (phase 8 Part 3 Task 4)")
 	T.eq(
 		f.recruits,
-		[["brute", "war_hound"], ["centaur"], ["horn_caller"], ["colossus", "rock_thrower"]],
+		[["brute", "war_hound"], ["thorn_thrower", "boar_pack", "centaur"], ["horn_caller"], ["colossus", "rock_thrower", "tusk_ram"]],
 		"hired lists (Ruling 1b, the rock thrower phase 8 Part 3 Task 3)",
 	)
 	var mine: Array[String] = []
@@ -57,7 +62,7 @@ func test_the_roster_is_data() -> void:
 	var want: Array[String] = []
 	want.assign(KEYS)
 	want.sort()
-	T.eq(mine, want, "the fourteen types")
+	T.eq(mine, want, "every type")
 	for k: String in KEYS:
 		var d: Dictionary = GameData.UNITS[k]
 		T.ok(

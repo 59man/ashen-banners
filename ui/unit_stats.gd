@@ -9,10 +9,10 @@ extends HBoxContainer
 ## draws it. Mouse-transparent; text 18 px (the values bold); a long card (LONG_CARD rows) has smaller icons and a tighter line so the panel fits 1280x800.
 
 const FX_ICONS := { # EFFECTS field to its ink icon (effect_icons)
-	armour = "armour", dmg = "sword", dmg_taken = "heart", attack_speed = "clock", speed = "boots", reach = "reach", morale_loss = "flame",
+	armour = "armour", dmg = "sword", dmg_taken = "heart", attack_speed = "clock", speed = "boots", reach = "reach", morale_loss = "flame", burn = "flame", clears = "fog", magic = "candle",
 }
 const FX_WORDS := { # EFFECTS field to its words (effect_words)
-	armour = "armour", dmg = "damage", dmg_taken = "damage taken", attack_speed = "attack speed", speed = "speed", reach = "reach", morale_loss = "morale lost",
+	armour = "armour", dmg = "damage", dmg_taken = "damage taken", attack_speed = "attack speed", speed = "speed", reach = "reach", morale_loss = "morale lost", burn = "damage a second from fire", clears = "of the reach fog hides given back", magic = "harm from spells",
 }
 const CARD_W := 300.0
 const LABEL_W := 100.0
@@ -207,7 +207,15 @@ static func effect_words(key: String) -> String:
 	var out: Array[String] = []
 	for f: String in FX_WORDS:
 		if e.has(f):
-			out.append(("+%s armour" % _n(e[f])) if f == "armour" else "x%s %s" % [String.num(e[f], 2), FX_WORDS[f]])
+			match f:
+				"armour":
+					out.append("+%s armour" % _n(e[f]))
+				"burn":
+					out.append("%s %s" % [_n(e[f] * GameData.TROOP_DMG_SCALE), FX_WORDS[f]])
+				"clears":
+					out.append("%d%% %s" % [roundi(e[f] * 100.0), FX_WORDS[f]])
+				_:
+					out.append("x%s %s" % [String.num(e[f], 2), FX_WORDS[f]])
 	return _short(", ".join(out))
 
 
@@ -215,12 +223,16 @@ static func effect_words(key: String) -> String:
 static func effect_icons(key: String) -> Array:
 	var out: Array = []
 	for f: String in FX_ICONS:
+		if f in ["burn", "clears"]: # not a share of something the man has
+			if GameData.EFFECTS[key].has(f):
+				out.append([FX_ICONS[f], ("-%s health a second" % _n(GameData.EFFECTS[key].burn * GameData.TROOP_DMG_SCALE)) if f == "burn" else "sees in fog", f == "clears"])
+			continue
 		var v: float = GameData.EFFECTS[key].get(f, 0.0 if f == "armour" else 1.0)
 		var change := v if f == "armour" else (v - 1.0) * 100.0
 		if is_zero_approx(change):
 			continue
-		var harm: bool = f in ["dmg_taken", "morale_loss"] # more of these is worse
-		var words := ("%+d" % roundi(change)) + ("" if f == "armour" else "%") + String({ dmg_taken = " taken", morale_loss = " lost" }.get(f, ""))
+		var harm: bool = f in ["dmg_taken", "morale_loss", "magic"] # more of these is worse
+		var words := ("%+d" % roundi(change)) + ("" if f == "armour" else "%") + String({ dmg_taken = " taken", morale_loss = " lost", magic = " magic" }.get(f, ""))
 		out.append([FX_ICONS[f], words, (change > 0.0) != harm])
 	return out
 
@@ -241,8 +253,9 @@ static func class_icons(key: String) -> Array:
 			out.append(["up", "+%d%% on %s" % [roundi((m - 1.0) * 100.0), GameData.GROUP_NAMES[c].to_lower()], 1])
 		if d.cls in GameData.BEATS[c]:
 			weak.append(GameData.GROUP_NAMES[c].to_lower())
-	if d.get("vs", { }).has("giant"):
-		out.append(["up", "+%d%% on giants" % roundi((d.vs.giant - 1.0) * 100.0), 1])
+	for c in ["giant", "brace"]:
+		if d.get("vs", { }).has(c):
+			out.append(["up", "+%d%% on %s" % [roundi((d.vs[c] - 1.0) * 100.0), GameData.GROUP_NAMES[c].to_lower()], 1])
 	for w in weak:
 		out.append(["down", "weak to " + w, -1])
 	return out
@@ -260,6 +273,36 @@ static func role_icons(key: String) -> Array:
 		out.append(["ram", "batters gates"])
 	if d.get("no_climb", false):
 		out.append(["ladder", "never"])
+	for s: String in d.get("undoes", []):
+		out.append(["shape_" + s, "undone"])
+	if d.has("inflicts"):
+		out.append(["flame", "burns"] if GameData.EFFECTS[d.inflicts].has("burn") else ["hold", "holds fast"])
+	if d.has("hunts"):
+		out.append(["crown", "shot first"])
+	if d.get("breaks", "") == "never":
+		out.append(["banner", "never flees"])
+	if d.has("remains"):
+		out.append(["skull", "%d rise" % d.remains.count])
+	return out
+
+
+## The rules of its own a troop may have, in words (owner note 69), for its card and the help page.
+static func special_words(d: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for s: String in d.get("undoes", []):
+		out.append("a %s gives no protection against it" % GameData.SHAPES[s].name.to_lower())
+	if d.has("inflicts"):
+		var e: Dictionary = GameData.EFFECTS[d.inflicts]
+		out.append(
+			"sets who it hits alight: %s damage a second for %s s" % [_n(e.burn * GameData.TROOP_DMG_SCALE), _n(e.time)] if e.has("burn")
+			else "holds who it hits: hardly a step for %s s" % _n(e.time)
+		)
+	if d.has("hunts"):
+		out.append("shoots heroes and mages in reach before all others")
+	if d.get("breaks", "") == "never":
+		out.append("never loses heart and never flees")
+	if d.has("remains"):
+		out.append("when it falls, %d %ss rise from it" % [d.remains.count, GameData.UNITS[d.remains.key].name])
 	return out
 
 
@@ -302,7 +345,7 @@ static func role_words(key: String) -> String:
 		out.append(engine_words(d) + ", never men" if not d.has("splash") else engine_words(d) + ", and the men by them")
 	if d.get("no_climb", false):
 		out.append("too big for ladders")
-	return ", ".join(out)
+	return ", ".join(out + special_words(d))
 
 
 ## "+5.0 dmg vs Cavalry": the "Dmg vs" row of `key` for class name `cls_name` as a sentence ("" when it has none).

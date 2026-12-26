@@ -41,7 +41,7 @@ func _campaign_troop(key: String) -> bool:
 
 
 func test_next_is_a_list_of_units_one_tier_up() -> void:
-	T.ok(_pairs().size() == 30, "the four rosters have their promotions (the Beasts 5, the Cult 4; the Dead's second choices add 6, the Crown 3): %d" % _pairs().size())
+	T.ok(_pairs().size() == 37, "the rosters have their promotions (30, and 7 of owner note 69): %d" % _pairs().size())
 	for p in _pairs():
 		var src: Dictionary = GameData.UNITS[p[0]]
 		var dst: Dictionary = GameData.UNITS[p[1]]
@@ -172,8 +172,8 @@ func test_unit_value_is_hire_plus_the_promotions_on_the_path() -> void:
 
 func test_batches() -> void:
 	T.eq(Campaign.batch("recruit"), CampaignData.RECRUIT_BATCH, "troops: the default")
-	T.eq(Campaign.batch("lamp_sister"), 2, "mages two")
-	T.eq(Campaign.batch("rot_cantor"), 2, "mages two")
+	T.eq(Campaign.batch("lamp_sister"), 4, "mages four (owner note 126)")
+	T.eq(Campaign.batch("rot_cantor"), 4, "mages four")
 	T.eq(Campaign.batch("ram"), 1, "engines one")
 	T.eq(Campaign.batch("gravedigger"), CampaignData.RECRUIT_BATCH, "sappers the default")
 

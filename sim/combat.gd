@@ -37,6 +37,8 @@ static func arrival_side(a: SimUnit, t: SimUnit) -> int:
 ## The shape of `t` when its protection counts against a hit from `side` (-1: worked out here), else the line's: a
 ## `front_only` shape protects against the front arc only (GameData.SHAPES).
 static func _guard(a: SimUnit, t: SimUnit, side: int) -> Dictionary:
+	if t.shape in a.undoes: # an axe that hooks the shields away, a buckler that slips under the pikes
+		return GameData.SHAPES.line
 	var sh: Dictionary = GameData.SHAPES[t.shape]
 	if sh.get("front_only", false) and (side if side >= 0 else hit_side(a, t)) != FRONT:
 		return GameData.SHAPES.line
@@ -53,6 +55,8 @@ static func hit_multiplier(a: SimUnit, t: SimUnit, side := -1, melee := false) -
 	m *= a.vs.get(t.cls, 1.0)
 	if t.giant:
 		m *= a.vs.get("giant", 1.0)
+	if t.brace:
+		m *= a.vs.get("brace", 1.0)
 	if t.structure:
 		m *= a.gate_mult # a sapper's blow on a gate (phase 7 Ruling 12)
 	if a.high > t.high:

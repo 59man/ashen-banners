@@ -85,7 +85,7 @@ func test_beasts_models_exist():
 	for key: String in GameData.UNITS:
 		if GameData.UNITS[key].get("faction", "") == "beasts":
 			keys.append(key)
-	T.eq(keys.size(), 15, "fifteen Beasts types")
+	T.eq(keys.size(), 20, "twenty Beasts types")
 	for key in keys:
 		T.ok(ResourceLoader.exists(GameData.model_path(key)), "%s.glb" % key)
 		var mi := _mesh_of(key)
@@ -106,6 +106,7 @@ const VARIED := [
 	"outrider", "knight", "lamp_sister", "chaplain", "ossuary_guard", "gravebow", "barrow_rider", "zealot", "flagellant",
 	"ashguard", "pyre_warden", "slinger", "penitent_xbow", "pyre_priest", "veiled_seer", "ember_mother", "horror_binder",
 	"bone_spear", "deathless_guard", "bone_crossbow", "wight_archer", "doom_rider", # phase 8 Part 2 Task 3 (the hound and the catapult keep one look)
+	"sun_guard", "longshot", "gilded_lancer", "buckler_man", "ash_arbalest", "chained_penitent", # owner note 69
 ]
 
 

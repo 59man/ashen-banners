@@ -8,23 +8,23 @@ extends RefCounted
 ## BASES is the whole table: the glyph names say what is drawn, never which troop (the data names the glyph).
 
 const BASES := {
-	"helm": ["cap", "spear", "sword", "halberd"], # Humans, foot: a helmed head with its weapon behind
+	"helm": ["cap", "spear", "sword", "halberd", "lamp"], # Humans, foot: a helmed head with its weapon behind
 	"bow": ["short", "quiver", "long", "cross"], # Humans, shooters
-	"hat": ["pike", "musket", "sword", "grenade", "plume", "goggles", "ring"], # the Crown, foot and heroes: a comb helmet with its weapon behind
-	"horse": ["plain", "javelin", "lance", "barded", "pistol", "cuirass", "pennon"], # Humans and Crown, riders: a horse head
+	"hat": ["pike", "musket", "sword", "grenade", "plume", "goggles", "ring", "great", "longshot", "buckler"], # the Crown, foot and heroes: a comb helmet with its weapon behind
+	"horse": ["plain", "javelin", "lance", "barded", "pistol", "cuirass", "pennon", "gilded"], # Humans and Crown, riders: a horse head
 	"skull": ["ghoul", "shield", "spear", "guard"], # the Dead, foot
 	"bonehorse": ["bare", "lance", "hound", "doom"], # the Dead, riders
 	"ribbow": ["hex", "tall", "cross", "wight"], # the Dead, shooters
 	"spade": ["grave"], # the Dead, sappers
-	"boar": ["plain", "horned", "thorn", "chief"], # the Beasts, foot
-	"hound": ["war"],
+	"boar": ["plain", "horned", "thorn", "chief", "antler", "axe", "thrower"], # the Beasts, foot
+	"hound": ["war", "boar"],
 	"centaur": ["javelin", "lance", "bow", "banner"],
 	"horn": ["blast", "mother"],
-	"giant": ["horned", "seer"],
-	"cowl": ["torch", "scourge", "shield", "pyre", "sling", "cross", "marshal", "mother", "chain"], # the Cult, foot and shooters
+	"giant": ["horned", "seer", "bone"],
+	"cowl": ["torch", "scourge", "shield", "pyre", "sling", "cross", "marshal", "mother", "chain", "arbalest", "maul", "drowned"], # the Cult, foot and shooters
 	"staff": ["lamp", "candle", "grave", "rot", "veil", "brazier", "ember", "fiend", "binder", "prophet", "wrench", "linstock"], # every mage
-	"imp": ["ash", "bound"], # summoned
-	"engine": ["ram", "catapult", "martyr", "bone", "rock", "ribauldequin", "cannon"],
+	"imp": ["ash", "bound", "well"], # summoned
+	"engine": ["ram", "catapult", "martyr", "bone", "rock", "ribauldequin", "cannon", "tusk", "censer", "mortar", "boiler", "lamp"],
 }
 const WOOD := Color("#6a4a2a")
 const LEATHER := Color("#8a6a45")
@@ -81,7 +81,7 @@ static func draw(ci: CanvasItem, rect: Rect2, icon: String, colour := Ink.INK, s
 		"boar":
 			_boar(g, d)
 		"hound":
-			_hound(g)
+			_hound(g, d)
 		"centaur":
 			_centaur(g, d)
 		"horn":
@@ -200,6 +200,10 @@ static func _helm(g: G, d: String) -> void:
 		"sword": # a blade behind, a round shield before
 			g.poly([Vector2(0.14, 0.0), Vector2(0.2, 0.1), Vector2(0.2, 0.62), Vector2(0.08, 0.62), Vector2(0.08, 0.1)], IRON)
 			g.ln([Vector2(0.0, 0.64), Vector2(0.28, 0.64)], Ink.INK, W + 0.8)
+		"lamp": # a lantern on a hooked pole
+			g.ln([Vector2(0.94, 0.98), Vector2(0.94, 0.06), Vector2(0.76, 0.06), Vector2(0.76, 0.14)], WOOD, W + 0.8)
+			g.poly([Vector2(0.64, 0.2), Vector2(0.76, 0.12), Vector2(0.88, 0.2)], IRON)
+			g.poly([Vector2(0.67, 0.2), Vector2(0.85, 0.2), Vector2(0.85, 0.42), Vector2(0.67, 0.42)], GOLD)
 		"halberd": # a shaft with an axe blade and a spike
 			g.ln([Vector2(0.86, 0.98), Vector2(0.86, 0.06)], LEATHER, W + 0.6)
 			g.poly([Vector2(0.84, 0.1), Vector2(0.98, 0.14), Vector2(0.98, 0.42), Vector2(0.84, 0.36)], IRON)
@@ -241,6 +245,35 @@ static func _hat(g: G, d: String) -> void:
 			g.ln([Vector2(0.16, 0.86), Vector2(0.84, 0.14)], IRON, W + 0.8)
 			for p: Vector2 in [Vector2(0.9, 0.07), Vector2(0.98, 0.14), Vector2(0.8, 0.03)]:
 				g.arc(p.x, p.y, 0.05, 0.0, TAU, Ink.FADED, 1.6)
+		"longshot": # a low hat over a very long barrel with a glass on it
+			g.ln([Vector2(0.02, 0.98), Vector2(0.3, 0.7)], WOOD, W + 3.0)
+			g.ln([Vector2(0.1, 0.9), Vector2(0.96, 0.04)], IRON, W + 0.8)
+			g.ln([Vector2(0.5, 0.38), Vector2(0.74, 0.14)], GOLD, W + 2.4)
+			g.poly([Vector2(0.3, 0.6), Vector2(0.34, 0.36), Vector2(0.66, 0.36), Vector2(0.7, 0.6)], LEATHER)
+			g.poly([Vector2(0.06, 0.7), Vector2(0.3, 0.58), Vector2(0.7, 0.58), Vector2(0.94, 0.7), Vector2(0.72, 0.74), Vector2(0.28, 0.74)], LEATHER)
+			g.ln([Vector2(0.31, 0.55), Vector2(0.69, 0.55)], g.tint if g.tint != Ink.INK else Ink.FRESH, W + 1.0)
+			return
+		"buckler": # a flat cap with a feather, a small shield and a short sword
+			g.ln([Vector2(0.12, 0.94), Vector2(0.12, 0.3)], IRON, W + 2.0)
+			g.ln([Vector2(0.02, 0.74), Vector2(0.22, 0.74)], Ink.INK, W + 0.6)
+			g.ln([Vector2(0.66, 0.24), Vector2(0.84, 0.06), Vector2(0.98, 0.12)], g.tint if g.tint != Ink.INK else Ink.FRESH, W + 1.8)
+			g.ell(0.5, 0.52, 0.17, 0.2, LEATHER)
+			g.poly([Vector2(0.18, 0.34), Vector2(0.34, 0.18), Vector2(0.7, 0.16), Vector2(0.86, 0.32), Vector2(0.7, 0.42), Vector2(0.32, 0.42)], ASH)
+			g.ell(0.66, 0.74, 0.22, 0.22, IRON)
+			g.ell(0.66, 0.74, 0.07, 0.07, GOLD)
+			return
+		"great": # rays round the helmet, a long blade beside it
+			for k in 7:
+				var a := PI + PI * k / 6.0
+				var b := Vector2(0.54 + 0.24 * cos(a), 0.46 + 0.28 * sin(a))
+				g.poly([b + Vector2(cos(a), sin(a)) * 0.2, b + Vector2(-sin(a), cos(a)) * 0.04, b - Vector2(-sin(a), cos(a)) * 0.04], GOLD)
+			g.poly([Vector2(0.09, 0.0), Vector2(0.14, 0.08), Vector2(0.14, 0.76), Vector2(0.04, 0.76), Vector2(0.04, 0.08)], IRON)
+			g.ln([Vector2(0.0, 0.78), Vector2(0.2, 0.78)], GOLD, W + 1.0)
+			g.ln([Vector2(0.09, 0.78), Vector2(0.09, 0.98)], LEATHER, W + 1.0)
+			g.poly([Vector2(0.3, 0.94), Vector2(0.3, 0.44), Vector2(0.4, 0.24), Vector2(0.54, 0.18), Vector2(0.68, 0.24), Vector2(0.78, 0.44), Vector2(0.78, 0.94)], IRON)
+			g.ln([Vector2(0.3, 0.54), Vector2(0.78, 0.54)], Ink.INK, W + 0.8)
+			g.ln([Vector2(0.54, 0.54), Vector2(0.54, 0.94)], Ink.INK, W)
+			return
 		"plume": # the Captain-General's feathers
 			for k in 3:
 				g.ln([Vector2(0.46, 0.2), Vector2(0.24 - k * 0.06, 0.02 + k * 0.1), Vector2(0.08 - k * 0.02, 0.14 + k * 0.12)], g.tint if g.tint != Ink.INK else Ink.FRESH, W + 1.8)
@@ -318,12 +351,21 @@ static func _horse(g: G, d: String) -> void:
 			g.ln([Vector2(0.04, 0.98), Vector2(0.72, 0.04)], Ink.FADED, W + 0.8)
 			g.poly([Vector2(0.7, 0.04), Vector2(0.99, 0.08), Vector2(0.88, 0.18), Vector2(0.99, 0.3), Vector2(0.56, 0.26)], g.tint if g.tint != Ink.INK else Ink.FRESH)
 			g.dot(0.74, 0.16, 0.05, GOLD)
+		"gilded": # a lance with a forked pennon, and the sun's rays round the brow
+			g.ln([Vector2(0.04, 0.98), Vector2(0.9, 0.04)], Ink.FADED, W + 1.2)
+			g.poly([Vector2(0.99, 0.0), Vector2(0.84, 0.05), Vector2(0.92, 0.15)], GOLD)
+			for k in 5:
+				var a := deg_to_rad(200.0 + 35.0 * k)
+				g.ln([Vector2(0.38, 0.2), Vector2(0.38, 0.2) + Vector2(cos(a), sin(a)) * 0.24], GOLD, W + 1.0)
 		"cuirass": # a long straight sword
 			g.ln([Vector2(0.06, 0.9), Vector2(0.9, 0.06)], IRON, W + 2.0)
 			g.ln([Vector2(0.62, 0.2), Vector2(0.78, 0.36)], Ink.INK, W)
-	_horse_head(g, IRON if d == "barded" else LEATHER)
+	_horse_head(g, IRON if d in ["barded", "gilded"] else LEATHER)
 	if d == "pistol":
 		g.poly([Vector2(0.44, 0.86), Vector2(0.56, 0.78), Vector2(0.96, 0.78), Vector2(0.96, 0.86), Vector2(0.62, 0.88), Vector2(0.54, 0.99), Vector2(0.44, 0.99)], IRON)
+	if d == "gilded": # gold edges on the face plate
+		g.ln([Vector2(0.44, 0.2), Vector2(0.8, 0.5), Vector2(0.94, 0.6)], GOLD, W + 1.6)
+		g.ln([Vector2(0.14, 0.9), Vector2(0.52, 0.94)], GOLD, W + 1.6)
 	if d == "barded": # plate on the face and a gold plume
 		g.poly([Vector2(0.4, 0.16), Vector2(0.5, 0.2), Vector2(0.78, 0.5), Vector2(0.72, 0.58), Vector2(0.46, 0.42)], Color("#a9a597"))
 		g.poly([Vector2(0.3, 0.14), Vector2(0.34, 0.0), Vector2(0.44, 0.12)], GOLD)
@@ -450,6 +492,20 @@ static func _boar(g: G, d: String) -> void:
 	if d == "horned": # great horns lowered over the head
 		for side: float in [-1.0, 1.0]:
 			g.tube([Vector2(0.5 + side * 0.3, 0.3), Vector2(0.5 + side * 0.44, 0.28), Vector2(0.5 + side * 0.48, 0.14), Vector2(0.5 + side * 0.44, 0.0)], 0.12, 0.02, BONE)
+	if d == "antler": # a stag's antlers
+		for side: float in [-1.0, 1.0]:
+			g.tube([Vector2(0.5 + side * 0.34, 0.16), Vector2(0.5 + side * 0.44, 0.12), Vector2(0.5 + side * 0.5, 0.0)], 0.07, 0.02, BONE)
+			g.tube([Vector2(0.5 + side * 0.25, 0.2), Vector2(0.5 + side * 0.24, 0.1), Vector2(0.5 + side * 0.2, 0.0)], 0.07, 0.02, BONE)
+			g.tube([Vector2(0.5 + side * 0.12, 0.24), Vector2(0.5 + side * 0.32, 0.18), Vector2(0.5 + side * 0.37, 0.0)], 0.1, 0.03, BONE)
+	if d == "axe": # a two-bladed axe behind the head
+		g.ln([Vector2(0.86, 0.98), Vector2(0.86, 0.04)], WOOD, W + 1.4)
+		g.poly([Vector2(0.9, 0.12), Vector2(1.0, 0.04), Vector2(1.0, 0.46), Vector2(0.9, 0.36)], BONE)
+		g.poly([Vector2(0.82, 0.12), Vector2(0.68, 0.04), Vector2(0.68, 0.46), Vector2(0.82, 0.36)], BONE)
+		for side: float in [-1.0, 1.0]:
+			g.tube([Vector2(0.5 + side * 0.24, 0.24), Vector2(0.5 + side * 0.36, 0.14), Vector2(0.5 + side * 0.34, 0.0)], 0.1, 0.02, BONE)
+	if d == "thrower": # three thorn javelins crossed behind the head
+		for x: float in [0.12, 0.5, 0.88]:
+			g.spear(1.0 - x, 0.98, x, 0.06, 0.14, 0.045, BONE)
 	if d == "thorn": # a ring of bramble spikes
 		for k in 9:
 			var a := PI + PI * k / 8.0
@@ -479,7 +535,17 @@ static func _boar(g: G, d: String) -> void:
 		g.tube(pts, 0.1, 0.02, BONE)
 
 
-static func _hound(g: G) -> void:
+static func _hound(g: G, d: String) -> void:
+	if d == "boar": # a wild boar's head in profile: bristles, a long snout, a tusk
+		for k in 5:
+			var b := Vector2(0.1 + k * 0.1, 0.36 - k * 0.03)
+			g.poly([b + Vector2(-0.05, 0.02), b + Vector2(-0.04, -0.22), b + Vector2(0.06, 0.0)], HIDE.darkened(0.3))
+		g.poly([Vector2(0.02, 0.94), Vector2(0.04, 0.4), Vector2(0.24, 0.28), Vector2(0.52, 0.28), Vector2(0.92, 0.56), Vector2(0.97, 0.72), Vector2(0.88, 0.78), Vector2(0.6, 0.8), Vector2(0.44, 0.94)], HIDE)
+		g.poly([Vector2(0.32, 0.32), Vector2(0.34, 0.08), Vector2(0.48, 0.3)], HIDE)
+		g.dot(0.55, 0.44, 0.04, Ink.FRESH)
+		g.ln([Vector2(0.88, 0.56), Vector2(0.86, 0.76)], Ink.INK, 1.8)
+		g.tube([Vector2(0.7, 0.8), Vector2(0.8, 0.86), Vector2(0.84, 0.68), Vector2(0.78, 0.48)], 0.09, 0.02, BONE)
+		return
 	g.poly([Vector2(0.08, 0.84), Vector2(0.1, 0.4), Vector2(0.2, 0.2), Vector2(0.3, 0.0), Vector2(0.4, 0.2), Vector2(0.6, 0.28), Vector2(0.94, 0.42), Vector2(0.94, 0.52), Vector2(0.62, 0.56), Vector2(0.5, 0.6)], HIDE)
 	g.poly([Vector2(0.5, 0.6), Vector2(0.62, 0.56), Vector2(0.92, 0.6), Vector2(0.84, 0.74), Vector2(0.6, 0.78), Vector2(0.46, 0.8)], HIDE.darkened(0.15))
 	for x: float in [0.68, 0.76, 0.84]: # fangs
@@ -530,6 +596,20 @@ static func _horn(g: G, d: String) -> void:
 
 
 static func _giant(g: G, d: String) -> void:
+	if d == "bone": # ribs under a horned helm with a skull's face
+		for side: float in [-1.0, 1.0]:
+			g.tube([Vector2(0.5 + side * 0.14, 0.18), Vector2(0.5 + side * 0.34, 0.16), Vector2(0.5 + side * 0.4, 0.0)], 0.1, 0.02, BONE)
+			for k in 3:
+				g.ln([Vector2(0.5, 0.64 + k * 0.12), Vector2(0.5 + side * 0.28, 0.6 + k * 0.12), Vector2(0.5 + side * 0.38, 0.72 + k * 0.1)], BONE.darkened(0.35), W + 2.0)
+		g.ln([Vector2(0.5, 0.54), Vector2(0.5, 0.98)], BONE.darkened(0.25), W + 2.6)
+		g.poly([Vector2(0.32, 0.26), Vector2(0.68, 0.26), Vector2(0.64, 0.44), Vector2(0.58, 0.56), Vector2(0.42, 0.56), Vector2(0.36, 0.44)], BONE)
+		g.poly([Vector2(0.28, 0.28), Vector2(0.34, 0.1), Vector2(0.5, 0.04), Vector2(0.66, 0.1), Vector2(0.72, 0.28)], IRON)
+		g.dot(0.42, 0.37, 0.055, Ink.INK)
+		g.dot(0.58, 0.37, 0.055, Ink.INK)
+		g.dot(0.42, 0.37, 0.025, GRAVE_GREEN)
+		g.dot(0.58, 0.37, 0.025, GRAVE_GREEN)
+		g.ln([Vector2(0.44, 0.5), Vector2(0.56, 0.5)], Ink.INK, 1.6)
+		return
 	g.poly([Vector2(0.04, 0.98), Vector2(0.14, 0.62), Vector2(0.36, 0.52), Vector2(0.64, 0.52), Vector2(0.86, 0.62), Vector2(0.96, 0.98)], HIDE)
 	g.ell(0.5, 0.38, 0.15, 0.16, LEATHER)
 	for side: float in [-1.0, 1.0]: # the great horns
@@ -590,6 +670,20 @@ static func _cowl(g: G, d: String) -> void:
 		"chain": # a chain of four links across the chest
 			for k in 4:
 				g.arc(0.29 + k * 0.14, 0.72 + 0.05 * absf(k - 1.5), 0.085, 0.0, TAU, IRON, W + 1.0)
+		"maul": # a great hammer beside him, his chain below
+			g.ln([Vector2(0.88, 0.98), Vector2(0.88, 0.2)], WOOD, W + 1.4)
+			g.poly([Vector2(0.72, 0.08), Vector2(1.0, 0.08), Vector2(1.0, 0.32), Vector2(0.72, 0.32)], IRON)
+			for k in 4:
+				g.arc(0.22 + k * 0.14, 0.76, 0.08, 0.0, TAU, IRON, W + 0.8)
+		"drowned": # feelers where a beard was
+			for k in 5:
+				var x := 0.4 + k * 0.05
+				g.ln([Vector2(x, 0.5), Vector2(x + (k - 2) * 0.05, 0.7), Vector2(x + (k - 2) * 0.12, 0.84), Vector2(x + (k - 2) * 0.16, 0.8)], Color("#7f9a88"), W + 1.8)
+		"arbalest": # a steel crossbow across the front, its bolt burning
+			g.ln([Vector2(0.08, 0.78), Vector2(0.8, 0.78)], WOOD, W + 2.0)
+			g.arc(0.82, 0.78, 0.3, deg_to_rad(110.0), deg_to_rad(250.0), IRON, W + 2.2)
+			g.ln([Vector2(0.72, 0.5), Vector2(0.4, 0.78), Vector2(0.72, 1.0)], Ink.INK, 1.4)
+			g.flame(0.88, 0.84, 0.36)
 		"cross": # a crossbow held across the front
 			g.ln([Vector2(0.12, 0.78), Vector2(0.9, 0.78)], WOOD, W + 1.6)
 			g.arc(0.9, 0.78, 0.3, deg_to_rad(110.0), deg_to_rad(250.0), Ink.INK, W + 0.8)
@@ -675,6 +769,18 @@ static func _imp(g: G, d: String) -> void:
 		g.dot(0.38, 0.5, 0.04, GOLD)
 		g.dot(0.62, 0.5, 0.04, GOLD)
 		g.ln([Vector2(0.32, 0.7), Vector2(0.4, 0.78), Vector2(0.5, 0.7), Vector2(0.6, 0.78), Vector2(0.68, 0.7)], Ink.INK, 1.8)
+	elif d == "well": # arms out of a broken ring of stones, a round mouth
+		for side: float in [-1.0, 1.0]:
+			g.tube([Vector2(0.5 + side * 0.2, 0.62), Vector2(0.5 + side * 0.42, 0.5), Vector2(0.5 + side * 0.44, 0.22), Vector2(0.5 + side * 0.28, 0.08)], 0.14, 0.03, Color("#56695f"))
+		g.poly([Vector2(0.28, 0.74), Vector2(0.3, 0.36), Vector2(0.5, 0.16), Vector2(0.7, 0.36), Vector2(0.72, 0.74)], Color("#56695f"))
+		g.ell(0.5, 0.54, 0.13, 0.11, Ink.INK)
+		for k in 6:
+			var a := TAU * k / 6.0
+			g.ln([Vector2(0.5 + 0.13 * cos(a), 0.54 + 0.11 * sin(a)), Vector2(0.5 + 0.05 * cos(a), 0.54 + 0.04 * sin(a))], BONE, W)
+		for x: float in [0.4, 0.5, 0.6]:
+			g.dot(x, 0.34 - 0.04 * float(x == 0.5), 0.035, FLAME)
+		for k in 4:
+			g.poly([Vector2(0.06 + k * 0.22, 0.74), Vector2(0.27 + k * 0.22, 0.74), Vector2(0.27 + k * 0.22, 0.96), Vector2(0.06 + k * 0.22, 0.96)], IRON.lightened(0.15))
 	else: # a bound horror: a vast head, many eyes, a chain at the throat
 		g.poly([Vector2(0.06, 0.52), Vector2(0.2, 0.18), Vector2(0.5, 0.06), Vector2(0.8, 0.18), Vector2(0.94, 0.52), Vector2(0.82, 0.86), Vector2(0.18, 0.86)], Color("#4a2a5a"))
 		for q: Vector2 in [Vector2(0.34, 0.3), Vector2(0.66, 0.3), Vector2(0.5, 0.42), Vector2(0.24, 0.5), Vector2(0.76, 0.5)]:
@@ -688,6 +794,37 @@ static func _imp(g: G, d: String) -> void:
 static func _engine(g: G, d: String) -> void:
 	var wood := WOOD
 	match d:
+		"tusk": # a boar with a log slung under its jaw
+			_hound(g, "boar")
+			g.poly([Vector2(0.02, 0.8), Vector2(0.8, 0.8), Vector2(0.8, 0.94), Vector2(0.02, 0.94)], wood)
+			g.poly([Vector2(0.8, 0.76), Vector2(0.99, 0.87), Vector2(0.8, 0.98)], BONE)
+			return
+		"censer": # a throwing arm with a bowl of coals
+			g.poly([Vector2(0.08, 0.7), Vector2(0.92, 0.7), Vector2(0.92, 0.8), Vector2(0.08, 0.8)], ASH)
+			g.poly([Vector2(0.34, 0.7), Vector2(0.5, 0.34), Vector2(0.66, 0.7)], ASH)
+			g.ln([Vector2(0.14, 0.7), Vector2(0.7, 0.24)], LEATHER, W + 1.8)
+			g.flame(0.78, 0.2, 0.22)
+			g.poly([Vector2(0.62, 0.18), Vector2(0.94, 0.18), Vector2(0.86, 0.34), Vector2(0.7, 0.34)], IRON)
+		"mortar": # a short wide barrel to the sky, a shell over it
+			g.poly([Vector2(0.06, 0.66), Vector2(0.94, 0.66), Vector2(0.94, 0.8), Vector2(0.06, 0.8)], wood)
+			g.poly([Vector2(0.3, 0.68), Vector2(0.18, 0.5), Vector2(0.52, 0.2), Vector2(0.78, 0.48), Vector2(0.56, 0.7)], GOLD)
+			g.poly([Vector2(0.48, 0.2), Vector2(0.56, 0.14), Vector2(0.84, 0.44), Vector2(0.76, 0.52)], GOLD)
+			g.dot(0.86, 0.14, 0.1, ASH)
+			g.dot(0.95, 0.03, 0.04, FLAME)
+		"boiler": # an iron casemate with its guns, a chimney behind
+			g.poly([Vector2(0.1, 0.08), Vector2(0.24, 0.08), Vector2(0.22, 0.4), Vector2(0.12, 0.4)], IRON.darkened(0.2))
+			g.poly([Vector2(0.02, 0.36), Vector2(0.3, 0.36), Vector2(0.3, 0.8), Vector2(0.02, 0.8)], LEATHER)
+			g.poly([Vector2(0.3, 0.3), Vector2(0.68, 0.3), Vector2(0.88, 0.78), Vector2(0.3, 0.78)], IRON)
+			for y: float in [0.48, 0.62]:
+				g.ln([Vector2(0.72, y), Vector2(0.99, y)], GOLD, W + 1.6)
+			g.dot(0.48, 0.52, 0.07, GOLD)
+		"lamp": # a great lantern under a roof on a cart
+			g.poly([Vector2(0.06, 0.7), Vector2(0.94, 0.7), Vector2(0.94, 0.8), Vector2(0.06, 0.8)], wood)
+			for x: float in [0.2, 0.8]:
+				g.ln([Vector2(x, 0.24), Vector2(x, 0.7)], wood, W + 1.4)
+			g.poly([Vector2(0.08, 0.24), Vector2(0.5, 0.02), Vector2(0.92, 0.24)], ASH)
+			g.poly([Vector2(0.34, 0.32), Vector2(0.66, 0.32), Vector2(0.66, 0.66), Vector2(0.34, 0.66)], GOLD)
+			g.ln([Vector2(0.5, 0.32), Vector2(0.5, 0.66)], Ink.INK, 1.4)
 		"ram": # a roofed frame on wheels, a log with an iron head under it
 			g.poly([Vector2(0.1, 0.4), Vector2(0.5, 0.08), Vector2(0.9, 0.4)], wood)
 			g.poly([Vector2(0.06, 0.54), Vector2(0.72, 0.54), Vector2(0.72, 0.68), Vector2(0.06, 0.68)], wood)
@@ -729,5 +866,5 @@ static func _engine(g: G, d: String) -> void:
 			g.ln([Vector2(0.68, 0.03), Vector2(0.62, 0.13)], BONE, W)
 			g.ln([Vector2(0.84, 0.03), Vector2(0.9, 0.13)], BONE, W)
 			g.dot(0.76, 0.1, 0.13, IRON)
-	for x: float in ([0.22, 0.78] if d in ["catapult", "bone", "rock", "ribauldequin"] else [0.24, 0.56]):
+	for x: float in ([0.22, 0.78] if d in ["catapult", "bone", "rock", "ribauldequin", "censer", "mortar", "boiler", "lamp"] else [0.24, 0.56]):
 		g.dot(x, 0.88, 0.09, Ink.INK)

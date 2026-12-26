@@ -393,6 +393,11 @@ func test_area_and_curse_do_not_pass_a_standing_wall() -> void:
 # ---------- phase 7 Task 13d: the Cult (The Sallow Covenant, Ruling 1b) ----------
 
 const CULT := [
+	"chained_penitent",
+	"ash_arbalest",
+	"drowned_brother",
+	"well_thing",
+	"ember_censer",
 	"zealot",
 	"flagellant",
 	"ashguard",
@@ -433,7 +438,7 @@ func test_the_cult_roster_is_data() -> void:
 	T.ok(f.get("campaign", true), "a campaign faction since phase 8 Part 4")
 	T.eq(
 		f.recruits,
-		[["zealot", "slinger"], ["pyre_priest", "veiled_seer", "ember_mother"], ["fiend_caller", "horror_binder"], ["martyr_ram"]],
+		[["zealot", "slinger"], ["pyre_priest", "veiled_seer", "ember_mother", "drowned_brother"], ["fiend_caller", "horror_binder", "well_thing"], ["martyr_ram", "ember_censer"]],
 		"hired lists (Ruling 1b)",
 	)
 	var mine: Array[String] = []
@@ -444,7 +449,7 @@ func test_the_cult_roster_is_data() -> void:
 	var want: Array[String] = []
 	want.assign(CULT)
 	want.sort()
-	T.eq(mine, want, "the fourteen types")
+	T.eq(mine, want, "every type")
 	for k: String in CULT:
 		var d: Dictionary = GameData.UNITS[k]
 		T.ok(d.cls != "cav", "%s: no cavalry" % k)

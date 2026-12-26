@@ -69,7 +69,7 @@ func test_every_troop_has_upkeep_and_nothing_else_does() -> void:
 		var b: Dictionary = GameData.UNITS[k]
 		var troop: bool = b.cls != "hero" and b.cls != "structure" and not b.get("summoned", false) # a summoned troop is never hired
 		T.eq(float(b.get("upkeep", 0.0)) > 0.0, troop, "%s upkeep" % k)
-		if b.has("cost") and b.cls == "mage" and k != "horror_binder": # a mage costs 3 a turn per 10 since owner note 126 (6 before), the Binder of a monster 6
+		if b.has("cost") and b.cls == "mage" and k != "horror_binder" and not b.get("machine", false): # a mage costs 3 a turn per 10 since owner note 126 (6 before), the Binder of a monster 6
 			T.eq(b.upkeep, 3.0, "%s mage upkeep" % k)
 		elif b.has("cost") and b.cls == "siege": # Rulings 8 and 9: an engine 15 per 10 (1 % of its price), a sapper 0.3 (the Ghoul's)
 			var big: bool = k in ["mangonel", "rock_thrower", "great_cannon"] # 20 (Ruling 8; the Beasts' rock thrower like the Mangonel)

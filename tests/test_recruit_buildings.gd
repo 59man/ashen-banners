@@ -129,12 +129,12 @@ func test_sanctum_and_workshop_exist_with_their_prices() -> void:
 func test_the_lists_hold_the_rosters_and_every_troop_has_a_building() -> void:
 	T.eq(
 		GameData.FACTIONS.humans.recruits,
-		[["recruit", "hunter"], ["squire"], ["lamp_sister", "chaplain"], ["ram", "mangonel"]],
+		[["recruit", "hunter"], ["squire"], ["lamp_sister", "chaplain", "lamp_wagon"], ["ram", "mangonel"]],
 		"Humans hired lists (the mangonel since Task 14)",
 	)
 	T.eq(
 		GameData.FACTIONS.dead.recruits,
-		[["swarm", "shooter"], ["charger"], ["corpse_candle", "rot_cantor"], ["gravedigger", "bone_catapult"]],
+		[["swarm", "shooter"], ["charger"], ["corpse_candle", "rot_cantor"], ["gravedigger", "bone_catapult", "bone_giant"]],
 		"Dead hired lists (the bone catapult since phase 8 Part 2 Task 3)",
 	)
 	for k: String in GameData.UNITS: # tier 2 and 3 are never hired
