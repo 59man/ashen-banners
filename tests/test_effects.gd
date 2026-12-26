@@ -5,11 +5,13 @@ extends RefCounted
 func test_every_ability_is_whole() -> void:
 	for k in GameData.ABILITIES:
 		var d: Dictionary = GameData.ABILITIES[k]
-		for field in ["name", "icon", "radius", "wait", "effect", "desc"]:
+		for field in ["name", "icon", "wait", "desc"] + ([] if d.has("kind") else ["radius", "effect"]): # a call has both
 			T.ok(d.has(field), "%s has %s" % [k, field])
-		T.ok(GameData.EFFECTS.has(d.effect), "%s effect exists" % k)
-		T.ok(d.radius > 0, "%s radius > 0" % k)
+		T.ok(d.get("radius", 1.0) > 0, "%s radius > 0" % k)
 		T.ok(d.wait > 0, "%s wait > 0" % k)
+		if not d.has("effect"):
+			continue
+		T.ok(GameData.EFFECTS.has(d.effect), "%s effect exists" % k)
 		T.ok(GameData.EFFECTS[d.effect].time > 0, "%s effect time > 0" % k)
 
 

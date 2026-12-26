@@ -23,6 +23,8 @@ const FIRE_HEIGHT := 0.4
 ## Set by the view: ground height at an (x, z) point.
 var ground := Callable()
 
+signal landed_at(at: Vector3, colour: Color) ## a burst's ball struck: the view adds the flash, the smoke and the burnt spot
+
 var _pools := { } # look -> Array[Fx]
 var _glow: SphereMesh
 var _smoke: SphereMesh
@@ -161,6 +163,7 @@ func _start_late(f: Fx) -> void:
 	f.late_on = true
 	if f.ball != null:
 		f.ball.visible = false
+		landed_at.emit(f.to, f.ball_mat.albedo_color)
 	for p in f.late:
 		p.restart()
 

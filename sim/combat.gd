@@ -115,7 +115,7 @@ static func impact_fraction(a: SimUnit) -> float:
 static func impact(a: SimUnit, t: SimUnit, side := -1) -> float:
 	if not charge_applies(a, t, side):
 		return 0.0
-	return a.dmg * GameData.IMPACT_DMG * GameData.CHARGE_MIGHT * impact_weight(a) * impact_fraction(a) * a.impact_k * downhill(a)
+	return a.dmg * GameData.IMPACT_DMG * GameData.CHARGE_MIGHT * impact_weight(a) * impact_fraction(a) * a.impact_k * a.fx_charge * downhill(a)
 
 
 ## What a charge adds to `a`'s first blow at full speed on an unarmoured man from the front, counters aside: the unit
@@ -144,7 +144,7 @@ static func damage(a: SimUnit, t: SimUnit, side := -1, melee := false) -> float:
 		elif s == REAR:
 			d *= GameData.REAR_DMG
 	if charge_applies(a, t, s):
-		var c := a.charge
+		var c := a.charge * a.fx_charge
 		if a.shape != "line":
 			c *= GameData.SHAPES[a.shape].get("charge_out", 1.0) # a wedge hits harder
 		c = maxf(1.0, c * _guard(a, t, s).get("charge_taken", 1.0)) # a wall's front takes half of it
@@ -157,5 +157,5 @@ static func damage(a: SimUnit, t: SimUnit, side := -1, melee := false) -> float:
 ## live effects of both (a rotting caster deals less, a rotting target takes more).
 static func spell_damage(a: SimUnit, t: SimUnit, power: float) -> float:
 	return (
-		power * t.mods.get("ranged_in", 1.0) * _guard(a, t, -1).get("ranged_in", 1.0) * a.fx_dmg * t.fx_taken # BUG-36: a front_only shape guards the front arc only
+		(t.fx_magic if a.mage else 1.0) * power * t.mods.get("ranged_in", 1.0) * _guard(a, t, -1).get("ranged_in", 1.0) * a.fx_dmg * t.fx_taken # BUG-36: a front_only shape guards the front arc only
 	)

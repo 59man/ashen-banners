@@ -154,6 +154,8 @@ var _summoned_alive := 0 # living summoned troops; while any live, _vanish_summo
 var _raises: Array[Dictionary] = [] # men rising this battle, {key, side, rk, pos, at}: they arrive at `at` s (_spawn_raises)
 var _raise_band := { } # raiser key (_raiser_key) to the band its risen men join while one of them stands (_spawn_raised)
 var _raised_count := { } # raiser key to the men it has raised this battle (GameData.UNITS raise.max)
+var powers: Array[Dictionary] = [] # hero skills and spells under way (Powers.step)
+var risen := { } # ids of the fallen that a spell has raised
 var _aura_ids: Array[int] = [] # ids of the units with an `aura`, in spawn order (_auras)
 var _raiser_ids: Array[int] = [] # ids of the units with a `raise`, in spawn order
 var _has_fear := false # a unit with `fear` has been spawned
@@ -425,6 +427,8 @@ func step() -> void:
 			_ladder_phase(k)
 	if _summoned_alive > 0:
 		_vanish_summons()
+	if not powers.is_empty():
+		Powers.step(self)
 	if not _aura_ids.is_empty() and _step_index % AURA_EVERY == 0:
 		_auras()
 	if morale_on and _step_index % THINK_EVERY == THINK_EVERY - 1: # every man has thought once since the last (phase E Task 5)
@@ -1398,25 +1402,25 @@ func set_hero_move(side: int, dir: Vector2) -> void:
 		h.door = -1
 
 
-## The hero's ability `k` (GameData.ABILITIES, listed in its unit block's `abilities`): own units within its `radius` of the
-## hero get its `effect` (the war cry: they attack twice as fast for 5 s). False if the side has no living hero, has no
-## ability `k` or it is not ready (one wait per ability).
-func use_ability(side: int, k := 0) -> bool:
+## The ABILITIES keys `side`'s hero can use: the side's own list (his type's and what his skills taught him), else his type's; [ ] without a living hero.
+func hero_abilities(side: int) -> Array:
 	var s := sides[side]
-	if s.hero == null or s.hero.dead or ability_wait(side, k) > 0.0:
+	if s.hero == null or s.hero.dead:
+		return []
+	return s.abilities if not s.abilities.is_empty() else GameData.UNITS[s.hero.key].get("abilities", [])
+
+
+## The hero's ability `k` of hero_abilities (Powers.use): a call on his own troops round him, or a skill or spell. An aimed one (`range`) lands
+## at `at`, or as near it as it reaches; without a place the best one is picked (Powers.pick: the computer, a hero who fights by himself). False
+## when it is not ready (one wait per ability) or finds nothing to do.
+func use_ability(side: int, k := 0, at := Vector2.INF) -> bool:
+	var keys := hero_abilities(side)
+	if k < 0 or k >= keys.size() or ability_wait(side, k) > 0.0 or not Powers.use(self, side, keys[k], at):
 		return false
-	var keys: Array = s.abilities if not s.abilities.is_empty() else GameData.UNITS[s.hero.key].get("abilities", [])
-	if k < 0 or k >= keys.size():
-		return false
-	var a: Dictionary = GameData.ABILITIES[keys[k]]
-	while s.ability_waits.size() <= k: # a new ability starts ready; the others keep their waits
-		s.ability_waits.append(0.0)
-	s.ability_waits[k] = a.wait
-	var r2: float = a.radius * a.radius
-	for u in units:
-		if u.side == side and not u.dead and u.pos.distance_squared_to(s.hero.pos) < r2:
-			if u.powder or not a.get("guns", false):
-				apply_effect(u, a.effect, a.get("guns", false))
+	var waits := sides[side].ability_waits
+	while waits.size() <= k: # a new ability starts ready; the others keep their waits
+		waits.append(0.0)
+	waits[k] = GameData.ABILITIES[keys[k]].wait
 	return true
 
 
@@ -2382,7 +2386,7 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 			_shake(t, cost)
 	if imp > 0.0 and morale_on and not t.dead: # phase E Ruling 7: the impact shakes the hit band (its morale, Task 5), weighed as the blow; BUG-34: not after a killing blow (_death_shock did). A called troop's impact still shakes, on purpose
 		_shake(t, GameData.MORALE.impact_shock * Combat.impact_weight(u) * Combat.impact_fraction(u))
-	if imp > 0.0 and u.cls == "cav" and not t.structure and _wall[t.id] == 0:
+	if imp > 0.0 and (u.cls == "cav" or u.cls == "hero") and not t.structure and _wall[t.id] == 0:
 		_ride_in(u, t, imp)
 	if back > 0.0:
 		_spiked(t, u, back)
@@ -4246,6 +4250,9 @@ func _think(u: SimUnit) -> void:
 	else:
 		u.mode = Mode.FREE
 		u.target = _nearest(u, u.pos)
+		var duel := time < u.duel_until and not units[u.duel].dead # the hero who challenged him
+		if duel:
+			u.target = units[u.duel]
 		# a computer-played defender's hero (in no group, so SideAI never orders it) stays behind its standing gate:
 		# only enemies inside the walls or within its reach, else it holds where it is
 		var t := u.target
@@ -4254,13 +4261,14 @@ func _think(u: SimUnit) -> void:
 			and not inner.has_point(t.pos) and u.pos.distance_to(t.pos) > rch + t.radius
 		):
 			u.target = null
-		var at: Vector2 = s.plan.get("hero_at", Vector2.INF) if u == s.hero and s.controller != "human" else Vector2.INF
+		var at: Vector2 = s.plan.get("hero_at", Vector2.INF) if u == s.hero and s.controller != "human" and not duel else Vector2.INF
 		if at != Vector2.INF and (t == null or at.distance_to(t.pos) > GameData.AI_HERO_LEASH): # his army holds or advances: he keeps with its foot
 			u.target = null
 			u.mode = Mode.FORMATION
 			u.slot = at
 		if u == s.hero and s.controller == "human": # hero_auto (_steered is false)
-			u.target = _auto_target(u) if u.target != null else null
+			if not duel:
+				u.target = _auto_target(u) if u.target != null else null
 			if u.target == null: # waits where he is; FREE would send a besieger's hero to the gate alone
 				u.mode = Mode.FORMATION
 				u.slot = u.pos

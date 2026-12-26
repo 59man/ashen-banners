@@ -183,9 +183,9 @@ func _init() -> void:
 	orders.append_array([
 		[],
 		[],
-		[&"ability", first.icon, first.name, ""],
-		[&"ability_2", first.icon, first.name, ""], # the second hero ability; shown only with two (set_orders)
 	])
+	for a in Controls.ABILITIES: # shown for as many as he has (set_orders)
+		orders.append([a, first.icon, first.name, ""])
 	for o: Array in orders:
 		if o.is_empty():
 			_gap(_plate_row)
@@ -356,9 +356,9 @@ func drop_waiting(from: int, to: int) -> void:
 		waiting_moved.emit(from, to)
 
 
-## Orders on or off: `orders` (anything selected), `shapes` (the GameData.SHAPES keys the selection can take now, as the shape keys), `cry` the war
-## cry's seconds left (0 ready, -1 no Captain to cry); `ability` the Captain's ability block (GameData.ABILITIES). `cry2` and
-## `ability2` are the second ability's wait and block: its plate is shown only when the side has two (`ability2` not empty).
+## Orders on or off: `orders` (anything selected), `shapes` (the GameData.SHAPES keys the selection can take now, as the shape keys).
+## `abilities` the hero's ability blocks in the order of Controls.ABILITIES, `waits` the seconds left of each (0 ready; none without a living
+## hero), `aiming` the one that waits for its place, or -1. A plate is shown for each he has.
 ## What formation `k` changes, in numbers from its GameData.SHAPES block: "arrows -50 %, charges against it -50 %, speed -40 %".
 static func shape_effect(k: String) -> String:
 	var sh: Dictionary = GameData.SHAPES[k]
@@ -475,26 +475,25 @@ static func marks_text(d: Dictionary) -> String:
 func set_orders(
 	orders: bool,
 	shapes: Array,
-	cry: float,
 	deploying := false,
-	ability := { },
-	cry2 := -1.0,
-	ability2 := { },
+	abilities := [],
+	waits := [],
+	aiming := -1,
 ) -> void:
 	for c in _plate_row.get_children(): # the gaps too: in deployment the formation plates stand as one group
 		# set once: a plate hidden and shown again on every tick never gets to show its tooltip
 		if c == _plates[&"blades"] or c == _plates[&"free_fire"]: # set_blades, set_free_fire
 			continue
 		c.visible = not deploying or c == _plate_pad or (c is Plate and c.kind.begins_with("shape_"))
-	if ability2.is_empty():
-		_plates[&"ability_2"].visible = false
+	for k in Controls.ABILITIES.size():
+		if k >= abilities.size():
+			_plates[Controls.ABILITIES[k]].visible = false
 	for a: StringName in _plates:
 		var p: Plate = _plates[a]
 		var on := orders
-		if a == &"ability":
-			on = cry == 0.0
-		elif a == &"ability_2":
-			on = cry2 == 0.0
+		if a in Controls.ABILITIES:
+			var k := Controls.ABILITIES.find(a)
+			on = k < waits.size() and waits[k] == 0.0
 		elif String(a).begins_with("shape_"):
 			on = String(a).trim_prefix("shape_") in shapes
 		if p.disabled == on:
@@ -502,8 +501,8 @@ func set_orders(
 			if String(a).begins_with("shape_"):
 				p.tooltip_text = String(p.get_meta(&"tip")) + ("" if on else "\nNone selected can take it, or they do not hold their place: Hold first")
 			p.queue_redraw()
-	_set_ability(_plates[&"ability"], &"ability", ability, cry)
-	_set_ability(_plates[&"ability_2"], &"ability_2", ability2, cry2)
+	for k in mini(abilities.size(), Controls.ABILITIES.size()):
+		_set_ability(_plates[Controls.ABILITIES[k]], Controls.ABILITIES[k], abilities[k], waits[k], k == aiming)
 
 
 ## The bow or blade plate: only while shooters are selected (`now` 0 bows, 1 blades in hand, -1 none), its picture what a press gives.
@@ -531,13 +530,16 @@ func set_free_fire(now: int) -> void:
 
 
 ## The look and wait bar of one ability plate: its block's icon, name and key in the tooltip, and `cry` seconds left.
-func _set_ability(cp: Plate, action: StringName, ability: Dictionary, cry: float) -> void:
+func _set_ability(cp: Plate, action: StringName, ability: Dictionary, cry: float, lit: bool) -> void:
 	if not ability.is_empty(): # the Captain's own ability: its icon and name
 		var key := UiTheme.key_name(action)
-		cp.tooltip_text = ability.name if key == "" else "%s (%s)" % [ability.name, key]
+		cp.tooltip_text = (ability.name if key == "" else "%s (%s)" % [ability.name, key]) + "\n" + ability.desc
 		if cp.kind != ability.icon:
 			cp.kind = ability.icon
 			cp.queue_redraw()
+	if cp.lit != lit:
+		cp.lit = lit
+		cp.queue_redraw()
 	var w := clampf(cry / ability.get("wait", 1.0), 0.0, 1.0)
 	var t := str(ceili(cry)) if cry > 0.0 else ""
 	if not is_equal_approx(w, cp.wait) or cp.seconds.text != t:

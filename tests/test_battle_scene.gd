@@ -351,6 +351,29 @@ func test_ability_key():
 	T.eq(c.sim.ability_wait(0, 0), 0.0, "Space is the range overlay now, not the war cry")
 
 
+## Note 110: a spell with a range asks for its place first; the click goes to the spell and not to the selection.
+func test_an_aimed_ability_waits_for_a_click() -> void:
+	var b := start("skirmish")
+	b.sim.sides[0].abilities = ["war_cry", "rain_of_arrows"]
+	press(KEY_1)
+	var picked := b.selection.duplicate()
+	press(KEY_H)
+	T.eq(b.aiming, 1, "it waits for its place")
+	b._process(0.01)
+	T.eq(b.view.ring_count(), 2, "its reach and its place are drawn")
+	T.eq(b.sim.ability_wait(0, 1), 0.0, "nothing is used yet")
+	press(KEY_ESCAPE)
+	T.ok(b.aiming < 0 and not b.paused and not b.view.rings_visible(), "Esc puts it away and does not pause")
+	press(KEY_H)
+	right_click(Vector2(640, 300))
+	T.ok(b.aiming < 0 and b.sim.ability_wait(0, 1) == 0.0, "so does a right click")
+	T.eq(b.selection, picked, "and it gives no order")
+	press(KEY_H)
+	click(Vector2(640, 300))
+	T.ok(b.aiming < 0 and b.sim.ability_wait(0, 1) > 0.0, "a left click uses it")
+	T.eq(b.selection, picked, "the selection stays")
+
+
 func test_hud_status_and_menu_text():
 	Settings.show_fps = true # off by default (BUG-56)
 	var b := start("skirmish")

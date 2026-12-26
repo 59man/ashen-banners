@@ -71,8 +71,8 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 107 (built 2026-12-26). Horn-Caller: his buff as a steady aura, and he fights as infantry.
 - [x] 108 (built 2026-12-26). Halberdiers and Pikemen: a bonus against giants.
 - [x] 109 (built 2026-12-26). Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go, loose too (his yes, 2026-12-26).
-- [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105. **Grand Lancer: a supercharge in place of the pistol volley; spells cost only a waiting time for now; the Lamp Bearer is made (2026-12-26).**
-- [ ] 111. Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.
+- [x] 110 (built 2026-12-26). More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105. **Grand Lancer: a supercharge in place of the pistol volley; spells cost only a waiting time for now; the Lamp Bearer is made (2026-12-26).**
+- [x] 111 (built 2026-12-26). Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.
 - [x] 112 (built 2026-12-26). A soft sound in place of the horn when units are moved before the battle.
 - [x] 113 (built 2026-12-26). Reach of attacks and range of influence in two clearly different colours. With 86 and 107.
 - [x] 114 (built 2026-12-26). Damage dealt and kills of a regiment in the panel under the pointer and on its card. With 85.

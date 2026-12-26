@@ -225,6 +225,11 @@ func _process(delta: float) -> void:
 	if view.marks_visible() and _band_set() != _marked_bands: # another selection: these are not its places
 		view.hide_marks()
 	_hold_pointer_for_alt()
+	if aiming >= 0:
+		if over:
+			stop_aiming()
+		else:
+			_show_aim()
 	audio.running = not (paused or tactical or over or deploying)
 	audio.hear_crowd(sim, delta)
 	if not paused and not over:
@@ -342,6 +347,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if paused and hud.modal_open(): # Options or the Leave question is up: Esc and Start belong to it
 		return
+	if aiming >= 0 and _pressed(e, &"pause"):
+		stop_aiming()
+		return
 	if _pressed(e, &"pause"):
 		set_paused(not paused)
 		return
@@ -367,6 +375,14 @@ func _unhandled_input(e: InputEvent) -> void:
 			save_group(i + 1)
 		elif _pressed(e, Controls.SELECT[i]):
 			select_slot(i + 1)
+	if aiming >= 0 and e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		if e.pressed: # the click belongs to the ability, not to the selection or an order
+			_pointer = e.position
+			if e.button_index == MOUSE_BUTTON_LEFT:
+				_cast_at(_point_at(e.position))
+			else:
+				stop_aiming()
+		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		_left_button(e)
 	elif e is InputEventMouseMotion and _mouse_down:
@@ -394,8 +410,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	var actions: Array[StringName] = [&"follow", &"charge", &"halt", &"run", &"blades", &"free_fire"]
 	for k: String in GameData.SHAPES:
 		actions.append(Controls.shape_action(k))
-	actions.append(&"ability")
-	actions.append(&"ability_2")
+	actions.append_array(Controls.ABILITIES)
 	actions.append(&"hero_auto")
 	for a in actions:
 		if _pressed(e, a):
@@ -405,7 +420,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		mode = "captain" if mode == "command" and _hero() != null else "command"
 
 
-## Runs order action `action` of Controls (hold, follow, charge, halt, run, shape_<GameData.SHAPES key>, ability, ability_2) for the
+## Runs order action `action` of Controls (hold, follow, charge, halt, run, shape_<GameData.SHAPES key>, the hero's Controls.ABILITIES) for the
 ## person's selection: the one path for the keys, the pad and the command bar's plates. Hold stands at the mouse pointer,
 ## or at the crosshair in the screen centre when `at_centre`. In deployment only the shapes run (set_shape).
 func run_order(action: StringName, at_centre := false) -> void:
@@ -449,12 +464,8 @@ func run_order(action: StringName, at_centre := false) -> void:
 				sim.set_free_fire(human, selection, free == 0)
 				_ordered("run")
 				_slow_tick()
-		&"ability":
-			if not deploying and sim.use_ability(human):
-				_ordered("ability")
-		&"ability_2":
-			if not deploying and sim.use_ability(human, 1):
-				_ordered("ability")
+		_ when action in Controls.ABILITIES:
+			_ability_key(Controls.ABILITIES.find(action))
 		&"hero_auto": # also in deployment; remembered for the next battle
 			Settings.hero_auto = not Settings.hero_auto
 			Settings.save_settings()
@@ -463,6 +474,55 @@ func run_order(action: StringName, at_centre := false) -> void:
 			for k: String in GameData.SHAPES:
 				if action == Controls.shape_action(k):
 					set_shape(k)
+
+
+var aiming := -1 # the ability of the hero that waits for a place (its index in BattleSim.hero_abilities), -1: none
+
+
+## Uses the hero's ability `k`; one with a `range` first asks for the place: a ring follows the pointer until a left click (_cast_at), and
+## the same key, a right click or Esc puts it away.
+func _ability_key(k: int) -> void:
+	var keys := sim.hero_abilities(human)
+	var again := aiming == k
+	stop_aiming()
+	if deploying or over or again or k >= keys.size() or sim.ability_wait(human, k) > 0.0:
+		return
+	if GameData.ABILITIES[keys[k]].has("range") and GameData.ABILITIES[keys[k]].kind != "duel":
+		aiming = k
+		_show_aim()
+	elif sim.use_ability(human, k):
+		_ordered(ability_cue(keys[k]))
+
+
+## The cue under the person's own order: the cry of a call; a skill or spell has its own sound where it happens (BattleAudio `power`).
+func ability_cue(key: String) -> String:
+	return "" if GameData.ABILITIES[key].has("kind") else "ability"
+
+
+func stop_aiming() -> void:
+	if aiming >= 0:
+		aiming = -1
+		view.hide_rings()
+
+
+func _cast_at(p: Vector2) -> void:
+	var k := aiming
+	var key: String = sim.hero_abilities(human)[k]
+	if sim.use_ability(human, k, p):
+		stop_aiming()
+		_ordered(ability_cue(key))
+
+
+## The reach of the ability that is aimed, round the hero, and the ground it would take in at the pointer.
+func _show_aim() -> void:
+	var keys := sim.hero_abilities(human)
+	if aiming >= keys.size(): # he fell
+		stop_aiming()
+		return
+	var a: Dictionary = GameData.ABILITIES[keys[aiming]]
+	var from := _hero().pos
+	var p := from + (_point_at(_pointer) - from).limit_length(a.range)
+	view.show_rings([{ pos = from, r = a.range, kind = "reach" }, { pos = p, r = maxf(a.get("radius", 1.5), 1.5), kind = "aim" }])
 
 
 ## -1 with no shooter among `ids`, else 0 if the first one has his bow in hand, 1 his blade.
@@ -1643,7 +1703,9 @@ func range_rings() -> Array[Dictionary]:
 
 ## Draws or hides the rings and the stat panel: only while Space is held, in a battle with a person, not paused or over.
 func _refresh_rings() -> void:
-	if ranges_held and human >= 0 and not paused and not over:
+	if aiming >= 0 and not over:
+		_show_aim()
+	elif ranges_held and human >= 0 and not paused and not over:
 		view.show_rings(range_rings())
 	else:
 		view.hide_rings()

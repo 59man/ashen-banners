@@ -92,6 +92,10 @@ var fx_armour := 0.0
 var fx_speed := 1.0
 var fx_reach := 1.0
 var fx_morale := 1.0
+var fx_charge := 1.0 # x the charge of its first blow
+var fx_magic := 1.0 # x the harm a spell does to it
+var duel := -1 # the hero who has challenged him (Powers), until duel_until
+var duel_until := 0.0
 var impact_k := 1.0 # x its charge impact (the battle's weather, BattleSim.apply_weather; Combat.impact)
 var survived := 0
 var max_morale := 0.0 # its troop's morale; field battles keep it on the band (BattleSim bands[b].morale, phase E Task 5); 0 = never routs
@@ -114,6 +118,8 @@ func refresh_fx() -> void:
 	fx_speed = GameData.effect_product(keys, "speed")
 	fx_reach = GameData.effect_product(keys, "reach")
 	fx_morale = GameData.effect_product(keys, "morale_loss")
+	fx_charge = GameData.effect_product(keys, "charge")
+	fx_magic = GameData.effect_product(keys, "magic")
 
 
 static func from_data(key: String, side: int, pos: Vector2, id: int) -> SimUnit:

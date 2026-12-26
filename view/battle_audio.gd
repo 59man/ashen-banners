@@ -17,6 +17,8 @@ const CLIPS := {
 	sword = 6, cut = 4, axe = 3, club = 6, spear = 3, claw = 3, smash = 3, shield = 4,
 	bow = 4, crossbow = 3, throw = 3, catapult = 2, arrow_hit = 4, boulder = 2, hex = 3, hex_hit = 2, charge_hit = 2,
 	musket = 4, volley = 2, blast = 3,
+	# the heroes' skills and spells (GameData.ABILITIES sound)
+	fire_throw = 1, embers = 1, bolt = 1, lightning = 1, frost = 1, tentacles = 1, thorns = 1, gale = 1, light = 1, ward = 1, bash = 1, whirl = 1, arrow_rain = 1, challenge = 1,
 }
 const SHIELD_SHARE := 0.4 # of the blows at a man with a shield are taken on it
 const CUT_SHARE := 0.4 # of the blades at a man in little armour go into flesh
@@ -46,6 +48,8 @@ const WEATHER_DB := -14.0 # a weather loop (GameData.WEATHER look.loops) on the 
 const THUNDER_DB := -6.0
 ## Seconds before a clip of the same key sounds again: a rout or a death comes once per man, the ear needs one voice.
 const CALL_GAP := { rout_horn = 3.0, rally_horn = 3.0, spell = 0.5, heal = 0.5, raise = 1.0, death = 0.25, crumble = 0.25, charge = 2.0, war_cry = 2.0 }
+
+const SPELL_CLIP := { heal = "heal", buff = "ward_1", curse = "hex_2", area = "fire_throw_1", summon = "raise" } # by the spell's kind (note 111)
 
 var running := true # false in deployment and pause (set by Battle): the loop is silent
 var _camera: CameraRig
@@ -197,7 +201,7 @@ func play_noises(noises: Array[Dictionary], sim: BattleSim) -> void:
 		_last[pool] = _clock
 		var far := Vector2(n.at.distance_to(_camera.focus), _camera.distance * ZOOM_FAR).length()
 		var p: AudioStreamPlayer = free[0]
-		p.stream = _stream("%s_%d" % [pool, _rng.randi_range(1, CLIPS[pool])])
+		p.stream = _stream("%s_%d" % [pool, _rng.randi_range(1, CLIPS[pool])] if CLIPS.has(pool) else pool)
 		p.pitch_scale = _rng.randf_range(0.92, 1.08)
 		p.volume_db = HIT_DB - FAR_DB * clampf(far / HEAR_RADIUS, 0.0, 1.0) + (FIRST_DB if n.has("first") else 0.0)
 		p.play()
@@ -218,14 +222,15 @@ func _event_sound(e: Dictionary, sim: BattleSim) -> void:
 		"crumble":
 			key = "crumble"
 		"spell":
-			key = "heal" if GameData.SPELLS.get(e.get("spell", ""), { }).get("kind", "") == "heal" else "spell"
+			var sp: Dictionary = GameData.SPELLS.get(e.get("spell", ""), { })
+			key = "spell" if sp.get("craft", false) and sp.kind != "heal" else SPELL_CLIP.get(sp.get("kind", ""), "spell")
 			player = _magic
 		"raise":
 			key = "raise"
 			player = _magic
 		_:
 			return
-	if _camera == null or not _event_heard(e, sim) or _clock - _last.get(key, -99.0) < CALL_GAP[key]:
+	if _camera == null or not _event_heard(e, sim) or _clock - _last.get(key, -99.0) < CALL_GAP.get(key, 0.5):
 		return
 	_last[key] = _clock
 	if key == "death" or key == "crumble":

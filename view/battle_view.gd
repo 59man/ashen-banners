@@ -93,6 +93,8 @@ const RING_LIFT := 0.15 # above the ground, over the zone wash
 const RING_OWN := Color("#ff7a2e") # how far one's own shooters reach, whatever the side's colour (note 113)
 const RING_FOE := Color("#8e1b14") # how far the foe's do
 const RING_AURA := Color("#6fd3ff") # how far a hero's influence goes
+const RING_AIM := Color("#ffd257") # the ground an ability takes in, at the pointer
+const RING_REACH := Color("#cfc4a4") # how far the hero can put it
 const RING_FAN := 0.4 # alpha of the fan a volley cart covers now
 const RING_FILL := 0.3 # alpha of a zone's band at the ring line (at the play distance the line is off screen, the band is not)
 const RING_BAND := 12.0 # metres: the band inside the line fades from RING_FILL to clear over this width
@@ -226,6 +228,7 @@ var _ring_fill_tris := 0 # triangles of the zone fans in the ring mesh
 var _colours: Array[Color] = []
 var _last_sim_time := -1.0
 var missiles: Missiles ## the shots in flight (phase 10 Part 1)
+var power_fx: PowerFx ## what a hero's skill or spell looks like (notes 110, 111), by GameData.ABILITIES[k].look
 var spell_fx: SpellFx ## what a spell looks like (phase 10 Part 1), by GameData.SPELLS[k].fx
 var _held_deaths := { } # id of a unit a missile in flight kills -> true; it falls when that missile lands (flush_deaths)
 var _rock_pool: Array[CPUParticles3D] = [] # finished dust bursts, reused
@@ -279,6 +282,12 @@ func setup(sim: BattleSim, side_colours: Array[Color]) -> void:
 		spell_fx.name = "SpellFx"
 		spell_fx.ground = ground_height_at
 		add_child(spell_fx)
+		spell_fx.landed_at.connect(func(at: Vector3, colour: Color) -> void: _burst(Vector2(at.x, at.z), colour, true))
+		power_fx = PowerFx.new()
+		power_fx.name = "PowerFx"
+		power_fx.ground = ground_height_at
+		power_fx.burst.connect(_burst)
+		add_child(power_fx)
 	renderer.set(&"held", _held_deaths) # the renderer lets these units stand though the sim has them dead
 	renderer.set(&"ground_height", ground_height_at) # a stand-in renderer without the property ignores it
 	renderer.set(&"top_height", wall_top_height_at)
@@ -394,6 +403,7 @@ func sync(blend: float, dt: float, step_events: Variant = null) -> void:
 	_show_door_progress()
 	missiles.step(dt)
 	spell_fx.step(dt)
+	power_fx.step(dt)
 	if square != null:
 		square.refresh(_sim, dt)
 	if city != null:
@@ -430,6 +440,8 @@ func sync(blend: float, dt: float, step_events: Variant = null) -> void:
 				renderer.play({ kind = "hit", attacker = e.attacker, target = -1, ranged = true })
 			if e.kind == "spell":
 				_show_spell(e)
+			elif e.kind == "power":
+				_show_power(e)
 			elif e.kind == "raise":
 				_show_raise(e) # phase 8 Part 2: a short rising ring where the fallen came back
 			elif e.kind == "rock":
@@ -725,18 +737,27 @@ func _glow_puff() -> QuadMesh:
 
 ## A grenade bursts at `at`: fire, a flash of light, earth, smoke, and a burnt spot that stays.
 func _blast(at: Vector2) -> void:
-	for kind: String in ["smoke", "earth", "fire"]:
+	_burst(at, Color("#ffb060"), true)
+	blasted.emit(at)
+
+
+## Fire, earth and smoke at `at`; a `big` one also flashes, is heard, and burns the ground.
+func _burst(at: Vector2, colour: Color, big: bool) -> void:
+	for kind: String in ["smoke", "earth", "fire"] if big else ["fire"]:
 		_fx_burst(kind, at)
+	if not big:
+		return
+	noises.append({ clip = "blast", at = at })
 	var y := ground_height_at(at)
 	if _lights.size() < BLAST_LIGHTS:
 		var l := OmniLight3D.new()
-		l.light_color = Color("#ffb060")
 		l.omni_range = 14.0
 		add_child(l)
 		_lights.append(l)
 	var light: OmniLight3D = _lights.pop_front() # the oldest one
 	_lights.append(light)
 	light.position = Vector3(at.x, y + 1.8, at.y)
+	light.light_color = colour
 	light.light_energy = 7.0
 	create_tween().tween_property(light, "light_energy", 0.0, 0.28)
 	var spot: MeshInstance3D
@@ -757,7 +778,6 @@ func _blast(at: Vector2) -> void:
 		spot = _scorches.pop_front()
 	_scorches.append(spot)
 	spot.transform = Transform3D(land_tilt(at).scaled(Vector3.ONE * randf_range(0.8, 1.15)), Vector3(at.x, y + 0.05, at.y))
-	blasted.emit(at)
 
 
 var _lights: Array[OmniLight3D] = []
@@ -1270,7 +1290,7 @@ func show_rings(rings: Array[Dictionary]) -> void:
 		var c := RING_AURA
 		var zone: bool = ring.kind != "aura"
 		if zone:
-			c = RING_OWN if ring.kind == "own" else RING_FOE
+			c = { own = RING_OWN, foe = RING_FOE, aim = RING_AIM, reach = RING_REACH }.get(ring.kind, RING_FOE)
 		var n := maxi(ceili(TAU * ring.r / RING_SEGMENT), 24)
 		if zone:
 			var inner: float = maxf(ring.r - RING_BAND, 0.0)
@@ -1414,6 +1434,22 @@ func _show_spell(e: Dictionary) -> void:
 		b.frame.modulate = colour
 	var c := _sim.units[e.caster]
 	spell_fx.play(e, Vector3(c.pos.x, ground_height_at(c.pos) + SHOT_HEIGHT * 1.5, c.pos.y), Vector3(e.at.x, ground_height_at(e.at), e.at.y))
+
+
+## A hero's skill or spell (Powers): its look; an aimed shot flies like any other.
+func _show_power(e: Dictionary) -> void:
+	var c := _sim.units[e.caster]
+	var from := Vector3(e.from.x, ground_height_at(e.from) + SHOT_HEIGHT * 1.4, e.from.y)
+	if GameData.ABILITIES[e.power].get("kind", "") == "shot":
+		var kind: String = GameData.UNITS[c.key].get("missile", "ball" if c.powder else "arrow")
+		missiles.launch(kind, from, Vector3(e.at.x, ground_height_at(e.at) + SHOT_HEIGHT, e.at.y), -1)
+		power_fx.streak(from, Vector3(e.at.x, ground_height_at(e.at) + SHOT_HEIGHT, e.at.y))
+		noises.append({ clip = GameData.MISSILES[kind].loose, at = e.from })
+		return
+	power_fx.play(e, from)
+	var a: Dictionary = GameData.ABILITIES[e.power]
+	if a.has("sound"):
+		noises.append({ clip = a.sound, at = e.from if a.get("look", "") in ["fireball", "bomb", "spear"] else e.at, first = true })
 
 
 ## A raise event (BattleSim._spawn_raised, phase 8 Part 2): a short green-grey ring where the fallen came back (the colour

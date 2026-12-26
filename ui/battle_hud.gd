@@ -91,7 +91,7 @@ func setup(battle: Battle) -> void:
 	_captain.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_captain.auto_pressed.connect(func() -> void: _battle.run_order(&"hero_auto"))
 	_captain.face_pressed.connect(func(add: bool) -> void: _battle.select_captain(add))
-	_captain.ability_pressed.connect(func(i: int) -> void: _battle.run_order([&"ability", &"ability_2"][i]))
+	_captain.ability_pressed.connect(func(i: int) -> void: _battle.run_order(Controls.ABILITIES[i]))
 	add_child(_captain)
 	_minimap = Minimap.new()
 	_minimap.custom_minimum_size = Vector2(MINIMAP_W, MINIMAP_H)
@@ -204,11 +204,10 @@ func refresh_bar() -> void:
 	bar.set_orders(
 		not _battle.selection.is_empty(),
 		_battle.shapes_open() if _holds_selected() or _battle.deploying else [], # placing: a shape halts them there, and with nothing selected shapes the whole army
-		-1.0 if s.hero == null or s.hero.dead else _battle.sim.ability_wait(h, 0),
 		_battle.deploying, # in deployment the cards select and the formations work, the other orders wait for Start
-		_ability(h, 0),
-		-1.0 if s.hero == null or s.hero.dead else _battle.sim.ability_wait(h, 1),
-		_ability(h, 1),
+		range(_battle.sim.hero_abilities(h).size()).map(func(k: int) -> Dictionary: return _ability(h, k)),
+		range(_battle.sim.hero_abilities(h).size()).map(func(k: int) -> float: return _battle.sim.ability_wait(h, k)),
+		_battle.aiming,
 	)
 	bar.set_blades(_battle.blades_of(_battle.selection), _battle.dry_of(_battle.selection))
 	bar.set_free_fire(_battle.free_fire_of(_battle.selection))
@@ -221,11 +220,7 @@ func _ability(h: int, k := 0) -> Dictionary:
 	var hero := _battle.sim.sides[h].hero
 	if hero == null:
 		return { }
-	var keys: Array = (
-		_battle.sim.sides[h].abilities
-		if not _battle.sim.sides[h].abilities.is_empty()
-		else GameData.UNITS[hero.key].get("abilities", [])
-	)
+	var keys := _battle.sim.hero_abilities(h)
 	if k < 0 or k >= keys.size():
 		return { }
 	return GameData.ABILITIES[keys[k]]
@@ -889,19 +884,6 @@ func _clock(seconds: float) -> String:
 	return "%d:%02d" % [floori(seconds / 60.0), int(seconds) % 60]
 
 
-## What the war-cry key (k = 0) or the second-ability key (k = 1) does: the name of every Captain's k-th ability, once each.
-static func _ability_names(k: int) -> String:
-	var names: Array[String] = []
-	for u: String in GameData.UNITS:
-		if GameData.UNITS[u].cls == "hero":
-			var list := GameData.abilities_of(u)
-			if list.size() > k and not names.has(list[k].name):
-				names.append(list[k].name)
-	if names.is_empty():
-		return "Second ability (a Captain's skill grants it)" if k > 0 else "Ability"
-	return " / ".join(names)
-
-
 ## The help pages: the controls as tables (action | keys, mouse, pad), one page each for Camera, Select, Orders,
 ## Formations and the Captain, then the rules as text pages. Every page fits the panel at 1280x800 with the 18 px font.
 ## Keys come from the InputMap, numbers and terrain rules from GameData: the text follows the rules.
@@ -1022,8 +1004,8 @@ static func help_tables() -> Array[Dictionary]:
 	var abilities := GameData.hero_abilities() # the first one is the key's
 	var captain: Array = [
 		["Switch Captain mode and Command mode", h.call(&"mode"), [&"mode"], "crown", "Hero or command", [k.call(&"mode")]],
-		[_ability_names(0), h.call(&"ability"), [&"ability"], "war_cry", "First ability", [k.call(&"ability")]],
-		[_ability_names(1), h.call(&"ability_2"), [&"ability_2"], "flame", "Second ability", [k.call(&"ability_2")]],
+		["Your hero's first ability", h.call(&"ability"), [&"ability"], "war_cry", "First ability", [k.call(&"ability")]],
+		["His other skills and spells. One with a place to aim at: point, then left click; right click puts it away", " · ".join(Controls.ABILITIES.slice(1).map(k)), Controls.ABILITIES.slice(1), "flame", "Skills and spells", [k.call(&"ability_2")]],
 		["The Captain fights by himself and uses his abilities, on and off; the move keys still steer him", "the button on his card · %s" % k.call(&"hero_auto"), [&"hero_auto"], "sword", "Hero fights alone", [k.call(&"hero_auto")]],
 		["Stop the clock; orders, selection and the camera still work", "the Pause button · %s" % k.call(&"tactical_pause"), [&"tactical_pause"], "pause", "Stop the clock", [k.call(&"tactical_pause")]],
 		["Twice the speed, and back", "the Fast button · %s" % k.call(&"fast"), [&"fast"], "fast", "Double speed", [k.call(&"fast")]],

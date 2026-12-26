@@ -14,7 +14,7 @@ signal ability_pressed(index: int) # battle mode: the person pressed this Captai
 
 const FACE := 72.0 # the face picture
 const STAR := 18.0 # the gold mark of a pending level pick
-const ABILITY := 40.0 # an ability button, round
+const ABILITY := 34.0 # an ability button, round
 
 var _c: Campaign
 var _id := -1
@@ -130,7 +130,7 @@ func _init() -> void:
 	hp_row.add_child(_hp)
 	_hp_text = UiTheme.label(hp_row, "", 18, UiTheme.TEXT)
 	_ability_row = HBoxContainer.new()
-	_ability_row.add_theme_constant_override("separation", 8)
+	_ability_row.add_theme_constant_override("separation", 5)
 	col.add_child(_ability_row)
 	_auto = UiTheme.button(col, "Fights by himself", Vector2(0, 34), "The Captain fights and uses his abilities by himself, on and off")
 	_auto.name = "Auto"
@@ -298,7 +298,7 @@ func _refresh_ability_buttons() -> void:
 		btn.wait = wait
 		btn.wait_total = ab.wait
 		btn.seconds.text = str(ceili(wait)) if wait > 0.0 else ""
-		btn.tooltip_text = ab.name if wait <= 0.0 else "%s (%d s)" % [ab.name, ceili(wait)]
+		btn.tooltip_text = (ab.name if wait <= 0.0 else "%s (%d s)" % [ab.name, ceili(wait)]) + "\n" + ab.desc
 		btn.queue_redraw()
 
 

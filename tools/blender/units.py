@@ -2737,7 +2737,7 @@ def martyr_ram(m):
             arm(m, L, (.26, -.40, 1.06), "sallow", "bone", "skin", r=.05)
 
 
-NO_VARIANTS = ("captain_general", "engine_master", "grand_lancer", "navigator", "great_cannon", "hero", "marshal", "ranger", "cairn_lord", "pale_herald", "grave_warden", "brood_chief", "stone_seer", "howl_mother", "ash_prophet", "pyre_marshal", "veil_mother", "castellan", "bone_reeve", "sky_reader", "chain_warden", "ram", "martyr_ram", "mangonel", "bone_catapult", "rock_thrower", "ribauldequin", "centaur_bow")  # one look only: the Captain, the heroes, engines (their crew are tiny), a horned half-man
+NO_VARIANTS = ("captain_general", "engine_master", "grand_lancer", "navigator", "great_cannon", "hero", "marshal", "ranger", "cairn_lord", "pale_herald", "grave_warden", "brood_chief", "stone_seer", "howl_mother", "ash_prophet", "pyre_marshal", "veil_mother", "castellan", "lamp_bearer", "bone_reeve", "sky_reader", "chain_warden", "ram", "martyr_ram", "mangonel", "bone_catapult", "rock_thrower", "ribauldequin", "centaur_bow")  # one look only: the Captain, the heroes, engines (their crew are tiny), a horned half-man
 
 
 def write_variants(keys, n):
@@ -4158,6 +4158,46 @@ def castellan(m):
     for k in (-1, 0, 1):
         m.limb(ring_c + V((k * .03, 0, -.052)), ring_c + V((k * .05, -.01, -.19)), .010, .010, "steel", n=3)
         m.box(ring_c + V((k * .05 + .014, -.01, -.18)), (.035, .012, .03), "steel")
+
+
+@unit("lamp_bearer", "Lamp Bearer", "player")
+def lamp_bearer(m):
+    m.scale = FOOT * 1.06
+    # the holds' own caster: a long wool robe under a steel gorget, a crown of candles on the hood, a great lamp standing on a staff and two small ones on its yoke
+    n = 8
+    jit = (0, .08, .03, .12, .05, .10, .0, .07)
+    bot = [p + V((0, 0, jit[i])) for i, p in enumerate(ring(0, .02, .0, .34, .29, n))]
+    m.loft([bot, ring(0, .02, .16, .29, .24, n), ring(0, 0, .95, .17, .13, n), ring(0, 0, 1.30, .22, .14, n), ring(0, -.01, 1.47, .11, .10, n)],
+           ["mud", "cloth", "cloth", "cloth"])
+    m.box((0, -.165, .78), (.17, .02, .72), "team", rot=(.07, 0, 0))  # the stole down the front
+    belt(m, "leather", w=.37, d=.29)
+    skirt(m, "team", 1.49, 1.06, .23, .16, n=8, flare=1.5, mud=None, jit=(0, .09, .02, .12, .04, .1, .0, .07))  # mantle
+    m.lathe([(.23, -.05), (.19, .02), (.12, .07)], 8, "steel", X((0, -.01, 1.47)))  # gorget over the mantle
+    head(m, 1.61)
+    hood(m, "cloth_dark", 1.63)
+    m.lathe([(.132, -.015), (.140, .0), (.132, .015)], 10, "brass", X((0, -.01, 1.70)))  # the circlet that carries the candles
+    for k in range(6):
+        a = k * pi / 3 + pi / 6
+        c = V((.128 * cos(a), -.01 + .128 * sin(a), 1.70))
+        m.limb(c, c + V((0, 0, .11)), .018, .016, "bone", n=5)
+        m.limb(c + V((0, 0, .105)), c + V((0, 0, .165)), .014, 0, "lamp", n=4)
+    hand = arm(m, R, (-.30, -.34, 1.18), "cloth", "steel", "skin", r=.050)
+    d = V((0, -.05, 1)).normalized()
+    with m.carry(hand):
+        a, b = V(hand) - d * 1.02, V(hand) + d * 1.02
+        m.limb(a, b, .026, .024, "wood", n=6)
+        lantern(m, b + d * .52, 1.65)  # its foot stands on the end of the staff
+        m.limb(b, b + d * .19, .05, .045, "bone", n=6)  # the thick candle its light stands on
+        m.lathe([(.03, -.10), (.055, -.02), (.10, .0), (.10, .02)], 6, "steel", X(b))  # the socket under it
+        y = V(hand) + d * .84
+        m.limb(y - V((.25, 0, 0)), y + V((.25, 0, 0)), .016, .016, "steel", n=5)  # the yoke
+        for sx in (L, R):
+            m.limb(y + V((sx * .15, 0, 0)), V(hand) + d * .98, .010, .010, "steel", n=3)
+            lantern(m, y + V((sx * .24, 0, 0)), .85)
+    arm(m, L, (.24, -.42, 1.26), "cloth", "steel", "skin", r=.050, hint=(0, .3, -1))  # open hand
+    m.limb((.15, -.13, .98), (.17, -.17, .90), .012, .012, "leather", n=3)  # the strap of the prayer book
+    m.box((.17, -.185, .82), (.13, .05, .17), "leather")
+    m.box((.17, -.212, .82), (.03, .012, .15), "brass")
 
 
 @unit("bone_reeve", "Bone Reeve", "enemy")

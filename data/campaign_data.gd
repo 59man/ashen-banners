@@ -1165,7 +1165,8 @@ const AI := {
 ## count to the power 1 + this in a town's score, so the weakest seen town wins over a richer, harder one (hard 0.5).
 ## `flank_engaged`: the share of the infantry in contact that sends the riders in (hard 0.1: earlier). `clump`: a mage
 ## casts an area spell at the foe group that covers the most foes, not the nearest (hard). `ability_bands`: the hero uses
-## a ready ability when this many foe bands are near it (hard 3; 0 never, as before). `patient`: at even odds the side that
+## a ready ability when this many foe bands are near it (hard 3; 0 never, as before). `powers`: he uses the skills and spells
+## his level-ups gave him (all but easy). `patient`: at even odds the side that
 ## would attack (not the holder) holds and shoots instead, until the stall rule closes (hard; measured on the mirror,
 ## the one knob that wins it). The ranged bands no longer follow `focus` into the melee: that lost the mirror.
 const AI_LEVELS := {
@@ -1185,6 +1186,7 @@ const AI_LEVELS := {
 		flank_engaged = GameData.AI_FLANK_ENGAGED,
 		clump = false,
 		ability_bands = 0,
+		powers = false,
 		patient = false,
 		pressure_cap = 1.0, # PLAY-12: the most the computer's income pressure reaches (easy 1 = none; AI.pressure_turn and pressure_rate set when and how fast)
 	},
@@ -1204,6 +1206,7 @@ const AI_LEVELS := {
 		flank_engaged = GameData.AI_FLANK_ENGAGED,
 		clump = false,
 		ability_bands = 0,
+		powers = true,
 		patient = false,
 		pressure_cap = 1.5, # PLAY-12: the most the computer's income pressure reaches (easy 1 = none; AI.pressure_turn and pressure_rate set when and how fast)
 	},
@@ -1223,6 +1226,7 @@ const AI_LEVELS := {
 		flank_engaged = 0.1,
 		clump = true,
 		ability_bands = 3,
+		powers = true,
 		patient = true,
 		pressure_cap = 2.0, # PLAY-12: the most the computer's income pressure reaches (easy 1 = none; AI.pressure_turn and pressure_rate set when and how fast)
 	},

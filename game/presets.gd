@@ -208,6 +208,8 @@ static func built(sides: Array[Dictionary], ground: String, siege: Dictionary, s
 		person = person or human
 		var hero: String = String(d.get("hero", GameData.FACTIONS[d.faction].hero))
 		st.sides.append(_side(d.faction, "human" if human else "ai", hero, d.units.duplicate(), Vector2.ZERO))
+		if hero != "": # nobody rises in level here: he brings all he can learn (note 110)
+			st.sides[-1].abilities = GameData.all_abilities(hero)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	if ground == "siege":

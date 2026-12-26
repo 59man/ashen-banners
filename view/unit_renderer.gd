@@ -252,6 +252,15 @@ func play(event: Dictionary) -> void:
 			var c: Slot = _slots.get(event.get("caster", -1))
 			if c != null and c.dying < 0.0:
 				_play_once(c, GameData.clip_for(c.rig, "cast"))
+		"power": # a hero's skill or spell: his blow, his shot, a throw, or the gesture of a spell
+			var h: Slot = _slots.get(event.caster)
+			if h != null and h.dying < 0.0:
+				var a: Dictionary = GameData.ABILITIES[event.power]
+				var kind: String = a.get("kind", "call")
+				if kind == "strike" or kind == "shot":
+					_play_once(h, _blow_of(h, kind == "shot"))
+				else:
+					_play_once(h, GameData.clip_for(h.rig, "throw" if a.get("look", "") in ["spear", "bomb"] else "cast"))
 		"gate_hit": # the ram's swing (a `hit` may come with it: a ram already swinging is left)
 			var r: Slot = _slots.get(event.get("attacker", -1))
 			if r != null and r.once.is_empty() and r.dying < 0.0:

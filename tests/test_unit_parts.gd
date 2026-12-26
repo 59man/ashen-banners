@@ -20,6 +20,7 @@ const EXACT := {
 	"veil_mother": [3, 4],
 	"shooter": [3, 4],
 	"lamp_sister": [3, 4],
+	"lamp_bearer": [3, 4],
 	"corpse_candle": [3, 4],
 	"rot_cantor": [3, 4],
 	"pyre_priest": [3, 4],
