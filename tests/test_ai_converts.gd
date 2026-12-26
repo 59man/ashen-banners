@@ -37,6 +37,14 @@ func test_ai_places_converts() -> void:
 	var size := Regiments.size_of(unit)
 	c.state.factions[cult].converts = size * 3 + 7
 	var before := _men(c, cult)
+	for ct: Dictionary in c.state.cities: # nothing thin, so nothing is kept for refilling
+		for reg: Dictionary in ct.garrison_regiments:
+			reg.men = Regiments.size_of(reg.key)
+	for a: Dictionary in c.state.armies:
+		for reg: Dictionary in a.regiments:
+			reg.men = Regiments.size_of(reg.key)
+	T.eq(c.refill_need(cult), 0, "setup: all full")
+	before = _men(c, cult)
 	CampaignAI.take_turn(c, cult)
 	T.eq(
 		c.converts_of(cult),
@@ -54,6 +62,6 @@ func test_ai_pool_stays_small() -> void:
 		c.state.factions[cult].converts += 23 # a battle's worth every turn
 		CampaignAI.take_turn(c, cult)
 		T.ok(
-			c.converts_of(cult) < size,
-			"turn %d: the pool is under one regiment (%d)" % [turn, c.converts_of(cult)],
+			c.converts_of(cult) < size + c.refill_need(cult),
+			"turn %d: the pool is under one regiment and what refilling needs (%d)" % [turn, c.converts_of(cult)],
 		)

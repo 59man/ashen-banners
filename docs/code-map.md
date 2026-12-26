@@ -230,6 +230,7 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
   regiment); `Minimap` has y down, as the 3D view; `Campaign.meat_due`; `no_refill` in a city's or a camp's block (the refill switch);
   `Campaign.refill_plan` (what each regiment below full gains, for how much, or why not), applied by `refill` and shown by `refill_forecast` as the +N on
   the cards (`UnitCard.set_refill`);
+  the resource of a faction (note 120): `CampaignData.resource(kind)`, `Campaign.resource_key / store / resource_income / resource_due / refill_need`; the computer reads `CampaignAI._short_of_resource`;
   `MapView._build_beyond` (dark land round the map), `PIN_FIGURE` (banners of one size), `army_in_town` / `town_foot` (the plate leaves
   the army's number free); `MapScreen.ZOOM_OUT`.
 - Trees and the Captain (2026-12-23): `view/tree.gdshader` on every tree of a battle; `BattleView.see_through(pos)` thins what stands

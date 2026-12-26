@@ -32,6 +32,7 @@ const KINDS: Array[String] = [
 	"meat",
 	"coal",
 	"convert",
+	"grain",
 	"ladder",
 	"banner",
 	"march",
@@ -518,6 +519,14 @@ static func draw(ci: CanvasItem, rect: Rect2, kind: String, colour := Ink.INK, s
 			poly.call([p.call(0.5, 0.3), p.call(0.72, 0.56), p.call(0.82, 0.94), p.call(0.18, 0.94), p.call(0.28, 0.56)], Color("#6a4a5a"))
 			ci.draw_circle(p.call(0.5, 0.5), 0.1 * s, Ink.INK, true, -1.0, true)
 			poly.call([p.call(0.5, 0.02), p.call(0.6, 0.16), p.call(0.5, 0.3), p.call(0.4, 0.16)], GOLD)
+		"grain": # a tied sack with an ear lying on it (the Lantern Holds' store, owner note 120)
+			poly.call([p.call(0.38, 0.3), p.call(0.62, 0.3), p.call(0.86, 0.6), p.call(0.8, 0.94), p.call(0.2, 0.94), p.call(0.14, 0.6)], Color("#a98a58"))
+			poly.call([p.call(0.3, 0.08), p.call(0.7, 0.08), p.call(0.6, 0.28), p.call(0.4, 0.28)], Color("#a98a58"))
+			ln.call([p.call(0.34, 0.29), p.call(0.66, 0.29)], Ink.INK, W)
+			ln.call([p.call(0.5, 0.86), p.call(0.5, 0.46)], GOLD, W)
+			for k in 3:
+				for side in [-1.0, 1.0]:
+					ln.call([p.call(0.5, 0.6 + k * 0.1), p.call(0.5 + side * 0.15, 0.5 + k * 0.1)], GOLD, W)
 		"pause": # the clock's buttons (TopBar)
 			for x in [0.2, 0.58]:
 				ci.draw_colored_polygon(PackedVector2Array([p.call(x, 0.16), p.call(x + 0.22, 0.16), p.call(x + 0.22, 0.84), p.call(x, 0.84)]), colour)

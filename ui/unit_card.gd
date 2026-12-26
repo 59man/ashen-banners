@@ -409,8 +409,8 @@ static func refill_words(row: Dictionary) -> String:
 	if row.men <= 0:
 		return "No new men next turn: %s." % row.why
 	var price: String = "%d gold" % row.gold if row.gold > 0 else "no gold"
-	if row.bones > 0:
-		price += " and %d bones" % row.bones
+	if row.store > 0:
+		price += " and %d %s" % [row.store, row.key]
 	return "Next turn +%d men for %s, full in %d %s." % [row.men, price, row.turns, "turn" if row.turns == 1 else "turns"]
 
 

@@ -81,7 +81,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 117. Town screen: buildings stand in the ground, not over it (contact edge, earth, path to the door), all four towns; a brighter night.
 - [ ] 118. Town screen: people walk between places chosen by lot and go into buildings; guards on the wall, before the gates and the keep. With 117.
 - [ ] 119. Town screen: one special scene for each faction (the Covenant worships its deity). Ideas in the note, for him to choose from first. With 118. **All five scenes approved (2026-12-26).**
-- [ ] 120. One special resource for each faction (bones, coal, meat, converts, grain for the Lantern Holds: his yes, 2026-12-26) pays for refilling regiments; clear in the top bar beside the gold.
+- [x] 120 (built 2026-12-26). One special resource for each faction (bones, coal, meat, converts, grain for the Lantern Holds: his yes, 2026-12-26) pays for refilling regiments; clear in the top bar beside the gold.
 - [x] 121 (built 2026-12-26). A switch that is off shows a clear empty box, not nothing; in the theme, for every switch. Small: with the bugs.
 - [x] 122 (built 2026-12-26). **Bug:** men on the march move unnaturally. First after the merge of 115 and 116, which change the same thing: film it, measure, fix the cause.
 - [x] 123 (built 2026-12-26). **Bug:** battle music and the defeat or victory music play at once: the battle music fades out first. Small: right after 122.

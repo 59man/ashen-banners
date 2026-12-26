@@ -222,6 +222,7 @@ static func pages(kind := "") -> Array[String]:
 		rule = _bones_rule(kind)
 	if CampaignData.economy(kind).get("coal", false):
 		rule += "\n" + _coal_rule(kind)
+	rule += "\n" + _resource_rule(kind)
 	t += rule + "\n"
 	t += "Waiting is not safe: from turn %d computer income grows %d %% a turn, up to %s times on Hard, %s on Normal.\n" % [
 		CampaignData.AI.pressure_turn,
@@ -250,7 +251,7 @@ static func pages(kind := "") -> Array[String]:
 				classes.append(cls)
 		if not classes.is_empty():
 			hires.append("the %s hires %s troops" % [String(CampaignData.buildings_of(kind)[key].name).to_lower(), " and ".join(classes)])
-	t += "The garrison panel: the cards on top hire a regiment of that type for the price shown, or as many tens of men as your gold pays for, the hire price a man (%s; a card that cannot be hired says why when you hover it: %s; each at the level the reason names). Under them the garrison is on the left and the army standing here on the right, one card per regiment: its men are the number and the bar shows how full it is. Click a card to move that regiment to the other side, Shift-click to move every regiment of that type. A mauled regiment in a town that has the building which hires its type gets men back at the start of each of your turns, %d %% of a full regiment, at the hire price a man while the gold lasts (not in a besieged town). The sign on its card shows how many come next turn, for example +15; a grey +0 means none, and pointing at the card says why. A Merge plate under a regiment that is not full, when another of its type stands in the same list, pours the smallest other one into it, so half-empty regiments become one. A Promote plate under a garrison card turns that whole regiment into the type above it, at its promotion price a man; a type with two choices has a plate for each, named after its target, at the same price (it is in the tooltip), so you choose how the army grows. %s Raise an army (%d gold, a city with barracks) puts a new army led by a captain in the town: move troops into it (it cannot march empty), or it disbands when your turn ends. A faction may have one army more than the cities it holds; every faction, the computer too, raises armies by the same rule. With several of your armies in the town, the list beside the Army heading picks the one shown. Without the mouse: arrows choose a card, %s uses it (one regiment), %s or %s closes the panel.\n" % [
+	t += "The garrison panel: the cards on top hire a regiment of that type for the price shown, or as many tens of men as your gold pays for, the hire price a man (%s; a card that cannot be hired says why when you hover it: %s; each at the level the reason names). Under them the garrison is on the left and the army standing here on the right, one card per regiment: its men are the number and the bar shows how full it is. Click a card to move that regiment to the other side, Shift-click to move every regiment of that type. A mauled regiment in a town that has the building which hires its type gets men back at the start of each of your turns, %d %% of a full regiment while gold and store last (not in a besieged town; the price is on the page before). The sign on its card shows how many come next turn, for example +15; a grey +0 means none, and pointing at the card says why. A Merge plate under a regiment that is not full, when another of its type stands in the same list, pours the smallest other one into it, so half-empty regiments become one. A Promote plate under a garrison card turns that whole regiment into the type above it, at its promotion price a man; a type with two choices has a plate for each, named after its target, at the same price (it is in the tooltip), so you choose how the army grows. %s Raise an army (%d gold, a city with barracks) puts a new army led by a captain in the town: move troops into it (it cannot march empty), or it disbands when your turn ends. A faction may have one army more than the cities it holds; every faction, the computer too, raises armies by the same rule. With several of your armies in the town, the list beside the Army heading picks the one shown. Without the mouse: arrows choose a card, %s uses it (one regiment), %s or %s closes the panel.\n" % [
 		_regiments(kind),
 		", ".join(hires),
 		roundi(CampaignData.REFILL_SHARE * 100.0),
@@ -353,8 +354,8 @@ static func _horde_page(kind: String) -> String:
 		names.append(String(CampaignData.buildings_of(kind)[key].name).to_lower())
 	var t := "THE HORDE\n"
 	t += (
-		"This faction holds no towns: every army carries its own camp. Its camp has its own buildings (%s); the Encamp order lets the army raise them while it stays put (a march pauses the work), and %s opens the camp screen. The camp grows while its army is encamped (the core building rises, then the rest to its level) and hires its own troops for gold, a whole regiment at a time. While the army is encamped its regiments below full refill there too, for the hire price a man, if the camp has the building that hires them.\n"
-		% [", ".join(names), UiTheme.key_name(&"map_city")]
+		"This faction holds no towns: every army carries its own camp. Its camp has its own buildings (%s); the Encamp order lets the army raise them while it stays put (a march pauses the work), and %s opens the camp screen. The camp grows while its army is encamped (the core building rises, then the rest to its level) and hires its own troops for gold, a whole regiment at a time. While the army is encamped its regiments below full refill there too, if the camp has the building that hires them. %s\n"
+		% [", ".join(names), UiTheme.key_name(&"map_city"), _resource_rule(kind)]
 	)
 	t += (
 		"Gold and meat come from the land: a horde standing in foe land (within %d cells of a foe town) eats free and may Raid for %d gold and %d meat a turn, cutting that town's income by %d%%; the nearest town is the one raided, and the map marks this land in red round every town you know while a horde army is selected. Beating a town burns it: %d%% of its worth in gold and %d meat, and the town becomes a ruin any other faction may take and rebuild (a horde never holds one).\n"
@@ -443,6 +444,23 @@ static func _tiers() -> String:
 	return "A promotion needs the barracks at the level of the new type's tier: %s." % ", ".join(lvl)
 
 
+## What a thinned regiment's new men cost and where the faction's own resource comes from (owner note 120), from the data.
+static func _resource_rule(kind: String) -> String:
+	var r: Dictionary = CampaignData.resource(kind)
+	if r.is_empty():
+		return ""
+	var from: Array[String] = []
+	if r.city > 0:
+		from.append("each city gives %d a turn" % r.city)
+	for key: String in CampaignData.buildings_of(kind):
+		var b: Dictionary = CampaignData.buildings_of(kind)[key]
+		if b.has(r.key + "_income"):
+			from.append("a %s %s at its levels" % [b.name, " / ".join(b[r.key + "_income"].slice(1).map(str))])
+	return "Refilling: where it can be hired, a thinned regiment gains up to %d%% of its strength a turn, for %d%% of the hire price in gold and the rest in %s (%s)." % [
+		roundi(CampaignData.REFILL_SHARE * 100), roundi(CampaignData.REFILL_GOLD * 100), r.key, ", ".join(from),
+	]
+
+
 ## The Crown's coal (note 72), from the data.
 static func _coal_rule(kind: String) -> String:
 	var machines: Array[String] = []
@@ -452,12 +470,12 @@ static func _coal_rule(kind: String) -> String:
 			machines.append("a %s costs %d and burns %d a turn" % [u.name, u.coal, u.burn])
 	var mine: Dictionary = CampaignData.building(kind, "coal_mine")
 	return "Coal: a %s gives %s coal a turn at its levels (and some gold), and the campaign starts with %d. Machines need it: %s, only in a turn in which their army marches. With less in store than all your machines in armies burn, armies with machines march at half speed. They fight as well without it." % [
-		mine.name, " / ".join(mine.coal_income.slice(1).map(str)), CampaignData.START_COAL, ", ".join(machines),
+		mine.name, " / ".join(mine.coal_income.slice(1).map(str)), CampaignData.resource(kind).start, ", ".join(machines),
 	]
 
 
 ## The town page's rule paragraph for a faction whose economy runs on bones (the Dead, phase 8 Part 2), built from the
-## data (BONES_PER_MAN, START_BONES, a graveyard's `bones_income`, every `binding` list) so the numbers cannot drift.
+## data (BONES_PER_MAN, ECONOMY `resource`, a graveyard's `bones_income`, every `binding` list) so the numbers cannot drift.
 static func _bones_rule(kind: String) -> String:
 	var gives := ""
 	var binds: Array[String] = []
@@ -474,9 +492,9 @@ static func _bones_rule(kind: String) -> String:
 		"Bones: a battle pays this faction %s bones for each man of either side that fell (rounded down), each of its cities gives %d bones a turn, and its graveyards give more.%s It starts a campaign with %d bones. Bones are its coin beside gold: a troop costs its own bones a man (in the unit's data) and a little gold, and the hire cards of its towns show both prices. It pays no upkeep and needs no food, so its troops never desert and its cities never starve. Binding: its buildings bind the men it may hold (%s); while its troops fill that cap nothing new can be hired, and nothing over it is ever taken away: the dead never desert or disband."
 		% [
 			_cost(CampaignData.BONES_PER_MAN),
-			CampaignData.CITY_BONES,
+			CampaignData.resource(kind).city,
 			gives,
-			CampaignData.START_BONES,
+			CampaignData.resource(kind).start,
 			", ".join(binds) + ".",
 		]
 	)

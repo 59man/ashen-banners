@@ -13,9 +13,10 @@ const SAVE_LOADABLE := 10
 const RECRUIT_BATCH := 10 # troops hired at once (a unit block's `batch` overrides it: mages 2, engines 1; Campaign.batch)
 const HIRE_STEP := 10 # a regiment the purse is too small for is hired in part: this many men or a multiple
 const REFILL_SHARE := 0.25 # share of a regiment's full size refilled per round in a town that hires its key
+const REFILL_GOLD := 0.25 # share of the hire price a refilled man costs in gold; the faction's own resource pays the rest (owner note 120, ECONOMY `resource`)
 const CITY_INCOME := 50 # gold per owned city per turn
 ## Bones (phase 8 Part 2, the Dead's economy, design C): BONES_PER_MAN bones per fallen man of either side in a battle a
-## bones faction took part in (Campaign.apply_result), and a graveyard's `bones_income` each round (Campaign.bones_income);
+## bones faction took part in (Campaign.apply_result), and a graveyard's `bones_income` each round (Campaign.resource_income);
 ## a troop costs its own `bones` a man (Campaign.bone_price) besides a little gold, and the faction's men are capped by its
 ## buildings' `binding` (Campaign.binding), the Dead's form of `support`: over it nothing new is hired (no desertion).
 ## First guesses (design Ruling 6): Task 4 tunes them with scripted campaigns.
@@ -27,15 +28,11 @@ const SUPPORT_BASE := 400
 const OVER_SUPPORT_UPKEEP := 3
 const DESERT_SHARE := 0.05
 const BONES_PER_MAN := 0.5 # bones a bones faction takes from each fall
-const START_BONES := 400 # bones a bones faction starts a campaign with (CampaignData.start_bones): three Ghoul regiments
 ## Converts (phase 8 Part 4, the Cult's economy, design E): a won battle gives the Cult's faction CONVERT_SHARE of the beaten
 ## men (living foes only, Campaign.convert_worth) and a town it takes CONVERT_TOWN[size] men. They wait in the faction's
 ## `converts` pool until placed (Campaign.place_converts) as free regiments of ECONOMY.convert_unit. First guess.
 const CONVERT_SHARE := 0.15
 const CONVERT_TOWN := { village = 40, town = 80, city = 140 }
-const START_COAL := 80 # coal a coal faction (the Crown, note 72) starts a campaign with: two steam carts
-const CITY_BONES := 20 # bones every city of a bones faction gives each round before its graveyard (its own dead; without it
-# a Dead faction that has not fought yet could never hire: a Ghoul regiment costs 120 bones)
 ## The Beasts' horde camp (phase 8 Part 3 Task 1): an army that encamps carries a camp whose buildings, recruits and growth
 ## stand in for a town. CAMP_GROWTH growth a turn the army stays encamped; CAMP_LEVELS[i] the growth at which the camp
 ## reaches level i + 1 (so its Den, the core building, may be raised: Campaign.can_build_camp). First guesses, Ruling 6.
@@ -499,6 +496,18 @@ const BUILDINGS := {
 ## `binding` cap and the graveyard the `bones_income` (design C); the keep's block repeats the base one so the cap sits on
 ## the building that stands in every city.
 static var FACTION_BUILDINGS := {
+	"humans": {
+		"farm": { # as the base one, and grain for the store
+			name = "Farm",
+			support = [0, 100, 250, 400],
+			grain_income = [0, 8, 16, 24],
+			levels = [
+				{ cost = 120, turns = 2, effect = "Supports {support} more troops, {grain_income} grain a turn" },
+				{ cost = 200, turns = 3, effect = "Supports {support} more troops, {grain_income} grain a turn" },
+				{ cost = 300, turns = 3, effect = "Supports {support} more troops, {grain_income} grain a turn" },
+			],
+		},
+	},
 	"dead": {
 		"keep": {
 			name = "Keep",
@@ -579,10 +588,11 @@ static var FACTION_BUILDINGS := {
 			name = "Den",
 			place = false,
 			core = true, # the camp's core building (the Keep's role): Campaign.can_build_camp
+			meat_income = [0, 10, 16, 24], # the pack hunts round a camp that stays (Campaign.resource_income)
 			levels = [
-				{ cost = 0, turns = 0, effect = "Other camp buildings up to level {level}" },
-				{ cost = 300, turns = 3, effect = "Other camp buildings up to level {level}" },
-				{ cost = 600, turns = 4, effect = "Other camp buildings up to level {level}" },
+				{ cost = 0, turns = 0, effect = "Other camp buildings up to level {level}; {meat_income} meat a turn while encamped" },
+				{ cost = 300, turns = 3, effect = "Other camp buildings up to level {level}; {meat_income} meat a turn while encamped" },
+				{ cost = 600, turns = 4, effect = "Other camp buildings up to level {level}; {meat_income} meat a turn while encamped" },
 			],
 		},
 		"pens": {
@@ -652,9 +662,10 @@ static var FACTION_BUILDINGS := {
 		"temple": {
 			name = "Temple",
 			piece = "sanctum",
+			converts_income = [0, 2, 4],
 			levels = [
-				{ cost = 250, turns = 3, effect = "Hires {troops}" },
-				{ cost = 450, turns = 4, effect = "Hires {troops}" },
+				{ cost = 250, turns = 3, effect = "Hires {troops}; {converts_income} converts a turn" },
+				{ cost = 450, turns = 4, effect = "Hires {troops}; {converts_income} converts a turn" },
 			],
 		},
 		"martyr_works": {
@@ -743,6 +754,9 @@ static func effect_text(key: String, level: int, kind := "") -> String:
 			income = _at(b.get("income", []), level),
 			bones_income = _at(b.get("bones_income", []), level),
 			coal_income = _at(b.get("coal_income", []), level),
+			grain_income = _at(b.get("grain_income", []), level),
+			meat_income = _at(b.get("meat_income", []), level),
+			converts_income = _at(b.get("converts_income", []), level),
 			binding = _at(b.get("binding", []), level),
 			support = _at(b.get("support", []), level),
 			armour = _at(b.get("armour", []), level),
@@ -805,23 +819,35 @@ static func _at(values: Array, level: int) -> int:
 ## troops pay gold upkeep and desert when it cannot be paid, `bones` = bones from the fallen and from graveyards (a troop's
 ## `bones` price, Campaign.bone_price), `binding` = the faction's men are capped by its buildings' `binding` lists,
 ## `horde` = the faction holds no towns and its armies carry a camp (phase 8 Part 3), `meat` = it raided and eats meat.
+## `resource` (owner note 120): the one store of its own every faction has besides gold, a faction field of that name. `start`: what a
+## campaign begins with; `city`: what each of its cities gives a round, besides the buildings with a `<key>_income` list; `per_gold`: what
+## a refilled man costs of it for each gold of his hire price, on top of what his kind costs of it when hired (`bones`, `coal`) and besides REFILL_GOLD of that price.
 const ECONOMY := {
+	"humans": {
+		grain = true, # stored from its farms
+		resource = { key = "grain", start = 100, city = 10, per_gold = 0.05 },
+	},
 	"crown": {
+		resource = { key = "coal", start = 80, city = 5, per_gold = 0.05 }, # the start: two steam carts
 		coal = true, # its machines cost coal (`coal` in GameData.UNITS) and burn it on the march (`burn`); a coal mine gives it
 	},
 	"dead": {
 		food = false,
 		upkeep = false,
 		bones = true,
+		# each city gives its own dead: without them a Dead faction that has not fought yet could never hire (a Ghoul regiment costs 120)
+		resource = { key = "bones", start = 400, city = 20, per_gold = 0.33 },
 		binding = true,
 	},
 	"beasts": {
 		upkeep = false, # no gold upkeep either (BUG-04: army_upkeep showed it while upkeep() was 0)
 		food = false, # a horde eats free in foe land and from its meat elsewhere, never from a town (design D)
 		horde = true, # no towns: every army carries its own camp (Campaign.is_horde, encamp, recruit_camp)
+		resource = { key = "meat", start = 300, city = 0, per_gold = 0.05 }, # its herds: the start host eats 4 a turn at home
 		meat = true, # its second store: taken by raiding and burning, spent on feeding the horde (phase 8 Part 3 Task 2)
 	},
 	"cult": {
+		resource = { key = "converts", start = 40, city = 2, per_gold = 0.06 }, # a convert is worth a zealot
 		converts = true, # beaten living foes and taken towns give converts (Campaign.apply_result, place_converts)
 		convert_unit = "zealot", # the troop a convert becomes, one full regiment at a time
 	},
@@ -838,14 +864,20 @@ static func camp_level(growth: int) -> int:
 	return lvl
 
 
-## The bones a faction of `kind` starts a campaign with: START_BONES for a faction whose economy runs on bones, else 0.
-static func start_bones(kind: String) -> int:
-	return START_BONES if economy(kind).get("bones", false) else 0
+## The special resource of faction `kind` (ECONOMY `resource`), { } for a neutral town.
+static func resource(kind: String) -> Dictionary:
+	return economy(kind).get("resource", { })
 
 
-## The coal a faction of `kind` starts a campaign with: START_COAL for one whose machines need it, else 0.
-static func start_coal(kind: String) -> int:
-	return START_COAL if economy(kind).get("coal", false) else 0
+## The stores a faction of `kind` starts a campaign with: every resource's field, all 0 but its own.
+static func start_stores(kind: String) -> Dictionary:
+	var out := { }
+	for k: String in ECONOMY:
+		out[ECONOMY[k].resource.key] = 0
+	var own := resource(kind)
+	if not own.is_empty():
+		out[own.key] = own.start
+	return out
 
 
 ## The economy of faction `kind`, its rules as switches; a kind with no block is the Humans' (`{ food = true }`).
@@ -1017,7 +1049,6 @@ const HOME := {
 	},
 	"beasts": {
 		gold = 800, # no town income: the horde starts with its plunder chest (phase 8 Part 3 Task 4 tune)
-		meat = 300, # its herds: the start host eats 4 a turn at home, so it can camp and grow before it must raid
 		town = false, # a horde: no town, no garrison, one army that carries its camp (phase 8 Part 3)
 		army = { brute = 120, centaur = 40, war_hound = 40 }, # its whole host: a town faction also has a garrison
 	},

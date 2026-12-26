@@ -60,10 +60,8 @@ var _focus_key := ""
 var _back: Button
 var _bar_name: Label
 var _bar_gold: Label
-var _bar_bones: Label
-var _bar_bone_icon: Ink.Symbol
-var _bar_converts: Label # a converts faction's pool (the Cult, phase 8 Part 4); hidden for the others
-var _bar_converts_icon: Ink.Symbol
+var _bar_store: Label
+var _bar_store_icon: Ink.Symbol
 var _place: Button # "Place converts" in the panel head: the pool becomes zealots in this town's garrison
 var _bar_upkeep: Label
 var _summary: Label
@@ -203,20 +201,7 @@ func refresh() -> void:
 	var ct: Dictionary = c.state.cities[city]
 	_bar_name.text = _place_title()
 	_bar_gold.text = "Gold %d" % _gold()
-	var bones := _bones()
-	_bar_bone_icon.visible = bones >= 0
-	_bar_bones.visible = bones >= 0
-	_bar_bones.text = "Bones %d" % bones if bones >= 0 else ""
-	if _burns_coal(): # the Crown's machines (note 72): the same place on the bar
-		_bar_bone_icon.kind = "coal"
-		_bar_bone_icon.visible = true
-		_bar_bones.visible = true
-		_bar_bones.text = "Coal %d" % c.coal(_owner())
-		_bar_upkeep.get_parent().move_child(_bar_upkeep, _bar_gold.get_index() + 1) # it is the gold's figure, not the coal's
-	var converts := _converts()
-	_bar_converts_icon.visible = converts >= 0
-	_bar_converts.visible = converts >= 0
-	_bar_converts.text = "Converts %d" % converts if converts >= 0 else ""
+	_show_store()
 	_bar_upkeep.text = _upkeep_text()
 	for key: String in _rows:
 		_update_row(key, ct, ct.buildings.get(key, 0))
@@ -579,14 +564,11 @@ func _build() -> void:
 	_summary = UiTheme.label(bar, "", UiTheme.FONT, UiTheme.TEXT) # garrison and army here
 	bar.add_child(Ink.Symbol.new("coin", UiTheme.TEXT, 26.0))
 	_bar_gold = UiTheme.label(bar, "", 22, UiTheme.TEXT)
-	_bar_bone_icon = Ink.Symbol.new("bone", UiTheme.TEXT, 26.0)
-	bar.add_child(_bar_bone_icon)
-	_bar_bones = UiTheme.label(bar, "", 22, UiTheme.TEXT) # a bones faction's store (phase 8 Part 2); hidden for the others
-	_bar_upkeep = UiTheme.label(bar, "", UiTheme.FONT, UiTheme.DIM) # after gold or bones, whose figure it is, never after converts
+	_bar_upkeep = UiTheme.label(bar, "", UiTheme.FONT, UiTheme.DIM) # beside the gold, whose figure it is
 	_bar_upkeep.mouse_filter = Control.MOUSE_FILTER_STOP # a Label ignores the pointer, and then shows no tooltip
-	_bar_converts_icon = Ink.Symbol.new("convert", UiTheme.TEXT, 26.0)
-	bar.add_child(_bar_converts_icon)
-	_bar_converts = UiTheme.label(bar, "", 22, UiTheme.TEXT)
+	_bar_store_icon = Ink.Symbol.new("bone", UiTheme.TEXT, 26.0)
+	bar.add_child(_bar_store_icon)
+	_bar_store = UiTheme.label(bar, "", 22, UiTheme.TEXT) # the faction's own resource (_show_store)
 	var help := UiTheme.button(bar, "Help", Vector2(96, 40))
 	help.name = "Help"
 	help.focus_mode = Control.FOCUS_NONE # the picture keeps the focus; H opens it too
@@ -737,13 +719,9 @@ func _refresh_camp() -> void:
 	var ct: Dictionary = _ct()
 	_bar_name.text = _place_title()
 	_bar_gold.text = "Gold %d" % _gold()
-	_bar_bone_icon.visible = false
-	_bar_bones.visible = false
+	_show_store()
 	_bar_upkeep.text = _upkeep_text()
-	_summary.text = "Meat %d     %s" % [
-		c.meat(_owner()),
-		"encamped" if ct.get("encamped", false) else "on the march",
-	]
+	_summary.text = "Encamped" if ct.get("encamped", false) else "On the march"
 	for key: String in _rows:
 		_update_row(key, ct, int(ct.buildings.get(key, 0)))
 	_lay_out()
@@ -1550,9 +1528,16 @@ func _gold() -> int:
 	return c.state.factions[owner].gold if owner >= 0 else 0
 
 
-## Whether the place's owner has machines that need coal (the Crown, note 72).
-func _burns_coal() -> bool:
-	return _owner() >= 0 and CampaignData.economy(c.faction_kind(_owner())).get("coal", false)
+## The owner's special resource on the bar: its sign, what is in store and what a round adds (owner note 120).
+func _show_store() -> void:
+	var key := c.resource_key(_owner())
+	_bar_store_icon.visible = key != ""
+	_bar_store.visible = key != ""
+	if key == "":
+		return
+	_bar_store_icon.kind = MapScreen.RES_SYMBOL[key]
+	_bar_store_icon.queue_redraw()
+	_bar_store.text = "%s %d (%+d)" % [key.capitalize(), c.store(_owner()), c.resource_income(_owner()) - c.resource_due(_owner())]
 
 
 ## The bones the place's owner holds; -1 when its economy has none (its bar shows gold and upkeep alone). Phase 8 Part 2.

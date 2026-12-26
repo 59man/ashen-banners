@@ -48,9 +48,9 @@ func test_the_dead_switches_are_data() -> void:
 	var humans := CampaignData.economy("humans")
 	T.eq(bool(humans.get("food", false)), true, "the Humans eat")
 	T.eq(bool(humans.get("bones", false)), false, "and take no bones")
-	T.eq(CampaignData.start_bones("dead"), CampaignData.START_BONES, "a bones faction starts with bones")
-	T.eq(CampaignData.start_bones("humans"), 0, "the others start with none")
-	T.eq(_camp().bones(1), CampaignData.START_BONES, "and the campaign gives them")
+	T.eq(CampaignData.start_stores("dead").bones, CampaignData.resource("dead").start, "a bones faction starts with bones")
+	T.eq(CampaignData.start_stores("humans").bones, 0, "the others start with none")
+	T.eq(_camp().bones(1), CampaignData.resource("dead").start, "and the campaign gives them")
 
 
 ## Every Dead troop carries its `bones` a man: the price a bones faction pays for it beside a small gold one.
@@ -130,7 +130,7 @@ func test_the_dead_never_desert() -> void:
 	_round(c)
 	T.eq(_counts(c.state.cities[CITY].garrison_regiments), before, "the round took nobody")
 	T.eq(int(c.stats.deserted.get(1, 0)), 0, "and no round of desertion was counted")
-	T.eq(c.state.factions[1].bones, 500 + c.bones_income(1), "no bones were spent on it, only the round's income came in")
+	T.eq(c.state.factions[1].bones, 500 + c.resource_income(1), "no bones were spent on it, only the round's income came in")
 
 
 ## A battle pays a bones faction for the fallen of both sides; a faction with no bones rule gets none.
@@ -159,16 +159,16 @@ func test_a_battle_with_forty_fallen_gives_the_dead_twenty_bones() -> void:
 func test_a_graveyard_gives_bones_each_round() -> void:
 	var c := _camp()
 	c.state.factions[1].bones = 0
-	var base := CampaignData.CITY_BONES * CITIES.size() # every Dead city gives its own dead
-	T.eq(c.bones_income(1), base, "no graveyard: the cities' base bones only")
+	var base: int = CampaignData.resource("dead").city * CITIES.size() # every Dead city gives its own dead
+	T.eq(c.resource_income(1), base, "no graveyard: the cities' base bones only")
 	_round(c)
 	T.eq(c.bones(1), base, "which the round pays")
 	c.state.cities[CITY].buildings.graveyard = 1
-	T.eq(c.bones_income(1), base + 20, "a graveyard level 1 adds 20")
+	T.eq(c.resource_income(1), base + 20, "a graveyard level 1 adds 20")
 	_round(c)
 	T.eq(c.bones(1), 2 * base + 20, "which the round pays")
 	c.state.cities[CITY].buildings.graveyard = 3
-	T.eq(c.bones_income(1), base + 70, "level 3 adds 70")
+	T.eq(c.resource_income(1), base + 70, "level 3 adds 70")
 	_round(c)
 	T.eq(c.bones(1), 3 * base + 90, "and the round pays that")
 
@@ -205,7 +205,7 @@ func test_the_help_tells_the_bones_rule() -> void:
 		t.contains("%s bones for each man" % String.num(CampaignData.BONES_PER_MAN, 1)),
 		"BONES_PER_MAN from the data",
 	)
-	T.ok(t.contains("starts a campaign with %d bones" % CampaignData.START_BONES), "START_BONES from the data")
+	T.ok(t.contains("starts a campaign with %d bones" % CampaignData.resource("dead").start), "START_BONES from the data")
 	T.ok(
 		t.contains("A Keep binds up to %d men" % int(CampaignData.building("dead", "keep").binding[-1])),
 		"the keep's binding from the data",
@@ -239,7 +239,7 @@ func test_refill_pays_bones_and_keeps_the_cap() -> void:
 	c.refill(1)
 	var men := Regiments.men(c.state.cities[CITY].garrison_regiments)
 	T.ok(men > 50, "with bones it refills")
-	T.eq(c.state.factions[1].bones, 100000 - (men - 50) * int(GameData.UNITS.swarm.bones), "and pays bones a man")
+	T.eq(c.state.factions[1].bones, 100000 - ceili((men - 50) * (GameData.UNITS.swarm.bones + GameData.UNITS.swarm.cost * CampaignData.resource("dead").per_gold)), "and pays bones a man, for his hire and most of his gold")
 
 
 ## Review fix: a besieged Dead town eats nothing, so its siege never starves it.

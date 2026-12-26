@@ -314,7 +314,7 @@ func test_a_new_turn_tells_what_happened() -> void:
 	var m := _map(c)
 	var said := " ".join(m._report._rows.get_children().map(func(b: Button) -> String: return b.text))
 	T.ok(m._report.visible and "Market level 2 built." in said, "the market: " + said)
-	T.ok("men join your regiments: %d gold." % (before - c.state.factions[0].gold) in said, "the refill and its price: " + said)
+	T.ok("men join your regiments: %d gold and " % (before - c.state.factions[0].gold) in said, "the refill and its price: " + said)
 	T.eq(c.take_news(0), [], "told once")
 	m._focus_cell = Vector2i.ZERO
 	m._report._rows.get_children().filter(func(b: Button) -> bool: return "Market" in b.text)[0].pressed.emit()

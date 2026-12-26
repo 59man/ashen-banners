@@ -1667,3 +1667,8 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
   heroes as pictures to choose from, and "Play this faction" in one click. The map is drawn in ink from the same ground the campaign uses (`ui/map_preview.gd`, `MapGrid`): woods, peaks, hills, marshes, rivers, the roads as they run, huts, and a castle
   under its banner for each home. A new faction needs only its `about` block.
 - The battle help's hero page no longer lists every skill (110 made it longer than the screen): the skill buttons' tooltips say it.
+- Resources (120): every faction has one besides gold, shown next to it in the top bar with next turn's change, and it pays for refilling regiments: grain (Lantern Holds), coal (Crown), bones (Hollow Host), meat (Kin), converts (Covenant).
+  `CampaignData.ECONOMY.<kind>.resource`: start, what a city gives, `per_gold`; a building adds its `<key>_income` (farm 8/16/24, mine 12/24/40, graveyard 20/40/70, den 10/16/24 while encamped, temple 2/4). A refilled man costs a quarter of his hire price in gold
+  (`REFILL_GOLD`) and his price x `per_gold` in the resource, plus his own bones or coal. What the next round needs (meat to eat, coal to march) is never spent on it. The computer wants a farm, graveyard or mine first when it runs short.
+- Measured, 20 campaigns by the computer (5 factions, 2 seeds, medium and large), mean men on turn 80 before and after: Lantern Holds 846 and 1067, Crown 346 and 481, Hollow Host 5428 and 6891, Kin 102 and 99, Covenant 1330 and 2160. All grow by about a
+  quarter to a third because refilling costs less gold; the Covenant grew more, so its price went from 0.04 to 0.06 converts a gold afterwards (not measured again: that comes with the prices of note 29).

@@ -431,15 +431,16 @@ static func _relief(c: Campaign, faction: int) -> int:
 
 ## A converts faction's pool (CampaignData.economy(kind).converts) is placed first every turn, before it builds and hires:
 ## into the muster town's garrison, else the first own town that is not under siege. Only a remainder under one regiment
-## stays in the pool, so it never grows past one army's worth (phase 8 Part 4 Task 2, Review Focus 5).
+## and what its thin regiments need for refilling (owner note 120) stay in the pool (phase 8 Part 4 Task 2, Review Focus 5).
 static func place_converts(c: Campaign, faction: int) -> void:
 	if not CampaignData.economy(c.faction_kind(faction)).get("converts", false) or c.converts_of(faction) <= 0:
 		return
+	var spare := c.converts_of(faction) - c.refill_need(faction)
 	var at: Array[int] = [muster(c, faction)]
 	for i in c.state.cities.size():
 		at.append(i)
 	for i in at:
-		if i >= 0 and c.state.cities[i].owner == faction and c.place_converts({ city = i }, c.converts_of(faction)) > 0:
+		if i >= 0 and c.state.cities[i].owner == faction and c.place_converts({ city = i }, spare) > 0:
 			return
 
 
@@ -1095,9 +1096,13 @@ static func _wanted(c: Campaign, faction: int) -> Array[String]:
 			var b: String = GameData.UNITS[k].get("recruit", { }).get("building", "")
 			if b != "" and b not in keys:
 				keys.append(b)
-	var fields: Array[String] = ["income", "bones_income", "coal_income", "support", "armour", "gate_hp"]
+	var own := c.resource_key(faction) + "_income"
+	var fields: Array[String] = ["income", own, "support", "armour", "gate_hp"]
 	if _near_support(c, faction):
-		fields = ["support", "income", "bones_income", "coal_income", "armour", "gate_hp"]
+		fields = ["support", "income", own, "armour", "gate_hp"]
+	if _short_of_resource(c, faction): # its regiments stay thin for want of it (owner note 120)
+		fields.erase(own)
+		fields.push_front(own)
 	var set := CampaignData.buildings_of(c.state.factions[faction].key)
 	for field: String in fields:
 		for key: String in set:
@@ -1123,12 +1128,12 @@ static func _needed(c: Campaign, faction: int, ci: int, key: String) -> bool:
 		return false
 	if hired > 0:
 		return level < hired
-	if b.has("support") or b.has("armour") or b.has("bones_income") or b.has("coal_income"):
+	if b.has("support") or b.has("armour") or b.has(c.resource_key(faction) + "_income"):
 		for ct: Dictionary in c.state.cities:
 			if ct.owner == faction and ct.building.get("key", "") == key:
 				return false
 	if b.has("support"):
-		return _near_support(c, faction)
+		return _near_support(c, faction) or b.has(c.resource_key(faction) + "_income") and _short_of_resource(c, faction)
 	if b.has("armour"):
 		return b.armour[mini(level + 1, b.armour.size() - 1)] > c.armour(faction)
 	return true
@@ -1140,6 +1145,11 @@ static func _near_support(c: Campaign, faction: int) -> bool:
 	if not CampaignData.economy(c.faction_kind(faction)).get("food", true):
 		return false
 	return c.feed(faction) >= CampaignData.AI.farm_near * c.support(faction)
+
+
+## Whether refilling would take more of the faction's own resource than it has and gets in a round.
+static func _short_of_resource(c: Campaign, faction: int) -> bool:
+	return c.refill_need(faction) > c.store(faction) + c.resource_income(faction) - c.resource_due(faction)
 
 
 ## The highest level of building `key` that a troop the faction hires needs, 0 when none does; the barracks at least 2

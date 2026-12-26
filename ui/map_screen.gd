@@ -55,8 +55,8 @@ const END_TURN := 92.0 # diameter of the round End turn button, over the minimap
 const ARMY_W := 700.0 # width of the army panel (it stays this wide on a wide screen: only the map widens)
 const HERO_W := 250.0
 const EVENT_W := 60.0 # width of the right-edge event-button strip
-const RESOURCES := ["food", "bones", "coal", "meat", "converts"] # economy stores shown after gold, in this order
-const RES_SYMBOL := { "gold": "coin", "food": "food", "bones": "bone", "coal": "coal", "meat": "meat", "converts": "convert" }
+const RESOURCES := ["bones", "coal", "meat", "converts", "grain", "food"] # after gold: the faction's own resource (owner note 120), then what its land feeds
+const RES_SYMBOL := { "gold": "coin", "food": "food", "bones": "bone", "coal": "coal", "meat": "meat", "converts": "convert", "grain": "grain" }
 
 var c: Campaign
 var selected := -1 # army id, -1 = none
@@ -211,20 +211,21 @@ func refresh() -> void:
 			continue
 		if key == "food":
 			label.text = str(roundi(c.support(cur)))
-		elif key == "bones":
-			label.text = str(c.bones(cur))
-		elif key == "coal":
-			label.text = str(c.coal(cur))
-		elif key == "meat":
-			label.text = str(c.meat(cur))
-		elif key == "converts":
-			label.text = str(c.converts_of(cur))
-		var eaten := c.meat_due(cur) if key == "meat" else c.coal_need(cur) if key == "coal" else 0
+			continue
+		label.text = str(c.store(cur))
+		var due := c.resource_due(cur)
+		var plan := c.refill_forecast(cur)
+		var refill := 0
+		for id: int in plan:
+			refill += plan[id].store
+		var gain := c.resource_income(cur) - due - refill
 		var change := _stat_slot[key].get_node("Row/Income") as Label
-		var given := c.coal_income(cur) if key == "coal" else 0
-		change.visible = eaten > 0 or given > 0
-		change.text = "%+d" % (given - eaten)
-		change.add_theme_color_override("font_color", UiTheme.DIM if int(label.text) >= eaten else UiTheme.BLOOD)
+		change.visible = true
+		change.text = "%+d" % gain
+		change.add_theme_color_override("font_color", UiTheme.BAR_WARN if c.store(cur) + gain < 0 else UiTheme.DIM if gain <= 0 else UiTheme.INCOME)
+		_stat_slot[key].tooltip_text = "%s\nNext turn: %d gained, %d %s, %d for refilling." % [
+			_stat_tip(key), c.resource_income(cur), due, "burnt if all machines march" if key == "coal" else "eaten" if key == "meat" else "used", refill,
+		]
 	_refresh_view()
 	_sync_marks()
 	_update_panels()
@@ -858,6 +859,8 @@ func _build_stat_slots(row: HBoxContainer) -> void:
 		var tip: String = _stat_tip(key)
 		var label := UiTheme.stat_slot(row, symbol, tip)
 		_stat_label[key] = label
+		if key != "food": # the two stores that are spent stand out (owner note 120)
+			label.add_theme_font_size_override("font_size", 27)
 		_stat_slot[key] = label.get_parent().get_parent() # the slot Panel
 		if key == "gold":
 			_bar_gold = label
@@ -872,14 +875,16 @@ func _stat_tip(key: String) -> String:
 			return "Gold: the faction's treasury. Pays upkeep, recruits and buildings."
 		"food":
 			return "Food: the troops the faction's lands can support each turn."
+		"grain":
+			return "Grain: stored from your towns and farms. New men for thinned regiments cost it, and a little gold."
 		"bones":
-			return "Bones: taken from the fallen and graveyards; they bind the Dead's men instead of gold."
+			return "Bones: taken from the fallen and graveyards; new troops and new men for thinned regiments cost them, and a little gold."
 		"coal":
-			return "Coal: dug in your mines. Machines cost coal and burn it on the march. The number beside it is what the mines give each turn less what your machines burn if all of them march; with less in store, armies with machines march at half speed."
+			return "Coal: dug in your mines. Machines cost coal and burn it on the march, and new men for thinned regiments cost it, and a little gold. With less in store, armies with machines march at half speed."
 		"meat":
-			return "Meat: taken by raiding and burning. The horde eats some each turn, none in foe land; with none left its men starve."
+			return "Meat: taken by raiding and burning. The horde eats some each turn, none in foe land; with none left its men starve. New men for thinned regiments cost it too, and a little gold; a camp that stays hunts for some."
 		"converts":
-			return "Converts: men won from beaten foes and taken towns. Place them as zealots in your own land."
+			return "Converts: men won from beaten foes and taken towns. Place them as zealots in your own land, or keep them: they join thinned regiments, for a little gold."
 		_:
 			return key
 

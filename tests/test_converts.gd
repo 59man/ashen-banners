@@ -15,7 +15,9 @@ func _plan(foe: String) -> Array[Dictionary]:
 
 
 func _camp(foe := "humans") -> Campaign:
-	return Campaign.from_state(Campaign.setup(1, "small", _plan(foe), "normal"))
+	var c := Campaign.from_state(Campaign.setup(1, "small", _plan(foe), "normal"))
+	c.state.factions[_idx(c, "cult")].converts = 0 # only what a test brings in
+	return c
 
 
 func _idx(c: Campaign, key: String) -> int:

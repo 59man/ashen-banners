@@ -68,7 +68,7 @@ static func create(campaign_seed: int) -> CampaignState:
 	rng.seed = campaign_seed
 	s.rng_state = rng.state
 	for f: Dictionary in CampaignData.START.factions:
-		s.factions.append(f.merged({ alive = true, bones = CampaignData.start_bones(String(f.key)), meat = 0, converts = 0, coal = CampaignData.start_coal(String(f.key)) }))
+		s.factions.append(f.merged(CampaignData.start_stores(String(f.key)).merged({ alive = true })))
 	var grid := MapGrid.of(s.map)
 	for c: Dictionary in CampaignData.START.cities:
 		s.add_city(c, grid)
@@ -247,10 +247,7 @@ static func from_dict(d: Dictionary) -> CampaignState:
 			mains[a.faction] = true
 		rec.merge(fresh) # only what is missing: a field already there wins
 	for f: Dictionary in s.factions:
-		f.bones = int(f.get("bones", 0)) # a save from before the Dead's economy (phase 8 Part 2): no bones
-		f.meat = int(f.get("meat", 0)) # a save from before the Beasts' plunder (phase 8 Part 3 Task 2): no meat
-		f.converts = int(f.get("converts", 0)) # a save from before the Cult's converts (phase 8 Part 4 Task 1): none
-		f.coal = int(f.get("coal", 0)) # a save from before the Crown's coal (note 72): none
+		f.merge(CampaignData.start_stores(String(f.key))) # a save from before its faction had a resource of its own (owner note 120) begins with the start's
 	for c: Dictionary in s.cities:
 		c.ruin = bool(c.get("ruin", false)) # a save from before the burn (phase 8 Part 3 Task 2): not a ruin
 		c.raided_by = int(c.get("raided_by", -1)) # ... and not raided

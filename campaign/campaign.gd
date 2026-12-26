@@ -42,7 +42,7 @@ static func from_state(s: CampaignState) -> Campaign:
 ## A new campaign from a plan (phase 8 Part 1 Task 2): `plan` lists one entry per home the map makes, in home order,
 ## each {key (a GameData.FACTIONS key), controller ("human"|"ai"|"absent"), hero (a hero type key, "" for the kind's
 ## first)}. A "human" or "ai" entry becomes a faction in a town (its kind's CampaignData.HOME, with its gold, its bones
-## (CampaignData.start_bones), buildings, garrison and one army; the army's champion is the plan's hero when it is a hero
+## and the like (CampaignData.start_stores), buildings, garrison and one army; the army's champion is the plan's hero when it is a hero
 ## type of the kind); any other
 ## controller is an absent faction: no faction, no city, no army, only its home slot is reserved and left empty. The
 ## map is MapGen.make(seed, size, plan.size()) (its size's range clamps the count) and the campaign's generator starts
@@ -72,11 +72,8 @@ static func setup(seed: int, size: String, plan: Array[Dictionary], difficulty: 
 			gold = start.gold,
 			home = m.homes[i],
 			alive = true,
-			bones = CampaignData.start_bones(key),
-			meat = int(start.get("meat", 0)), # the Beasts' second store (phase 8 Part 3 Task 2): taken by raiding and burning
-			converts = 0, # the Cult's pool (phase 8 Part 4 Task 1)
-			coal = CampaignData.start_coal(key), # the Crown's machines (note 72)
 		}
+		f.merge(CampaignData.start_stores(key)) # its special resource (owner note 120)
 		if entry.has("name"):
 			f.merge({ name = entry.name, colour = entry.colour })
 		s.factions.append(f)
@@ -467,18 +464,6 @@ func coal(faction: int) -> int:
 	return int(state.factions[faction].get("coal", 0)) if faction >= 0 else 0
 
 
-## The coal its mines give a coal faction each round.
-func coal_income(faction: int) -> int:
-	var kind := faction_kind(faction)
-	if not CampaignData.economy(kind).get("coal", false):
-		return 0
-	var n := 0
-	for c: Dictionary in state.cities:
-		if c.owner == faction:
-			n += int(CampaignData.building(kind, "coal_mine").coal_income[c.buildings.get("coal_mine", 0)])
-	return n
-
-
 ## The coal the machines of army `a` burn in a turn on the march.
 static func _burn_of(a: Dictionary) -> int:
 	var n := 0
@@ -505,15 +490,22 @@ func coal_price(faction: int, key: String, men: int) -> int:
 	return int(GameData.UNITS[key].get("coal", 0)) * men if CampaignData.economy(faction_kind(faction)).get("coal", false) else 0
 
 
-## A round's coal: what the armies that marched have burnt, then what the mines give.
-func _coal_round(faction: int) -> void:
+## The coal the armies of `faction` that marched this turn have burnt; 0 for a faction that has no coal rule.
+func _burnt(faction: int) -> int:
 	if not CampaignData.economy(faction_kind(faction)).get("coal", false):
-		return
-	var burnt := 0
+		return 0
+	var n := 0
 	for a: Dictionary in state.armies:
 		if a.faction == faction and a.points < army_points(a):
-			burnt += _burn_of(a)
-	state.factions[faction].coal = maxi(coal(faction) - burnt, 0) + coal_income(faction)
+			n += _burn_of(a)
+	return n
+
+
+## A round of the faction's own resource (owner note 120): what its marches burnt, then what its land and buildings give.
+func _resource_round(faction: int) -> void:
+	var key := resource_key(faction)
+	if key != "":
+		state.factions[faction][key] = maxi(store(faction) - _burnt(faction), 0) + resource_income(faction)
 
 
 ## The cells an army's champion adds to its sight (the `sight` effect), 0 without a hero.
@@ -1050,23 +1042,27 @@ func _own_troop(faction: int, key: String) -> bool:
 func refill(faction: int) -> void:
 	var joined := 0
 	var paid := 0
-	var plan := refill_plan(faction, state.factions[faction].gold, bones(faction))
+	var plan := refill_plan(faction, state.factions[faction].gold, store(faction) - resource_due(faction))
+	var key := resource_key(faction)
+	var spent := 0
 	for id: int in plan:
 		var row: Dictionary = plan[id]
 		row.reg.men += row.men
 		joined += row.men
 		paid += row.gold
 		state.factions[faction].gold -= row.gold
-		if row.bones > 0:
-			state.factions[faction].bones = bones(faction) - row.bones
+		spent += row.store
+	if spent > 0:
+		state.factions[faction][key] = store(faction) - spent
 	if joined > 0:
-		_tell(faction, "%d men join your regiments%s." % [joined, ": %d gold" % paid if paid > 0 else ""], NO_CELL, "up")
+		_tell(faction, "%d men join your regiments: %d gold and %d %s." % [joined, paid, spent, key], NO_CELL, "up")
 
 
-## What refill would do with `gold` and `bone_store` in hand, for every regiment of `faction` below full: id -> { reg, men, gold, bones (what it
+## What refill would do with `gold` and `in_store` of the faction's resource in hand, for every regiment of `faction` below full: id -> { reg, men, gold, store, key (what it
 ## gains and pays), turns (until it is full at this pace), why ("" or the reason it gains nothing) }. The oldest regiment is served first:
-## ceil(full x REFILL_SHARE) men at the hire price a man while the gold lasts; a bones faction also pays bones and stays under its binding cap.
-func refill_plan(faction: int, gold: int, bone_store: int) -> Dictionary:
+## ceil(full x REFILL_SHARE) men while both last: REFILL_GOLD of the hire price in gold, the rest in the faction's own resource (`store` of `key`;
+## owner note 120). A faction with a binding rule stays under its cap.
+func refill_plan(faction: int, gold: int, in_store: int) -> Dictionary:
 	var rows: Array[Dictionary] = []
 	for a: Dictionary in state.armies:
 		if a.faction == faction:
@@ -1077,8 +1073,9 @@ func refill_plan(faction: int, gold: int, bone_store: int) -> Dictionary:
 			for reg: Dictionary in state.cities[city].garrison_regiments:
 				rows.append({ reg = reg, why = _refill_in_town(city, reg.key) })
 	rows.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.reg.id < y.reg.id)
-	var needs_bones: bool = CampaignData.economy(faction_kind(faction)).get("bones", false)
-	var room := binding(faction) - bound(faction) if needs_bones else 1 << 30
+	var room := binding(faction) - bound(faction) if CampaignData.economy(faction_kind(faction)).get("binding", false) else 1 << 30
+	var key := resource_key(faction)
+	var per_gold: float = CampaignData.resource(faction_kind(faction)).get("per_gold", 0.0)
 	var out := { }
 	for row in rows:
 		var reg: Dictionary = row.reg
@@ -1088,39 +1085,40 @@ func refill_plan(faction: int, gold: int, bone_store: int) -> Dictionary:
 		var share := ceili(full * CampaignData.REFILL_SHARE)
 		row.men = 0
 		row.gold = 0
-		row.bones = 0
+		row.store = 0
+		row.key = key
 		row.turns = ceili((full - reg.men) / float(share))
 		out[reg.id] = row
 		if row.why == "" and not _own_troop(faction, reg.key):
 			row.why = "Troops of another faction do not refill"
 		if row.why != "":
 			continue
-		var price: int = GameData.UNITS[reg.key].cost
-		var bone: int = int(GameData.UNITS[reg.key].get("bones", 0)) if needs_bones else 0
+		var price: float = GameData.UNITS[reg.key].cost * CampaignData.REFILL_GOLD
+		var share_of: float = GameData.UNITS[reg.key].get(key, 0) + GameData.UNITS[reg.key].cost * per_gold
 		var men := mini(share, full - reg.men)
-		if price > 0 and gold / price < men:
-			men = gold / price
+		if price > 0.0 and floori(gold / price) < men:
+			men = maxi(floori(gold / price), 0)
 			row.why = "Not enough gold"
-		if bone > 0 and bone_store / bone < men:
-			men = bone_store / bone
-			row.why = "Not enough bones"
+		if share_of > 0.0 and floori(in_store / share_of) < men:
+			men = maxi(floori(in_store / share_of), 0)
+			row.why = "Not enough " + key
 		if room < men:
 			men = maxi(room, 0)
 			row.why = "The binding is at its limit"
 		if men > 0:
 			row.why = ""
 		row.men = men
-		row.gold = men * price
-		row.bones = men * bone
+		row.gold = ceili(men * price)
+		row.store = ceili(men * share_of)
 		gold -= row.gold
-		bone_store -= row.bones
+		in_store -= row.store
 		room -= men
 	return out
 
 
-## refill_plan as the next round will find the purse if nothing else is bought: today's gold and bones and what the round adds to them.
+## refill_plan as the next round will find the purse if nothing else is bought: today's gold and store and what the round adds to them.
 func refill_forecast(faction: int) -> Dictionary:
-	return refill_plan(faction, maxi(state.factions[faction].gold + income(faction) - upkeep(faction), 0), bones(faction) + bones_income(faction))
+	return refill_plan(faction, maxi(state.factions[faction].gold + income(faction) - upkeep(faction), 0), maxi(store(faction) - _burnt(faction), 0) + resource_income(faction) - resource_due(faction))
 
 
 ## "" when a regiment of `key` in the garrison of `city` (or in an own army there) refills, else the reason.
@@ -3335,21 +3333,51 @@ func support(faction: int) -> int:
 	return n
 
 
-## Bones a bones faction earns each round: every owned city and what its buildings with a `bones_income` list (a
-## graveyard) give at their levels. 0 for a faction whose economy does not run on bones.
-func bones_income(faction: int) -> int:
-	var n := 0
-	var kind := faction_kind(faction)
-	if not CampaignData.economy(kind).get("bones", false):
+## The field of the faction's special resource ("bones", "coal", "meat", "converts", "grain"), "" for no faction.
+func resource_key(faction: int) -> String:
+	return String(CampaignData.resource(faction_kind(faction)).get("key", "")) if faction >= 0 else ""
+
+
+## What the faction holds of its special resource.
+func store(faction: int) -> int:
+	var key := resource_key(faction)
+	return int(state.factions[faction].get(key, 0)) if key != "" else 0
+
+
+## What it gains of it each round: every city's `city`, and what buildings with a `<key>_income` list give at their levels, a
+## horde's camp buildings only while the army stays encamped.
+func resource_income(faction: int) -> int:
+	var key := resource_key(faction)
+	if key == "":
 		return 0
-	var set := CampaignData.buildings_of(kind)
+	var set := CampaignData.buildings_of(faction_kind(faction))
+	var n := 0
+	var places: Array[Dictionary] = []
 	for c: Dictionary in state.cities:
 		if c.owner == faction:
-			n += CampaignData.CITY_BONES
-			for key: String in set:
-				var b: Dictionary = set[key]
-				if b.has("bones_income"):
-					n += int(b.bones_income[c.buildings.get(key, 0)])
+			n += int(CampaignData.resource(faction_kind(faction)).city)
+			places.append(c.buildings)
+	for a: Dictionary in state.armies:
+		if a.faction == faction and a.get("camp", { }).get("encamped", false):
+			places.append(a.camp.buildings)
+	for built: Dictionary in places:
+		for b: String in set:
+			if set[b].has(key + "_income"):
+				n += int(set[b][key + "_income"][built.get(b, 0)])
+	return n
+
+
+## What the next round needs of it before anything else: the meat a horde eats, the coal the machines burn if they all march. Refilling leaves it alone.
+func resource_due(faction: int) -> int:
+	return meat_due(faction) + (coal_need(faction) if resource_key(faction) == "coal" else 0)
+
+
+## What refilling every regiment that could be refilled now would take of it, had the faction enough.
+func refill_need(faction: int) -> int:
+	var n := 0
+	var plan := refill_plan(faction, 1 << 30, 1 << 30)
+	for id: int in plan:
+		n += plan[id].store
 	return n
 
 
@@ -3694,10 +3722,7 @@ func _new_round() -> void:
 	for i in state.factions.size():
 		if state.factions[i].alive:
 			_pay(i)
-			var earned := bones_income(i) # a bones faction's graveyards (phase 8 Part 2): nothing for the others
-			if earned > 0:
-				state.factions[i].bones = bones(i) + earned
-			_coal_round(i) # what the Crown's machines burnt and its mines gave (note 72)
+			_resource_round(i)
 			refill(i)
 			_eat(i) # a horde feeds on its meat, free in foe land (phase 8 Part 3 Task 2)
 	for c: Dictionary in state.cities:

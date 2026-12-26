@@ -42,7 +42,7 @@ func test_refill_in_own_city() -> void:
 	var gold: int = c.state.factions[0].gold
 	c.refill(0)
 	T.eq(reg.men, 45, "30 of 60 gains a quarter of full")
-	T.eq(gold - c.state.factions[0].gold, 15 * GameData.UNITS.recruit.cost, "pays the hire price per man")
+	T.eq(gold - c.state.factions[0].gold, ceili(15 * GameData.UNITS.recruit.cost * CampaignData.REFILL_GOLD), "pays the hire price per man")
 
 
 func test_no_refill_without_building() -> void:
@@ -153,7 +153,7 @@ func test_a_horde_refills_in_its_camp() -> void:
 	c.refill(0)
 	var gained := ceili(full * CampaignData.REFILL_SHARE)
 	T.eq(reg.men, 1 + gained, "a quarter of the regiment joins in the camp")
-	T.eq(gold - c.state.factions[0].gold, gained * GameData.UNITS[key].cost, "for the hire price a man")
+	T.eq(gold - c.state.factions[0].gold, ceili(gained * GameData.UNITS[key].cost * CampaignData.REFILL_GOLD), "for a share of the hire price a man")
 	a.camp.no_refill = true
 	T.eq(c.refill_forecast(0)[reg.id].men, 0, "the camp's own switch holds it back")
 	a.camp.no_refill = false
@@ -175,4 +175,26 @@ func test_the_sign_says_what_the_round_brings() -> void:
 			var now: int = reg.men
 			T.eq(now - int(before[reg.id]), int(signs[reg.id].men), "%d gold: regiment %d gains what its sign said" % [gold, reg.id])
 			T.ok(signs[reg.id].men > 0 or signs[reg.id].why != "", "or it says why not")
-	T.eq(UnitCard.refill_words({ men = 15, gold = 45, bones = 0, turns = 3, why = "" }), "Next turn +15 men for 45 gold, full in 3 turns.", "the words")
+	T.eq(UnitCard.refill_words({ men = 15, gold = 45, store = 9, key = "grain", turns = 3, why = "" }), "Next turn +15 men for 45 gold and 9 grain, full in 3 turns.", "the words")
+
+
+## Owner note 120: every faction has one resource of its own; refilling costs it, never what the next round needs, and it comes in each round.
+func test_refilling_costs_the_factions_own_resource() -> void:
+	for kind: String in GameData.FACTIONS:
+		var r := CampaignData.resource(kind)
+		T.ok(r.get("start", 0) > 0 and CampaignData.start_stores(kind)[r.key] == r.start, "%s starts with a resource of its own" % kind)
+	var c := _camp()
+	var reg := _garrison(c, 0, "recruit", 30)
+	c.state.factions[0].grain = 0
+	c.refill(0)
+	T.eq(reg.men, 30, "no grain: no men")
+	T.eq(c.refill_forecast(0)[reg.id].key, "grain", "the sign names the resource")
+	c.state.factions[0].grain = 100
+	c.refill(0)
+	T.eq(reg.men, 45, "with grain they join")
+	T.eq(c.state.factions[0].grain, 100 - ceili(15 * GameData.UNITS.recruit.cost * CampaignData.resource("humans").per_gold), "and it is paid")
+	c.state.cities[0].buildings.farm = 1
+	T.eq(c.resource_income(0), 10 * c.state.cities.filter(func(x: Dictionary) -> bool: return x.owner == 0).size() + 8, "cities and farms give it")
+	var before := c.store(0)
+	c._resource_round(0)
+	T.eq(c.store(0), before + c.resource_income(0), "each round")
