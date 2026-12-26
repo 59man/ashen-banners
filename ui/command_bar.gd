@@ -356,7 +356,7 @@ func drop_waiting(from: int, to: int) -> void:
 		waiting_moved.emit(from, to)
 
 
-## Orders on or off: `orders` (anything selected), `shapes` (held troops selected, as the shape keys), `cry` the war
+## Orders on or off: `orders` (anything selected), `shapes` (the GameData.SHAPES keys the selection can take now, as the shape keys), `cry` the war
 ## cry's seconds left (0 ready, -1 no Captain to cry); `ability` the Captain's ability block (GameData.ABILITIES). `cry2` and
 ## `ability2` are the second ability's wait and block: its plate is shown only when the side has two (`ability2` not empty).
 ## What formation `k` changes, in numbers from its GameData.SHAPES block: "arrows -50 %, charges against it -50 %, speed -40 %".
@@ -365,6 +365,7 @@ static func shape_effect(k: String) -> String:
 	var out: Array[String] = []
 	for e: Array in [
 		["ranged_in", "arrows"],
+		["melee_in", "blows"],
 		["charge_taken", "charges against it"],
 		["charge_out", "its charge"],
 		["dmg_out", "damage"],
@@ -374,9 +375,10 @@ static func shape_effect(k: String) -> String:
 		var by := roundi((float(sh.get(e[0], 1.0)) - 1.0) * 100.0)
 		if by != 0:
 			out.append("%s %+d %%" % [e[1], by])
-	if sh.get("all_round", false):
-		out.append("no open flank")
-	return ", ".join(out)
+	if sh.has("charge_back"):
+		out.append("who runs into its front is run through")
+	var text := ", ".join(out)
+	return text if not sh.has("who") else "%s: %s" % [String(sh.who).capitalize().left(1) + String(sh.who).substr(1), text]
 
 
 ## 0 with no shot left, 1 below GameData.AMMO_LOW of them, else 2.
@@ -472,7 +474,7 @@ static func marks_text(d: Dictionary) -> String:
 ## `deploying` shows only the formation plates (the other orders wait for Start).
 func set_orders(
 	orders: bool,
-	shapes: bool,
+	shapes: Array,
 	cry: float,
 	deploying := false,
 	ability := { },
@@ -494,11 +496,11 @@ func set_orders(
 		elif a == &"ability_2":
 			on = cry2 == 0.0
 		elif String(a).begins_with("shape_"):
-			on = shapes
+			on = String(a).trim_prefix("shape_") in shapes
 		if p.disabled == on:
 			p.disabled = not on
 			if String(a).begins_with("shape_"):
-				p.tooltip_text = String(p.get_meta(&"tip")) + ("" if on else "\nOnly for a regiment that holds its place: Hold first")
+				p.tooltip_text = String(p.get_meta(&"tip")) + ("" if on else "\nNone selected can take it, or they do not hold their place: Hold first")
 			p.queue_redraw()
 	_set_ability(_plates[&"ability"], &"ability", ability, cry)
 	_set_ability(_plates[&"ability_2"], &"ability_2", ability2, cry2)

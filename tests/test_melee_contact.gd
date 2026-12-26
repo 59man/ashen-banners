@@ -249,7 +249,7 @@ func test_a_shape_breaks_out_when_it_attacks() -> void:
 		var a := ids(s, 0)
 		var b := ids(s, 1)
 		s.set_shape(0, a, shape)
-		s.set_shape(1, b, "wall") # the attacked regiment holds its place: it keeps its ranks
+		s.set_shape(1, b, "spears") # the attacked regiment holds its place: it keeps its ranks
 		s.attack(0, a, BattleSim.BAND_KEY + s.units[b[0]].band)
 		T.ok(to_contact(s), shape + ": they meet")
 		var until := s.time + 8.0
@@ -261,7 +261,10 @@ func test_a_shape_breaks_out_when_it_attacks() -> void:
 			alive += 0 if s.units[id].dead else 1
 			with += 1 if not s.units[id].dead and s.units[id].target != null else 0
 		T.ok(with >= 0.9 * alive, "%s: the attackers all go for a foe (%d of %d)" % [shape, with, alive])
-		T.ok(b.all(func(id: int) -> bool: return s.units[id].dead or not s.units[id].brawl), shape + ": the shield wall that holds keeps its ranks")
+		T.ok(
+			b.all(func(id: int) -> bool: return s.units[id].dead or s.units[id].pos.distance_to(s.units[id].slot) <= GameData.SHAPES.spears.engage + 2.0),
+			shape + ": the men of a spear wall that holds stay near their places",
+		)
 
 
 ## Owner note 66: the whole regiment fights. Two computer armies: of the foot in regiments that are in a melee, the share

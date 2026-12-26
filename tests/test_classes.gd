@@ -27,7 +27,7 @@ extends RefCounted
 const HASHES := {
 	skirmish = 112011081, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 621854210 (older changes: git log)
 	last_stand = 1650298689, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 2072372266 (older changes: git log)
-	mirror = 188508544, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 1193927070 (older changes: git log)
+	mirror = 254585174, # spears hold in a spear wall against riders (note 109, 2026-12-26) changed it on purpose, from 188508544 (older changes: git log)
 	field = 1792421880, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 2621383067 (older changes: git log)
 	siege = 2424269013, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 3442354696 (older changes: git log)
 	defence = 2961645087, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 919146154 (older changes: git log)

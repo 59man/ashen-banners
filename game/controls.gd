@@ -5,7 +5,7 @@ extends RefCounted
 ## Back / leave: Esc (continues from the pause panel, leaves from the result panel) and pad B; Enter only presses the focused button.
 ## Actions: move_*, select_1..9 (keys 1..9; the D-pad also takes 1..4), group_set_1..9 (Ctrl + 1..9, keyboard only), pick (X), pick_add (Y), clear_pick (B), hold, follow, charge, halt, ability (G, A), ability_2 (H, the second hero ability; keyboard only), show_range (hold Space, keyboard only), mode, pause, leave, reroll, cam_left/right (Q E and
 ## right stick x), cam_in/out (right stick y).
-## shape_<key> (F5 to F10: line, shield wall, loose, hollow square, ring, wedge; keyboard only).
+## shape_<key> (F5 to F8: line, shield wall, spear wall, wedge; keyboard only).
 ## pick_all_<all or class> (Ctrl + A, and Ctrl + the class's `pick` key): select the whole army or one kind of troop; Shift adds.
 ## run (F12: the selected regiments run or walk; keyboard only). Mouse, no action: right click orders (move, attack, aim), double right click runs.
 ## help_next / help_prev (Tab, Shift+Tab, RB, LB): turn the help pages while paused.
@@ -166,7 +166,7 @@ static func picking() -> bool:
 	)
 
 
-## The key of the `i`-th shape of GameData.SHAPES: F5, F6, F7 ... F10 (the help page names it from here too).
+## The key of the `i`-th shape of GameData.SHAPES: F5, F6 ... (the help page names it from here too).
 static func shape_keycode(i: int) -> Key:
 	return (KEY_F5 + i) as Key
 

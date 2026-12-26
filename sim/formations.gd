@@ -250,13 +250,10 @@ static func _loose(u: SimUnit) -> void:
 	u.rank_face = Vector2.ZERO
 
 
-## The formation shape `band` stands in (its shape if its troop's class takes it, else the line): file and row spacing,
-## and `figure` for a hollow square, ring or wedge.
+## The formation shape `band` stands in (its shape if its troop takes it, else the line): file and row spacing,
+## and `figure` for a wedge.
 static func _spacing(band: Dictionary) -> Dictionary:
-	var sh: Dictionary = GameData.SHAPES[band.shape]
-	var classes: Array = sh.get("classes", [])
-	var cls: String = GameData.UNITS[band.key].cls
-	return spacing_of(band.shape if classes.is_empty() or cls in classes else "line", band.key)
+	return spacing_of(band.shape if GameData.takes_shape(band.key, band.shape) else "line", band.key)
 
 
 static var _roomy := { } # [shape, troop] to its spacing, for the troops with `room`
@@ -294,10 +291,7 @@ static func rank_slots(sim: BattleSim, side: SimSide, b: int) -> void:
 		var list := []
 		for id in r:
 			list.append(units[id])
-		if fig == "wedge":
-			_wedge(list, a, f, sh)
-		else:
-			_hollow(list, a, f, sh, fig == "square")
+		_wedge(list, a, f, sh)
 	var inside := sim.inner.has_point(a) # a formation inside the walls keeps its slots inside them (see _keep_inside)
 	var room := sim.inner.grow(-BattleSim.PLACE_EDGE)
 	var lag := false
@@ -434,58 +428,6 @@ static func _row_width(row: Array, front: Dictionary) -> float:
 	for b: int in row:
 		w += front[b]
 	return w + GameData.BAND_GAP * maxi(row.size() - 1, 0)
-
-
-## `list` on the edge of a hollow square (`square`) or ring centred on `c`, turned along `f`: R = max(1, round(sqrt(n)
-## x HOLLOW_DEPTH)) nested ranks `row` apart, each with units in proportion to its length, `file` apart along it, the
-## first one in the middle of the front; each unit's slot_face points out. Returns the outer half size.
-static func _hollow(list: Array, c: Vector2, f: Vector2, sh: Dictionary, square: bool) -> float:
-	var n := list.size()
-	var file: float = sh.file
-	var row: float = sh.row
-	var ranks := maxi(1, roundi(sqrt(n) * GameData.HOLLOW_DEPTH))
-	var k := 8.0 if square else TAU # perimeter per unit of half size (half side or radius)
-	# outer half size so that the ranks' perimeters hold n units `file` apart; never under half a file
-	var h0 := maxf((n * file / k + row * ranks * (ranks - 1) / 2.0) / ranks, file * 0.5)
-	var total := 0.0
-	for j in ranks:
-		total += h0 - j * row
-	var across := f.orthogonal()
-	var done := 0 # units placed in the outer ranks
-	var sum := 0.0
-	for j in ranks:
-		var h := h0 - j * row
-		sum += h
-		var count := roundi(n * sum / total) - done
-		for i in count:
-			var t := float(i) / count # 0..1 round the rank, from the front middle
-			var p: Vector2 # local: x forward, y across
-			var out: Vector2
-			if square:
-				var a := t * 8.0 * h # metres along the edge: front half, left side, back, right side, front half
-				if a < h:
-					p = Vector2(h, a)
-					out = Vector2.RIGHT
-				elif a < 3.0 * h:
-					p = Vector2(h - (a - h), h)
-					out = Vector2.DOWN
-				elif a < 5.0 * h:
-					p = Vector2(-h, h - (a - 3.0 * h))
-					out = Vector2.LEFT
-				elif a < 7.0 * h:
-					p = Vector2(-h + (a - 5.0 * h), -h)
-					out = Vector2.UP
-				else:
-					p = Vector2(h, -h + (a - 7.0 * h))
-					out = Vector2.RIGHT
-			else:
-				out = Vector2.from_angle(t * TAU)
-				p = out * h
-			var u: SimUnit = list[done + i]
-			u.slot = c + f * p.x + across * p.y
-			u.slot_face = f * out.x + across * out.y
-		done += count
-	return h0
 
 
 ## `list` as a wedge turned along `f`: one unit at `c` (the point), each rank behind it one wider (`file` apart, `row`

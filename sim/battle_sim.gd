@@ -1109,7 +1109,7 @@ func hold_marks(side: int) -> Array[Dictionary]:
 
 ## The whole bands of the units `ids` (own, living, not routed, filtered as in order_units) take formation shape `shape`
 ## (a key of GameData.SHAPES; unknown: nothing happens, as for an empty selection). Bands that do not hold are halted
-## where they stand first. A band whose class the shape does not take (the wall is infantry only) stays in line. Routed
+## where they stand first. A band whose troop the shape does not take (GameData.takes_shape) stays in line. Routed
 ## men stay in their band, in no shape until they rally. No band is split (phase E).
 func set_shape(side: int, ids: Array[int], shape: String) -> void:
 	if not GameData.SHAPES.has(shape):
@@ -1127,7 +1127,7 @@ func set_shape(side: int, ids: Array[int], shape: String) -> void:
 	if not loose.is_empty():
 		halt_units(side, loose)
 	for b: int in bs:
-		s.bands[b].shape = shape
+		s.bands[b].shape = shape if GameData.takes_shape(s.bands[b].key, shape) else "line"
 		s.bands[b].dirty = true
 	for id in own:
 		units[id].shape = _unit_shape(units[id])
@@ -1153,8 +1153,7 @@ func _unit_shape(u: SimUnit) -> String:
 	var k: String = sides[u.side].bands[u.band].get("shape", "line")
 	if k == "line":
 		return k # most units, most of the time: no further lookups
-	var classes: Array = GameData.SHAPES[k].get("classes", [])
-	return k if classes.is_empty() or u.cls in classes else "line"
+	return k if GameData.takes_shape(u.key, k) else "line"
 
 
 ## True when `u` wavers: a living, unrouted troop of a WAVERING band. One test for the marks and the order menu counts.
@@ -2347,6 +2346,9 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 				_reach[u.id] = u.min_reach
 				_emptied.append(u.id)
 	dmg += imp
+	var back := 0.0 # what he runs onto: a spear wall's points
+	if t.shape != "line" and not swept and side == Combat.FRONT and not u.ranged and u.charge > 1.0 and u.run >= GameData.CHARGE_RUN and u.rest <= 0.0:
+		back = GameData.SHAPES[t.shape].get("charge_back", 0.0)
 	if not swept:
 		u.blocked = false
 		u.cooldown = u.attack_time * u.fx_attack
@@ -2382,6 +2384,8 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 		_shake(t, GameData.MORALE.impact_shock * Combat.impact_weight(u) * Combat.impact_fraction(u))
 	if imp > 0.0 and u.cls == "cav" and not t.structure and _wall[t.id] == 0:
 		_ride_in(u, t, imp)
+	if back > 0.0:
+		_spiked(t, u, back)
 	if u.cleave > 1 and not swept and not u.ranged and not t.structure:
 		for o in _cleaved(u, t):
 			if not o.dead:
@@ -2390,6 +2394,16 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 		_splash(u, t.pos, u.splash, "burst") # a grenade
 	elif not swept and not u.splash.is_empty() and t.structure:
 		_splash(u, t.pos, u.splash) # phase 8 Part 3 Task 3: a boulder bursts where it lands on its mark (_engine_mark)
+
+
+## `u` has run onto the points of `t`, who stands in a spear wall: a blow of `k` times his damage at the pace of a charge, on top of his own next one.
+func _spiked(t: SimUnit, u: SimUnit, k: float) -> void:
+	var dmg := Combat.damage(t, u, Combat.FRONT) * k * GameData.BATTLE_PACE * GameData.CHARGE_MIGHT
+	events.append({ kind = "hit", attacker = t.id, target = u.id, ranged = false, charged = false, side = Combat.FRONT, impact = 0.0 })
+	_tally(t, u, dmg)
+	u.hp -= dmg
+	if u.hp <= 0.0 and not u.dead:
+		_die(u)
 
 
 ## Volley by ranks (note 72): the reload is shared out among the ranks of `u`'s band, the front rank first, and a rank fires only in
@@ -4229,8 +4243,6 @@ func _think(u: SimUnit) -> void:
 		if u.turn == 0.0 and u.target == null and u.pos.distance_to(u.slot) <= GameData.SLOT_TOLERANCE:
 			var b: Dictionary = s.bands[u.band] # at its slot with nothing to fight: faces the way its formation does
 			u.facing = -out_at(u.pos) if u.column >= 0 else b.facing
-			if u.shape != "line" and GameData.SHAPES[u.shape].get("all_round", false):
-				u.facing = u.slot_face # a hollow square or ring faces out (Formations)
 	else:
 		u.mode = Mode.FREE
 		u.target = _nearest(u, u.pos)
@@ -4305,7 +4317,7 @@ func _rank_target(u: SimUnit, b: Dictionary) -> SimUnit:
 		var foe := _brawl_target(u, b)
 		return foe if foe != null else _join_target(u, b)
 	var out := 0.0 # the side of the band an outer file's man may strike to: -1 file 0, 1 the last file, 0 any
-	var fig: bool = u.shape != "line" and GameData.SHAPES[u.shape].has("figure") # a wedge, square or ring: no files
+	var fig: bool = u.shape != "line" and GameData.SHAPES[u.shape].has("figure") # a wedge: no files
 	if not fig and (u.rank > 1 or (u.rank == 1 and u.reach < GameData.SECOND_RANK_REACH)):
 		var n: int = b.ranks.size()
 		var w: int = b.width
@@ -4331,7 +4343,7 @@ func _rank_target(u: SimUnit, b: Dictionary) -> SimUnit:
 	return t
 
 
-## True when the men of `u`'s band `b` fight from their slots: a shield wall, square, ring or wedge that holds or walks. One
+## True when the men of `u`'s band `b` fight from their slots: a wedge that holds or walks. One
 ## sent to attack breaks out at contact like a line and forms up again when it is told to hold (owner note 66).
 func _keeps_ranks(u: SimUnit, b: Dictionary) -> bool:
 	return b.order != Order.CHARGE and GameData.SHAPES[u.shape].get("holds_ranks", false)
@@ -4340,6 +4352,8 @@ func _keeps_ranks(u: SimUnit, b: Dictionary) -> bool:
 ## Owner note 66: the whole regiment fights. The foe man `u` comes up to when none is near his slot and his band is in a melee: the
 ## nearest of the band it is sent at, else of any, within MELEE_JOIN_R of where he stands; null when none.
 func _join_target(u: SimUnit, b: Dictionary) -> SimUnit:
+	if u.shape != "line" and b.order != Order.CHARGE and GameData.SHAPES[u.shape].has("engage"):
+		return null # a wall does not run after the fight
 	if b.melee < 0 or (_step_index - b.melee) * STEP > GameData.MELEE_JOIN_TIME:
 		return null
 	var t: SimUnit = _band_man(b.target, u.pos, GameData.MELEE_JOIN_R) if b.target >= 0 else null
@@ -4364,6 +4378,8 @@ func _close_foe(u: SimUnit) -> SimUnit:
 ## Any rank: the men behind come up when the foe is near their slots, or as they step up into the gaps (Formations.step_up).
 func _brawl_target(u: SimUnit, b: Dictionary) -> SimUnit:
 	var r: float = GameData.CLASSES[u.cls].get("engage", GameData.MELEE_ENGAGE_R)
+	if u.shape != "line" and b.order != Order.CHARGE:
+		r = GameData.SHAPES[u.shape].get("engage", r)
 	var wide := maxf(r, GameData.GIANT_ENGAGE_R)
 	var t := u.target
 	if b.burst >= 0 and (b.target < 0 or b.burst == b.target): # a cavalry charge that has landed (owner 2026-12-23), or riders met on a move or standing (2026-12-24): no ranks, they fall on the whole foe regiment

@@ -86,10 +86,6 @@ Added 2026-12-24 ("do every note, in order"):
   First a list for him to choose from, as with 69.
   **His answer (2026-12-26): yes to the lists for 69 and 84 in `docs/suggestions/README.md`, the Bone Giant and the Lamp Wagon too.** Read as the recommended ones: Kin: the four chosen before and the Antler Warden (K1); Covenant: the three chosen before, the
   Drowned Brother (S1) and the Thing from the Well (S2); Crown: Sun Guard, Longshot, Gilded Lancer, Mortar, Buckler Man, Boiler Wagon (N1 to N6); Lamp Wagon (L1); Bone Giant (H1). Not taken: Moss Stalker (K2), Tide Maw (S3).
-- [ ] **109. Fewer formations: remove those no longer needed, keep a few for the troops they fit** (owner, 2026-12-26). His examples: a charge formation for cavalry, a shield wall for shield units, and a spear wall in which spears, halberds and
-  similar weapons are braced; each gives buffs and debuffs (higher defence, lower speed and so on). Looked up: `GameData.SHAPES` has six (line, shield wall, loose, hollow square, ring, wedge), given out by class (`classes`), so any infantry can
-  form a shield wall. Way: line stays as the normal state; shield wall only for troops with a shield, wedge only for cavalry, a new spear wall for long weapons (braced against charges, slow, weak in the flank); hollow square, ring and loose go,
-  with their keys, help and the computer's use of them. **His answer (2026-12-26): yes, loose goes too.** Balance measured before and after.
 - [ ] **110. Heroes get more skills, some of them ranged; mage heroes get spells that fit their faction** (owner, 2026-12-26). His examples: raise dead, fireball, lightning attack. Looked up: a hero has at most one battle ability
   (`ABILITIES`, all of them calls that strengthen own troops), four have none; the level-up skills (`HERO_SKILLS`) are 14, mostly passive; `SPELLS` belong to mage troops. Way: a list of skills and spells for each hero and faction for him
   to choose from first; new kinds (a bolt at one target, a blast at a place, raising the dead) as data blocks, with aiming by the mouse; the computer uses them too. Belongs with 96, 105 and 111.

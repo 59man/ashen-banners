@@ -61,44 +61,22 @@ func unit(key: String, shape := "line") -> SimUnit:
 	return u
 
 
-func test_the_data_has_six_shapes_with_the_ruling_numbers() -> void:
-	var sh: Dictionary = GameData.SHAPES
-	T.eq(
-		sh.keys(),
-		["line", "wall", "loose", "square", "circle", "wedge"],
-		"the key order (F5 to F10)",
-	)
-	T.eq(sh.line.file, GameData.FORMATION_FILE, "line = today's file")
-	T.eq(sh.line.row, GameData.FORMATION_ROW, "line = today's row")
-	T.eq(sh.wall.classes, ["inf"], "wall is infantry only")
-	T.eq([sh.wall.file, sh.wall.row], [1.0, 1.0], "wall spacing")
-	T.eq([sh.wall.speed, sh.wall.ranged_in, sh.wall.charge_taken], [0.6, 0.5, 0.5], "wall numbers")
-	T.ok(sh.wall.front_only, "wall protects the front only")
-	T.eq([sh.loose.file, sh.loose.row], [3.0, 2.4], "loose spacing")
-	T.eq([sh.loose.ranged_in, sh.loose.dmg_out], [0.6, 0.8], "loose numbers")
-	T.eq(
-		[sh.square.name, sh.circle.name, sh.wedge.name],
-		["Hollow square", "Ring", "Wedge"],
-		"Ruling 9 names",
-	)
-	T.eq(sh.square.classes, ["inf", "rng"], "square: infantry and ranged")
-	T.eq(sh.circle.classes, ["inf", "rng"], "ring: infantry and ranged")
-	T.eq(sh.wedge.classes, ["inf", "cav"], "wedge: infantry and cavalry")
-	T.eq(
-		[sh.square.speed, sh.square.charge_taken, sh.square.ranged_in],
-		[0.4, 0.6, 1.0],
-		"square numbers",
-	)
-	T.eq([sh.circle.speed, sh.circle.charge_taken], [0.5, 0.7], "ring numbers")
-	T.eq(
-		[sh.wedge.speed, sh.wedge.charge_out, sh.wedge.flank_taken],
-		[1.0, 1.25, 1.2],
-		"wedge numbers",
-	)
-	T.ok(sh.square.all_round and sh.circle.all_round, "hollow shapes: every side is a front")
-	T.ok(not sh.wedge.get("all_round", false), "the wedge has flanks")
-	for k: String in sh:
-		T.ok(sh[k].name != "", k + " has a name")
+## Owner note 109: four formations; a shield for the wall, a long weapon for the spear wall, a horse for the wedge.
+func test_who_takes_which_shape() -> void:
+	T.eq(GameData.SHAPES.keys(), ["line", "wall", "spears", "wedge"], "the key order (F5 to F8)")
+	for r: Array in [
+		["spearman", ["line", "wall", "spears"]],
+		["swordsman", ["line", "wall"]],
+		["halberdier", ["line", "spears"]],
+		["pikeman", ["line", "spears"]],
+		["recruit", ["line"]],
+		["archer", ["line"]],
+		["knight", ["line", "wedge"]],
+	]:
+		T.eq(GameData.SHAPES.keys().filter(func(k: String) -> bool: return GameData.takes_shape(r[0], k)), r[1], r[0])
+	for u: String in GameData.UNITS:
+		for k: String in GameData.UNITS[u].get("forms", []):
+			T.ok(GameData.SHAPES.has(k), "%s: %s is a shape" % [u, k])
 
 
 func test_a_wall_stands_narrower_and_shallower_than_a_line() -> void:
@@ -114,11 +92,6 @@ func test_a_wall_stands_narrower_and_shallower_than_a_line() -> void:
 	T.near(wall.x, 9 * GameData.SHAPES.wall.file, 0.01, "wall width")
 	T.near(wall.y, 3 * GameData.SHAPES.wall.row, 0.01, "wall depth")
 	T.ok(wall.x < line.x and wall.y < line.y, "narrower and shallower")
-	s.set_shape(0, ids, "loose")
-	s._orders_phase()
-	var loose := extent(s, ids)
-	T.near(loose.x, 9 * 3.0, 0.01, "loose stands 3.0 m apart")
-	T.ok(loose.x > line.x and loose.y > line.y, "wider and deeper than the line")
 
 
 func test_a_wall_walks_at_six_tenths() -> void:
@@ -153,8 +126,6 @@ func test_a_wall_takes_half_an_arrow() -> void:
 	var line := Combat.damage(a, t)
 	t.shape = "wall"
 	T.near(Combat.damage(a, t), line * GameData.SHAPES.wall.ranged_in, 0.0001, "x0.5")
-	t.shape = "loose"
-	T.near(Combat.damage(a, t), line * GameData.SHAPES.loose.ranged_in, 0.0001, "loose x0.6")
 
 
 ## A charge multiplier `c` (after the shapes) as Combat.damage applies it: its extra is scaled by the battle pace.
@@ -184,27 +155,44 @@ func test_a_wall_halves_the_charge_bonus_from_the_front_only() -> void:
 	var base := Combat.hit_multiplier(unit("charger"), line) # same for both
 	var dmg: float = unit("charger").dmg
 	T.near(charge_into(line, front), dmg * base * charged(2.6), 0.0001, "line, front: x2.6")
-	T.near(charge_into(wall, front), dmg * base * charged(1.3), 0.0001, "wall, front: x1.3")
+	T.near(charge_into(wall, front), dmg * base * charged(1.3) * GameData.SHAPES.wall.melee_in, 0.0001, "wall, front: x1.3")
 	T.near(charge_into(wall, flank), charge_into(line, flank), 0.0001, "wall, flank: unprotected")
 	T.near(charge_into(wall, rear), charge_into(line, rear), 0.0001, "wall, rear: unprotected")
-	T.near(charge_into(wall, front, 1.4), dmg * base * 1.0, 0.0001, "never below x1: max(1, c x 0.5)")
+	T.near(charge_into(wall, front, 1.4), dmg * base * GameData.SHAPES.wall.melee_in, 0.0001, "never below x1: max(1, c x 0.5)")
 
 
-func test_loose_hits_for_eight_tenths_in_melee() -> void:
-	var line := unit("spearman")
-	var loose := unit("spearman", "loose")
-	var t := unit("swarm")
-	t.pos = Vector2(1, 0)
-	line.pos = Vector2.ZERO
-	loose.pos = Vector2.ZERO
-	T.near(
-		Combat.damage(loose, t),
-		Combat.damage(line, t) * GameData.SHAPES.loose.dmg_out,
-		0.0001,
-		"x0.8",
-	)
-	var archer := unit("archer", "loose")
-	T.near(Combat.damage(archer, t), Combat.damage(unit("archer"), t), 0.0001, "arrows are not melee damage")
+func test_a_wall_takes_and_gives_less_in_melee() -> void:
+	var line := unit("swordsman")
+	var wall := unit("swordsman", "wall")
+	var a := unit("swarm")
+	for t: SimUnit in [line, wall]:
+		t.facing = Vector2.RIGHT
+	a.pos = Vector2(1, 0)
+	var sh: Dictionary = GameData.SHAPES.wall
+	T.near(Combat.damage(wall, a), Combat.damage(line, a) * sh.dmg_out, 0.0001, "gives less")
+	T.near(Combat.damage(a, wall), Combat.damage(a, line) * sh.melee_in, 0.0001, "takes less in front")
+	a.pos = Vector2(-1, 0)
+	T.near(Combat.damage(a, wall), Combat.damage(a, line), 0.0001, "and nothing less from behind")
+
+
+func test_who_runs_onto_a_spear_wall_is_run_through() -> void:
+	var lost := {}
+	for shape: String in ["line", "spears"]:
+		var s := army(1)
+		var t := s.units[s.group_ids(0, "inf")[0]]
+		var r := s.spawn("charger", 1, t.pos + Vector2(2, 0))
+		t.shape = shape
+		t.facing = Vector2.RIGHT
+		t.rank_face = Vector2.RIGHT
+		r.run = 20.0
+		var was := r.hp
+		s._hit(r, t)
+		var first := was - r.hp
+		s._hit(r, t) # stopped: no run any more
+		T.near(was - r.hp, first, 0.0001, shape + ": only who comes running")
+		lost[shape] = first
+	T.eq(lost.line, 0.0, "a line has only its own blows")
+	T.ok(lost.spears > 0.0, "the points take him")
 
 
 func test_the_shape_reaches_the_hit_through_the_sim() -> void:
@@ -266,9 +254,9 @@ func test_a_new_hold_keeps_the_shape() -> void:
 	s.order_units(0, all, BattleSim.Order.HOLD, Vector2(70, 60), Vector2.RIGHT) # the whole army, mixed classes
 	T.eq(s.shape_of(0, "inf"), "wall", "the army moved: the spearmen are still a wall")
 	T.eq(s.shape_of(0, "rng"), "line", "and the archers still a line")
-	s.set_shape(0, s.group_ids(0, "inf"), "loose")
+	s.set_shape(0, s.group_ids(0, "inf"), "spears")
 	s.order_units(0, inf, BattleSim.Order.HOLD, Vector2(50, 50), Vector2.RIGHT)
-	T.eq(s.shape_of(0, "inf"), "loose", "loose is kept too")
+	T.eq(s.shape_of(0, "inf"), "spears", "a spear wall is kept too")
 
 
 ## Phase E Task 2: a band is a regiment and a Hold merges nothing: two regiments of different shapes keep them.
@@ -390,7 +378,7 @@ func test_nothing_happens_for_an_unknown_shape_an_empty_or_a_dead_selection() ->
 
 
 func test_the_shape_keys_are_keyboard_only() -> void:
-	var keys := [KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10]
+	var keys := [KEY_F5, KEY_F6, KEY_F7, KEY_F8]
 	var i := 0
 	for k: String in GameData.SHAPES:
 		var a := "shape_" + k
@@ -414,25 +402,23 @@ func _press(key: Key) -> void:
 func _battle() -> Battle:
 	var b: Battle = load("res://game/battle.tscn").instantiate()
 	vp.add_child(b)
-	b.start(Presets.make("skirmish", 1))
+	var st := Presets.make("skirmish", 1)
+	st.sides[0].units = { spearman = 10, hunter = 5, squire = 5 } # a troop that takes both walls
+	b.start(st)
 	b._deploy_done()
 	return b
 
 
-func test_f5_f6_f7_set_the_shape_of_the_selection() -> void:
+func test_f5_to_f8_set_the_shape_of_the_selection() -> void:
 	var b := _battle()
 	b.select_group("inf")
 	b.order(BattleSim.Order.HOLD, b.sim.units[b.selection[0]].pos)
 	_press(KEY_F6)
 	T.eq(b.sim.shape_of(0, "inf"), "wall", "F6: shield wall")
 	_press(KEY_F7)
-	T.eq(b.sim.shape_of(0, "inf"), "loose", "F7: loose")
+	T.eq(b.sim.shape_of(0, "inf"), "spears", "F7: spear wall")
 	_press(KEY_F8)
-	T.eq(b.sim.shape_of(0, "inf"), "square", "F8: hollow square")
-	_press(KEY_F9)
-	T.eq(b.sim.shape_of(0, "inf"), "circle", "F9: ring")
-	_press(KEY_F10)
-	T.eq(b.sim.shape_of(0, "inf"), "wedge", "F10: wedge")
+	T.eq(b.sim.shape_of(0, "inf"), "line", "F8: a wedge is for riders")
 	_press(KEY_F5)
 	T.eq(b.sim.shape_of(0, "inf"), "line", "F5: line")
 	T.eq(b.sim.order_of(0, "inf"), BattleSim.Order.HOLD, "still holding")
@@ -451,17 +437,9 @@ func test_the_help_names_the_shapes_with_their_numbers() -> void:
 	for k: String in GameData.SHAPES:
 		T.ok(page.contains(GameData.SHAPES[k].name), "names " + k)
 	var sh: Dictionary = GameData.SHAPES
-	T.ok(page.contains("x%.1f speed" % sh.wall.speed), "wall speed")
-	T.ok(page.contains("x%.1f" % sh.wall.ranged_in), "wall arrows")
-	T.ok(page.contains("x%.1f" % sh.wall.charge_taken), "wall charge")
-	T.ok(page.contains("x%.1f" % sh.loose.dmg_out), "loose melee")
-	T.ok(page.contains("%.1f m" % sh.loose.file), "loose spacing")
-	T.ok(page.contains("x%.1f speed" % sh.square.speed), "square speed")
-	T.ok(page.contains("x%.1f" % sh.square.charge_taken), "square charge")
-	T.ok(page.contains("x%.1f speed" % sh.circle.speed), "ring speed")
-	T.ok(page.contains("x%.1f" % sh.circle.charge_taken), "ring charge")
-	T.ok(page.contains("x%.2f" % sh.wedge.charge_out), "wedge charge")
-	T.ok(page.contains("x%.1f" % sh.wedge.flank_taken), "wedge flank")
+	for k: String in ["wall", "spears", "wedge"]:
+		T.ok(page.contains(CommandBar.shape_effect(k).get_slice(": ", 1)), k + ": its numbers")
+		T.ok(page.contains(sh[k].who), k + ": who takes it")
 	T.ok(not table.contains("A Hold order"), "a Hold does not reset the shape")
 	T.ok(
 		table.contains("a new") and table.contains("Hold order")
@@ -504,53 +482,9 @@ func check_slots(s: BattleSim, what: String, gap := 1.0) -> void:
 				return
 
 
-## Hollow shapes: every unit of the shape faces away from the centre of its band's slots (phase E Task 2: each regiment
-## stands in its own figure); at its slot with no foe it turns so.
-func check_faces_out(s: BattleSim, shape: String, what: String) -> void:
-	var cs := { } # band to the sum of its shaped slots
-	var ns := { }
-	for id in s.group_ids(0, "all"):
-		var u := s.units[id]
-		if u.shape == shape:
-			cs[u.band] = cs.get(u.band, Vector2.ZERO) + u.slot
-			ns[u.band] = ns.get(u.band, 0) + 1
-	for id in s.group_ids(0, "all"):
-		var u := s.units[id]
-		if u.shape != shape:
-			continue
-		var c: Vector2 = cs[u.band] / ns[u.band]
-		var n: int = ns[u.band]
-		T.ok(
-			u.slot_face.is_finite() and is_equal_approx(u.slot_face.length(), 1.0),
-			"%s: unit %d faces a way" % [what, id],
-		)
-		if n > 1:
-			T.ok(u.slot_face.dot(u.slot - c) > 0.0, "%s: unit %d faces out" % [what, id])
-		s._teleport(u, u.slot)
-		s._build_grids()
-		s._think(u)
-		T.ok(u.facing.is_equal_approx(u.slot_face), "%s: unit %d at its slot turns out" % [what, id])
-
-
-func test_the_new_shapes_lay_out_every_unit_once() -> void:
-	for k: String in ["square", "circle", "wedge"]:
-		var s := shaped({ spearman = 80 }, k)
-		var ids := s.group_ids(0, "inf")
-		T.eq(ids.size(), 80, k + ": 80 units")
-		check_slots(s, k)
-		for id in ids:
-			T.eq(s.units[id].shape, k, k + ": every spearman takes it")
-		if GameData.SHAPES[k].get("all_round", false):
-			check_faces_out(s, k, k)
-			var inside := 0 # hollow: nobody stands near the middle
-			for id in ids:
-				inside += 1 if s.units[id].slot.distance_to(Vector2(100, 60)) < 4.0 else 0
-			T.eq(inside, 0, k + ": hollow inside")
-
-
 func test_a_wedge_stands_point_first() -> void:
-	var s := shaped({ spearman = 60 }, "wedge") # one regiment (phase E Task 2: 80 are two, two points)
-	var ids := s.group_ids(0, "inf")
+	var s := shaped({ charger = 30 }, "wedge") # one regiment
+	var ids := s.group_ids(0, "cav")
 	var front := -INF
 	var ahead: Array[int] = []
 	for id in ids:
@@ -568,71 +502,13 @@ func test_a_wedge_stands_point_first() -> void:
 	T.ok(near_point <= 6, "narrow at the point: %d" % near_point)
 
 
-## Review Focus 4: hollow shapes with few units (1 to 7) and a band of mixed classes: no slot on top of another, no NaN
-## facing.
-func test_hollow_small_bands() -> void:
-	for k: String in ["square", "circle", "wedge"]:
-		for n in range(1, 8):
-			var s := shaped({ spearman = n }, k)
-			check_slots(s, "%s of %d" % [k, n])
-			if GameData.SHAPES[k].get("all_round", false):
-				check_faces_out(s, k, "%s of %d" % [k, n])
-		var mixed := shaped({ spearman = 5, archer = 3, charger = 4 }, k)
-		check_slots(mixed, k + " mixed")
-		for id in mixed.group_ids(0, "all"):
-			var u := mixed.units[id]
-			T.eq(
-				u.shape,
-				k if u.cls in GameData.SHAPES[k].classes else "line",
-				"%s mixed: %s" % [k, u.key],
-			)
-			mixed._build_grids()
-			mixed._think(u)
-			T.ok(u.facing.is_finite(), "%s mixed: unit %d facing is a number" % [k, id])
-		if GameData.SHAPES[k].get("all_round", false):
-			check_faces_out(mixed, k, k + " mixed")
-
-
-func test_a_hollow_shape_has_no_flank_or_rear() -> void:
-	var a := unit("swarm")
-	for k: String in ["square", "circle"]:
-		var t := unit("spearman", k)
-		t.facing = Vector2.RIGHT
-		var front := 0.0
-		for from: Vector2 in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]:
-			a.pos = from
-			T.eq(
-				Combat.hit_side(a, t),
-				Combat.FRONT,
-				"%s: a hit from %s is a front hit" % [k, from],
-			)
-			var d := Combat.damage(a, t)
-			if front == 0.0:
-				front = d
-			T.near(d, front, 0.0001, "%s: no flank or rear damage" % k)
-	var line := unit("spearman")
-	line.facing = Vector2.RIGHT
-	a.pos = Vector2(-1, 0)
-	T.eq(Combat.hit_side(a, line), Combat.REAR, "a line still has a rear")
-
-
-func test_a_hollow_shape_braces_every_side_and_takes_less_charge() -> void:
-	var base := Combat.hit_multiplier(unit("charger"), unit("recruit"))
-	var dmg: float = unit("charger").dmg
-	for k: String in ["square", "circle"]:
-		var ct: float = GameData.SHAPES[k].charge_taken
-		T.near(
-			charge_into(unit("recruit", k), Vector2(-2, 0)),
-			dmg * base * charged(2.6 * ct),
-			0.0001,
-			k + ": rear charge x" + str(ct),
-		)
-		var still := unit("recruit", k) # standing infantry in a hollow shape is braced all round
-		still.facing = Vector2.RIGHT
-		var c := unit("charger")
-		c.run = 10.0
-		c.pos = Vector2(-2, 0)
-		T.ok(not Combat.charge_applies(c, still), k + ": braced from behind")
+func test_small_wedges() -> void:
+	for n in range(1, 8):
+		check_slots(shaped({ charger = n }, "wedge"), "wedge of %d" % n)
+	var mixed := shaped({ spearman = 5, archer = 3, charger = 4 }, "wedge")
+	check_slots(mixed, "mixed")
+	for id in mixed.group_ids(0, "all"):
+		T.eq(mixed.units[id].shape, "wedge" if mixed.units[id].cls == "cav" else "line", mixed.units[id].key)
 
 
 func test_a_wedge_charges_harder_and_takes_more_in_the_flank() -> void:
@@ -677,27 +553,25 @@ func test_a_wedge_charges_harder_and_takes_more_in_the_flank() -> void:
 		)
 
 
-func test_a_wedge_keeps_its_shape_in_a_charge_a_square_does_not() -> void:
+func test_a_wedge_keeps_its_shape_in_a_charge_a_spear_wall_does_not() -> void:
 	var s := shaped({ spearman = 6, charger = 6 }, "wedge")
 	var cav := s.group_ids(0, "cav")
 	s.order_units(0, cav, BattleSim.Order.CHARGE)
 	T.eq(s.shape_of(0, "cav"), "wedge", "the riders charge in a wedge")
 	s.order_units(0, cav, BattleSim.Order.FOLLOW)
 	T.eq(s.shape_of(0, "cav"), "line", "follow: line")
-	var sq := shaped({ spearman = 8 }, "square")
+	var sq := shaped({ spearman = 8 }, "spears")
 	sq.order_units(0, sq.group_ids(0, "inf"), BattleSim.Order.CHARGE)
-	T.eq(sq.shape_of(0, "inf"), "line", "a square breaks up in a charge")
+	T.eq(sq.shape_of(0, "inf"), "line", "a spear wall breaks up in a charge")
 
 
-func test_hollow_shapes_walk_slower() -> void:
-	for k: String in ["square", "circle"]:
-		var s := army(12)
-		var ids := s.group_ids(0, "inf")
-		hold(s, ids)
-		var u := s.units[ids[0]]
-		var base := speed_of(s, u)
-		s.set_shape(0, ids, k)
-		T.near(speed_of(s, u), base * GameData.SHAPES[k].speed, 0.0001, k + " speed")
+func test_a_spear_wall_walks_slower() -> void:
+	var s := army(12)
+	var ids := s.group_ids(0, "inf")
+	hold(s, ids)
+	var base := speed_of(s, s.units[ids[0]])
+	s.set_shape(0, ids, "spears")
+	T.near(speed_of(s, s.units[ids[0]]), base * GameData.SHAPES.spears.speed, 0.0001, "speed")
 
 
 func test_the_command_bar_has_a_plate_per_shape() -> void:

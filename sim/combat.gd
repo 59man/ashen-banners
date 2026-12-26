@@ -10,8 +10,7 @@ const NONE: Array = [] # the counters of a unit of no class (the hero, a structu
 
 
 ## Where `a`'s hit lands on `t`: FRONT, FLANK or REAR (GameData.FLANK_COS / REAR_COS). Always FRONT for a shot (a
-## ranged attacker that is not `melee`: its target is inside min_reach, BattleSim.hits_melee), a structure or a target
-## in an `all_round` shape (a hollow square or ring: every side is a front).
+## ranged attacker that is not `melee`: its target is inside min_reach, BattleSim.hits_melee), or a structure.
 static func hit_side(a: SimUnit, t: SimUnit, melee := false) -> int:
 	if (a.ranged and not melee) or t.structure:
 		return FRONT
@@ -24,8 +23,6 @@ static func hit_side(a: SimUnit, t: SimUnit, melee := false) -> int:
 ## (their places in their blocks), so a frontal melee stays a front fight (Total War style); a regiment that came in
 ## across or behind the target's facing is judged by where its men really stand, as before.
 static func arrival_side(a: SimUnit, t: SimUnit) -> int:
-	if t.shape != "line" and GameData.SHAPES[t.shape].get("all_round", false):
-		return FRONT
 	var tp := t.pos
 	var ap := a.pos
 	if (a.brawl or t.brawl) and a.rank >= 0 and t.rank >= 0 and a.rank_face.dot(t.rank_face) < -GameData.FLANK_COS:
@@ -74,6 +71,8 @@ static func hit_multiplier(a: SimUnit, t: SimUnit, side := -1, melee := false) -
 		m *= a.mods.get("dmg_out", 1.0) # wading
 		if a.shape != "line":
 			m *= GameData.SHAPES[a.shape].get("dmg_out", 1.0)
+		if t.shape != "line":
+			m *= _guard(a, t, side).get("melee_in", 1.0)
 	return m
 
 
@@ -94,8 +93,7 @@ static func downhill(a: SimUnit) -> float:
 static func charge_applies(a: SimUnit, t: SimUnit, side := -1) -> bool:
 	if a.ranged or a.charge <= 1.0 or a.run < GameData.CHARGE_RUN or a.rest > 0.0 or a.mods.has("no_charge"):
 		return false
-	var closed: bool = t.cls == "inf" and t.run == 0.0 and GameData.SHAPES[t.shape].get("all_round", false)
-	if not t.brace and not closed: # only spears and a closed square or ring stop horses (owner 2026-12-22)
+	if not t.brace: # only spears stop horses (owner 2026-12-22)
 		return true
 	return (side if side >= 0 else hit_side(a, t)) != FRONT
 
@@ -155,7 +153,7 @@ static func damage(a: SimUnit, t: SimUnit, side := -1, melee := false) -> float:
 
 
 ## A spell's `power` on `t` from `a` (phase 7 Ruling 4): no class counter, no armour, never a flank or rear hit, but the
-## ground and the shape guard as against an arrow from the front (forest, wall-top, loose order, a shield wall), and the
+## ground and the shape guard as against an arrow from the front (forest, wall-top, a shield wall), and the
 ## live effects of both (a rotting caster deals less, a rotting target takes more).
 static func spell_damage(a: SimUnit, t: SimUnit, power: float) -> float:
 	return (

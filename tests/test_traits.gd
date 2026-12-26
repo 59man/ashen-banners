@@ -104,15 +104,6 @@ func test_a_shield_does_not_stack_with_a_shield_wall() -> void:
 		0.0001,
 		"the wall's 0.5 is the better guard and stays",
 	)
-	t.shape = "loose" # 0.6 on every side: the shield's 0.6 in front is no better
-	var loose := Combat.hit_multiplier(archer, t)
-	t.shield = false
-	T.near(
-		loose,
-		Combat.hit_multiplier(archer, t),
-		0.0001,
-		"loose and shield: the lower of the two",
-	)
 
 
 func test_vs_applies_only_to_its_class() -> void:

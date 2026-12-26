@@ -126,7 +126,7 @@ static func _band(sim: BattleSim, t: SimSide, b: int, own: Array[int], deploying
 	var loose := []
 	for u in list:
 		var id := u.id
-		saved.append([u.slot, u.slot_face, u.rank_face, u.column, u.up_to, sim._wall[id], sim._lo[id], sim._hi[id]])
+		saved.append([u.slot, u.rank_face, u.column, u.up_to, sim._wall[id], sim._lo[id], sim._hi[id]])
 		u.column = -1 # the order ends a ladder column and a way up the stairs
 		u.up_to = Vector2.INF
 		if deploying and sim._wall[id] == 1:
@@ -149,13 +149,12 @@ static func _band(sim: BattleSim, t: SimSide, b: int, own: Array[int], deploying
 		var u := list[i]
 		if u.id in ranks or u in loose:
 			places.append(u.slot)
-			faces.append(u.slot_face if figure != "" and u.id in ranks else band.goal_facing)
+			faces.append(band.goal_facing)
 		u.slot = saved[i][0]
-		u.slot_face = saved[i][1]
-		u.rank_face = saved[i][2]
-		u.column = saved[i][3]
-		u.up_to = saved[i][4]
-		sim._wall[u.id] = saved[i][5]
-		sim._lo[u.id] = saved[i][6]
-		sim._hi[u.id] = saved[i][7]
+		u.rank_face = saved[i][1]
+		u.column = saved[i][2]
+		u.up_to = saved[i][3]
+		sim._wall[u.id] = saved[i][4]
+		sim._lo[u.id] = saved[i][5]
+		sim._hi[u.id] = saved[i][6]
 	return { places = places, faces = faces }

@@ -22,7 +22,6 @@ func test_spell_damage_ignores_a_front_only_shape_from_behind() -> void:
 	var s := BattleSim.new(_setup({ spearman = 5 }, { archer = 5 }))
 	var t := s.units.filter(func(u: SimUnit) -> bool: return u.side == 1)[0] as SimUnit
 	var a := s.units.filter(func(u: SimUnit) -> bool: return u.side == 0)[0] as SimUnit
-	t.shape = "ring" if GameData.SHAPES.has("ring") else t.shape
 	t.facing = Vector2.RIGHT
 	var shaped := t.shape
 	var front_only: bool = GameData.SHAPES[shaped].get("front_only", false)

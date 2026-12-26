@@ -96,7 +96,7 @@ func _same(b: Battle, marks: PackedVector2Array, at: Callable, what: String) -> 
 func _state(b: Battle) -> Array:
 	var out := []
 	for u in b.sim.units:
-		out.append([u.pos, u.slot, u.slot_face, u.rank_face, u.rank, u.file, u.column, u.up_to, b.sim._wall[u.id], b.sim._lo[u.id]])
+		out.append([u.pos, u.slot, u.rank_face, u.rank, u.file, u.column, u.up_to, b.sim._wall[u.id], b.sim._lo[u.id]])
 	for s in b.sim.sides:
 		out.append(s.bands.duplicate(true))
 	return out
@@ -164,7 +164,7 @@ func test_plain_click_held_shows_the_marks() -> void:
 func test_deploying_marks_are_where_the_men_are_put() -> void:
 	# the second drag runs along the screen's bottom, out of the zone: the order moves it in, and so must the marks
 	for drag: Array in [[Vector2(420, 520), Vector2(860, 500)], [Vector2(100, 790), Vector2(1200, 780)], [Vector2(700, 430), Vector2(700, 430)]]:
-		for shape: String in ["line", "square"]:
+		for shape: String in ["line", "wall"]:
 			var b := _start("field", true)
 			_pick(b)
 			b.set_shape(shape)

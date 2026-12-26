@@ -676,10 +676,7 @@ static func _field(sim: BattleSim, side: int) -> void:
 	_hold_ids(sim, side, line, plan.anchor, axis)
 	if not held.is_empty(): # hard: a reserve waits AI_RESERVE_BEHIND behind the line until the line engages (_charge_all)
 		_hold_ids(sim, side, held, plan.anchor - axis * (depth + GameData.AI_RANGED_BEHIND + GameData.AI_RESERVE_BEHIND), axis)
-	for g: String in GameData.class_of_place("front"):
-		var ids := sim.group_ids(side, g)
-		if sim.shape_of(side, g) != shape and not ids.is_empty():
-			sim.set_shape(side, ids, shape)
+	_shape_line(sim, side, inf, shape)
 	_hold_back(sim, side, rear, axis)
 	_carts(sim, side, plan)
 	_flank(sim, side, plan, inf, shape)
@@ -951,6 +948,25 @@ static func _centre(sim: BattleSim, ids: Array[int]) -> Vector2:
 	for id in ids:
 		sum += sim.units[id].pos
 	return sum / ids.size()
+
+
+## The holding foot `inf` in its formations: spears a spear wall while foe riders are on the field, the rest `shape`; who
+## cannot take his stands in line. A band is told only what is new to it.
+static func _shape_line(sim: BattleSim, side: int, inf: Array[int], shape: String) -> void:
+	var riders := sim.units.any(func(u: SimUnit) -> bool: return u.side != side and u.cls == "cav" and not u.dead and not u.routed and not u.ranged)
+	var of := { } # shape to the ids that change to it
+	for id in inf:
+		var u := sim.units[id]
+		if u.band < 0:
+			continue
+		var want := "spears" if riders and GameData.takes_shape(u.key, "spears") else (shape if GameData.takes_shape(u.key, shape) else "line")
+		if sim.sides[side].bands[u.band].shape != want:
+			if not of.has(want):
+				var none: Array[int] = []
+				of[want] = none
+			of[want].append(id)
+	for want: String in of:
+		sim.set_shape(side, of[want], want)
 
 
 ## Metres from the front rank to the rear one of `n` infantry holding in `shape`.

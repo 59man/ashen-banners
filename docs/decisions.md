@@ -1643,3 +1643,7 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - Horn-Caller (107): an infantryman with a thorned club (130 hp, 18 dmg, 0.9 s, 20 to a regiment, 37 gold); while he stands, every man of his side within 12 m moves 1.2 and strikes 1.25 times as well (`aura` in his block, `BattleSim._auras`, no
   casting). 20 of him beside 40, 80 or 120 Brutes are worth 27 to 31 more Brutes. Any troop block may have an `aura`.
 - Grenade (106): the same harm as before, only seen and heard (`BattleView._blast`, `blast_1..3.ogg`).
+- Formations (109): four are left, F5 to F8: line, shield wall (troops with `forms = ["wall"]`: a shield), spear wall (`"spears"`: a long weapon), wedge (cavalry). Hollow square, ring and loose are gone, `GameData.takes_shape` says who takes what.
+  Measured with 80 against 80 on hold: the old wall lost what a line won, since only its front rank struck (80 Swordsmen against 120 Recruits: line 77 left, wall 0). Now the men of a wall step out 5 m at most (`engage`; a line 6 m and then
+  up to 16 m): Swordsmen in a wall against 120 Recruits 78 left, against 100 Spearmen 25 v 25 (line 0 v 86). Halberdiers in a spear wall beat Swordsmen (50 v 0, line 25 v 16). Who runs into a spear wall takes twice the man's
+  damage at the pace of a charge: 30 Spearmen against 40 Riders 28 left (line 20). Wedge: charge 1.5 (1.25 until now); 40 Knights against 80 Swordsmen win 2 of 3, in line 0 of 3. The computer's holding spears form the spear wall while foe riders are on the field.

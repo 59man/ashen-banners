@@ -71,7 +71,6 @@ var rest := 0.0 # seconds until a charge counts again after the unit's last hit 
 var dead := false
 var target: SimUnit
 var slot := Vector2.ZERO
-var slot_face := Vector2.RIGHT # the way it faces at its slot in a hollow shape (out of it), set by Formations
 var band := -1 # SimSide.bands id: its regiment, from spawn to the end; -1 for the hero and structures
 var rank := -1 # phase E: its rank in its band's ranks (0 = the front), -1 while loose (Formations.in_ranks)
 var file := -1 # and its file, counted from one end of the rank; -1 while loose

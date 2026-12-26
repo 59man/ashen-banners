@@ -1070,6 +1070,15 @@ func order(kind: int, point := Vector2.ZERO, facing := Vector2.ZERO, width := 0)
 		_slow_tick()
 
 
+## The formation shapes that some regiment of the selection can take (of the whole army while placing it with nothing selected).
+func shapes_open() -> Array:
+	var ids := selection if not selection.is_empty() or not deploying else sim.group_ids(human, "all")
+	var kinds := { }
+	for id in ids:
+		kinds[sim.units[id].key] = true
+	return GameData.SHAPES.keys().filter(func(k: String) -> bool: return kinds.keys().any(func(u: String) -> bool: return GameData.takes_shape(u, k)))
+
+
 ## Gives the selection formation shape `shape` (GameData.SHAPES key), as BattleSim.set_shape; in deployment the
 ## units stand in it at once (BattleSim.deploy_shape), and with nothing selected the whole army does, so the key always
 ## does something.

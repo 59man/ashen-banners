@@ -192,7 +192,7 @@ func test_grave_fire_hits_only_the_level_of_its_centre() -> void:
 	T.eq(up.hp, before, "the wall-top over it does not")
 
 
-func test_spells_ignore_armour_and_counters_but_not_forest_or_loose() -> void:
+func test_spells_ignore_armour_and_counters_but_not_forest_or_a_wall() -> void:
 	var s := _sim()
 	var m := _at(s, "rot_cantor", 1, 100)
 	var t := _at(s, "rider", 0, 70) # cavalry, armoured: no counter, no armour against a spell
@@ -204,14 +204,15 @@ func test_spells_ignore_armour_and_counters_but_not_forest_or_loose() -> void:
 	var m2 := _at(s2, "rot_cantor", 1, 100)
 	var t2 := _at(s2, "rider", 0, 70)
 	t2.mods = GameData.TERRAIN.forest
-	t2.shape = "loose"
+	t2.shape = "wall"
+	t2.facing = t2.pos.direction_to(m2.pos)
 	before = t2.hp
 	_cast(s2, m2)
 	T.near(
 		t2.hp,
-		before - _power("rot_cantor") * GameData.TERRAIN.forest.ranged_in * GameData.SHAPES.loose.ranged_in,
+		before - _power("rot_cantor") * GameData.TERRAIN.forest.ranged_in * GameData.SHAPES.wall.ranged_in,
 		0.001,
-		"forest and loose order blunt it as an arrow",
+		"forest and a shield wall blunt it as an arrow",
 	)
 
 

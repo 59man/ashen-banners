@@ -59,7 +59,7 @@ const KINDS: Array[String] = [
 	"shape_wall",
 	"shape_loose",
 	"shape_square",
-	"shape_circle",
+	"shape_spears",
 	"shape_wedge",
 	"war_cry",
 	"heart",
@@ -87,7 +87,7 @@ const ORDERS: Array[String] = [
 	"shape_wall",
 	"shape_loose",
 	"shape_square",
-	"shape_circle",
+	"shape_spears",
 	"shape_wedge",
 	"war_cry",
 ]
@@ -229,10 +229,11 @@ static func draw(ci: CanvasItem, rect: Rect2, kind: String, colour := Ink.INK, s
 				Vector2(0.16, 0.5),
 			]:
 				dot.call(q.x, q.y, 0.065)
-		"shape_circle": # men round an empty ring
-			for k in 8:
-				var q := Vector2(0.5, 0.5) + Vector2.from_angle(k * TAU / 8.0) * 0.36
-				dot.call(q.x, q.y, 0.065)
+		"shape_spears": # a close rank, every point forward
+			for x in [0.14, 0.32, 0.5, 0.68, 0.86]:
+				ci.draw_line(p.call(x, 0.62), p.call(x, 0.2), pen, W, true)
+				ci.draw_colored_polygon([p.call(x - 0.06, 0.28), p.call(x, 0.06), p.call(x + 0.06, 0.28)], pen)
+				dot.call(x, 0.72, 0.06)
 		"shape_wedge": # one man at the point, each rank behind one wider
 			for r in 4:
 				for j in r + 1:

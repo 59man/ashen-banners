@@ -5,7 +5,7 @@ class_name GameData
 ## armour = 0 to 3, pierce = 0 to 3 (default 0 both; GameData.armour_factor, ARMOUR_STEP): the troop's own, the smithy adds to it
 ## (CampaignData.BUILDINGS.smithy.armour, added in battle to every troop and the Captain of its faction).
 ## sub = the troop's job inside its class (levy, spear, bow, horse, heavy ...), tier = 1 hired, 2 and 3 by promotion (phase 7 Rulings 5 and 6; rule code asks the trait fields below, never `sub`).
-## Traits (phase 7 Ruling 5, all optional): brace = braced against a charge into its front also while walking (others only in a standing square or ring; Combat.charge_applies);
+## Traits (phase 7 Ruling 5, all optional): brace = braced against a charge into its front also while walking (Combat.charge_applies); forms = the SHAPES keys it may take besides the line and its class's;
 ## shield = arrows into its front do SHIELD_RANGED_IN of their damage (Combat.hit_multiplier); vs = { class: multiplier } extra damage against that class, on top of the class counters (giant: against every giant, on top of its class); arc (below) = shoots over a wall.
 ## Siege (phase 7 Rulings 12 and 13): engine = hits only structures (a gate; one that shoots, the Mangonel, the foe's towers first), not fighting (a side with only engines left is beaten and loses them), no morale, stays at the keep in a garrison, counts 0 in the field odds;
 ## ranged_in = arrow damage it takes (an engine's roof); gate_mult = its damage on a structure is this many times its blow on a man; ladder_work = how many men it counts for the campaign's ladder points; breaks_walls = an army with one may assault a walled city at once.
@@ -317,6 +317,7 @@ const UNITS := {
 		icon = "helm_spear",
 		faction = "humans",
 		cls = "inf",
+		forms = ["wall", "spears"],
 		sub = "spear",
 		tier = 2,
 		brace = true,
@@ -431,6 +432,7 @@ const UNITS := {
 		icon = "helm_sword",
 		faction = "humans",
 		cls = "inf",
+		forms = ["wall"],
 		sub = "sword",
 		tier = 2,
 		shield = true,
@@ -453,6 +455,7 @@ const UNITS := {
 		icon = "helm_halberd",
 		faction = "humans",
 		cls = "inf",
+		forms = ["spears"],
 		sub = "spear",
 		tier = 3,
 		regiment = 40, # men in one regiment (Regiments.size_of; phase E Ruling 1)
@@ -644,6 +647,7 @@ const UNITS := {
 		icon = "skull_shield",
 		faction = "dead",
 		cls = "inf",
+		forms = ["wall"],
 		sub = "sword",
 		undead = true, # immune to fear (phase 8 Part 2)
 		fear = 0.25, # a Dead band's aura: morale a second off each foe band near it
@@ -726,6 +730,7 @@ const UNITS := {
 		icon = "skull_spear",
 		faction = "dead",
 		cls = "inf",
+		forms = ["spears"],
 		sub = "spear",
 		undead = true, # immune to fear (phase 8 Part 2)
 		fear = 0.25, # a Dead band's aura: morale a second off each foe band near it
@@ -750,6 +755,7 @@ const UNITS := {
 		icon = "skull_guard",
 		faction = "dead",
 		cls = "inf",
+		forms = ["wall"],
 		sub = "sword",
 		undead = true, # immune to fear (phase 8 Part 2)
 		fear = 0.25, # a Dead band's aura: morale a second off each foe band near it
@@ -1120,6 +1126,7 @@ const UNITS := {
 		icon = "boar_thorn",
 		faction = "beasts",
 		cls = "inf",
+		forms = ["wall", "spears"],
 		sub = "guard",
 		tier = 2,
 		brace = true,
@@ -1262,6 +1269,7 @@ const UNITS := {
 		faction = "crown",
 		icon = "hat_pike",
 		cls = "inf",
+		forms = ["spears"],
 		sub = "spear",
 		tier = 1,
 		attack_clip = "push",
@@ -1287,6 +1295,7 @@ const UNITS := {
 		faction = "crown",
 		icon = "hat_sword",
 		cls = "inf",
+		forms = ["wall"],
 		sub = "sword",
 		tier = 2,
 		vs = { inf = 1.2 },
@@ -1707,6 +1716,7 @@ const UNITS := {
 		icon = "cowl_shield",
 		faction = "cult",
 		cls = "inf",
+		forms = ["wall"],
 		sub = "sword",
 		tier = 2,
 		martyr = true,
@@ -2098,6 +2108,12 @@ const FACTIONS := {
 
 ## The folder of a faction kind's town kit under assets/models/city/ (`town_style` in its FACTIONS
 ## block; "" = the Humans' base kit, also for a neutral town, a ruin and an unknown kind). Phase 8 Part 5.
+## May troop `key` stand in formation shape `shape`?
+static func takes_shape(key: String, shape: String) -> bool:
+	var d: Dictionary = UNITS[key]
+	return shape == "line" or d.cls in SHAPES[shape].classes or shape in d.get("forms", [])
+
+
 static func town_style(kind: String) -> String:
 	return String(FACTIONS.get(kind, { }).get("town_style", ""))
 
@@ -3205,68 +3221,60 @@ const FORMATION_ASPECT := 4.0 # a big block is about this much wider than deep: 
 const FORMATION_RANK_MAX := 60 # the widest rank, so 1500 men stand 60 wide, not 125 deep
 const FORMATION_FILE := 1.5 # the line shape (SHAPES.line)
 const FORMATION_ROW := 1.4
-## Formation shapes (phase 3): a property of a HOLD band (`band.shape`, default "line"). A unit's shape is its band's when
-## its class is in `classes` (absent = every class), else "line". file / row: metres between neighbours across and
-## behind. speed: walking speed multiplier. ranged_in: arrow damage taken. charge_taken: a charge multiplier c becomes
-## max(1, c x this). dmg_out: the shape's own melee damage. front_only: ranged_in and charge_taken protect against hits
-## from the front arc only (Combat.hit_side), so a hit in the flank or the rear gets none of it. The order is the key
-## order: F5 to F10 (Controls). The help page reads these numbers.
-## Phase 4 (Ruling 9): figure: how Formations lays the band out ("square" and "ring": hollow, every unit on the edge
-## facing out, HOLLOW_DEPTH ranks; "wedge": a triangle, point at the hold point; absent: ranks). all_round: every hit
-## is a front hit (no flank or rear damage, standing infantry braced all round). charge_out: the unit's own charge
-## multiplier is multiplied by this. flank_taken: flank hits on it do this much more. in_charge: a Charge order keeps
-## the shape (the others go back to line).
+## Formation shapes (phase 3, cut down to four by owner note 109): a property of a HOLD band (`band.shape`, default "line"). A troop takes a
+## shape when its class is in `classes` or its own block lists it in `forms` (GameData.takes_shape: a shield for the wall, a long weapon for
+## the spear wall), else it stays in "line". file / row: metres between neighbours across and behind. speed: walking speed multiplier.
+## ranged_in: arrow damage taken. melee_in: melee damage taken. charge_taken: a charge multiplier c becomes max(1, c x this). dmg_out: the shape's own melee damage.
+## front_only: ranged_in, melee_in and charge_taken protect against hits from the front arc only (Combat.hit_side), so a hit in
+## the flank or the rear gets none of it. holds_ranks: its men fight from their slots, they do not break out into melee
+## (BattleSim._rank_target). engage: its men leave their slots only for a foe this near them, not the
+## MELEE_ENGAGE_R of a line, and nobody runs to a fight farther off (a wall that is sent to attack fights like a line). figure: how Formations lays the band out ("wedge": a triangle, point at the hold point; absent:
+## ranks). charge_out: the unit's own charge multiplier is multiplied by this. flank_taken: flank hits on it do this much
+## more. charge_back: who comes running into its front takes this many times the man's damage, at the pace of a charge (BattleSim._spiked). in_charge: a Charge
+## order keeps the shape (the others go back to line). The order is the key order: F5 to F8 (Controls). The help page reads these numbers.
 const SHAPES := {
 	"line": { name = "Line", file = FORMATION_FILE, row = FORMATION_ROW },
 	"wall": {
 		name = "Shield wall",
-		classes = ["inf"],
+		who = "foot with a shield",
+		classes = [],
 		file = 1.0,
 		row = 1.0,
 		speed = 0.6,
 		ranged_in = 0.5,
+		melee_in = 0.6,
 		charge_taken = 0.5,
+		dmg_out = 0.85,
 		front_only = true,
-		holds_ranks = true, # its men fight from their slots, they do not break out into melee (BattleSim._rank_target)
+		engage = 5.0,
 	},
-	"loose": { name = "Loose", file = 3.0, row = 2.4, ranged_in = 0.6, dmg_out = 0.8 },
-	"square": {
-		name = "Hollow square",
-		classes = ["inf", "rng"],
-		figure = "square",
-		holds_ranks = true,
-		file = FORMATION_FILE,
-		row = FORMATION_ROW,
-		speed = 0.4,
-		charge_taken = 0.6,
-		ranged_in = 1.0,
-		all_round = true,
-	},
-	"circle": {
-		name = "Ring",
-		classes = ["inf", "rng"],
-		figure = "ring",
-		holds_ranks = true,
-		file = FORMATION_FILE,
-		row = FORMATION_ROW,
+	"spears": {
+		name = "Spear wall",
+		who = "foot with long weapons",
+		classes = [],
+		file = 1.3,
+		row = 1.2,
 		speed = 0.5,
-		charge_taken = 0.7,
-		all_round = true,
+		melee_in = 0.75,
+		charge_back = 2.0,
+		flank_taken = 1.4,
+		front_only = true,
+		engage = 5.0,
 	},
 	"wedge": {
 		name = "Wedge",
-		classes = ["inf", "cav"],
+		who = "cavalry",
+		classes = ["cav"],
 		figure = "wedge",
 		holds_ranks = true,
 		file = FORMATION_FILE,
 		row = FORMATION_ROW,
 		speed = 1.0,
-		charge_out = 1.25,
+		charge_out = 1.5,
 		flank_taken = 1.2,
 		in_charge = true,
 	},
 }
-const HOLLOW_DEPTH := 0.25 # a hollow square or ring of n units stands max(1, round(sqrt(n) x this)) ranks deep (80: 2, 500: 6)
 const FLANK_MARGIN := 3.5 # flank units stand this far outside the widest rank
 const FLANK_STEP := 1.6 # spacing of flank units
 const FLANK_FILES := 3 # flank units stand this many files deep before starting a new rank

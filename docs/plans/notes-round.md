@@ -70,7 +70,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 106 (built 2026-12-26). Grenadier: a bigger blast (flash, fire, earth, smoke, scorch) and its own sound; harm as today.
 - [x] 107 (built 2026-12-26). Horn-Caller: his buff as a steady aura, and he fights as infantry.
 - [x] 108 (built 2026-12-26). Halberdiers and Pikemen: a bonus against giants.
-- [ ] 109. Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go, loose too (his yes, 2026-12-26).
+- [x] 109 (built 2026-12-26). Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go, loose too (his yes, 2026-12-26).
 - [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105. **Grand Lancer: a supercharge in place of the pistol volley; spells cost only a waiting time for now; the Lamp Bearer is made (2026-12-26).**
 - [ ] 111. Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.
 - [x] 112 (built 2026-12-26). A soft sound in place of the horn when units are moved before the battle.

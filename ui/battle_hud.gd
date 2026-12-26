@@ -203,7 +203,7 @@ func refresh_bar() -> void:
 	var s := _battle.sim.sides[h]
 	bar.set_orders(
 		not _battle.selection.is_empty(),
-		_holds_selected() or _battle.deploying, # placing: a shape halts them there, and with nothing selected shapes the whole army
+		_battle.shapes_open() if _holds_selected() or _battle.deploying else [], # placing: a shape halts them there, and with nothing selected shapes the whole army
 		-1.0 if s.hero == null or s.hero.dead else _battle.sim.ability_wait(h, 0),
 		_battle.deploying, # in deployment the cards select and the formations work, the other orders wait for Start
 		_ability(h, 0),
@@ -933,7 +933,7 @@ const RULE_ICONS: Array[String] = ["sword", "candle", "flame", "shield", "forest
 const RULE_WORDS := { # a word in a rule's name to its icon (rule_tiles)
 	"hill": "hills", "forest": "forest", "jungle": "jungle", "marsh": "marsh", "ford": "river", "river": "river", "bridge": "river", "rain": "rain", "storm": "storm",
 	"fog": "fog", "charge": "charge", "morale": "banner", "rank": "shape_line", "arrow": "arrows", "over the wall": "arrows", "armour": "armour",
-	"shield wall": "shape_wall", "loose": "shape_loose", "square": "shape_square", "circle": "shape_circle", "ring": "shape_circle", "wedge": "shape_wedge",
+	"shield wall": "shape_wall", "spear wall": "shape_spears", "wedge": "shape_wedge",
 	"line": "shape_line", "shape": "shape_square", "fear": "skull", "raising": "skull", "facing": "eye", "counter": "sword", "before": "clock", "time": "clock",
 	"ladder": "ladder", "climb": "ladder", "stair": "ladder", "gate": "town", "keep": "crown", "wall": "town", "engine": "ram", "called": "skull",
 	"card": "shape_square", "mage": "candle", "casting": "flame", "computer": "helm",
@@ -1123,7 +1123,7 @@ static func _counters_help() -> String:
 		roundi(1.0 + (best_cav_charge - 1.0) * GameData.BATTLE_PACE * GameData.CHARGE_MIGHT),
 	]
 	o += "A golden mark over a regiment's banner and a heavy crash tell that its charge has landed.\n"
-	o += "No bonus against spears hit from the front, a standing square or ring, or in forest or marsh. Pull back, then charge again.\n"
+	o += "No bonus against spears hit from the front, or in forest or marsh. Pull back, then charge again.\n"
 	o += "Riders whose charge lands throw men back, break ranks and spread over the whole foe regiment.\n"
 	o += "Riders in a melee break off when you send them away (%d m or more) or at another regiment.\n" % roundi(GameData.BREAK_OFF_R)
 	o += "BEFORE THE BATTLE: it starts paused, the zone where you may stand is outlined. Select troops, then right click to place\n"
@@ -1162,7 +1162,7 @@ static func _mages_help() -> String:
 			"Casting: a mage casts its spell at its attack time when it has a target in reach, instead of shooting; with nothing to cast it stabs a foe within %d m. A blast or a curse never passes a standing wall."
 			% roundi(shooter)
 		)
-		+ " Spells pass armour and the class counters, but forest, a wall-top, loose order and a shield wall's front blunt them as"
+		+ " Spells pass armour and the class counters, but forest, a wall-top and a shield wall's front blunt them as"
 		+ " they blunt arrows. Holding, mages stand behind the shooters; in a Charge a mage that hurts walks into reach, a healer"
 		+ " or a support mage follows the fight at half its reach and never charges."
 	)
@@ -1172,7 +1172,7 @@ static func _mages_help() -> String:
 			% ", ".join(called)
 		)
 	o += _wrap(
-		"Against mages: cavalry (x%.2f, and they are soft; riders go for them as for shooters), loose order and forest against a blast, the Captain kept back from a curse."
+		"Against mages: cavalry (x%.2f, and they are soft; riders go for them as for shooters), forest against a blast, the Captain kept back from a curse."
 		% GameData.ADV
 	)
 	return o.strip_edges()
@@ -1270,13 +1270,13 @@ static func _regiments_help() -> String:
 	t += "as men fall; in deployment drag a waiting card to change the order.\n"
 	t += "RANKS: a regiment marches in ranks and stops where it meets a foe regiment. Then the men with a foe within %d m (a giant: %d m) of their\n" % [roundi(GameData.MELEE_ENGAGE_R), roundi(GameData.GIANT_ENGAGE_R)]
 	t += "place break ranks and fight man to man, and the rest come up into the gaps and round the ends of the fight; when no foe is near they form up again.\n"
-	t += "A shield wall, square, ring or wedge that holds its place keeps its ranks (only its front strikes, spears the second rank too); sent to attack, it breaks ranks at contact like a line.\n"
+	t += "A shield wall or spear wall that holds its place stays close: its men step out %.0f m at most to fight. A wedge that holds keeps its ranks. Sent to attack, all of them break ranks at contact like a line.\n" % GameData.SHAPES.wall.engage
 	t += "A hit is front, flank or rear by the regiment's facing: the front is the way it faces, so take the foe on\n"
 	t += "the flank (x%.2f) or from behind (x%.2f) with a second regiment while the first holds it.\n" % [GameData.FLANK_DMG, GameData.REAR_DMG]
 	t += "CHARGE: a Charge orders the regiment in ranks at the nearest foe regiment. The first blow gets the charge bonus only after a\n"
 	t += "run of %d m and in proportion to the speed it hits at: a regiment that has to walk, or is stopped, strikes as if standing.\n" % roundi(GameData.CHARGE_RUN)
-	t += "A walking regiment moves at x%.1f of its speed; double right click runs there. Only spears, and a square or\n" % GameData.WALK_MULT
-	t += "ring that stands still, stop a charge from the front; riders fall on the whole of any other regiment, out of ranks.\n"
+	t += "A walking regiment moves at x%.1f of its speed; double right click runs there. Only spears\n" % GameData.WALK_MULT
+	t += "stop a charge from the front; riders fall on the whole of any other regiment, out of ranks.\n"
 	t += "MORALE: a regiment that breaks runs, and every regiment of its side near it loses morale too (a rout spreads). It has %d s to rally\n" % roundi(GameData.MORALE.rout_time)
 	t += "(once a battle, with half its men left, away from the foe, sooner with the Captain near); after that it is broken and leaves the field.\n"
 	return t.strip_edges()
@@ -1369,46 +1369,11 @@ static func _field_help2() -> String:
 		sh.line.file,
 		sh.line.row,
 	]
-	t += "%s (infantry only): %.1f m by %.1f m, walks at x%.1f speed. It takes x%.1f arrow damage and x%.1f of a charge bonus (never\n" % [
-		sh.wall.name,
-		sh.wall.file,
-		sh.wall.row,
-		sh.wall.speed,
-		sh.wall.ranged_in,
-		sh.wall.charge_taken,
-	]
-	t += "less than x1). Arrows always count as front hits, so a wall always halves them; the charge protection is from the front only: a\n"
-	t += "charge into the side or the back finds none. A routed unit leaves its shape until it rallies.\n"
-	t += "%s: %.1f m between files, %.1f m between ranks. It takes x%.1f arrow damage and deals x%.1f melee damage." % [
-		sh.loose.name,
-		sh.loose.file,
-		sh.loose.row,
-		sh.loose.ranged_in,
-		sh.loose.dmg_out,
-	]
-	var who := func(k: String) -> String: # "infantry and ranged"
-		var names: Array[String] = []
-		for c: String in sh[k].classes:
-			names.append(GameData.GROUP_NAMES[c].to_lower())
-		return " and ".join(names)
-	t += "\n%s and %s (%s): men on the edge of a hollow figure, facing out. Every hit on them is a front hit: no flank or rear damage,\n" % [
-		sh.square.name,
-		sh.circle.name,
-		who.call("square"),
-	]
-	t += "braced all round. The square walks at x%.1f speed and takes x%.1f of a charge bonus; the ring walks at x%.1f speed and takes x%.1f.\n" % [
-		sh.square.speed,
-		sh.square.charge_taken,
-		sh.circle.speed,
-		sh.circle.charge_taken,
-	]
-	t += "%s (%s): a triangle, point first, at x%.1f speed. Its charge bonus is x%.2f, flank hits on it do x%.1f; it keeps its shape in a Charge." % [
-		sh.wedge.name,
-		who.call("wedge"),
-		sh.wedge.speed,
-		sh.wedge.charge_out,
-		sh.wedge.flank_taken,
-	]
+	for k: String in sh:
+		if sh[k].has("who"): # "Shield wall (foot with a shield): arrows -50 %, ..."
+			t += "%s (%s), %.1f m by %.1f m: %s.\n" % [sh[k].name, sh[k].who, sh[k].file, sh[k].row, CommandBar.shape_effect(k).get_slice(": ", 1)]
+	t += "Arrows always count as front hits. What a wall guards against counts from the front only: a blow or charge into the side or the\n"
+	t += "back finds none of it. A wedge is a triangle, point first, and keeps its shape in a Charge. A routed unit leaves its shape until it rallies.\n"
 	t += "\nARMOUR: each point of a troop's armour above the attacker's pierce takes %d %% off a hit on it, but a hit always keeps %d %%. In a campaign a faction's best\n" % [
 		roundi(GameData.ARMOUR_STEP * 100.0),
 		roundi(GameData.ARMOUR_MIN_FACTOR * 100.0),

@@ -83,15 +83,15 @@ func _every_key(b: Battle, what: String, check: Callable) -> void:
 		i += 1
 
 
-## What a unit of class `cls` stands in when its band was given shape `k` (a class the shape does not take stays in line).
-func _takes(cls: String, k: String) -> String:
-	return k if cls in GameData.SHAPES[k].get("classes", [cls]) else "line"
+## What troop `key` stands in when its band was given shape `k`.
+func _takes(key: String, k: String) -> String:
+	return k if GameData.takes_shape(key, k) else "line"
 
 
 func _only_inf(b: Battle, k: String, what: String) -> void:
 	for u in b.sim.units:
 		if u.side == b.human and not u.dead:
-			var want := _takes(u.cls, k) if u.cls == "inf" else "line"
+			var want := _takes(u.key, k) if u.cls == "inf" else "line"
 			if u.shape != want:
 				T.ok(false, "%s: unit %d (%s) is %s, wanted %s" % [what, u.id, u.cls, u.shape, want])
 				return
@@ -100,8 +100,8 @@ func _only_inf(b: Battle, k: String, what: String) -> void:
 
 func _everyone(b: Battle, k: String, what: String) -> void:
 	for u in b.sim.units:
-		if u.side == b.human and not u.dead and u.cls != "hero" and u.shape != _takes(u.cls, k): # the hero is in no group
-			T.ok(false, "%s: unit %d (%s) is %s, wanted %s" % [what, u.id, u.cls, u.shape, _takes(u.cls, k)])
+		if u.side == b.human and not u.dead and u.cls != "hero" and u.shape != _takes(u.key, k): # the hero is in no group
+			T.ok(false, "%s: unit %d (%s) is %s, wanted %s" % [what, u.id, u.cls, u.shape, _takes(u.key, k)])
 			return
 	T.ok(true, what + " (the whole army)")
 
