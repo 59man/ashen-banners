@@ -74,6 +74,8 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105.
 - [ ] 111. Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.
 - [ ] 112. A soft sound in place of the horn when units are moved before the battle.
+- [ ] 113. Reach of attacks and range of influence in two clearly different colours. With 86 and 107.
+- [ ] 114. Damage dealt and kills of a regiment in the panel under the pointer and on its card. With 85.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.

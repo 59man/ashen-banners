@@ -197,3 +197,7 @@ Added 2026-12-24 ("do every note, in order"):
   (`spell.ogg`). Way: for each spell a cast motion (skill `unit-animation`), something that flies or falls, an impact and its own sound; the new spells of 110 get theirs at once. Pictures for him first. With 110 and 106.
 - [ ] **112. A calmer, less annoying sound when units are moved before the battle** (owner, 2026-12-26). Looked up: every order plays the full order horn (`BattleAudio.order_given`, `order_horn.ogg`), in deployment too. Way: while deploying a
   short soft sound instead (a drum tap or the rustle of a banner), never more than one in a short time; the horn stays for orders in battle.
+- [ ] **113. Different colours for the range of attacks and the range of influence** (owner, 2026-12-26). Looked up: the rings Space shows (`Battle.range_rings`, drawn in `BattleView`) are the side's colour, lighter or darker, for the reach of
+  shooters and one aura colour (`RING_AURA`) for the hero. Way: one fixed colour for reach and a clearly different one for influence (hero's aura, calls, the Horn-Caller's aura of 107), foes' darker, with a small key in the help. With 86.
+- [ ] **114. Damage and kills of a regiment, seen when the pointer is over it** (owner, 2026-12-26). Way: the name panel under the pointer (`BattleHud.show_pointed`) and the regiment's card show the damage it dealt and the foes it killed in
+  this battle. With 85.
