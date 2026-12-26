@@ -8,6 +8,7 @@ extends Control
 ## GameData.MAX_BATTLE_UNITS men (a Captain counts). The state and its rules are plain members, the screen follows them.
 ## Mouse and keyboard only (docs/decisions.md "Gamepad deferred to phase 11").
 
+const INFO_H := 100.0 # the stat strip's place: high enough for every troop at 1422 px (test_army_builder)
 const MAIN_MENU := "res://game/main_menu.tscn" # owner 2026-12-21: quick battle is this builder, the ready battles are dev-only
 const BATTLE_SCENE := "res://game/battle.tscn"
 const GROUNDS: Array[String] = ["plain", "hills", "forest", "deep_forest", "jungle", "marsh", "mountain_pass", "river", "siege"]
@@ -40,7 +41,7 @@ var _budget_b: Button
 var _seed_b: Button
 var _msg: Label
 var _ask_dlg: ConfirmDialog # "Start this army again?" before a click on faction or budget drops bought regiments
-var _info: Label # what the card under the pointer (or focus) is
+var _info: Control # the stats of the troop under the pointer (or focus), in a place of one size (INFO_H): nothing moves when they change
 var _pointed := [] # that card's [side, key]
 var _rng := RandomNumberGenerator.new() # the Random buttons; randomized, each click a new army
 ## The choices of the last battle started here, so the builder opens with them again after it (empty at first).
@@ -341,7 +342,7 @@ func build_ui() -> void:
 	col.add_theme_constant_override("separation", 6)
 	margin.add_child(col)
 	var scroll := FitScroll.new() # the two sides scroll when a big interface size makes them taller than the screen
-	scroll.max_share = 0.78
+	scroll.max_share = 0.73
 	col.add_child(scroll)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -350,8 +351,14 @@ func build_ui() -> void:
 	scroll.add_child(row)
 	for i in sides.size():
 		_build_side(row, i)
-	_info = UiTheme.label(col, "Click a troop to hire a regiment, right click to sell one.\nPoint at one to read what it does.", UiTheme.FONT, UiTheme.TEXT)
-	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_info = Control.new()
+	_info.custom_minimum_size.y = INFO_H
+	_info.clip_contents = true
+	col.add_child(_info)
+	var hint := UiTheme.label(_info, "Click a troop to hire a regiment, right click to sell one.\nPoint at one to see its numbers.", UiTheme.FONT, UiTheme.TEXT)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_msg = UiTheme.label(col, " ", UiTheme.FONT, UiTheme.BAR_WARN)
 	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var bottom := HBoxContainer.new()
@@ -384,6 +391,7 @@ func build_ui() -> void:
 func _build_side(parent: Control, side: int) -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = SIDE_W
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL # the hero names of most factions then stand in one line
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	parent.add_child(panel)
 	var box := VBoxContainer.new()
@@ -484,10 +492,9 @@ func _rebuild_heroes(side: int) -> void:
 		row.remove_child(ch)
 		ch.queue_free()
 	ui.hero_buttons = { }
-	UiTheme.label(row, "Hero:", UiTheme.FONT, UiTheme.INK_DIM)
 	var heroes: Array = GameData.FACTIONS[sides[side].faction].heroes
 	if heroes.is_empty():
-		UiTheme.label(row, "none", UiTheme.FONT, UiTheme.INK_DIM)
+		UiTheme.label(row, "No hero", UiTheme.FONT, UiTheme.INK_DIM)
 		return
 	for key: String in heroes:
 		var b := UiTheme.button(row, String(GameData.UNITS[key].name), Vector2(0, 40))
@@ -535,14 +542,16 @@ func _say(text: String) -> void:
 		_msg.text = text if text != "" else " "
 
 
-## The info line: the troop's name and class, one regiment and its price, how many are bought.
+## The stat strip: the troop's name, one regiment and how many are bought, its numbers (UnitStats.strip).
 func _describe(side: int, key: String) -> void:
 	_pointed = [side, key]
-	var u: Dictionary = GameData.UNITS[key]
-	_info.text = "%s, %s tier %d: one regiment of %d for %d g (%d g each), %d bought. Right click sells one regiment.\n%s." % [
-		u.name, GameData.CLASSES[u.cls].name.to_lower(), u.get("tier", 1), Regiments.size_of(key), regiment_price(key),
-		Campaign.unit_value(key), sides[side].units.get(key, 0), UnitStats.facts(key),
-	]
+	for c in _info.get_children():
+		_info.remove_child(c)
+		c.queue_free()
+	var line := "Regiment of %d, %d g each\n%d bought" % [Regiments.size_of(key), Campaign.unit_value(key), sides[side].units.get(key, 0)]
+	var strip := UnitStats.strip(key, line, GameData.FACTIONS[sides[side].faction].colour)
+	_info.add_child(strip)
+	strip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _next_budget() -> void:

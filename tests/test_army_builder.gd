@@ -422,3 +422,29 @@ func test_every_troop_says_what_it_does() -> void:
 			T.ok("health" in UnitStats.facts(k) and "damage" in UnitStats.facts(k), "%s: %s" % [k, UnitStats.facts(k)])
 	T.ok("strong against Cavalry" in UnitStats.facts("spearman"), UnitStats.facts("spearman"))
 	T.ok("strong against Ranged, Mages and Siege" in UnitStats.facts("war_hound"), UnitStats.facts("war_hound"))
+
+
+## Notes 83 and 85: the text under the cards grew and shrank with the troop pointed at, the page moved and the card slipped from under the
+## pointer. The numbers have a place of one size, and every troop's fit into it at the smallest wide screen (1422 px, automatic size).
+func test_pointing_at_any_troop_moves_nothing() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1422, 800)
+	tree.root.add_child(vp)
+	var m: ArmyBuilder = load("res://game/army_builder.tscn").instantiate()
+	vp.add_child(m)
+	for i in 3:
+		await tree.process_frame
+	for f: String in ArmyBuilder.factions():
+		m.set_faction(0, f)
+		await tree.process_frame
+		await tree.process_frame
+		var keys := ArmyBuilder.buyable(f)
+		var at := m.card(0, keys[0]).get_global_rect()
+		for key in keys:
+			m._describe(0, key)
+			await tree.process_frame
+			await tree.process_frame
+			T.eq(m.card(0, keys[0]).get_global_rect(), at, key + ": the cards stay")
+			var strip: Control = m._info.get_child(0)
+			T.ok(strip.get_combined_minimum_size().y <= ArmyBuilder.INFO_H, "%s: its numbers fit (%.0f)" % [key, strip.get_combined_minimum_size().y])
+	vp.free()

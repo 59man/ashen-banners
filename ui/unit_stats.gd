@@ -25,6 +25,7 @@ const GAP_COMPACT := -6 # line spacing of a compact row: 20 px a row instead of 
 const ALPHA := 0.88 # the parchment lets the ground show a little
 const BOTTOM := 190 # the panel ends this far above the screen's bottom: clear of the command bar's plates and cards
 const LEFT := 8
+const STRIP_HEAD := 210.0 # strip: the name's column
 
 static var _short_re: RegEx # compiled once
 var _signature := 0 # hash of the cards shown (0: none)
@@ -93,17 +94,18 @@ func _init() -> void:
 ## from GameData.BEATS and the unit's own `vs`, on the damage the unit deals (the shot for a ranged unit); then a "Brace",
 ## a "Shield", a "Cleave", a "Called" (summoned) and a "Martyr" row for a unit with that trait, then "Spell" (a mage), "Engine", "Walls", "Roof", "Gate dmg" and "Ladders"
 ## rows for a siege troop; "Tier" and "Kind" (its subclass) follow the Class row. The formation row is there for a type
-## that stands in a band.
+## that stands in a band. Without a `sim` (before any battle) the men and the formation are left out, no smithy and clear weather.
 static func rows(key: String, side: int, sim: BattleSim, selected := -1, hp := -1.0) -> Array:
-	var u: SimUnit = sim.sides[side].hero if side < sim.sides.size() else null
+	var u: SimUnit = sim.sides[side].hero if sim != null and side < sim.sides.size() else null
 	if u == null or u.key != key: # else the hero himself, with what his level, skills and gear give
 		u = SimUnit.from_data(key, side, Vector2.ZERO, 0)
-		sim.apply_weather(u) # the troop as it fights in this battle's weather
-	var smithy: int = sim.sides[side].smithy if not u.structure and side < sim.sides.size() else 0
+		if sim != null:
+			sim.apply_weather(u) # the troop as it fights in this battle's weather
+	var smithy: int = sim.sides[side].smithy if sim != null and not u.structure and side < sim.sides.size() else 0
 	var alive := 0
 	var total := 0
 	var shapes := { }
-	for o in sim.units:
+	for o: SimUnit in sim.units if sim != null else []:
 		if o.key == key and o.side == side:
 			total += 1
 			if not o.dead:
@@ -111,7 +113,7 @@ static func rows(key: String, side: int, sim: BattleSim, selected := -1, hp := -
 				if o.band != -1:
 					shapes[o.shape] = shapes.get(o.shape, 0) + 1
 	var out: Array = []
-	if u.cls != "hero":
+	if sim != null and u.cls != "hero":
 		out.append(
 			["Selected / army", "%d / %d" % [selected, alive], "shape_line"] if selected >= 0
 			else ["Alive / start", "%d / %d" % [alive, total], "shape_line"]
@@ -400,6 +402,44 @@ static func _short(v: String) -> String:
 	return _short_re.sub(v, "$1", true)
 
 
+## The stats of troop `key` before any battle as one low, wide parchment strip (the army builder, notes 83 and 85): its symbol and name,
+## `line` under the name, then symbol, label and number of every row, side by side in as many lines as they need.
+static func strip(key: String, line: String, colour: Color) -> Control:
+	var panel := PanelContainer.new()
+	var sb := UiTheme.box(Ink.PAPER, UnitCard.STEADY, 3)
+	sb.set_content_margin_all(6)
+	panel.add_theme_stylebox_override("panel", sb)
+	var all := HBoxContainer.new()
+	all.add_theme_constant_override("separation", 14)
+	panel.add_child(all)
+	all.add_child(Icon.new(GameData.UNITS[key].get("icon", ""), colour, 48.0))
+	var head := VBoxContainer.new()
+	head.custom_minimum_size.x = STRIP_HEAD
+	head.add_theme_constant_override("separation", -2)
+	all.add_child(head)
+	head.add_child(_text(GameData.UNITS[key].name, HEAD_FONT, UiTheme.BLOOD, "head"))
+	var l := _text(line, FONT, UiTheme.INK)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.add_child(l)
+	var cells := HFlowContainer.new()
+	cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cells.add_theme_constant_override("h_separation", 18)
+	cells.add_theme_constant_override("v_separation", 0)
+	all.add_child(cells)
+	var rs := rows(key, 0, null)
+	if GameData.UNITS[key].has("spell"):
+		rs.append(["", spell_words(key), "flame"])
+	for r: Array in rs:
+		var cell := HBoxContainer.new()
+		cell.add_theme_constant_override("separation", 5)
+		cell.add_child(Icon.new(r[2], Ink.INK, ICON_COMPACT))
+		if r[0] != "":
+			cell.add_child(_text(r[0], FONT, UiTheme.INK_DIM))
+		cell.add_child(_text(_short(r[1]), FONT, UiTheme.BLOOD if r[2] == "down" else UiTheme.INK, "bold"))
+		cells.add_child(cell)
+	return panel
+
+
 func _card(key: String, rs: Array, colour: Color) -> Control:
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -456,7 +496,7 @@ func _card(key: String, rs: Array, colour: Color) -> Control:
 	return card
 
 
-func _text(s: String, size: int, colour: Color, font := "body", spacing := 0) -> Label:
+static func _text(s: String, size: int, colour: Color, font := "body", spacing := 0) -> Label:
 	var l := Label.new()
 	l.add_theme_constant_override("line_spacing", spacing)
 	l.text = s
