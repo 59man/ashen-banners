@@ -7,7 +7,7 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 
 - **2026-12-26: the Sun-Forged Crown (note 72) is finished and on `main`** together with the sieges (12c, F), 66, 80 and 81; his yes for the push to GitHub was for exactly this. Numbers: `docs/decisions.md`; what each open note asks: `docs/notes.md`;
   order and ticks: `docs/plans/notes-round.md`.
-- **Next, in this order:** 82 (unit models in folders by faction) and 79 (Rock Thrower's spikes), both small; then 73 with 68 and 70 (more varied land, hills as part of the land, both maps alike): a short design first; then 74, 75, 71.
+- **Next, in this order:** 73 with 68 and 70 (more varied land, hills as part of the land, both maps alike): a short design first (82 and 79 are built on `notes-82`); then 74, 75, 71.
   Between them when they fit: 27 and O (sieges: gate time, calculated sieges), 29 (prices: `tests/price_check.gd` is built, the table for him is not), 69 (a list of new units for him to choose from), 76 (a layout picture for him first). 78 only when he says so.
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.
 - **The desktop crashed at 01:43 on 2026-12-26** because the music tool filled the graphics card (no restart of the computer). Such jobs run through `tools/gpu_guard.sh` now (`docs/tools.md`).

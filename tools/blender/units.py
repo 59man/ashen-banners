@@ -44,6 +44,7 @@ from math import cos, pi, radians as rad, sin, sqrt
 
 import bmesh
 import bpy
+from mathutils.bvhtree import BVHTree
 from mathutils import Euler, Matrix, Vector as V
 
 sys.dont_write_bytecode = True
@@ -2880,6 +2881,14 @@ def thorns(m, pts, d, length=.12, r=.022, mat_="horn"):
         m.limb(V(p) - d * .035, V(p) + d * length, r * 1.2, 0, mat_, n=3)  # rooted a little under the skin
 
 
+def back_thorns(m, xs, zs, d, length=.16, r=.022):
+    """Rows of spikes down the back, at the heights zs. Each grows out of the back at its own spot, whatever covers it there (hide, hump or
+    cape): call it after them, and keep a row clear of a cape's hem (owner note 79: rows at one depth hung under the hem or in the air)."""
+    back = BVHTree.FromBMesh(m.bm)
+    at = [back.ray_cast(V((x, 3, z)) + m.off, V((0, -1, 0)))[0] for z in zs for x in xs]
+    thorns(m, [p - m.off for p in at], d, length, r)
+
+
 @held
 def bone_spear(m, hand, d, back=.9, front=1.8, head=.32, pennant=False):
     """Wood shaft with a hide binding and a bone leaf blade (the Beasts forge no steel). Returns the tip."""
@@ -2992,8 +3001,8 @@ def bramblehide(m):
     for sx in (L, R):  # shoulder pads of bark
         m.blob((sx * .30, -.02, 1.50), (.15, .14, .10), "briar", n=5)
     thorns(m, [(sx * .30 + dx, .0 + dy, 1.58) for sx in (L, R) for dx, dy in ((0, 0), (.06 * sx, .06), (-.05 * sx, -.05))], (0, 0, 1), .16)
-    thorns(m, [(x, .10, z) for x in (-.18, 0, .18) for z in (1.12, 1.32, 1.46)], (0, 1, .5), .16)  # a hedge of thorns down the back
     skirt(m, "team", 1.58, 1.30, .22, .15, cy=-.02, flare=1.5, mud=None, jit=(0, .08, .02, .09, .0, .06, .1, .03))  # mantle
+    back_thorns(m, (-.18, 0, .18), (1.12, 1.40, 1.51), (0, 1, .5))  # a hedge of thorns down the back
     beast_head(m, 1.62, y=-.06, s=1.1, mat_="hide", horns=(.14, .16, .12), tusks=True)
     with m.at((0, -.06, .02)), wield(m, "spear", ("briar", "hide", "horn"), r=.078) as (g, d, edge):
         bone_spear(m, g, d, back=.75, front=2.1, pennant=True)
@@ -3016,7 +3025,7 @@ def colossus(m):
     m.blob((0, .08, 1.52), (.34, .20, .15), "fur_pale", n=6)  # hump
     skirt(m, "team", 1.70, 1.10, .36, .24, cy=-.04, flare=1.45, mud=None, jit=(0, .1, .02, .12, .0, .08, .1, .03))  # great team cloak
     beast_head(m, 1.58, y=-.28, s=1.35, mat_="hide", snout=.14, tusks=True, horns=(.40, .20, .42))
-    thorns(m, [(x, .20, z) for x in (-.24, 0, .24) for z in (1.2, 1.42)], (0, 1, .6), .16, .03)  # bone spurs on the back
+    back_thorns(m, (-.24, 0, .24), (1.26, 1.46), (0, 1, .6), .16, .03)  # bone spurs on the back
     hand = barm(m, R, (-.46, -.55, 1.30), lean=.2, r=.095, l=(.40, .38), sw=.38)
     spiked_club(m, hand, V((.02, -.55, 1)), length=1.0, head_r=.20)
     barm(m, L, (.52, -.34, .86), lean=.2, r=.095, l=(.40, .38), sw=.38, hint=(0, .3, -1))
@@ -4029,7 +4038,7 @@ def rock_thrower(m):
     m.blob((0, .06, 1.54), (.30, .19, .15), "pelt", n=6)  # shoulder hump
     skirt(m, "team", 1.66, 1.14, .28, .20, cy=-.04, flare=1.45, mud=None, jit=(0, .1, .02, .12, .0, .08, .1, .03))
     beast_head(m, 1.60, y=-.22, s=1.25, mat_="hide", snout=.12, tusks=True, horns=(.03, .09, -.40))  # swept straight back: the stone passes beside them
-    thorns(m, [(x, .16, z) for x in (-.20, 0, .20) for z in (1.18, 1.40)], (0, 1, .5), .17, .03)  # bone spurs down the back
+    back_thorns(m, (-.20, 0, .20), (1.28, 1.48), (0, 1, .5), .17, .03)  # bone spurs down the back
     m.blob((.32, -.10, .92), (.13, .11, .10), "leather", n=5)  # the sling of spare stones
     for k in range(3):
         boulder(m, (.33 + .02 * k, -.12 + .02 * (k % 2), .93), .05)
