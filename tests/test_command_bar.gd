@@ -414,7 +414,8 @@ func test_wheel_passes_the_bar_right_click_does_not() -> void:
 ## A card's marks and a formation's effect in words (playtest 2026-12), for every mark and formation there is.
 func test_marks_and_formations_have_words() -> void:
 	T.eq(CommandBar.marks_text({ doing = "fight", edge = -1, marks = ["hold"] }), "\nFighting, losing; holds its place", "what the red sword and the hand mean")
-	T.eq(CommandBar.marks_text({ state = 2, doing = "march", marks = [] }), "\nFleeing", "a broken regiment flees, whatever else it did")
+	T.eq(CommandBar.marks_text({ state = 2, left = 14, doing = "march", marks = [] }), "\nFleeing, 14 s to rally", "a routing regiment flees, whatever else it did")
+	T.eq(CommandBar.marks_text({ state = 3, doing = "march", marks = [] }), "\nBroken for good", "after that it is gone")
 	T.eq(CommandBar.marks_text({ }), "", "nothing to say")
 	for doing: String in UnitCard.DOING_ICONS:
 		T.ok(CommandBar.marks_text({ doing = doing }) != "", doing)

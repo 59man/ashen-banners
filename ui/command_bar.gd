@@ -403,9 +403,14 @@ static func panel_rows(d: Dictionary) -> Array:
 	var men: Array = ["shape_line", "%d / %d" % [d.get("men", 0), d.get("full", 0)], pen]
 	if d.get("full", 0) == 1 and d.has("hp"): # a giant: how hurt he is
 		men = ["heart", "%d / %d" % [ceili(d.hp), roundi(d.max_hp)], pen]
-	var rows: Array = [[men, ["flame", "%d%%" % roundi(d.get("morale", 1.0) * 100.0) + ["", " wavers", " flees"][clampi(state, 0, 2)], mood]]]
+	var rows: Array = [[men, ["flame", "%d%%" % roundi(d.get("morale", 1.0) * 100.0) + ["", " wavers"][clampi(state, 0, 1)], mood]]]
+	if d.get("left", 0) > 0: # it routs: the time it has to rally (owner note 94)
+		rows[0][1] = ["rout", "%d s to rally" % d.left, mood]
+	elif state >= 2:
+		var sign := InkIcons.morale_sign(state, d.get("key", ""))
+		rows[0][1] = [sign, "broken for good" if sign == "broken" else "falls apart", mood]
 	var now: Array = []
-	if state != 2 and d.get("doing", "") != "":
+	if state < 2 and d.get("doing", "") != "":
 		var edge: int = d.get("edge", 0)
 		now.append([UnitCard.DOING_ICONS[d.doing], { fight = "fights", shoot = "shoots", march = "marches" }[d.doing], pen])
 		if edge != 0:
@@ -445,8 +450,8 @@ static func panel_rows(d: Dictionary) -> Array:
 ## The marks on a regiment card in words, for its name panel: what it does, how that goes, and what it was told.
 static func marks_text(d: Dictionary) -> String:
 	var out: Array[String] = []
-	if d.get("state", 0) == 2:
-		out.append("fleeing")
+	if d.get("state", 0) >= 2:
+		out.append("fleeing, %d s to rally" % d.left if d.get("left", 0) > 0 else "broken for good")
 	elif d.get("doing", "") != "":
 		out.append({ fight = "fighting", shoot = "shooting", march = "marching" }[d.doing])
 		if d.get("edge", 0) != 0:

@@ -291,8 +291,9 @@ func cards() -> Array[Dictionary]:
 				max_hp = d.max_hp,
 				fx = d.fx,
 				full = maxi(bd.men0, d.men),
-				morale = bd.morale / bd.max_morale if bd.max_morale > 0.0 else 1.0,
-				state = 0 if st == BattleSim.Morale.STEADY else (1 if st == BattleSim.Morale.WAVERING else 2),
+				morale = BattleSim.morale_share(bd),
+				state = 0 if st == BattleSim.Morale.STEADY else (1 if st == BattleSim.Morale.WAVERING else (3 if st == BattleSim.Morale.SHATTERED else 2)),
+				left = ceili(GameData.MORALE.rout_time - bd.rout_t) if st == BattleSim.Morale.ROUTING else 0,
 				tally = sim.tally.get(h * BattleSim.BAND_KEY + b, Vector2.ZERO),
 				shots = ceili(d.shots / float(maxi(d.men, 1))), # a man
 				shots_full = d.shots_full,
@@ -1276,8 +1277,8 @@ static func _regiments_help() -> String:
 	t += "run of %d m and in proportion to the speed it hits at: a regiment that has to walk, or is stopped, strikes as if standing.\n" % roundi(GameData.CHARGE_RUN)
 	t += "A walking regiment moves at x%.1f of its speed; double right click runs there. Only spears, and a square or\n" % GameData.WALK_MULT
 	t += "ring that stands still, stop a charge from the front; riders fall on the whole of any other regiment, out of ranks.\n"
-	t += "MORALE: a regiment that breaks runs, and every regiment of its side near it loses morale too (a rout spreads). It rallies\n"
-	t += "once if it still has half its men; breaking twice, or with under half its men, it is shattered and leaves the field.\n"
+	t += "MORALE: a regiment that breaks runs, and every regiment of its side near it loses morale too (a rout spreads). It has %d s to rally\n" % roundi(GameData.MORALE.rout_time)
+	t += "(once a battle, with half its men left, away from the foe, sooner with the Captain near); after that it is broken and leaves the field.\n"
 	return t.strip_edges()
 
 
@@ -1313,12 +1314,16 @@ static func _field_help() -> String:
 		str(snappedf(m.outnumber_ratio, 0.1)),
 	]
 	t += "and when the Captain falls. It recovers with no foe within %d m of its men, and near the Captain. At zero the whole regiment routs\n" % roundi(m.calm_r)
-	t += "at once: it ignores orders, runs from the foe at x%.1f speed and is cut down from behind. A routing regiment rallies once a battle,\n" % m.rout_speed
-	t += "after %d s with no foe within %d m, if it still has half its men; one that breaks again, or with under half its men, is shattered:\n" % [
+	t += "at once: it ignores orders, runs from the foe at x%.1f speed and is cut down from behind. A routing regiment can rally once a battle:\n" % m.rout_speed
+	t += "after %d s with no foe within %d m, or %d s with the Captain within %d m, if it still has half its men. After %d s of running, when it breaks\n" % [
 		roundi(m.rally_time),
 		roundi(m.rally_safe),
+		roundi(m.rally_time / m.rally_hero),
+		roundi(m.hero_aura_radius),
+		roundi(m.rout_time),
 	]
-	t += "it runs off the field and never comes back. Men who reach the edge of the field have fled and survive. A rout spreads: every\n"
+	t += "again, or with under half its men, it is broken for good (a snapped flag): in a siege only the attackers rout, and those up on the wall fight on.\n"
+	t += "A broken regiment runs off the field and never comes back. Men who reach the edge of the field have fled and survive. A rout spreads: every\n"
 	t += "regiment of its side within %d m of one that breaks loses morale, so a shaken line can collapse.\n" % roundi(m.ally_rout_r)
 	var crumblers: Array[String] = [] # the factions whose units do not run (UNITS `breaks`)
 	for k: String in GameData.UNITS:

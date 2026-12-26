@@ -2142,6 +2142,7 @@ const BEATS := {
 const MORALE := {
 	default = 50.0,
 	casualty = 2.4, # phase E Task 5 1.6, Task 11 2.4 (x loss_scale: losing every man it started with costs 0.91 x its max)
+	siege_loss = 2.4, # a death costs an attacker of a town this many times as much: nobody flanks him there, his losses break him (owner note 94)
 	ally_rout = 30.0, # phase E Task 5 12 (was 6 per man, with a floor at 15 %), Task 11 30 (= 12 x 0.95 / loss_scale, the spread Task 5 tuned): once per broken band near
 	ally_rout_r = 8.0,
 	flank_hit = 1.25, # phase E Task 5: per hit on any man of the band (2.5 per man before); a wrapped band still breaks in minutes
@@ -2160,6 +2161,8 @@ const MORALE := {
 	rout_look = 30.0,
 	rally_safe = 40.0, # Amendment 1
 	rally_time = 10.0, # Amendment 1
+	rally_hero = 2.0, # the calm seconds count this many times with its hero within hero_aura_radius (owner note 94)
+	rout_time = 20.0, # a routing regiment that has not rallied by then is broken for good (owner note 94)
 	rally_at = 0.4,
 	waver_at = 0.5,
 	loss_scale = 0.38, # phase E Task 11 (0.95 before): the mirror ran 88 to 102 s; Ruling 12 wants 150 to 210 s

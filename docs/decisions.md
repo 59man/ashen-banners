@@ -1635,3 +1635,6 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
   towers, walls and gates, never at men, as before.
 - Mounted shooters with blades (92): `blade` in their block: Centaur Skirmisher 13 dmg every 0.7 s, charge 2.0; Bowman 12, 0.7, 1.8; Pistoleer 16, 0.6, 2.2 (Rider: 17, 0.5, 2.6). 40 of them ride down 40 Archers in 9 to 12 s and lose to 40 Riders and
   to 40 Spearmen. The computer charges shooters within 40 m with them. A regiment without shots draws its blades for good and the plate is grey. Bug found: with arrows left, blades never closed in on an attack order.
+- Routing (94): a routing regiment has `MORALE.rout_time` 20 s to rally: after 10 calm seconds, 5 with the hero within 20 m (`rally_hero`); out of the foe's reach it stops instead of running off the field. After that, on a second break or under half its men
+  it is broken for good (a snapped flag; the card's morale bar counts the time down). In sieges the attackers have morale: a death counts `siege_loss` 2.4 times and only the hero gives morale back, so a regiment breaks at about 45 % lost; men up on the wall
+  fight on. Measured against 100 defenders of a town: 180 and 300 attackers win as before; 100 broke after a third of them had fallen (before: one win of two with 74 dead). The Dead crumble instead.

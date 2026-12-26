@@ -50,6 +50,7 @@ const KINDS: Array[String] = [
 	"rout",
 	"crumble",
 	"waver",
+	"broken",
 	"hold",
 	"follow",
 	"charge",
@@ -106,13 +107,13 @@ static func base_of(kind: String) -> String:
 	return UnitIcons.base_of(kind)
 
 
-## The sign of a regiment of troop `key` in morale state `state` (0 steady, 1 wavering, 2 broken): "" while it is steady.
+## The sign of a regiment of troop `key` in morale state `state` (0 steady, 1 wavering, 2 routing, 3 broken for good): "" while it is steady.
 static func morale_sign(state: int, key: String) -> String:
 	if state <= 0:
 		return ""
 	if state == 1:
 		return "waver"
-	return "crumble" if GameData.UNITS.get(key, { }).get("breaks", "") == "crumble" else "rout"
+	return "crumble" if GameData.UNITS.get(key, { }).get("breaks", "") == "crumble" else ("rout" if state == 2 else "broken")
 
 
 ## The mark of shooters running out of shots (note 95): arrows on an amber disc, on a red one with a stroke through it when none is left.
@@ -159,6 +160,12 @@ static func draw(ci: CanvasItem, rect: Rect2, kind: String, colour := Ink.INK, s
 			]
 			poly.call(cloth, Color.WHITE)
 			poly.call([p.call(0.36, 0.22), p.call(0.53, 0.27), p.call(0.42, 0.4)], Ink.INK) # a hole
+		"broken": # the flag's pole is snapped and the cloth on the ground: it never comes back
+			ln.call([p.call(0.24, 0.98), p.call(0.24, 0.46), p.call(0.31, 0.38)], Color.WHITE, W + 6.0)
+			ln.call([p.call(0.24, 0.98), p.call(0.24, 0.46), p.call(0.31, 0.38)], Ink.INK, W + 2.0)
+			ln.call([p.call(0.3, 0.42), p.call(0.9, 0.84)], Color.WHITE, W + 6.0)
+			ln.call([p.call(0.3, 0.42), p.call(0.9, 0.84)], Ink.INK, W + 2.0)
+			poly.call([p.call(0.56, 0.6), p.call(0.88, 0.82), p.call(0.8, 0.97), p.call(0.62, 0.9), p.call(0.5, 0.98), p.call(0.42, 0.84)], Color.WHITE)
 		"crumble": # cracks across the whole picture: the Dead fall apart where they stand
 			for crack: Array in [
 				[p.call(0.42, 0.0), p.call(0.54, 0.2), p.call(0.4, 0.36), p.call(0.6, 0.58), p.call(0.46, 0.74), p.call(0.56, 1.0)],

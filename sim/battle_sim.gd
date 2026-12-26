@@ -259,7 +259,7 @@ func _init(setup: BattleSetup) -> void:
 	_gw = int(arena.size.x / CELL) + 1
 	_gh = int(arena.size.y / CELL) + 1
 	kind = setup.kind # _place needs the siege before the sides are laid out
-	morale_on = kind == "field" and setup.waves.is_empty()
+	morale_on = setup.waves.is_empty() # in a siege for the attackers only: the defenders fight on (spawn; owner note 94)
 	defender = setup.defender
 	defender_kind = setup.defender_kind
 	holder = setup.holder
@@ -481,6 +481,7 @@ func spawn(key: String, side: int, pos: Vector2, band := -1) -> SimUnit:
 		u.slot = p
 	if side == defender: # a siege's defenders are stocked (PLAY-07)
 		u.ammo = -1
+		u.max_morale = 0.0
 	if u.structure:
 		u.terrain = terrain_at(u.pos)
 	else:
@@ -1160,6 +1161,15 @@ func band_state(side: int, b: int) -> int:
 	return sides[side].bands[b].state
 
 
+## What `band`'s morale bar shows (0 to 1): its morale; while it routs, how much of the time it has left to rally.
+static func morale_share(band: Dictionary) -> float:
+	if band.max_morale <= 0.0:
+		return 1.0
+	if band.state == Morale.ROUTING:
+		return clampf(1.0 - band.rout_t / GameData.MORALE.rout_time, 0.0, 1.0)
+	return clampf(band.morale / band.max_morale, 0.0, 1.0)
+
+
 ## Wavering and routing marks as `viewer` sees them: one `{pos, state, side, n}` per band with a living troop, at the
 ## centre of its living troops (`n` their count), from the band's state (phase E Task 5): "rout" when it is broken
 ## (routing, shattered or crumbling), "waver" when it wavers. The viewer sees its own bands in either state, the other
@@ -1194,7 +1204,7 @@ static func band_key(u: SimUnit) -> int:
 
 ## One banner per band with a living unit, both sides, for the view: {key (band_key), side, pos (centre of its living
 ## units on the ground, or of those up on the wall-top and ladders when they are more), icon (ink icon of its most common
-## troop), troop (its key), state}. state from the band (phase E Task 5): 2 when it is broken (routing, shattered or crumbling), 1 when it
+## troop), troop (its key), state}. state from the band (phase E Task 5): 3 when it is broken for good (shattered), 2 when it routs or crumbles, 1 when it
 ## wavers and is the viewer's (a foe's wavering is not shown), else 0 (also in battles without morale). For the bars: men (its
 ## living share) and morale (0 to 1; -1 for a foe's, which is not shown, and without morale). For the cards: hp (its hit points
 ## as a share of the full band's), doing ("fight", "shoot", "march" or "") and foe (the band_key most of its men strike at, -1
@@ -1240,7 +1250,7 @@ func band_banners(viewer: int) -> Array[Dictionary]:
 		if morale_on:
 			var st := band_state(b[3], b[1])
 			if st >= Morale.ROUTING:
-				state = 2
+				state = 3 if st == Morale.SHATTERED else 2
 			elif st == Morale.WAVERING and b[3] == viewer:
 				state = 1
 		var pos: Vector2 = b[6] / b[5] if b[5] * 2 > b[0] else b[2] / (b[0] - b[5]) # over the larger part (Review Focus 2)
@@ -1261,7 +1271,7 @@ func band_banners(viewer: int) -> Array[Dictionary]:
 				state = state,
 				men = b[0] / full,
 				count = int(b[0]),
-				morale = clampf(band.morale / band.max_morale, 0.0, 1.0) if morale_on and b[3] == viewer and band.max_morale > 0.0 else -1.0,
+				morale = morale_share(band) if morale_on and b[3] == viewer and band.max_morale > 0.0 else -1.0,
 				hp = b[7] / full,
 				doing = "fight" if b[8] >= few else ("shoot" if b[9] >= few else ("march" if b[10] * 2 > b[0] else "")),
 				foe = foe,
@@ -1352,6 +1362,7 @@ func _new_band(side: int, key: String, rid: int, order: int, at: Vector2, facing
 		men0 = 0,
 		men = [] as Array[SimUnit], # OPT-06: every man spawned into the band, dead ones too (_spread_rout)
 		rallied = false,
+		rout_t = 0.0, # a ROUTING band: seconds since it broke; after MORALE.rout_time it is SHATTERED
 		calm_t = 0.0, # a ROUTING band: seconds with no foe within MORALE.rally_safe of any of its men
 		# what its men's thinks saw since the last _morale_bands: thinks, outnumbered (x fx_morale), not calm, by the hero, unsafe runner
 		seen = 0,
@@ -2012,7 +2023,7 @@ func _update(u: SimUnit) -> void:
 	u.speed_now = before.distance_to(u.pos) / STEP
 	if vel != Vector2.ZERO:
 		u.run += before.distance_to(u.pos) # BUG-34: the ground really covered, none when pressed against a wall
-	if u.routed and _at_edge(u):
+	if u.routed and u.flee_dir != Vector2.ZERO and _at_edge(u):
 		_flee_field(u)
 
 
@@ -2674,7 +2685,7 @@ func _death_shock(t: SimUnit) -> void:
 		return
 	if t.band >= 0:
 		var bd: Dictionary = sides[t.side].bands[t.band]
-		_shake(t, GameData.MORALE.casualty * bd.max_morale / maxi(bd.men0, 1))
+		_shake(t, GameData.MORALE.casualty * (GameData.MORALE.siege_loss if kind == "siege" else 1.0) * bd.max_morale / maxi(bd.men0, 1))
 
 
 ## Band `b` of `side` has no morale left. One that `breaks` "crumble" fights on: every living man crumbles. Else every
@@ -2694,10 +2705,15 @@ func _break_band(side: int, b: int) -> void:
 	for u in units:
 		if u.side == side and u.band == b and not u.dead:
 			alive += 1
-			if not u.routed:
+			if _wall[u.id] == 2: # off the ladder and away
+				_ladder_load[_ladder_of[u.id]] -= 1
+				_ladder_of.erase(u.id)
+				_fall(u, 0.0)
+			if not u.routed and not _wall[u.id] and u.stair <= 0.0: # up on the wall there is no way back: they fight on
 				_rout(u)
 	bd.state = Morale.SHATTERED if bd.rallied or alive * 2 < bd.men0 else Morale.ROUTING
 	bd.calm_t = 0.0
+	bd.rout_t = 0.0
 	bd.unsafe = false
 	Formations.step_up(self, side, b) # out of the ranks at once (rank_face off)
 	_spread_rout(side, b)
@@ -2756,7 +2772,8 @@ func _morale_step(u: SimUnit) -> void:
 ## Every band's morale step, once every THINK_EVERY steps (each man has thought once since the last): a fighting band
 ## drains outnumber_rate per second times the share of its men outnumbered, recovers recover_rate when none of its men
 ## has a foe within calm_r, plus hero_aura_rate times the share of its men near its hero. A routing band rallies after
-## rally_time seconds with no foe within rally_safe of any of its men (_rally_band).
+## rally_time seconds with no foe within rally_safe of any of its men (_rally_band), sooner by its hero; after rout_time
+## without a rally it is SHATTERED (owner note 94).
 func _morale_bands() -> void:
 	var dt := THINK_EVERY * STEP
 	var m: Dictionary = GameData.MORALE
@@ -2766,14 +2783,17 @@ func _morale_bands() -> void:
 			if bd.max_morale <= 0.0:
 				continue
 			if bd.state == Morale.ROUTING:
-				bd.calm_t = 0.0 if bd.unsafe else bd.calm_t + dt
+				bd.calm_t = 0.0 if bd.unsafe else bd.calm_t + dt * (m.rally_hero if _hero_by(s, bd) else 1.0)
+				bd.rout_t += dt
 				bd.unsafe = false
 				if bd.calm_t >= m.rally_time - 0.001:
 					_rally_band(s.index, b)
+				elif bd.rout_t >= m.rout_time - 0.001:
+					bd.state = Morale.SHATTERED
 			elif bd.state != Morale.SHATTERED and bd.seen > 0:
 				var rate: float = -m.outnumber_rate * m.loss_scale / GameData.BATTLE_PACE * bd.hard / bd.seen
 				if bd.morale < bd.max_morale:
-					if not bd.hot:
+					if not bd.hot and kind != "siege": # under the walls nobody is ever out of danger: only the hero lifts them (owner note 94)
 						rate += m.recover_rate
 					rate += m.hero_aura_rate / GameData.BATTLE_PACE * bd.aura / bd.seen
 				if rate != 0.0:
@@ -2782,6 +2802,13 @@ func _morale_bands() -> void:
 			bd.hard = 0.0
 			bd.hot = false
 			bd.aura = 0
+
+
+## True while the living hero of `s` is within hero_aura_radius of a living man of its band `bd`.
+func _hero_by(s: SimSide, bd: Dictionary) -> bool:
+	var h: SimUnit = s.hero
+	var r: float = GameData.MORALE.hero_aura_radius
+	return h != null and not h.dead and bd.men.any(func(m: SimUnit) -> bool: return not m.dead and m.pos.distance_squared_to(h.pos) <= r * r)
 
 
 ## One think (0.2 s) of a crumbling troop: loses crumble_rate of its max hp per second (its band stops crumbling once
@@ -2856,11 +2883,14 @@ func _run_from_foe(u: SimUnit) -> bool:
 	var safe: float = GameData.MORALE.rally_safe
 	var foe := _nearest_foe(u, u.pos, maxf(look, safe))
 	var d2 := INF if foe == null else u.pos.distance_squared_to(foe.pos)
-	var away := u.pos - foe.pos if foe != null and d2 <= look * look else Vector2.ZERO
+	if d2 > safe * safe and u.band >= 0 and sides[u.side].bands[u.band].state == Morale.ROUTING:
+		u.flee_dir = Vector2.ZERO # out of reach: he stops and may rally (owner note 94); only the broken run off the field
+		return true
+	var away := u.pos - foe.pos if foe != null and d2 <= look * look and kind != "siege" else Vector2.ZERO # from a town: back to where they came from
 	u.flee_dir = away.normalized() if away != Vector2.ZERO else _edge_dir[u.side]
 	var g := nav_for(u.side)
 	if g != null: # PLAY-11: round blocked ground (a wall, a building, a river) instead of pressing against it
-		var goal := u.pos + u.flee_dir * ROUT_AHEAD
+		var goal := u.pos + u.flee_dir * ROUT_AHEAD if kind != "siege" else (u.pos + u.flee_dir * arena.size.length()).clamp(arena.position, arena.end - Vector2.ONE)
 		var w := g.waypoint(u.pos, goal)
 		if w != Vector2.INF and w != goal and w != u.pos:
 			u.flee_dir = u.pos.direction_to(w)

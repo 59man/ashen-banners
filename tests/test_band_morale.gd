@@ -267,3 +267,37 @@ func test_a_called_troops_rear_hit_shakes_no_regiment() -> void:
 			T.eq(band(s, t.band).morale, before, "a called troop's rear hit costs no morale")
 		else:
 			T.ok(band(s, t.band).morale < before, "a hired troop's rear hit costs morale")
+
+
+## Owner note 94: chased for rout_time seconds it is broken for good; with the hero near it rallies in half the time.
+func test_a_rout_has_its_time() -> void:
+	var s := battle({ spearman = 20 }, Vector2(200, 200), { swarm = 1 })
+	var b := live_bands(s)[0]
+	var foe: SimUnit = s.units[s.units.size() - 1]
+	foe.dmg = 0.0
+	foe.speed = 0.0
+	for u in members(s, b):
+		u.speed = 1.0 # they stay on the field
+	s._shake_band(0, b, 1000000.0)
+	var t := 0.0
+	while s.band_state(0, b) == BattleSim.Morale.ROUTING and t < 60.0:
+		s._teleport(foe, centre(s, b) + Vector2(0, GameData.MORALE.rally_safe - 8.0))
+		s.step()
+		t += BattleSim.STEP
+	T.eq(s.band_state(0, b), BattleSim.Morale.SHATTERED, "broken for good")
+	T.near(t, GameData.MORALE.rout_time, 0.3, "after rout_time")
+
+
+func test_the_hero_rallies_them_sooner() -> void:
+	var s := battle({ spearman = 20 })
+	var b := live_bands(s)[0]
+	var h: SimUnit = s.spawn("hero", 0, centre(s, b)) if s.sides[0].hero == null else s.sides[0].hero
+	s.sides[0].hero = h
+	s._teleport(h, centre(s, b))
+	s._shake_band(0, b, 1000000.0)
+	var t := 0.0
+	while s.band_state(0, b) == BattleSim.Morale.ROUTING and t < 60.0:
+		s.step()
+		t += BattleSim.STEP
+	T.ok(band(s, b).rallied, "rallied")
+	T.near(t, GameData.MORALE.rally_time / GameData.MORALE.rally_hero, 0.3, "in half the time")

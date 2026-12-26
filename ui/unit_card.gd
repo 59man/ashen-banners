@@ -317,7 +317,7 @@ func set_hire(n: int) -> void:
 
 
 ## Makes this a regiment card: `men` living of `full` (the men it started with), `morale` 0..1 of its top morale, `st` the
-## band's state as set_troop (0 steady, 1 wavering, 2 broken). The icon and faction colour are `kind` and `colour`, set
+## band's state as set_troop (0 steady, 1 wavering, 2 routing, 3 broken for good). The icon and faction colour are `kind` and `colour`, set
 ## before. Redraws only when something changed.
 func set_regiment(n_men: int, n_full: int, morale_share: float, st: int) -> void:
 	morale_share = clampf(morale_share, 0.0, 1.0)
@@ -587,7 +587,7 @@ func _draw() -> void:
 
 
 ## The regiment card: strip, icon, "men/full", a bar of men over full and a bar of morale (green, amber under the waver
-## line, red when broken), in the frame of its state.
+## line; while it routs, red: the time it has left to rally), in the frame of its state.
 func _draw_regiment() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	draw_rect(r, Ink.PAPER.lightened(0.12) if hover_light and is_hovered() else Ink.PAPER)
@@ -599,8 +599,8 @@ func _draw_regiment() -> void:
 	if sign == "waver": # its own shape, not only a colour (owner note 23)
 		InkIcons.draw(self, Rect2((size.x - side) / 2.0, 8.0, side * 0.42, side * 0.42), sign)
 	elif sign != "":
-		if sign == "rout":
-			draw_rect(Rect2(2.0, 5.0, size.x - 4.0, side + 5.0), Color(RED, 0.55))
+		if sign in ["rout", "broken"]:
+			draw_rect(Rect2(2.0, 5.0, size.x - 4.0, side + 5.0), Color(RED if sign == "rout" else Ink.INK, 0.55))
 		InkIcons.draw(self, Rect2((size.x - side) / 2.0, 8.0, side, side), sign)
 	var mark := minf(side * 0.3, 18.0) # the order icons stand on the picture's lower left, on a paper chip
 	for i in marks.size():

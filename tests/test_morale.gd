@@ -52,13 +52,16 @@ func events_of(s: BattleSim, kind: String) -> Array[Dictionary]:
 	return out
 
 
-func test_morale_runs_only_in_field_battles_without_waves() -> void:
+func test_morale_runs_in_battles_without_waves() -> void:
 	T.ok(BattleSim.new(Presets.make("field", 1, 0.1)).morale_on, "field")
 	T.ok(BattleSim.new(Presets.make("mirror", 1)).morale_on, "mirror")
 	T.ok(not BattleSim.new(Presets.make("skirmish", 1)).morale_on, "skirmish has waves")
 	T.ok(not BattleSim.new(Presets.make("last_stand", 1)).morale_on, "last_stand has waves")
-	T.ok(not BattleSim.new(Presets.make("siege", 1, 0.1)).morale_on, "siege")
-	T.ok(not BattleSim.new(Presets.make("defence", 1, 0.1)).morale_on, "defence")
+	var siege := BattleSim.new(Presets.make("siege", 1, 0.1)) # owner note 94: the attackers rout, the defenders fight on
+	T.ok(siege.morale_on, "siege")
+	for u in siege.units:
+		if u.band >= 0 and not u.engine:
+			T.eq(u.max_morale > 0.0, u.side != siege.defender, "%s of side %d" % [u.key, u.side])
 
 
 func test_every_troop_has_morale_and_the_hero_none() -> void:
@@ -403,11 +406,12 @@ func test_no_rally_while_a_foe_is_near() -> void:
 	foe.speed = 0.0
 	s._build_grids()
 	s._shake(u, 1000000.0)
-	for i in 100: # 20 s of thinks and band steps (phase E Task 5), the foe within rally_safe
+	for i in 80: # 16 s of thinks and band steps (phase E Task 5), the foe within rally_safe
 		s._rout_think(u)
 		s._morale_bands()
 	T.ok(u.routed, "no rally with a foe near")
 	T.eq(bm(s, u), 0.0, "no gain either")
+	s.sides[0].bands[u.band].rout_t = 0.0
 	put(s, foe, Vector2(70 + GameData.MORALE.rally_safe + 5.0, 50))
 	s._build_grids()
 	for i in 100:
@@ -424,6 +428,7 @@ func test_a_routed_unit_at_the_edge_has_fled() -> void:
 	put(s, u, Vector2(10, 50))
 	s._build_grids()
 	s._shake(u, 1000000.0)
+	s.sides[0].bands[u.band].state = BattleSim.Morale.SHATTERED # one that may rally stops when no foe is near
 	var fled := false
 	for i in 120:
 		s.step()

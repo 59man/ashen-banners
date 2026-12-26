@@ -543,7 +543,7 @@ func set_banners(list: Array[Dictionary], selected: Dictionary) -> void:
 		b.bars.region_rect = _bars_cell(d.get("men", 1.0), d.get("morale", -1.0))
 		b.state = d.state
 		b.edge = (
-			ROUT_COLOUR if d.state == 2
+			ROUT_COLOUR if d.state >= 2
 			else BANNER_GOLD if selected.has(k)
 			else WAVER_COLOUR if d.state == 1
 			else BANNER_EDGE
@@ -592,7 +592,7 @@ func _follow_banners(dt: float) -> void:
 			b.landed_mark.visible = b.landed > 0.0
 		b.root.position = b.root.position.lerp(b.target, t)
 		b.root.scale = Vector3.ONE * lerpf(b.root.scale.x, b.size, t)
-		if b.state == 2: # broken: its frame flashes white
+		if b.state == 2: # it runs and may still rally: its frame flashes white; broken for good it does not
 			var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * ROUT_BEAT)
 			b.frame.modulate = ROUT_COLOUR.lerp(Color.WHITE, beat)
 		elif b.flash > 0.0:
@@ -868,10 +868,10 @@ func _banner_tex(icon: String, colour: Color) -> Texture2D:
 	c.draw.connect(
 		func() -> void:
 			var sign := icon.get_slice("+", 1) if icon.contains("+") else ""
-			c.draw_rect(Rect2(0, 0, BANNER_PX, BANNER_PX), BANNER_PARCHMENT if sign != "rout" else colour.darkened(0.45))
+			c.draw_rect(Rect2(0, 0, BANNER_PX, BANNER_PX), BANNER_PARCHMENT if not sign in ["rout", "broken"] else colour.darkened(0.45))
 			c.draw_rect(Rect2(0, 0, BANNER_PX, BANNER_PX * 0.26), colour)
 			var r := Rect2(BANNER_PX * 0.1, BANNER_PX * 0.3, BANNER_PX * 0.8, BANNER_PX * 0.66)
-			if sign != "rout":
+			if not sign in ["rout", "broken"]:
 				InkIcons.draw(c, r, icon.get_slice("+", 0))
 			if sign != "":
 				InkIcons.draw(c, Rect2(4, 4, BANNER_PX - 8, BANNER_PX - 8), sign)

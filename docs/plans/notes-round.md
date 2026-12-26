@@ -55,7 +55,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 90 (built 2026-12-26). Selected regiments are clearly marked on the battlefield; pictures of two or three ways for him first. **Chosen: a ring under every man (2026-12-26).**
 - [ ] 91. Each building in the town explains itself: what it is for, what each level gives in numbers, what it needs.
 - [x] 92 (built 2026-12-26). Centaurs and mounted shooters switch between shooting and fighting hand to hand. With 88.
-- [ ] 94. Routing by his answers (in the note): 20 s to rally, alone or faster by the hero, once a battle; attackers rout in sieges too.
+- [x] 94 (built 2026-12-26). Routing by his answers (in the note): 20 s to rally, alone or faster by the hero, once a battle; attackers rout in sieges too.
 - [x] 95 (built 2026-12-26). The ammunition left is seen on each shooter's card and flag.
 - [ ] 96. Every trait, skill and gear effect names whom it affects (hero, army, a kind of troop, a radius, the enemy) and when.
 - [x] 97 (built 2026-12-26). A beaten horde army leaves the place: it falls back, or is gone when beaten in its camp or with too few men.
