@@ -45,10 +45,10 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 62. Ctrl + A selects all regiments, more keys and icon buttons for each kind of troop.
 - [x] 63. One click on the Captain's portrait selects him and brings the camera (17 did it with the second click).
 - [x] 64. A button Clear beside Random in the quick battle's army builder, for each side.
-- [ ] 83. The army builder of the quick battle stands still while the pointer moves over the cards.
-- [ ] 85. Pointing at a troop in the army builder shows a stat panel with symbols and numbers in a fixed place, not a text below. Together with 83.
+- [x] 83 (built 2026-12-26). The army builder of the quick battle stands still while the pointer moves over the cards.
+- [x] 85 (built 2026-12-26). Pointing at a troop in the army builder shows a stat panel with symbols and numbers in a fixed place, not a text below. Together with 83.
 - [ ] 93. The same stat panel on every regiment card in the campaign, with the regiment's upkeep. With 85.
-- [ ] 86. The Ribauldequin's range is seen: as a number in the panel of 85, and on the ground in battle.
+- [x] 86 (built 2026-12-26). The Ribauldequin's range is seen: as a number in the panel of 85, and on the ground in battle.
 - [ ] 87. The hero is placed before a battle like any other troop.
 - [ ] 88. A switch for free fire: shooters and siege engines (not the ram) fire by themselves at what comes into range.
 - [ ] 89. The Ribauldequin drives and turns like a cart when told to shoot at a regiment.
@@ -56,7 +56,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 91. Each building in the town explains itself: what it is for, what each level gives in numbers, what it needs.
 - [ ] 92. Centaurs and mounted shooters switch between shooting and fighting hand to hand. With 88.
 - [ ] 94. Routing by his answers (in the note): 20 s to rally, alone or faster by the hero, once a battle; attackers rout in sieges too.
-- [ ] 95. The ammunition left is seen on each shooter's card and flag.
+- [x] 95 (built 2026-12-26). The ammunition left is seen on each shooter's card and flag.
 - [ ] 96. Every trait, skill and gear effect names whom it affects (hero, army, a kind of troop, a radius, the enemy) and when.
 - [ ] 97. A beaten horde army leaves the place: it falls back, or is gone when beaten in its camp or with too few men.
 - [ ] 98. An attack no longer eats all movement points: the winner keeps what is left, less a fixed cost (his yes, 2026-12-26). With 97.
@@ -74,8 +74,8 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105. **Grand Lancer: a supercharge in place of the pistol volley; spells cost only a waiting time for now; the Lamp Bearer is made (2026-12-26).**
 - [ ] 111. Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.
 - [ ] 112. A soft sound in place of the horn when units are moved before the battle.
-- [ ] 113. Reach of attacks and range of influence in two clearly different colours. With 86 and 107.
-- [ ] 114. Damage dealt and kills of a regiment in the panel under the pointer and on its card. With 85.
+- [x] 113 (built 2026-12-26). Reach of attacks and range of influence in two clearly different colours. With 86 and 107.
+- [x] 114 (built 2026-12-26). Damage dealt and kills of a regiment in the panel under the pointer and on its card. With 85.
 - [x] 115 (built 2026-12-26). **Bug:** which way troops face after a right click or a drawn line; the gold arrows and the men's marks disagree. With the bugs 102, 104, 105.
 - [x] 116 (built 2026-12-26). **Bug:** troops told to go somewhere re-form first; they must set off at once. With 115.
 - [ ] 117. Town screen: buildings stand in the ground, not over it (contact edge, earth, path to the door), all four towns; a brighter night.

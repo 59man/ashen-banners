@@ -4612,6 +4612,7 @@ const AI_THINK_EVERY := 1.0 # seconds of sim time between a computer side's deci
 const AI_FORM_TIME := 6.0 # seconds before a strong side (odds >= AI_CHARGE_ODDS) closes: it forms up first
 const AI_CHARGE_ODDS := 1.5 # at this odds, and after AI_FORM_TIME, every group charges
 const AI_BROKEN := 0.35 # a foe with this routed share (or nobody fighting) is broken: every group charges
+const AMMO_LOW := 0.25 # a shooting regiment with less than this share of its shots left gets a mark on its card and flag (note 95)
 const AI_STALL := 60.0 # 30 before the battle pace (2026-11-21): the first half minute is forming up and long-range shooting now; seconds with almost no deaths (AI_STALL_SHARE) after which a waiting side closes anyway (two sides that both wait)
 const AI_HOLDER_STALL := 120.0 # the same for a strong holder at a river: it waits longer for the foe to come, but not for ever (a person may sit)
 ## The stall rule counts a window as quiet for a side when fewer than this share of its living foes died in it (not "nobody died": at

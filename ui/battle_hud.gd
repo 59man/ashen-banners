@@ -246,8 +246,11 @@ func cards() -> Array[Dictionary]:
 	var bands := { } # band id to {key, cls, men, sel}
 	for u in sim.units:
 		if u.side == h and u.band >= 0 and not u.dead:
-			var d: Dictionary = bands.get(u.band, { key = u.key, cls = u.cls, men = 0, sel = 0, hp = 0.0, max_hp = 0.0, fx = { } })
+			var d: Dictionary = bands.get(u.band, { key = u.key, cls = u.cls, men = 0, sel = 0, hp = 0.0, max_hp = 0.0, fx = { }, shots = 0, shots_full = 0 })
 			d.men += 1
+			if u.ammo >= 0: # -1: a town's defender, he never runs out
+				d.shots += u.ammo
+				d.shots_full = int(GameData.UNITS[u.key].ammo)
 			d.hp += u.hp
 			d.max_hp += u.max_hp
 			for k: String in u.fx:
@@ -269,7 +272,7 @@ func cards() -> Array[Dictionary]:
 	for b: int in sim.sides[h].bands: # a regiment with nobody left keeps its place, so the cards beside it never move under the pointer
 		var bd: Dictionary = sim.sides[h].bands[b]
 		if not bands.has(b) and not bd.men.is_empty() and not GameData.UNITS[bd.key].get("summoned", false): # called troops come and go
-			bands[b] = { key = bd.key, cls = GameData.UNITS[bd.key].cls, men = 0, sel = 0, hp = 0.0, max_hp = 0.0, fx = { } }
+			bands[b] = { key = bd.key, cls = GameData.UNITS[bd.key].cls, men = 0, sel = 0, hp = 0.0, max_hp = 0.0, fx = { }, shots = 0, shots_full = 0 }
 	var ids: Array = bands.keys()
 	ids.sort()
 	for b: int in ids:
@@ -289,6 +292,9 @@ func cards() -> Array[Dictionary]:
 				full = maxi(bd.men0, d.men),
 				morale = bd.morale / bd.max_morale if bd.max_morale > 0.0 else 1.0,
 				state = 0 if st == BattleSim.Morale.STEADY else (1 if st == BattleSim.Morale.WAVERING else 2),
+				tally = sim.tally.get(h * BattleSim.BAND_KEY + b, Vector2.ZERO),
+				shots = ceili(d.shots / float(maxi(d.men, 1))), # a man
+				shots_full = d.shots_full,
 				spell_sum = _battle.spell_sums.get(h * BattleSim.BAND_KEY + b, []),
 				marks = _order_marks(bd) if d.men > 0 else [] as Array[String],
 				doing = info.get("doing", ""),
@@ -355,7 +361,7 @@ func show_pointed(key: int, at: Vector2) -> void:
 	_pointed.visible = not info.is_empty()
 	if info.is_empty():
 		return
-	UnitCard.write_plate(_pointed, "%s: %d men" % [GameData.UNITS[info.troop].name, info.count], [[["shape_line", "%d men" % info.count, UiTheme.INK]], CommandBar.class_row(info.troop)])
+	UnitCard.write_plate(_pointed, "%s: %d men" % [GameData.UNITS[info.troop].name, info.count], [[["shape_line", "%d men" % info.count, UiTheme.INK]], CommandBar.class_row(info.troop), CommandBar.tally_row(_battle.sim.tally.get(key, Vector2.ZERO))])
 	_place_pointed(at)
 
 
@@ -1039,7 +1045,7 @@ static func help_tables() -> Array[Dictionary]:
 		{
 			title = "Camera", icon = "eye",
 			rows = camera,
-			note = "In Captain mode the camera follows the Captain; in Command mode you move the camera yourself. Holding %s tints the\nground inside how far your shooters and towers reach (the selected troops, or all when none are) and rings its edge, the foe's darker; the war cry is a ring.\nIt also shows the stats of one troop type (under the pointer, else your most numerous selected) and of the Captain."
+			note = "In Captain mode the camera follows the Captain; in Command mode you move the camera yourself. Holding %s tints the\nground inside how far your shooters and towers reach (the selected troops, or all when none are) and rings its edge: orange for\nyours, dark red for the foe's. The blue ring is how far your hero's influence goes; a volley cart also shows the fan it fires now.\nIt also shows the stats of one troop type (under the pointer, else your most numerous selected) and of the Captain."
 			% k.call(&"show_range"),
 		},
 		{

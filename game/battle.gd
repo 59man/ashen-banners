@@ -1553,7 +1553,7 @@ func range_rings() -> Array[Dictionary]:
 		var own := u.side == human
 		if own and u.cls == "hero":
 			out.append({ pos = u.pos, r = GameData.MORALE.hero_aura_radius, kind = "aura", unit = u.id })
-		if not u.ranged:
+		if not u.ranged or u.ammo == 0: # nothing left to shoot: no reach
 			continue
 		if own and not u.structure and not picked.is_empty() and not picked.has(u.id):
 			continue
@@ -1572,13 +1572,15 @@ func range_rings() -> Array[Dictionary]:
 				r = 0.0,
 				unit = u.id,
 				kind = "own" if own else "foe",
+				fan = deg_to_rad(u.volley.get("spread", 0.0)), # a volley cart: the angle its balls cover, towards `dir`
+				dir = u.facing,
 			}
 		var g: Dictionary = groups[key]
 		g.sum += u.pos
 		g.n += 1
 		g.r = maxf(g.r, u.reach * u.mods.get("range", 1.0) * u.high_range)
 	for g: Dictionary in groups.values():
-		out.append({ pos = g.sum / g.n, r = g.r, kind = g.kind, unit = g.unit })
+		out.append({ pos = g.sum / g.n, r = g.r, kind = g.kind, unit = g.unit, fan = g.fan, dir = g.dir })
 	return out
 
 

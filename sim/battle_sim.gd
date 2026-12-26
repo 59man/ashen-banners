@@ -136,6 +136,7 @@ var prof_us := { grid = 0, orders = 0, think = 0, move = 0 }
 ## Field battles without waves only: units have morale and rout (see GameData.MORALE). Sieges and wave battles run none of it.
 var morale_on := false
 var last_death := 0.0 # sim time of the latest death (a gate's too)
+var tally := { } # band_key to Vector2(damage dealt to foes, foes killed) (_tally)
 var _deaths: Array[Vector2] = [] # (sim time, side) of every death of the last AI_HOLDER_STALL seconds (stalled)
 
 var _step_index := 0
@@ -1154,7 +1155,7 @@ static func band_key(u: SimUnit) -> int:
 ## wavers and is the viewer's (a foe's wavering is not shown), else 0 (also in battles without morale). For the bars: men (its
 ## living share) and morale (0 to 1; -1 for a foe's, which is not shown, and without morale). For the cards: hp (its hit points
 ## as a share of the full band's), doing ("fight", "shoot", "march" or "") and foe (the band_key most of its men strike at, -1
-## none). The hero and structures are in no band.
+## none). ammo: the share of its shots the viewer's band has left, -1 for a foe's and for one that never runs out. The hero and structures are in no band.
 func band_banners(viewer: int) -> Array[Dictionary]:
 	var bands := { } # key to [n, band, sum of positions below, side, {unit key: count}, n up, sum up]
 	for u in units:
@@ -1162,10 +1163,13 @@ func band_banners(viewer: int) -> Array[Dictionary]:
 			continue
 		var k := band_key(u)
 		if not bands.has(k):
-			bands[k] = [0, u.band, Vector2.ZERO, u.side, { }, 0, Vector2.ZERO, 0.0, 0, 0, 0, { }]
+			bands[k] = [0, u.band, Vector2.ZERO, u.side, { }, 0, Vector2.ZERO, 0.0, 0, 0, 0, { }, 0, 0]
 		var b: Array = bands[k]
 		b[0] += 1
 		b[7] += u.hp / u.max_hp
+		if u.ammo >= 0:
+			b[12] += u.ammo
+			b[13] += int(GameData.UNITS[u.key].ammo)
 		if u.speed_now > MARCH_SPEED:
 			b[10] += 1
 		if u.cooldown > 0.0 and u.target != null and not u.target.dead: # he has just struck or shot
@@ -1218,6 +1222,7 @@ func band_banners(viewer: int) -> Array[Dictionary]:
 				hp = b[7] / full,
 				doing = "fight" if b[8] >= few else ("shoot" if b[9] >= few else ("march" if b[10] * 2 > b[0] else "")),
 				foe = foe,
+				ammo = float(b[12]) / b[13] if b[13] > 0 and b[3] == viewer else -1.0,
 			}
 		)
 	return out
@@ -2252,6 +2257,7 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 	)
 	if t.key == "gate":
 		events.append({ kind = "gate_hit", attacker = u.id, id = t.id })
+	_tally(u, t, dmg)
 	t.hp -= dmg
 	if t.hp <= 0.0:
 		_die(t)
@@ -2335,7 +2341,9 @@ func _volley(u: SimUnit, t: SimUnit) -> void:
 	for o in struck:
 		if o.dead: # an earlier ball of this volley killed him
 			continue
-		o.hp -= Combat.damage(u, o, Combat.FRONT, false)
+		var dmg := Combat.damage(u, o, Combat.FRONT, false)
+		_tally(u, o, dmg)
+		o.hp -= dmg
 		if o.hp <= 0.0:
 			_die(o)
 
@@ -2353,6 +2361,7 @@ func _ride_in(u: SimUnit, t: SimUnit, imp: float) -> void:
 			continue
 		o.knock = u.pos.direction_to(o.pos) * v
 		if o != t:
+			_tally(u, o, imp * GameData.IMPACT_BOWL)
 			o.hp -= imp * GameData.IMPACT_BOWL
 			if o.hp <= 0.0:
 				_die(o)
@@ -2371,7 +2380,9 @@ func _splash(u: SimUnit, at: Vector2, sp: Dictionary, kind := "rock") -> void:
 			var t := units[i]
 			if t.dead: # a boiler that burst in this burst took him
 				continue
-			t.hp -= Combat.spell_damage(u, t, power)
+			var dmg := Combat.spell_damage(u, t, power)
+			_tally(u, t, dmg)
+			t.hp -= dmg
 			if t.hp <= 0.0:
 				_die(t)
 	events.append({ kind = kind, at = at, radius = r, by = u.id, side = u.side })
@@ -2411,6 +2422,15 @@ func stalled(window: float, side: int) -> bool:
 	for u in units:
 		foes += 1 if u.side != side and not u.dead and not u.structure else 0
 	return n < maxf(1.0, GameData.AI_STALL_SHARE * foes)
+
+
+## `d` damage of `u` is about to land on `t`: the regiment of `u` gets what of it hurts a foe, and the man if it kills one (note 114).
+## Only for the screen, nothing in the battle reads it.
+func _tally(u: SimUnit, t: SimUnit, d: float) -> void:
+	if u.side == t.side or t.dead:
+		return
+	var k := band_key(u)
+	tally[k] = tally.get(k, Vector2.ZERO) + Vector2(minf(d, t.hp), 1.0 if d >= t.hp and not t.structure else 0.0)
 
 
 ## `t` is out of hit points: dead for every loop and grid, and what its death does to the others.
@@ -4545,6 +4565,7 @@ func _cast_area(u: SimUnit, sp: Dictionary, rch: float) -> bool:
 			done += d
 		else:
 			harm += d
+		_tally(u, t, d)
 		t.hp -= d
 		if t.hp <= 0.0:
 			_die(t)
@@ -4588,6 +4609,7 @@ func _cast_curse(u: SimUnit, sp: Dictionary, rch: float) -> bool:
 	if best == null:
 		return false
 	var d := Combat.spell_damage(u, best, u.dmg)
+	_tally(u, best, d)
 	best.hp -= d
 	_spell_event(u, best, 0.0, d)
 	if best.hp <= 0.0:

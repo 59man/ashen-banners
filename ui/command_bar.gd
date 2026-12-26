@@ -277,6 +277,7 @@ func refresh(cards: Array[Dictionary], waiting: Array[Dictionary] = [], can_move
 		card.set_regiment(d.get("men", 0), d.get("full", 0), d.get("morale", 1.0), d.get("state", 0))
 		card.set_marks(d.get("marks", []))
 		card.set_doing(d.get("doing", ""), d.get("edge", 0))
+		card.set_ammo(d.get("shots", 0) / float(d.shots_full) if d.get("shots_full", 0) > 0 else -1.0)
 		card.selected = d.get("selected", false)
 		card.group_number = d.get("group", 0) # the badge: 0 shows none
 		card.set_meta(&"band", d.get("band", -1))
@@ -374,6 +375,16 @@ static func shape_effect(k: String) -> String:
 	return ", ".join(out)
 
 
+## 0 with no shot left, 1 below GameData.AMMO_LOW of them, else 2.
+static func ammo_level(left: float, full: float) -> int:
+	return 0 if left <= 0.0 else (1 if left < full * GameData.AMMO_LOW else 2)
+
+
+## A row of write_plate: the damage a regiment dealt in this battle and the foes it killed (BattleSim.tally).
+static func tally_row(sum: Vector2) -> Array:
+	return [["sword", "%d damage" % roundi(sum.x), UiTheme.INK], ["skull", "%d killed" % int(sum.y), UiTheme.INK]]
+
+
 ## A row of write_plate: the class of troop `key`, what it is strong and weak against.
 static func class_row(key: String) -> Array:
 	return UnitStats.class_icons(key).map(func(r: Array) -> Array: return [r[0], r[1], [UiTheme.INK, UnitCard.GOOD, UnitCard.RED][r[2]]])
@@ -399,6 +410,11 @@ static func panel_rows(d: Dictionary) -> Array:
 		now.append([m, String(GameData.SHAPES[m.trim_prefix("shape_")].name).to_lower() if m.begins_with("shape_") else { hold = "holds", charge = "charges", follow = "follows", march = "runs", sword = "blades" }[m], pen])
 	if not now.is_empty():
 		rows.append(now)
+	var full: int = d.get("shots_full", 0)
+	if full > 0:
+		var left: int = d.get("shots", 0)
+		rows.append([["arrows", "%d / %d shots" % [left, full], [UnitCard.RED, UnitCard.AMBER.darkened(0.25), pen][ammo_level(left, full)]]])
+	rows.append(tally_row(d.get("tally", Vector2.ZERO)))
 	var key: String = d.get("key", "")
 	if GameData.UNITS.has(key):
 		var u: Dictionary = GameData.UNITS[key]

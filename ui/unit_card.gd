@@ -70,6 +70,7 @@ var marks: Array = [] # ink icon kinds of the orders given to a regiment card (s
 var doing := "" # what the regiment is at: "fight", "shoot", "march" or "" (set_doing)
 var edge := 0 # its melee: 1 it wins, -1 it loses
 var morale := 1.0 # 0..1 of the regiment's top morale
+var ammo := -1.0 # 0..1 of a shooting regiment's shots, -1 for the others (set_ammo)
 var small := false:
 	set(v):
 		if v != small:
@@ -320,6 +321,14 @@ func set_marks(kinds: Array) -> void:
 	if kinds == marks:
 		return
 	marks = kinds.duplicate()
+	queue_redraw()
+
+
+## The share of its shots a regiment has left: a bar up the picture's right side, with arrows at its foot when it runs low.
+func set_ammo(share: float) -> void:
+	if is_equal_approx(share, ammo):
+		return
+	ammo = share
 	queue_redraw()
 
 
@@ -577,6 +586,15 @@ func _draw_regiment() -> void:
 		var c := Rect2((size.x + side) / 2.0 - mark - 4.0, 8.0, mark + 4.0, mark + 4.0)
 		draw_rect(c, GOOD.lightened(0.3) if edge > 0 else (RED.lightened(0.15) if edge < 0 else Color(Ink.PAPER, 0.9)))
 		InkIcons.draw(self, c.grow(-1.0), DOING_ICONS[doing], Ink.INK)
+	if ammo >= 0.0:
+		var level := CommandBar.ammo_level(ammo, 1.0)
+		var ink: Color = [RED, AMBER, Ink.INK][level]
+		var top := 8.0 + mark + 6.0 # under the sign of what it does
+		var bar := Rect2(size.x - 10.0, top, 5.0, 8.0 + side - top)
+		draw_rect(bar, Ink.PAPER_DARK)
+		draw_rect(Rect2(bar.position.x, bar.end.y - bar.size.y * ammo, bar.size.x, bar.size.y * ammo), ink)
+		if level < 2:
+			InkIcons.draw_shots(self, Rect2(bar.position.x - mark - 7.0, bar.end.y - mark - 6.0, mark + 6.0, mark + 6.0), level == 0)
 	var men_bar := Rect2(6, size.y - 14, size.x - 12, 5)
 	draw_rect(men_bar, Ink.PAPER_DARK)
 	draw_rect(Rect2(men_bar.position, Vector2(men_bar.size.x * strength, men_bar.size.y)), Ink.INK)

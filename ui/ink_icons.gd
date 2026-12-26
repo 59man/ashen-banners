@@ -113,6 +113,18 @@ static func morale_sign(state: int, key: String) -> String:
 	return "crumble" if GameData.UNITS.get(key, { }).get("breaks", "") == "crumble" else "rout"
 
 
+## The mark of shooters running out of shots (note 95): arrows on an amber disc, on a red one with a stroke through it when none is left.
+static func draw_shots(ci: CanvasItem, rect: Rect2, empty: bool) -> void:
+	var mid := rect.get_center()
+	var r := rect.size.x / 2.0
+	ci.draw_circle(mid, r, Ink.INK)
+	ci.draw_circle(mid, r * 0.88, UnitCard.RED.lightened(0.15) if empty else UnitCard.AMBER.lightened(0.15))
+	draw(ci, rect.grow(-r * 0.32), "arrows")
+	if empty:
+		var d := Vector2(r, -r) * 0.62
+		ci.draw_line(mid - d, mid + d, Ink.PAPER, r * 0.2)
+
+
 ## Draws `kind` inside `rect`. `colour` tints the banner, and is the pen of the order icons (ORDERS).
 static func draw(ci: CanvasItem, rect: Rect2, kind: String, colour := Ink.INK, seed := 5) -> void:
 	if UnitIcons.has(kind): # the troop icons "<base>_<detail>"

@@ -90,9 +90,10 @@ const ROUTE_COLOUR := Color("#8fd0e8") # the route line of the selected regiment
 const ATTACK_COLOUR := Color("#d2402e") # the line to the foe a selected regiment was sent at
 const RING_WIDTH := 0.8 # metres: the range rings Space shows
 const RING_LIFT := 0.15 # above the ground, over the zone wash
-const RING_OWN_LIGHTEN := 0.45 # own reach: the side colour, light
-const RING_FOE_DARKEN := 0.35 # the enemy's reach: the side colour, dark
-const RING_AURA := Color("#e6c36a") # a Captain's war cry radius
+const RING_OWN := Color("#ff7a2e") # how far one's own shooters reach, whatever the side's colour (note 113)
+const RING_FOE := Color("#8e1b14") # how far the foe's do
+const RING_AURA := Color("#6fd3ff") # how far a hero's influence goes
+const RING_FAN := 0.4 # alpha of the fan a volley cart covers now
 const RING_FILL := 0.3 # alpha of a zone's band at the ring line (at the play distance the line is off screen, the band is not)
 const RING_BAND := 12.0 # metres: the band inside the line fades from RING_FILL to clear over this width
 const RING_FILL_LIFT := 0.10 # the zone lies under the ring line
@@ -111,6 +112,7 @@ class Banner extends RefCounted:
 	var frame: Sprite3D
 	var bars: Sprite3D
 	var sign: Sprite3D # the mark of a band that wavers, made when it first does
+	var quiver: Sprite3D # the mark of shooters short of shots, made when they first are
 	var picture := "" # what the plate shows: its icon, or with the sign of a broken band over it
 	var target: Vector3
 	var icon := ""
@@ -528,6 +530,16 @@ func set_banners(list: Array[Dictionary], selected: Dictionary) -> void:
 			b.root.add_child(b.sign)
 		if b.sign != null:
 			b.sign.visible = sign == "waver"
+		var shots: float = d.get("ammo", -1.0)
+		var short := shots >= 0.0 and shots < GameData.AMMO_LOW
+		if short and b.quiver == null:
+			b.quiver = _banner_sprite(null, 1.0, 2)
+			b.quiver.offset = Vector2(-0.36, 0.42) * BANNER_PX
+			b.root.add_child(b.quiver)
+		if b.quiver != null:
+			b.quiver.visible = short
+			if short:
+				b.quiver.texture = _sign_tex("shots_0" if shots <= 0.0 else "shots_1")
 		b.bars.region_rect = _bars_cell(d.get("men", 1.0), d.get("morale", -1.0))
 		b.state = d.state
 		b.edge = (
@@ -885,7 +897,13 @@ func _sign_tex(sign: String) -> Texture2D:
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var c := Control.new()
 	c.size = Vector2(wide, wide)
-	c.draw.connect(func() -> void: InkIcons.draw(c, Rect2(3, 3, wide - 6, wide - 6), sign))
+	c.draw.connect(
+		func() -> void:
+			if sign in ["shots_1", "shots_0"]:
+				InkIcons.draw_shots(c, Rect2(0, 0, wide, wide), sign == "shots_0")
+			else:
+				InkIcons.draw(c, Rect2(3, 3, wide - 6, wide - 6), sign),
+	)
 	vp.add_child(c)
 	add_child(vp)
 	var tex := ImageTexture.create_from_image(Image.create_empty(wide, wide, false, Image.FORMAT_RGBA8))
@@ -1194,10 +1212,7 @@ func show_rings(rings: Array[Dictionary]) -> void:
 		var c := RING_AURA
 		var zone: bool = ring.kind != "aura"
 		if zone:
-			var side_col := _colours[_sim.units[ring.unit].side] if _sim.units[ring.unit].side < _colours.size() else Color.GRAY
-			c = side_col.lightened(RING_OWN_LIGHTEN) if ring.kind == "own" else side_col.darkened(
-				RING_FOE_DARKEN
-			)
+			c = RING_OWN if ring.kind == "own" else RING_FOE
 		var n := maxi(ceili(TAU * ring.r / RING_SEGMENT), 24)
 		if zone:
 			var inner: float = maxf(ring.r - RING_BAND, 0.0)
@@ -1211,6 +1226,19 @@ func show_rings(rings: Array[Dictionary]) -> void:
 				var j := fbase + i * 2
 				var k := fbase + ((i + 1) % n) * 2
 				fidx.append_array([j, j + 1, k, j + 1, k + 1, k])
+		var fan: float = ring.get("fan", 0.0)
+		if fan > 0.0: # strips across the fan from the cart to its reach, so it lies on the ground
+			var across := maxi(ceili(fan * ring.r / RING_SEGMENT), 2)
+			var along := maxi(ceili(ring.r / (RING_SEGMENT * 2.0)), 2)
+			var fan_base := fverts.size()
+			for s in along + 1:
+				for i in across + 1:
+					var p: Vector2 = ring.pos + (ring.dir as Vector2).rotated(fan * (float(i) / across - 0.5)) * (ring.r * s / along)
+					fverts.append(Vector3(p.x, land_height_at(p) + RING_FILL_LIFT, p.y))
+					fcols.append(Color(c, RING_FAN))
+					if s < along and i < across:
+						var j := fan_base + s * (across + 1) + i
+						fidx.append_array([j, j + across + 1, j + 1, j + 1, j + across + 1, j + across + 2])
 		var base := verts.size()
 		for i in n:
 			var dir := Vector2.from_angle(TAU * i / n)

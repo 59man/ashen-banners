@@ -80,20 +80,12 @@ Added 2026-12-24 ("do every note, in order"):
   0.70 of 1.00), worst the Beasts' tracks, `battle_music_2`, `campaign_music_dead`, `victory_music`. Two were remade as a trial, neither good enough yet: `battle_music` 0.69 (before 0.61), `battle_music_2` 0.68 (before 0.15) with four gaps;
   they lie in `build/music` of the worktree `select`, not in the game. The check cannot judge drums alone or choirs, so the owner's ears decide. First thing to try: more takes, and orders with fewer drums; old orders are lists of words, which
   gave 0.00 in the test.
-- [ ] **83. The quick battle's army builder shakes when the pointer moves between the Powder Master and the Ribauldequin** (owner, 2026-12-26). Looked up: pointing at a card writes its text into one centred label
-  (`_info`, `_describe` in `game/army_builder.gd`), which has no fixed height or width. Likely cause, not yet rebuilt: the Ribauldequin's text is much longer than the Powder Master's, so the label grows, the centred page moves, the card slips
-  from under the pointer, and it jumps back. Way: a fixed place for the text, sized for the longest one; a test that no card moves while every troop of every faction is pointed at.
 - [ ] **84. Every faction has at least 15 different units, built by tiers: infantry, cavalry, ranged and so on each with their steps, and some special units** (owner, 2026-12-26). Widens note 69. Looked up (`GameData.UNITS`, without
   the four heroes of each): Humans 16, Hollow Host 16, Covenant 14, Briarhorn Kin 11, Sun-Forged Crown 10. So at least 1 more for the Covenant, 4 for the Kin and 5 for the Crown. Tiers today: only the Humans and the Hollow Host
   have several third-tier units (three each); the Kin and the Covenant have one, the Crown has none. Factions stay different (the Covenant has no cavalry, the Kin no mages): a missing line is replaced by something of their own.
   First a list for him to choose from, as with 69.
   **His answer (2026-12-26): yes to the lists for 69 and 84 in `docs/suggestions/README.md`, the Bone Giant and the Lamp Wagon too.** Read as the recommended ones: Kin: the four chosen before and the Antler Warden (K1); Covenant: the three chosen before, the
   Drowned Brother (S1) and the Thing from the Well (S2); Crown: Sun Guard, Longshot, Gilded Lancer, Mortar, Buckler Man, Boiler Wagon (N1 to N6); Lamp Wagon (L1); Bone Giant (H1). Not taken: Moss Stalker (K2), Tide Maw (S3).
-- [ ] **85. In the quick battle's army builder, pointing at a troop shows its stats properly, not as a text below** (owner, 2026-12-26). Looked up: `_describe` in `game/army_builder.gd` writes one line of text (`UnitStats.facts`) under
-  the cards. Way: a stat panel in a fixed place with a symbol and a number for each stat, as he asked for the other panels; it replaces the text label, so it also removes the likely cause of note 83. Build 83 and 85 together.
-- [ ] **86. The range of the Ribauldequin cannot be seen** (owner, 2026-12-26). He did not say on which screen. Looked up: its reach is 55 m (4 m at the nearest) in `GameData.UNITS`; the army builder writes it into the text line
-  (`UnitStats.facts`), the stat card has a "Reach" row (`UnitStats.rows`), and in battle holding Space draws a full ring for every ranged troop (`Battle.range_rings`). None of these was checked in play. Way: rebuild both places; the
-  range stands in the stat panel of note 85 as a number with its symbol, and in battle the ring shows for the cart too, better as the fan its barrels really cover.
 - [ ] **87. Before a battle the hero can be moved like the other troops** (owner, 2026-12-26). Looked up: the deployment moves regiments (`BattleSim.deploy_line`, `_deploy_own`, `_deploy_band`), and the picking in
   `game/battle.gd` (`pick_band`, `units_in_box`) leaves the hero out on purpose, and `_deploy_own` moves only the classes in `GameData.GROUPS`. Way: he can be picked and dragged in the deployment zone, on a wall too; the computer's side places its hero by the same rules.
 - [ ] **88. A switch for shooting on their own: with it on, shooters fire at once when a foe comes into range; for siege engines too, except the ram** (owner, 2026-12-26). Looked up: the code has no such switch (nothing named
@@ -118,9 +110,6 @@ Added 2026-12-24 ("do every note, in order"):
   with at least half its men, at 40 % morale. Broken a second time, or with fewer men, it runs off for good. Men who reach the edge are survivors. Routing works in field battles only, not in sieges.
   **His answers (2026-12-26):** a routing regiment has about 20 s on the field in which it can still rally; after that it is broken for good and only runs off. It rallies by itself when no foe is near, and faster with the hero close to
   it. It rallies once a battle; the second break is final. In sieges the attackers can rout, the defenders fight on.
-- [ ] **95. How much ammunition each unit has cannot be seen** (owner, 2026-12-26). Looked up: only the stat card shows it ("Shots", `UnitStats.rows` in `ui/unit_stats.gd`), as the full number a man starts a battle with; nothing in `ui`,
-  `game` or `view` shows how much is left. Way: on every shooter's regiment card in battle a bar or number with an arrow, ball or stone, for what is left; a mark on its flag when it runs low and when it is empty; the full number in
-  the stat panel of notes 85 and 93.
 - [ ] **96. Traits say clearly whom they affect: the hero himself, his army, one kind of troop and so on** (owner, 2026-12-26). Looked up: a hero's story traits are shown as "Story: +10% troop morale" (`HeroPanel.traits_text`,
   `effect_words` in `ui/hero_panel.gd`), and a troop's own traits only on a help page (`ui/battle_hud.gd` about 1190). Neither has a fixed word or sign for who gets the effect. Way: every effect, of traits, skills, gear and auras alike,
   names its target with a sign and a word: this hero, his whole army, his infantry, cavalry or shooters, troops within so many metres, the town, the enemy; and when it works (always, in battle, on the map). The target comes
@@ -169,10 +158,6 @@ Added 2026-12-24 ("do every note, in order"):
   (`spell.ogg`). Way: for each spell a cast motion (skill `unit-animation`), something that flies or falls, an impact and its own sound; the new spells of 110 get theirs at once. Pictures for him first. With 110 and 106.
 - [ ] **112. A calmer, less annoying sound when units are moved before the battle** (owner, 2026-12-26). Looked up: every order plays the full order horn (`BattleAudio.order_given`, `order_horn.ogg`), in deployment too. Way: while deploying a
   short soft sound instead (a drum tap or the rustle of a banner), never more than one in a short time; the horn stays for orders in battle.
-- [ ] **113. Different colours for the range of attacks and the range of influence** (owner, 2026-12-26). Looked up: the rings Space shows (`Battle.range_rings`, drawn in `BattleView`) are the side's colour, lighter or darker, for the reach of
-  shooters and one aura colour (`RING_AURA`) for the hero. Way: one fixed colour for reach and a clearly different one for influence (hero's aura, calls, the Horn-Caller's aura of 107), foes' darker, with a small key in the help. With 86.
-- [ ] **114. Damage and kills of a regiment, seen when the pointer is over it** (owner, 2026-12-26). Way: the name panel under the pointer (`BattleHud.show_pointed`) and the regiment's card show the damage it dealt and the foes it killed in
-  this battle. With 85.
 - [ ] **117. Town screen: the buildings hover over the ground, and the night must be brighter** (owner, 2026-12-26, picture `docs/refs/2026-12-26_town_houses_hover.jpg`). Seen in it: the houses' stone feet end in a straight cut line with no
   dark edge or earth against them, there is no path to the doors, and the shadow starts beside the house. Looked up: each building is its own layer drawn over the land (`tools/blender/town.py`); whether it also stands too high is to be
   measured first. The night's light (`TownPicture.LIGHT`) falls to about 0.13 to 0.35 of the day's colour from 21:30 to 4:30. Way: every foot sunk into the ground, a dark contact edge, some earth, grass and stones against it, a worn path to
