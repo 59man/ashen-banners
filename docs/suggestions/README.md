@@ -8,7 +8,7 @@ Nothing on this page is built. Answer in the chat with the codes, for example "9
 
 Seen from play distance, the same regiment selected each time (drawn in the real battle view, only for this picture).
 
-- **A** ring under every man: shows exactly who belongs to it, also in a melee. **My recommendation.**
+- **A** ring under every man: shows exactly who belongs to it, also in a melee. **Chosen, 2026-12-26.**
 - **B** one line round the regiment: calmer, but in a melee it also goes round foes.
 - **C** a bigger flag: the smallest change, but the men themselves are not marked and the flag hides more of them.
 
@@ -21,6 +21,7 @@ A sketch of the layout; the words are examples and will be checked against the r
 - Cards for the factions on top. A click on one shows its story, strong and weak sides, how to play it, its special troops and its heroes.
 - The map on the right is drawn in ink, with woods, mountains, hills, marshes, towns and banners where they are on the generated map.
 - You / Computer / Absent is set on each card.
+- **Your changes (2026-12-26):** the row of cards scrolls sideways, so more factions fit later; "How to play" also covers the campaign.
 - **76 A** as drawn. **76 B** the map larger, across the whole lower half, and the faction's text in a window over it. I recommend A.
 
 ## 69 and 84. New units, at least 15 for each faction

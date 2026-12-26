@@ -91,6 +91,8 @@ Added 2026-12-24 ("do every note, in order"):
   hills, marshes and later the kinds of note 73 as small ink drawings at their true places on the generated map, towns as little houses, homes with the faction's banner; (2) a picture card for each faction; the chosen one opens a panel with a
   picture, a few lines of story, strong and weak sides, playstyle, its special troops and its heroes to choose from; who plays the others stays a small setting. Room for six factions (notes 71, 72). Strong and weak sides
   must be true to the rules and numbers in `data/`. Show him a picture of the layout before building.
+  **His answer to the picture (2026-12-26, `docs/suggestions/`):** the row of faction cards must be able to grow: it scrolls sideways when there are more factions than fit. "How to play" also tells how to play the faction in the campaign
+  (economy, growing, its special resource, sieges), not only in battle. He objected to nothing else in the layout.
 - [ ] **78. Repair the music** (owner, 2026-12-25: later, only noted; **2026-12-26: no longer on hold, go on with it**). **Installed the same day:** the project skills `game-music` (how to order, several takes, how to judge) and `acestep-songwriting` (ACE-Step's own guide), the listening
   check `tools/listen_music.py`, and the MCP server `audio-analyzer`; `tools/make_music.sh` now makes four takes and keeps the best. **Left to do:** 19 of the 27 tracks sound too little like medieval or orchestral music by that check (`fits` under
   0.70 of 1.00), worst the Beasts' tracks, `battle_music_2`, `campaign_music_dead`, `victory_music`. Two were remade as a trial, neither good enough yet: `battle_music` 0.69 (before 0.61), `battle_music_2` 0.68 (before 0.15) with four gaps;
@@ -118,7 +120,7 @@ Added 2026-12-24 ("do every note, in order"):
   `order_units(.., Order.CHARGE)`), and the cart turns only 40 degrees a second (`turn`) while it moves at once in any direction. Likely cause, not yet rebuilt: it rolls sideways or backwards while it still turns, and turns again
   each time the nearest man of the target changes. Way: rebuild it in a scripted battle; then the cart stands and turns when the foe is in range, else drives forwards in an arc to its range, stops and fires. Same look at the Great Cannon.
 - [ ] **90. A selected regiment is marked more clearly on the battlefield** (owner, 2026-12-26). First step: a picture of today's marks at play distance, then two or three ways for him to choose from (a bright ground ring under every man,
-  an outline round the whole regiment, a lit flag).
+  an outline round the whole regiment, a lit flag). **His choice (2026-12-26): A, a ring under every man.** Ready to build.
 - [ ] **91. A proper explanation of what each building in the town does** (owner, 2026-12-26). Looked up: each level of a building has one short `effect` line only (`CampaignData.BUILDINGS` and `FACTION_BUILDINGS`: "Hires ...", "Stalls and
   horses"). Way: pointing at a building, in the picture or the list, shows a panel in a fixed place: what it is for in a sentence or two, what the present level gives and what the next one adds, in numbers (gold, food, troops
   with their pictures, wall and tower strength), what it needs first, cost and turns. The numbers come from the data, never typed twice; every faction's own buildings too.

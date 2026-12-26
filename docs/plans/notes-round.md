@@ -52,7 +52,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 87. The hero is placed before a battle like any other troop.
 - [ ] 88. A switch for free fire: shooters and siege engines (not the ram) fire by themselves at what comes into range.
 - [ ] 89. The Ribauldequin drives and turns like a cart when told to shoot at a regiment.
-- [ ] 90. Selected regiments are clearly marked on the battlefield; pictures of two or three ways for him first.
+- [ ] 90. Selected regiments are clearly marked on the battlefield; pictures of two or three ways for him first. **Chosen: a ring under every man (2026-12-26).**
 - [ ] 91. Each building in the town explains itself: what it is for, what each level gives in numbers, what it needs.
 - [ ] 92. Centaurs and mounted shooters switch between shooting and fighting hand to hand. With 88.
 - [ ] 94. Routing by his answers (in the note): 20 s to rally, alone or faster by the hero, once a battle; attackers rout in sieges too.
@@ -84,7 +84,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 120. One special resource for each faction (bones, coal, meat, converts, grain for the Lantern Holds: his yes, 2026-12-26) pays for refilling regiments; clear in the top bar beside the gold.
 - [ ] 121. A switch that is off shows a clear empty box, not nothing; in the theme, for every switch. Small: with the bugs.
 - [ ] 78, second half. Remake the 19 tracks that do not sound medieval or orchestral (no longer on hold: owner, 2026-12-26). One take at a time in the background, beside the other work.
-- The owner's choices for 69, 76, 84, 90, 110 and 119 are laid out in `docs/suggestions/README.md` (2026-12-26); wait for his answers before building these.
+- The owner's choices for 69, 76, 84, 90, 110 and 119 are laid out in `docs/suggestions/README.md` (2026-12-26); answered so far: 90 and 76; wait for his answers to the others.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
@@ -107,7 +107,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 32. A main menu picture for each faction, one drawn by lot at each start.
 - [x] 31. Victory and defeat: eight scenes, two music tracks, a short ending on the battlefield.
 - [ ] 70. The battle map and the campaign map look alike and get more detail. After the merge of this round; step 1 (one look) first, with before and after pictures for him; the battlefield's ground after 68.
-- [ ] 76. The new campaign screen: a hand-drawn map with its land, and faction cards with story, strong and weak sides, playstyle and heroes. A picture of the layout for him first.
+- [ ] 76. The new campaign screen: a hand-drawn map with its land, and faction cards with story, strong and weak sides, playstyle and heroes. A picture of the layout for him first. **His changes to the layout (2026-12-26): the faction cards scroll sideways for more factions; "How to play" covers the campaign too.**
 - [x] 77. Realistic, grim, detailed skulls (three shared shapes in `tools/blender/`), then the pictures that show them drawn again.
 - [x] 78, first half. Skills `game-music` and `acestep-songwriting`, the listening check and the MCP server `audio-analyzer` are installed. Remaking the tracks is put off by the owner (`docs/notes.md`).
 
