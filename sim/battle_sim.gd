@@ -2111,9 +2111,9 @@ func apply_weather(u: SimUnit) -> void:
 func _stand(u: SimUnit) -> void:
 	u.terrain = terrain_at(u.pos)
 	u.mods = GameData.TERRAIN.get(u.terrain, { })
-	u.high = land.at(u.pos)
-	var way := u.flee_dir if u.routed else u.facing
-	u.grade = (land.at(u.pos + way * 2.0) - u.high) * 0.5
+	var at := land.stand(u.pos, u.flee_dir if u.routed else u.facing)
+	u.high = at.x
+	u.grade = at.y
 
 
 ## Mean height of the foes of `side` who stand on the ground, looked up once a second: what a shooter without a mark compares his own with.

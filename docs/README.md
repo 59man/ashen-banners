@@ -3,6 +3,7 @@
 | File | What is in it |
 |---|---|
 | `notes.md` | What the owner asked for and is not built yet, with his answers. |
+| `suggestions/` | Lists and pictures the owner chooses from. A part is deleted once what he chose is built. |
 | `plan.md` | What is built, what comes next, how a session runs. |
 | `plans/` | Plans of the work going on now; the folder is missing when there is none. |
 | `design.md` | The approved design: what the game is and why. |

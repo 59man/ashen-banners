@@ -52,7 +52,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [ ] 87. The hero is placed before a battle like any other troop.
 - [ ] 88. A switch for free fire: shooters and siege engines (not the ram) fire by themselves at what comes into range.
 - [ ] 89. The Ribauldequin drives and turns like a cart when told to shoot at a regiment.
-- [ ] 90. Selected regiments are clearly marked on the battlefield; pictures of two or three ways for him first.
+- [x] 90 (built 2026-12-26). Selected regiments are clearly marked on the battlefield; pictures of two or three ways for him first. **Chosen: a ring under every man (2026-12-26).**
 - [ ] 91. Each building in the town explains itself: what it is for, what each level gives in numbers, what it needs.
 - [ ] 92. Centaurs and mounted shooters switch between shooting and fighting hand to hand. With 88.
 - [ ] 94. Routing by his answers (in the note): 20 s to rally, alone or faster by the hero, once a battle; attackers rout in sieges too.
@@ -66,24 +66,31 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 102 (built 2026-12-26). A right click on a gate sends foot, riders, rams and shooting engines at it, with the ram pointer, the lit gate and a red line to it.
 - [ ] 103. Shooters without ammunition keep their place until the whole regiment is out. With 92 and 95.
 - [x] 104 (built 2026-12-26). The Controls tab of the Options and every pause page lie inside the screen at each interface size (tested down to 960 x 540).
-- [ ] 105. **Bug:** the sim counts every hero as ranged (reach over 5 m): hits, shields and signs; a hero who fights by hand is melee.
+- [x] 105 (built 2026-12-26). **Bug:** the sim counts every hero as ranged (reach over 5 m): hits, shields and signs; a hero who fights by hand is melee.
 - [ ] 106. Grenadier: a bigger blast (flash, fire, earth, smoke, scorch) and its own sound; harm as today.
 - [ ] 107. Horn-Caller: his buff as a steady aura, and he fights as infantry.
 - [ ] 108. Halberdiers and Pikemen: a bonus against giants.
-- [ ] 109. Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go. Ask about loose first.
-- [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105.
+- [ ] 109. Fewer formations: shield wall for shields, wedge for cavalry, a new spear wall for long weapons, each with gains and costs; the rest go, loose too (his yes, 2026-12-26).
+- [ ] 110. More hero skills, some ranged, and faction spells for mage heroes (raise dead, fireball, lightning). A list for him to choose from first. With 96 and 105. **Grand Lancer: a supercharge in place of the pistol volley; spells cost only a waiting time for now; the Lamp Bearer is made (2026-12-26).**
 - [ ] 111. Proper visuals, animations and sounds for each spell and magic attack. With 110 and 106.
 - [ ] 112. A soft sound in place of the horn when units are moved before the battle.
 - [ ] 113. Reach of attacks and range of influence in two clearly different colours. With 86 and 107.
 - [ ] 114. Damage dealt and kills of a regiment in the panel under the pointer and on its card. With 85.
-- [ ] 115. **Bug:** which way troops face after a right click or a drawn line; the gold arrows and the men's marks disagree. With the bugs 102, 104, 105.
-- [ ] 116. **Bug:** troops told to go somewhere re-form first; they must set off at once. With 115.
+- [x] 115 (built 2026-12-26). **Bug:** which way troops face after a right click or a drawn line; the gold arrows and the men's marks disagree. With the bugs 102, 104, 105.
+- [x] 116 (built 2026-12-26). **Bug:** troops told to go somewhere re-form first; they must set off at once. With 115.
+- [ ] 117. Town screen: buildings stand in the ground, not over it (contact edge, earth, path to the door), all four towns; a brighter night.
+- [ ] 118. Town screen: people walk between places chosen by lot and go into buildings; guards on the wall, before the gates and the keep. With 117.
+- [ ] 119. Town screen: one special scene for each faction (the Covenant worships its deity). Ideas in the note, for him to choose from first. With 118. **All five scenes approved (2026-12-26).**
+- [ ] 120. One special resource for each faction (bones, coal, meat, converts, grain for the Lantern Holds: his yes, 2026-12-26) pays for refilling regiments; clear in the top bar beside the gold.
+- [x] 121 (built 2026-12-26). A switch that is off shows a clear empty box, not nothing; in the theme, for every switch. Small: with the bugs.
+- [ ] 78, second half. Remake the 19 tracks that do not sound medieval or orchestral (no longer on hold: owner, 2026-12-26). One take at a time in the background, beside the other work.
+- The owner's choices for 69, 76, 84, 90, 110 and 119 are laid out in `docs/suggestions/README.md` (2026-12-26); all answered on 2026-12-26.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
 - [x] 67. The right button shows every man's place in the formation as it will stand, not only a line.
-- [ ] 68. One height map for the battlefield: hills as part of the land, varied fields, slopes with rules. Big: its own design and plan first.
+- [x] 68. One height map for the battlefield: hills as part of the land, varied fields, slopes with rules. Big: its own design and plan first.
 - [ ] 69. More units for the Briarhorn Kin (11) and the Covenant (14), about 16 like the other two; first a list for him to choose from.
-- [ ] 84. At least 15 units for every faction, in tiers for each kind of troop, and some special ones: Covenant +1, Kin +4, Crown +5 or more. One list for him together with 69.
+- [ ] 84. At least 15 units for every faction, in tiers for each kind of troop, and some special ones: Covenant +1, Kin +4, Crown +5 or more. One list for him together with 69. **The list is approved (2026-12-26), with the Bone Giant and the Lamp Wagon.**
 
 ## Part 3: the campaign
 
@@ -99,8 +106,8 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 20. The menu's gate.
 - [x] 32. A main menu picture for each faction, one drawn by lot at each start.
 - [x] 31. Victory and defeat: eight scenes, two music tracks, a short ending on the battlefield.
-- [ ] 70. The battle map and the campaign map look alike and get more detail. After the merge of this round; step 1 (one look) first, with before and after pictures for him; the battlefield's ground after 68.
-- [ ] 76. The new campaign screen: a hand-drawn map with its land, and faction cards with story, strong and weak sides, playstyle and heroes. A picture of the layout for him first.
+- [x] 70. The battle map and the campaign map look alike and get more detail. After the merge of this round; step 1 (one look) first, with before and after pictures for him; the battlefield's ground after 68.
+- [ ] 76. The new campaign screen: a hand-drawn map with its land, and faction cards with story, strong and weak sides, playstyle and heroes. A picture of the layout for him first. **His changes to the layout (2026-12-26): the faction cards scroll sideways for more factions; "How to play" covers the campaign too.**
 - [x] 77. Realistic, grim, detailed skulls (three shared shapes in `tools/blender/`), then the pictures that show them drawn again.
 - [x] 78, first half. Skills `game-music` and `acestep-songwriting`, the listening check and the MCP server `audio-analyzer` are installed. Remaking the tracks is put off by the owner (`docs/notes.md`).
 
@@ -117,7 +124,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 Each is too big for a note task: a short design with his answers (in `docs/notes.md`) first, then its own plan. Order chosen by him, 2026-12-25.
 
 - [x] 72. New faction: The Sun-Forged Crown (built 2026-12-26; numbers in `docs/decisions.md`).
-- [ ] 73. More varied land on the generated map: jungle, deep forest, mountains, plains. Together with 68 and 70: `docs/plans/land.md`, approved 2026-12-26.
+- [x] 73. More varied land on the generated map: jungle, deep forest, mountains, plains. Together with 68 and 70: built 2026-12-26, numbers in `docs/decisions.md`, "The land".
 - [ ] 74. Dead bodies stay on the battlefield. Before 71, whose people eat them.
 - [ ] 75. Baked skeletons for animals: first a test with one horse and one snake, he chooses from the result. Before 71.
 - [ ] 71. New faction: the cannibal snake people of the jungle, with spider riders.

@@ -149,6 +149,32 @@ func at(p: Vector2) -> float:
 	return d + (1.0 - x) * (c - d) + (1.0 - y) * (b - d)
 
 
+## The height at `p` (x) and how the ground there rises along `way`, metres up per metre (y): one look-up for both, as every man asks
+## each time he thinks.
+func stand(p: Vector2, way: Vector2) -> Vector2:
+	if _flat:
+		return Vector2.ZERO
+	var x := (p.x - arena.position.x) / _step.x
+	var y := (p.y - arena.position.y) / _step.y
+	if x < 0.0 or y < 0.0 or x > _nx or y > _ny:
+		var h := _raw(p)
+		return Vector2(h, (_raw(p + way * 2.0) - h) * 0.5)
+	if _h.is_empty():
+		_bake()
+	var ix := mini(int(x), _nx - 1)
+	var iy := mini(int(y), _ny - 1)
+	x -= ix
+	y -= iy
+	var i := iy * (_nx + 1) + ix
+	var b := _h[i + 1]
+	var c := _h[i + _nx + 1]
+	if x + y < 1.0:
+		var a := _h[i]
+		return Vector2(a + x * (b - a) + y * (c - a), way.x * (b - a) / _step.x + way.y * (c - a) / _step.y)
+	var d := _h[i + _nx + 2]
+	return Vector2(d + (1.0 - x) * (c - d) + (1.0 - y) * (b - d), way.x * (d - c) / _step.x + way.y * (d - b) / _step.y)
+
+
 ## Metres the highest swell and the large form reach together, hills left out.
 func top() -> float:
 	return _roll + _rise

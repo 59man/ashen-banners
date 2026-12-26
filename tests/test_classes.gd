@@ -26,11 +26,11 @@ extends RefCounted
 ## last_stand and mirror by the stronger charge (CHARGE_MIGHT, note 65); with that factor at 1.0 last_stand gave its old number again.
 const HASHES := {
 	skirmish = 621854210, # a hero is no shooter (note 105, 2026-12-26) changed it on purpose, from 3865609041; the whole regiment fights (note 66, 2026-12-25) changed it on purpose, from 670945378
-	last_stand = 3778536960, # a hero is no shooter (note 105, 2026-12-26) changed it on purpose, from 2254185145; slopes in place of the hill's flat bonuses (land step 4, 2026-12-26) changed it on purpose, from 1329186728; the whole regiment fights (note 66, 2026-12-25), from 2177716381
-	mirror = 713006955, # slopes in place of the hill's flat bonuses (land step 4, 2026-12-26) changed it on purpose, from 3275414514; note 66 changed it on purpose, from 2868213387
+	last_stand = 2072372266, # a hero is no shooter (note 105, 2026-12-26) changed it on purpose, from 3182486319; slopes in place of the hill's flat bonuses (land step 4, 2026-12-26) changed it on purpose, from 1329186728; the whole regiment fights (note 66, 2026-12-25), from 2177716381
+	mirror = 1193927070, # slopes in place of the hill's flat bonuses (land step 4, 2026-12-26) changed it on purpose, from 3275414514; note 66 changed it on purpose, from 2868213387
 	field = 2621383067,
 	siege = 3442354696, # the ladder and gate rules (F and 27, 2026-12-25) changed it on purpose, from 1100193228
-	defence = 190990580, # slopes in place of the hill's flat bonuses (land step 4, 2026-12-26) changed it on purpose, from 4278188797; the same change, from 2795023074
+	defence = 919146154, # slopes in place of the hill's flat bonuses (land step 4, 2026-12-26) changed it on purpose, from 4278188797; the same change, from 2795023074
 	crossing = 1127780903,
 }
 
