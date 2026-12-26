@@ -1660,3 +1660,10 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - Special troops (126): a mage regiment has 12 men (4 before), Gravediggers 12 (one each before). A mage costs and eats half as much and casts half as often, so the same gold does the same: `mage_check` before and after with equal gold, wins of 5:
   mend 2 and 3, steadfast 2 and 3, grave fire 4 and 5, rot 5 and 5. A Fiend-Caller keeps 2 fiends (3). The Horror-Binder stays at 4 a regiment and his old price: each binds a giant. Ash storm and blind won 0 of 5 already before; they belong to the price
   round (29). The first run of this also found that a charging Grand Lancer (a hero with `impact`) would have crashed the battle: fixed in `Combat.impact_weight`.
+
+## New campaign screen and resources (notes 76, 120), 2026-12-26
+
+- The screen (76): layout A of the sketch. A row of faction cards that scrolls sideways, You / Computer / Absent under each, the shown faction's page (`GameData.FACTIONS.<kind>.about`: story, strong, weak, in battle, on the map, four special troops), its
+  heroes as pictures to choose from, and "Play this faction" in one click. The map is drawn in ink from the same ground the campaign uses (`ui/map_preview.gd`, `MapGrid`): woods, peaks, hills, marshes, rivers, the roads as they run, huts, and a castle
+  under its banner for each home. A new faction needs only its `about` block.
+- The battle help's hero page no longer lists every skill (110 made it longer than the screen): the skill buttons' tooltips say it.

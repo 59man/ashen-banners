@@ -1,19 +1,18 @@
 class_name NewCampaign
 extends Control
-## New campaign menu, opened from the main menu (phase 8 Part 1 Task 2): the map size, one row per campaign faction
-## (Person / Computer / Absent, the person's rows also stepping the faction's starting hero types), the difficulty
-## (Easy / Normal / Hard) and the map's seed, with a preview of the map and a legend of the present factions. Start
-## builds the campaign with Campaign.setup. Dev: `-- --seed=<n> --size=<key> --difficulty=<key> --plan=<key:controller:
-## hero,...> --start` set the choices (the shot script reads them), `--start` starts at once.
+## New campaign menu, opened from the main menu (owner note 76): a row of faction cards that scrolls sideways (each steps You /
+## Computer / Absent), the shown faction's story, strong and weak sides, how to play it, its special troops and its heroes to
+## choose from (GameData.FACTIONS `about`), and the drawn map with its size, the difficulty and a new map. Start builds the campaign with
+## Campaign.setup. Dev: `-- --seed=<n> --size=<key> --difficulty=<key> --plan=<key:controller:hero,...> --show=<key> --start` set the
+## choices, `--start` starts at once.
 
 const CAMPAIGN_SCENE := "res://game/campaign_scene.tscn"
 const MAIN_MENU := "res://game/main_menu.tscn"
-const BUTTON := Vector2(400, 48)
-const ROW_BUTTON := Vector2(300, 48)
-const HERO_BUTTON := Vector2(200, 48)
-const PREVIEW := Vector2(560, 336)
+const EDGE := 24.0
+const CARD := Vector2(214, 170)
+const PICTURE := Vector2(62, 62)
 const CONTROLLERS: Array[String] = ["human", "ai", "absent"]
-const CONTROLLER_NAMES := { human = "Person", ai = "Computer", absent = "Absent" }
+const CONTROLLER_NAMES := { human = "You", ai = "Computer", absent = "Absent" }
 
 var seed_value := 0
 var size_key := "medium"
@@ -21,7 +20,9 @@ var difficulty := "normal"
 var rows: Array[Dictionary] = [] # one per campaign faction: {key, controller ("human"|"ai"|"absent"), hero}
 var _buttons := { }
 var _preview: MapPreview
-var _legend: VBoxContainer
+var _shown := "" # the faction the page tells about
+var _cards := { } # faction key -> its card (Button)
+var _page: VBoxContainer
 
 
 func _ready() -> void:
@@ -39,9 +40,13 @@ func _ready() -> void:
 			difficulty = a.get_slice("=", 1)
 		elif a.begins_with("--plan="):
 			rows = _parse_plan(a.get_slice("=", 1))
+		elif a.begins_with("--show="):
+			_shown = a.get_slice("=", 1)
 		elif a == "--start":
 			start = true
 	_cap_rows()
+	if not rows.any(func(row: Dictionary) -> bool: return row.key == _shown):
+		_shown = rows[0].key
 	_build()
 	_refresh()
 	if start:
@@ -161,78 +166,239 @@ func _unhandled_input(e: InputEvent) -> void:
 func _build() -> void:
 	theme = UiTheme.make()
 	UiTheme.backdrop(self)
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(centre)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, int(EDGE if side in ["left", "right"] else 8.0))
+	add_child(margin)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
-	centre.add_child(col)
-	UiTheme.label(col, GameData.TITLE, 40, UiTheme.GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	col.add_child(row)
-	var left := PanelContainer.new()
-	row.add_child(left)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	left.add_child(box)
-	UiTheme.heading(box, "New campaign").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_stepper(box, "size", _step_size)
-	for i in rows.size():
-		_row_controls(box, i)
-	_stepper(box, "difficulty", _step_difficulty)
-	_buttons.seed = UiTheme.button(box, "", BUTTON)
-	_buttons.seed.pressed.connect(_reroll)
-	_buttons.start = UiTheme.button(box, "Start", BUTTON)
-	_buttons.start.pressed.connect(_start)
-	_buttons.back = UiTheme.button(box, "Back", BUTTON)
-	_buttons.back.pressed.connect(_back)
-	var right := PanelContainer.new()
-	row.add_child(right)
-	var rv := VBoxContainer.new()
-	rv.add_theme_constant_override("separation", 8)
-	right.add_child(rv)
-	_preview = MapPreview.new()
-	_preview.custom_minimum_size = PREVIEW
-	rv.add_child(_preview)
-	_legend = VBoxContainer.new()
-	rv.add_child(_legend)
-	_buttons.size.grab_focus.call_deferred()
-
-
-## One faction's row: a button that steps Person / Computer / Absent, and (for a person's faction) a button that steps
-## its starting hero types.
-func _row_controls(parent: Node, i: int) -> void:
+	margin.add_child(col)
+	UiTheme.label(col, "New campaign", 34, UiTheme.GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var scroll := ScrollContainer.new() # more factions than fit: the row scrolls sideways
+	scroll.name = "Cards"
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	col.add_child(scroll)
 	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 8)
-	parent.add_child(line)
+	line.add_theme_constant_override("separation", 10)
+	scroll.add_child(line)
+	for i in rows.size():
+		_card(line, i)
+	var lower := HBoxContainer.new()
+	lower.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lower.add_theme_constant_override("separation", 14)
+	col.add_child(lower)
+	var left := PanelContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lower.add_child(left)
+	var pages := ScrollContainer.new()
+	pages.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(pages)
+	_page = VBoxContainer.new()
+	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page.add_theme_constant_override("separation", 0)
+	pages.add_child(_page)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 8)
+	lower.add_child(right)
+	var frame := PanelContainer.new()
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(frame)
+	_preview = MapPreview.new()
+	frame.add_child(_preview)
+	var choices := HBoxContainer.new()
+	choices.add_theme_constant_override("separation", 8)
+	right.add_child(choices)
+	_stepper(choices, "size", _step_size)
+	_stepper(choices, "difficulty", _step_difficulty)
+	_buttons.seed = UiTheme.button(choices, "Draw a new map")
+	_buttons.seed.pressed.connect(_reroll)
+	for key: String in ["size", "difficulty", "seed"]:
+		_buttons[key].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var foot := HBoxContainer.new()
+	col.add_child(foot)
+	_buttons.back = UiTheme.button(foot, "Back", Vector2(220, 48))
+	_buttons.back.pressed.connect(_back)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(gap)
+	_buttons.start = UiTheme.button(foot, "Start the campaign", Vector2(320, 48))
+	_buttons.start.pressed.connect(_start)
+	_buttons.start.grab_focus.call_deferred()
+
+
+## Row `i`'s card: its colour, its hero and its name (a click shows the faction's page) and under them who plays it.
+func _card(parent: Node, i: int) -> void:
 	var key: String = rows[i].key
-	_stepper(line, "row:%s" % key, func(dir: int) -> void: _step_row(i, dir), ROW_BUTTON, "", "hero:%s" % key)
-	var hero := _stepper(line, "hero:%s" % key, func(dir: int) -> void: _step_hero(i, dir), HERO_BUTTON, "row:%s" % key)
-	hero.visible = false
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	parent.add_child(box)
+	var b := Button.new()
+	b.name = "Card_" + key
+	b.custom_minimum_size = Vector2(CARD.x, CARD.y - 48)
+	b.clip_contents = true
+	b.pressed.connect(show_faction.bind(key))
+	box.add_child(b)
+	_cards[key] = b
+	var flag := ColorRect.new()
+	flag.color = GameData.FACTIONS[key].colour
+	flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flag.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 5)
+	flag.offset_bottom = 13.0
+	b.add_child(flag)
+	var face := _picture(b, _default_hero(key))
+	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	face.offset_top = 16.0
+	face.offset_bottom = -30.0
+	var nm := UiTheme.label(b, GameData.FACTIONS[key].name, UiTheme.FONT, UiTheme.INK)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	nm.offset_top = -32.0
+	nm.offset_bottom = -4.0
+	_stepper(box, "row:%s" % key, func(dir: int) -> void: _step_row(i, dir), Vector2(CARD.x, 44))
 
 
-## A button that steps a setting: a click steps on, left / right step either way (focus stays up and down). `left_key` /
-## `right_key` name a visible sibling button that left / right move the focus to instead (the row button and its hero button).
-func _stepper(parent: Node, key: String, step: Callable, min_size := BUTTON, left_key := "", right_key := "") -> Button:
+static func _picture(parent: Node, unit: String) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = UnitCard.portrait_of(unit)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(t)
+	return t
+
+
+## Shows faction `key` on the page.
+func show_faction(key: String) -> void:
+	_shown = key
+	_refresh()
+
+
+func _row_of(key: String) -> int:
+	for i in rows.size():
+		if rows[i].key == key:
+			return i
+	return -1
+
+
+## The page of the shown faction, from its `about` block.
+func _refresh_page() -> void:
+	for ch in _page.get_children():
+		_page.remove_child(ch)
+		ch.queue_free()
+	var i := _row_of(_shown)
+	var f: Dictionary = GameData.FACTIONS[_shown]
+	var head := HBoxContainer.new()
+	_page.add_child(head)
+	UiTheme.heading(head, f.name).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if rows[i].controller != "human":
+		_buttons.play = UiTheme.button(head, "Play this faction", Vector2(200, 40))
+		_buttons.play.pressed.connect(_play_shown)
+	var about: Dictionary = f.about
+	_words(_page, about.story)
+	var sides := HBoxContainer.new()
+	_page.add_child(sides)
+	for side: Array in [["Strong", about.strong, Color("#3d5f24")], ["Weak", about.weak, UiTheme.BLOOD]]:
+		var list := VBoxContainer.new()
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_theme_constant_override("separation", 0)
+		sides.add_child(list)
+		UiTheme.label(list, side[0], 21, side[2])
+		for text: String in side[1]:
+			_words(list, "• " + text)
+	UiTheme.label(_page, "How to play", 21, UiTheme.INK)
+	_words(_page, "In battle: " + about.battle)
+	_words(_page, "On the map: " + about.campaign)
+	var low := HBoxContainer.new()
+	low.add_theme_constant_override("separation", 24)
+	_page.add_child(low)
+	var row := _pictures(low, "Special troops")
+	for unit: String in about.special:
+		_pick(row, unit, false).tooltip_text = _unit_words(unit)
+	var mine: bool = rows[i].controller == "human"
+	row = _pictures(low, "Choose your hero" if mine else "Heroes")
+	for hero: String in f.heroes:
+		var b := _pick(row, hero, mine and rows[i].hero == hero)
+		_buttons["hero:%s" % hero] = b
+		b.tooltip_text = _unit_words(hero)
+		if mine:
+			b.pressed.connect(_pick_hero.bind(i, hero))
+	if mine:
+		_words(_page, _unit_words(rows[i].hero))
+
+
+static func _words(parent: Node, text: String) -> void:
+	var l := UiTheme.label(parent, text, 18, UiTheme.INK)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("line_spacing", -4)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+static func _pictures(parent: Node, title: String) -> HBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	parent.add_child(box)
+	UiTheme.label(box, title, 21, UiTheme.INK)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	box.add_child(row)
+	return row
+
+
+## A small framed picture of `unit`, in a gold frame when `chosen`.
+static func _pick(parent: Node, unit: String, chosen: bool) -> Button:
+	var b := Button.new()
+	b.name = "Pick_" + unit
+	b.custom_minimum_size = PICTURE
+	_frame(b, chosen)
+	parent.add_child(b)
+	var t := _picture(b, unit)
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+	return b
+
+
+## A parchment plate for a picture button: gold round the chosen one.
+static func _frame(b: Button, chosen: bool) -> void:
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var edge := UiTheme.GOLD if chosen or state == "hover" else UiTheme.INK_DIM
+		b.add_theme_stylebox_override(state, UiTheme.box(Color("#d8c8a0"), edge, 4 if chosen else 2))
+
+
+## A troop or hero in one line: its name and what its spell or skill does.
+static func _unit_words(unit: String) -> String:
+	var u: Dictionary = GameData.UNITS[unit]
+	for a: String in u.get("abilities", []):
+		return "%s: %s, %s" % [u.name, GameData.ABILITIES[a].name, GameData.ABILITIES[a].desc]
+	return u.name
+
+
+## The shown faction becomes the person's; the one played before goes to the computer.
+func _play_shown() -> void:
+	for i in rows.size():
+		if rows[i].controller == "human":
+			_set_controller(i, "ai")
+	_set_controller(_row_of(_shown), "human")
+	_refresh()
+
+
+func _pick_hero(i: int, hero: String) -> void:
+	rows[i].hero = hero
+	_refresh()
+
+
+## A button that steps a setting: a click steps on, left / right step either way (focus stays up and down).
+func _stepper(parent: Node, key: String, step: Callable, min_size := Vector2(0, 48)) -> Button:
 	var b := UiTheme.button(parent, "", min_size)
 	b.pressed.connect(step.bind(1))
 	b.focus_neighbor_left = b.get_path()
 	b.focus_neighbor_right = b.get_path()
 	b.gui_input.connect(
 		func(e: InputEvent) -> void:
-			var dir := 0
-			if e.is_action_pressed(&"ui_left"):
-				dir = -1
-			elif e.is_action_pressed(&"ui_right"):
-				dir = 1
-			else:
-				return
-			b.accept_event()
-			var to: String = left_key if dir < 0 else right_key
-			if to != "" and _buttons[to].visible:
-				_buttons[to].grab_focus()
-			elif not (dir < 0 and left_key != ""): # the hero button has no "back" step: left only goes to the row
+			var dir := int(e.is_action_pressed(&"ui_right")) - int(e.is_action_pressed(&"ui_left"))
+			if dir != 0:
+				b.accept_event()
 				step.call(dir),
 	)
 	_buttons[key] = b
@@ -258,18 +424,7 @@ func _step_row(i: int, dir: int) -> void:
 		return
 	var next: String = CONTROLLERS[posmod(CONTROLLERS.find(rows[i].controller) + dir, CONTROLLERS.size())]
 	_set_controller(i, next)
-	_refresh()
-
-
-## Steps the starting hero type of row `i` (a person's faction only, through its `heroes`).
-func _step_hero(i: int, dir: int) -> void:
-	if rows[i].controller != "human":
-		return
-	var heroes: Array = GameData.FACTIONS[rows[i].key].heroes if GameData.FACTIONS.has(rows[i].key) else []
-	if heroes.is_empty():
-		return
-	rows[i].hero = String(heroes[posmod(heroes.find(rows[i].hero) + dir, heroes.size())])
-	_refresh()
+	show_faction(rows[i].key)
 
 
 ## Sets a row's controller and its hero (a person's faction takes its starting hero; the others have no hero of choice).
@@ -285,42 +440,20 @@ func _reroll() -> void:
 
 func _refresh() -> void:
 	_cap_rows()
-	_buttons.size.text = "Map size: %s" % CampaignData.MAP_SIZES[size_key].name
+	_buttons.size.text = "Map: %s" % CampaignData.MAP_SIZES[size_key].name
 	_buttons.difficulty.text = "Difficulty: %s" % CampaignData.AI_LEVELS[difficulty].name
 	for i in rows.size():
 		var key: String = rows[i].key
-		var name: String = GameData.FACTIONS[key].name if GameData.FACTIONS.has(key) else key
 		var b: Button = _buttons["row:%s" % key]
-		b.text = "%s: %s" % [name, CONTROLLER_NAMES.get(rows[i].controller, "Absent")]
+		b.text = CONTROLLER_NAMES.get(rows[i].controller, "Absent")
 		b.disabled = _shut_out(i)
 		b.tooltip_text = "This map size takes %d factions: set another one to Absent first." % _top() if b.disabled else ""
-		var hero: Button = _buttons["hero:%s" % key]
-		hero.visible = rows[i].controller == "human" and not _heroes_of(key).is_empty()
-		if hero.visible:
-			hero.text = "Hero: %s" % GameData.UNITS[rows[i].hero].name
+		_frame(_cards[key], key == _shown)
+		_cards[key].modulate = Color.WHITE if _present(rows[i]) or key == _shown else Color(0.62, 0.62, 0.62)
 	_buttons.start.disabled = not can_start()
-	_buttons.seed.text = "New map (now %d)" % seed_value
-	_refresh_legend()
+	_buttons.seed.tooltip_text = "This is map %d." % seed_value
+	_refresh_page()
 	_refresh_preview()
-
-
-func _refresh_legend() -> void:
-	for ch in _legend.get_children():
-		_legend.remove_child(ch)
-		ch.queue_free()
-	for row in _seats():
-		if not _present(row):
-			continue
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 10)
-		_legend.add_child(line)
-		var flag := ColorRect.new()
-		flag.color = GameData.FACTIONS[row.key].colour
-		flag.custom_minimum_size = Vector2(18, 18)
-		flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		line.add_child(flag)
-		var nm: String = GameData.FACTIONS[row.key].name
-		UiTheme.label(line, nm + ("  (you)" if row.controller == "human" else ""), UiTheme.FONT, UiTheme.INK)
 
 
 var _map_key: Array = []
@@ -338,10 +471,6 @@ func _refresh_preview() -> void:
 		_map_key = key
 		_map = MapGen.make(seed_value, size_key, n)
 	_preview.show_map(_map, colours)
-
-
-static func _heroes_of(key: String) -> Array:
-	return GameData.FACTIONS[key].heroes if GameData.FACTIONS.has(key) else []
 
 
 func _start() -> void:

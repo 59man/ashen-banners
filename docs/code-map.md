@@ -14,7 +14,7 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
   never resources; `state.difficulty`, carried to battles as the side's `ai_level`, `SideAI.knobs`; Hard's knobs `gather`,
   `defend`, `reserve`, `focus`, `weak_bias`, `flank_engaged`, `clump`, `ability_bands`, `patient`, test `test_hard_ai.gd`;
   auto-resolve counts fear with `CampaignData.AUTO_FEAR`), `Campaign.setup(seed,
-  size, plan, difficulty)` (one plan entry per faction: kind, controller human / ai / absent, hero), `game/new_campaign.gd`
+  size, plan, difficulty)` (one plan entry per faction: kind, controller human / ai / absent, hero), `game/new_campaign.gd` (cards, `about` page, the drawn map of `ui/map_preview.gd`)
   (a row per faction, hero type, difficulty).
 - The Dead (phase 8 Part 2): `ECONOMY.dead` switches `bones` and `binding` (no
   food, upkeep or desertion). Bones: `state.factions[i].bones`, a troop's `bones` price beside its gold, the fallen of a

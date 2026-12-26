@@ -2065,6 +2065,14 @@ const TITLE := "Ashen Banners"
 ## least 2 a kind, so the largest map (6 factions) can hold every kind twice.
 const FACTIONS := {
 	"humans": {
+		about = { # what the new campaign screen says (owner note 76)
+			story = "Walled towns that keep their lamps lit against the dark. Farmers, sworn knights and the sisters who carry the light.",
+			strong = ["Lamp Sisters heal the wounded in battle", "A trained man for every task", "Armoured knights and long bows"],
+			weak = ["Upkeep in gold for every man", "Troops flee when their courage breaks", "No summons: every man must be hired"],
+			battle = "Hold a firm line of spears, shoot first, then strike the side with the horse.",
+			campaign = "Take the free towns early for their gold. Farms feed a larger army and store the grain that fills your regiments up again.",
+			special = ["lamp_sister", "chaplain", "knight", "longbowman"],
+		},
 		name = "The Lantern Holds",
 		colour = Color("#3f5f9e"),
 		hero = "hero",
@@ -2076,6 +2084,14 @@ const FACTIONS := {
 		],
 	},
 	"dead": {
+		about = { # what the new campaign screen says (owner note 76)
+			story = "The buried of a hundred lost wars, called up again. They need neither bread nor pay, only more bones.",
+			strong = ["No upkeep, and nobody ever deserts", "The fallen stand up again as Ghouls", "Huge regiments for little gold"],
+			weak = ["A single Ghoul is feeble", "Keeps and graveyards limit your men", "Beaten regiments crumble to nothing"],
+			battle = "Drown the foe in Ghouls and keep the Gravediggers close behind, where the dead lie.",
+			campaign = "Seek battles: the fallen of both sides leave you bones. Graveyards give bones too, and bind more men.",
+			special = ["gravedigger", "corpse_candle", "doom_rider", "bone_catapult"],
+		},
 		town_style = "dead",
 		name = "The Hollow Host",
 		colour = Color("#a63a34"),
@@ -2089,6 +2105,14 @@ const FACTIONS := {
 		],
 	},
 	"beasts": {
+		about = { # what the new campaign screen says (owner note 76)
+			story = "Horned herds from the deep woods. They build no walls: the whole people marches, feasts and burns.",
+			strong = ["Centaurs and hounds outrun everyone", "Horned Colossus breaks gates and lines", "No upkeep in gold"],
+			weak = ["Holds no towns, so no town income", "Hungry men die when the meat is gone", "No healers and few shooters"],
+			battle = "Circle with the centaurs, loose the hounds on the shooters and let the Brutes hit a shaken line.",
+			campaign = "Raid foreign land for gold and meat, burn towns, and stay encamped now and then: only a camp hires, hunts and fills regiments up.",
+			special = ["colossus", "centaur_lancer", "war_hound", "horn_caller"],
+		},
 		town_style = "beasts",
 		name = "The Briarhorn Kin",
 		colour = Color("#8b6a3e"),
@@ -2101,6 +2125,14 @@ const FACTIONS := {
 		],
 	},
 	"cult": {
+		about = { # what the new campaign screen says (owner note 76)
+			story = "They prayed to the wrong light and it answered. Every beaten foe is one more voice for the pyre.",
+			strong = ["Beaten men and taken towns bring converts", "Summons fiends and a Bound Horror", "Priests who burn, blind and mend"],
+			weak = ["No cavalry at all", "Most troops wear no armour", "Priests and binders are few and frail"],
+			battle = "Send zealots and fiends in first, keep the priests behind them and out of the reach of riders.",
+			campaign = "Win battles and take towns for converts. Place them as free zealots, or keep them to fill thinned regiments up.",
+			special = ["fiend_caller", "horror_binder", "pyre_priest", "martyr_ram"],
+		},
 		town_style = "cult",
 		name = "The Sallow Covenant",
 		colour = Color("#7a6a9e"),
@@ -2113,6 +2145,14 @@ const FACTIONS := {
 		],
 	},
 	"crown": { # note 72, docs/decisions.md
+		about = { # what the new campaign screen says (owner note 76)
+			story = "Foundries, drill and black powder under a golden sun. What cannot be bought is blown open.",
+			strong = ["Guns that go through armour", "The Ribauldequin, a steam cart of barrels", "Pikes that stop a charge"],
+			weak = ["Shooters, riders and machines are dear", "Machines eat coal on every march", "Guns are slow to load"],
+			battle = "Pikes in front, muskets behind them, and the machines where the foe must come through.",
+			campaign = "Build coal mines: coal moves the machines, fills regiments up, and what is left over is sold. Few men, so spare them.",
+			special = ["ribauldequin", "great_cannon", "engineer", "grenadier"],
+		},
 		town_style = "crown",
 		name = "The Sun-Forged Crown",
 		colour = Color("#d9a520"),

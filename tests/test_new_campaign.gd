@@ -65,13 +65,13 @@ func test_left_and_right_keys_step() -> void:
 func test_rows_step_and_the_start_guard() -> void:
 	var n := _screen()
 	n._step_row(0, 1)
-	T.eq(n.rows[0].controller, "ai", "Person steps to Computer")
+	T.eq(n.rows[0].controller, "ai", "You steps to Computer")
 	T.eq(n.human_count(), 0, "no person is left")
 	T.ok(not n.can_start(), "Start is off with no person")
 	n._step_row(0, 1)
 	T.eq(n.rows[0].controller, "absent", "Computer steps to Absent")
 	n._step_row(0, 1)
-	T.eq(n.rows[0].controller, "human", "Absent steps back to Person")
+	T.eq(n.rows[0].controller, "human", "Absent steps back to You")
 	T.ok(n.can_start(), "Start is on again")
 	for r in range(1, n.rows.size()): # every other faction: Computer steps to Absent
 		if n.rows[r].controller == "ai":
@@ -81,21 +81,34 @@ func test_rows_step_and_the_start_guard() -> void:
 	T.ok(not n.can_start(), "at least two factions are needed")
 
 
-func test_the_person_steps_his_starting_hero() -> void:
+func test_a_click_on_a_picture_chooses_the_hero() -> void:
 	var n := _screen()
 	var heroes: Array = GameData.FACTIONS[n.rows[0].key].heroes
-	var start: String = NewCampaign._default_hero(n.rows[0].key)
-	T.eq(n.rows[0].hero, start, "the starting hero")
-	n._step_hero(0, 1)
-	T.eq(
-		n.rows[0].hero,
-		heroes[posmod(heroes.find(start) + 1, heroes.size())],
-		"a click steps through the hero types",
-	)
-	n._step_hero(0, -1)
-	T.eq(n.rows[0].hero, start, "left steps it back")
-	n._step_hero(1, 1)
+	T.eq(n.rows[0].hero, NewCampaign._default_hero(n.rows[0].key), "the starting hero")
+	n.button("hero:%s" % heroes[1]).pressed.emit()
+	T.eq(n.rows[0].hero, heroes[1], "the one clicked")
+	n.show_faction(n.rows[1].key)
+	n.button("hero:%s" % GameData.FACTIONS[n.rows[1].key].heroes[1]).pressed.emit()
 	T.eq(n.rows[1].hero, "", "the computer's row keeps no hero of choice")
+
+
+## Owner note 76: every faction tells what it is like, and one click makes it the person's.
+func test_every_faction_has_a_page_and_can_be_picked() -> void:
+	var n := _screen()
+	n.size_key = "small"
+	for row in n.rows:
+		var key: String = row.key
+		n._cards[key].pressed.emit()
+		var a: Dictionary = GameData.FACTIONS[key].about
+		for unit: String in a.special:
+			T.eq(GameData.UNITS[unit].faction, key, "%s is a troop of %s" % [unit, key])
+			T.ok(UnitCard.portrait_of(unit) != null, "%s has a picture" % unit)
+		T.ok(a.strong.size() >= 3 and a.weak.size() >= 3 and a.battle != "" and a.campaign != "", "%s: a full page" % key)
+		if row.controller != "human":
+			n.button("play").pressed.emit()
+		T.eq(row.controller, "human", "%s is played" % key)
+		T.eq(n.human_count(), 1, "by the one person")
+		T.ok(n.present_count() <= n._top() and n.can_start(), "and the map still holds them all")
 
 
 func test_difficulty_steps_easy_normal_hard() -> void:
@@ -121,7 +134,6 @@ func test_preview_and_start_follow_the_choices() -> void:
 	T.eq(m.seed, 42, "the preview is the map of the seed")
 	T.eq(m.size, "medium", "... and the size")
 	T.eq(m.homes.size(), n.plan().size(), "... with a home for every row that has a seat")
-	T.eq(n._legend.get_child_count(), n.present_count(), "the legend lists the present factions")
 	var s := n.make()
 	T.eq(s.factions.size(), n.present_count(), "Start: one faction a present row")
 	T.eq(s.factions[0].controller, "human", "Start: the person plays the first")
@@ -151,24 +163,6 @@ func test_text_stays_on_the_screen() -> void:
 				T.ok((c as Label).get_theme_font_size("font_size") >= 18, "text is at least 18 px")
 
 
-func test_right_moves_focus_from_the_row_to_its_hero_button() -> void:
-	var n := _screen()
-	var key: String = n.rows[0].key
-	var row := n.button("row:%s" % key)
-	var hero := n.button("hero:%s" % key)
-	T.ok(hero.visible, "a person's row has a hero button")
-	var before: String = n.rows[0].controller
-	var e := InputEventAction.new()
-	e.action = &"ui_right"
-	e.pressed = true
-	row.gui_input.emit(e)
-	T.eq(n.rows[0].controller, before, "right did not step the row")
-	T.ok(hero.has_focus(), "right moved the focus to Hero")
-	e.action = &"ui_left"
-	hero.gui_input.emit(e)
-	T.ok(row.has_focus(), "left comes back to the row")
-
-
 ## Playtest round 2 (2026-12): every row's button stepped the second row, so only the Dead could be handed over.
 func test_a_click_on_a_row_steps_that_row() -> void:
 	var n := _screen()
@@ -177,11 +171,6 @@ func test_a_click_on_a_row_steps_that_row() -> void:
 		n.button("row:%s" % n.rows[i].key).pressed.emit()
 		for k in n.rows.size():
 			T.eq(n.rows[k].controller != before[k], k == i, "a click on row %d, row %d" % [i, k])
-	var hero := n.button("hero:%s" % n.rows[0].key)
-	n._set_controller(0, "human")
-	var was: String = n.rows[0].hero
-	hero.pressed.emit()
-	T.ok(n.rows[0].hero != was, "its hero button steps its hero")
 
 
 ## Playtest round 3 (2026-12): a small map takes three factions, but the fourth row (the Cult) could never be one of them.

@@ -1001,7 +1001,6 @@ static func help_tables() -> Array[Dictionary]:
 	shape_note += "stays in line, so a mixed selection changes only what can. Follow, Charge or Halt puts the band back in a line (a wedge\n"
 	shape_note += "keeps its shape in a Charge); a new Hold order (moving the band) keeps its shape. The plates above the cards set it too.\n"
 	shape_note += "The numbers of each shape are on the field rules page."
-	var abilities := GameData.hero_abilities() # the first one is the key's
 	var captain: Array = [
 		["Switch Captain mode and Command mode", h.call(&"mode"), [&"mode"], "crown", "Hero or command", [k.call(&"mode")]],
 		["Your hero's first ability", h.call(&"ability"), [&"ability"], "war_cry", "First ability", [k.call(&"ability")]],
@@ -1026,9 +1025,7 @@ static func help_tables() -> Array[Dictionary]:
 			],
 			[&"help_next", &"help_prev"], "trinket", "Next page", [k.call(&"help_next")]],
 	]
-	var cry := ""
-	for a in abilities:
-		cry += "%s: %s\n" % [a.name, a.desc]
+	var cry := "Point at a skill's button beside the hero's picture: it says what the skill does, how far and how often.\n"
 	cry += "Enter never goes back, it only presses the focused button (Continue is focused while paused)."
 	return [
 		{
