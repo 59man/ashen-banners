@@ -131,5 +131,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 72. New faction: The Sun-Forged Crown (built 2026-12-26; numbers in `docs/decisions.md`).
 - [x] 73. More varied land on the generated map: jungle, deep forest, mountains, plains. Together with 68 and 70: built 2026-12-26, numbers in `docs/decisions.md`, "The land".
 - [x] 74 (built 2026-12-26). Dead bodies stay on the battlefield. Before 71, whose people eat them.
-- [ ] 75. Baked skeletons for animals: first a test with one horse and one snake, he chooses from the result. Before 71.
-- [ ] 71. New faction: the cannibal snake people of the jungle, with spider riders.
+- [ ] 71. New faction: the cannibal snake people of the jungle, with spider riders. Design and steps: `docs/plans/coiled-throne.md`.
+- [ ] 75. Baked skeletons for animals: first a test with one horse and one snake, he chooses from the result. **Last of all, after 71 (owner, 2026-12-26).** The snakes and spiders of 71 are built with stiff parts and a wave in the shader until then.
