@@ -167,3 +167,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 177 (checked 2026-12-27). His save in slot 2: what the computer factions do and if they fight one another. After 174, a check only.
 - [ ] 178. The lessons button as a painted sign of its own in every main menu picture. After 176.
 - [ ] 179. Better walkers in the town, soldiers from the troop models. After 178.
+- [ ] 180. A siege seen on the map and its countdown in the list at the top left. Now: it completes 170.
