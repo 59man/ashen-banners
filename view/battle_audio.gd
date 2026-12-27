@@ -17,8 +17,9 @@ const CLIPS := {
 	bow = 4, crossbow = 3, throw = 3, catapult = 2, arrow_hit = 4, boulder = 2, hex = 3, hex_hit = 2, charge_hit = 2,
 	musket = 4, volley = 2, blast = 3, pistol = 2, cannon = 3, mortar_shot = 2, many_barrels = 2, ram_hit = 2, venom_spit = 2, web_shot = 1,
 	# creatures and machines (GameData.VOICES)
-	hound = 2, hound_die = 1, cat = 2, cat_die = 1, boar = 2, boar_die = 1, ape = 2, ape_die = 1, giant = 2, giant_die = 1, bone_giant = 2, spider = 2, spider_die = 1,
-	snake = 3, snake_die = 2, serpent = 2, horror = 2, horror_die = 1, fiend = 2, fiend_die = 1, bones_die = 2, horned = 2, horned_die = 2, horse_die = 2, machine_break = 2, boiler_burst = 1,
+	death = 9, death_woman = 2, # the cries of men and women: one file for all of them was heard as one (note 185)
+	hound = 2, hound_die = 3, cat = 2, cat_die = 3, boar = 2, boar_die = 3, ape = 2, ape_die = 3, giant = 2, giant_die = 3, bone_giant = 2, spider = 2, spider_die = 3,
+	snake = 3, snake_die = 4, serpent = 2, horror = 2, horror_die = 3, fiend = 2, fiend_die = 3, bones_die = 4, horned = 2, horned_die = 4, horse_die = 4, machine_break = 2, boiler_burst = 1,
 	# the heroes' skills and spells (GameData.ABILITIES sound)
 	fire_throw = 1, embers = 1, bolt = 1, lightning = 1, frost = 1, tentacles = 1, thorns = 1, gale = 1, light = 1, ward = 1, bash = 1, whirl = 1, arrow_rain = 1, challenge = 1,
 }
@@ -66,6 +67,7 @@ var running := true # false in deployment and pause (set by Battle): the loop is
 var _camera: CameraRig
 var _voices: Array[AudioStreamPlayer] = []
 var _next := 0
+var _taken := { } # pool -> the clip of it played last
 var _prio: Array[AudioStreamPlayer] = []
 var _prio_next := 0
 var _cue: AudioStreamPlayer # the run / halt / ability cues, apart from the horn
@@ -228,7 +230,14 @@ func play_noises(noises: Array[Dictionary], sim: BattleSim) -> void:
 
 ## One take of a pool of CLIPS, by lot; any other name is a clip of its own.
 func _take(pool: String) -> String:
-	return "%s_%d" % [pool, _rng.randi_range(1, CLIPS[pool])] if CLIPS.has(pool) else pool
+	if not CLIPS.has(pool):
+		return pool
+	var n: int = CLIPS[pool]
+	var k := _rng.randi_range(1, n)
+	if n > 1 and k == _taken.get(pool, 0): # never the same one twice running
+		k = k % n + 1
+	_taken[pool] = k
+	return "%s_%d" % [pool, k]
 
 
 ## The clips of the other sim events, heard like a hit (near the camera focus) and not too often (CALL_GAP): a rout or a

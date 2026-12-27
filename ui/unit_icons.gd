@@ -10,7 +10,7 @@ extends RefCounted
 const BASES := {
 	"helm": ["cap", "spear", "sword", "halberd", "lamp"], # Humans, foot: a helmed head with its weapon behind
 	"bow": ["short", "quiver", "long", "cross"], # Humans, shooters
-	"hat": ["pike", "musket", "sword", "grenade", "plume", "goggles", "ring", "great", "longshot", "buckler"], # the Crown, foot and heroes: a comb helmet with its weapon behind
+	"hat": ["pike", "musket", "sword", "grenade", "plume", "goggles", "sight", "great", "longshot", "buckler"], # the Crown, foot and heroes: a comb helmet with its weapon behind
 	"horse": ["plain", "javelin", "lance", "barded", "pistol", "cuirass", "pennon", "gilded"], # Humans and Crown, riders: a horse head
 	"skull": ["ghoul", "shield", "spear", "guard"], # the Dead, foot
 	"bonehorse": ["bare", "lance", "hound", "doom"], # the Dead, riders
@@ -250,9 +250,10 @@ static func _hat(g: G, d: String) -> void:
 				g.dot(x, 0.66, 0.17, GOLD)
 				g.dot(x, 0.66, 0.1, ASH)
 			return
-		"ring": # a wide felt hat over a star ring
-			g.arc(0.5, 0.72, 0.22, 0.0, TAU, GOLD, W + 1.6)
-			g.ln([Vector2(0.28, 0.8), Vector2(0.72, 0.64)], GOLD, W + 0.4)
+		"sight": # a wide felt hat over a ring with crossed hairs to aim through
+			g.arc(0.5, 0.72, 0.2, 0.0, TAU, GOLD, W + 1.6)
+			g.ln([Vector2(0.2, 0.72), Vector2(0.8, 0.72)], Ink.INK, W)
+			g.ln([Vector2(0.5, 0.48), Vector2(0.5, 0.99)], Ink.INK, W)
 			g.poly([Vector2(0.28, 0.36), Vector2(0.32, 0.1), Vector2(0.68, 0.1), Vector2(0.72, 0.36)], HIDE)
 			g.poly([Vector2(0.02, 0.32), Vector2(0.28, 0.36), Vector2(0.72, 0.36), Vector2(0.98, 0.32), Vector2(0.76, 0.46), Vector2(0.24, 0.46)], HIDE)
 			return

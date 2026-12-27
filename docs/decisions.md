@@ -1569,7 +1569,7 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - **Measured, armies of 6000 gold each, from both sides:** pikes with a few guns against Human line troops won 2 of 2, a mixed army and a gun army 1 of 2 each. Against the Cult and the Dead the Crown lost all 8, and so did the Humans at that price (8 of 8, six of them measured before the last changes). The winners kept 0.21 to 0.73 of their army against the Crown, 0.35 to 0.87 against the Humans.
 - **Sieges:** a town with 105 Human men, level 2 walls and four towers fell in 3 of 3 with two cannons (breach after 449 to 505 s, towers from 98 s on) and in 3 of 3 without them. 50 pikes, 40 muskets and one cart held a town against 385 Dead in 3 of 3.
 - **Calculated battles predict it roughly only:** a volley counts through `GameData.shots_weight`. In 12 pairings fought twice the sign was right in 19 of 24 fights; muskets alone against spears are rated too low (0.60, won twice), pikes and muskets against zealots too high (1.26, lost twice). A calculated siege without cannons says 0.12 where the fought one is won.
-- **Its fourth hero**, the Navigator, won 5 of 12 against the other three (target: at most 60 %).
+- **Its fourth hero**, the Navigator (the Sharpshooter since note 187), won 5 of 12 against the other three (target: at most 60 %).
 - **Not measured:** a whole campaign's balance with the Crown in it.
 
 ## The land (notes 73, 68, 70), from 2026-12-26
@@ -1900,3 +1900,14 @@ Four generated medium maps, all factions computer-played, 40 turns. Before: 12 a
 - A horde of four regiments (`HORDE_LOOK`) that knows no foe and can hire nothing goes and looks; the Beasts had seen 3 % of the land after 20 turns.
 - Exploring: unseen land at the end of a road counts 2.5 times, the way it was going 1.5 times (`AI_EXPLORE_ROAD`, `AI_EXPLORE_ON`).
 - Still weak: after 40 turns a faction knows 3 to 5 of 8 towns and gold over 1000 still lies about in some. Note 183 measures it on every difficulty.
+
+## Death cries, stronger heroes, the Sharpshooter, standing shooters (notes 185 to 188), 2026-12-27
+
+- 185: nine cries for men instead of one, two for women (`VOICES.woman`), two more for each kind of creature; the old human cry is 5 dB quieter, the old creature cries 7 dB. The same one never sounds twice running (`BattleAudio._take`). Not yet heard by the owner.
+- 186: every hero's `dmg` is 1.4 times what it was, a shooting hero's blade too.
+- 187: the Navigator (key `navigator`, so saves load) is the Sharpshooter: a musket that reaches 90 m, as far as a tower, one shot every 4.5 s, loaded again before each (clip `rifle`, the musketeers' motion in 4.4 s instead of 7.8), a hanger within 9 m. With a damage of 560 he won 8 of 18 against the
+  other three heroes (`tests/hero_check.gd`, target at most 60 %); with 790 and 95 m 9 of 12.
+- The computer counted a foe hero's gun or bow in "do they outshoot us?" but not its own hero's (`SideAI._field`). One shooting hero made a whole army believe it was outranged and walk into the muskets: even a Sharpshooter who did no harm won 4 of 4. Troops only now, on both sides. The Ranger went
+  from 4 to 12 of 16 by it, over the target; so the owner had him weakened a little: `dmg` 165 (150 before note 186, 210 by it) wins 10 of 16.
+- 188: a shooter on foot who moves faster than `SHOOT_STILL` (1 m/s) does not fire; he goes on loading. Riders and a hero steered by hand still shoot on the move.
+- For note 183: a computer hero never uses his army call ("Pike and shot", "Full steam") on Easy and Normal (`AI_LEVELS.ability_bands` 0), only his aimed skills.

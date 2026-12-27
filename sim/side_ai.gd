@@ -539,7 +539,7 @@ static func _field(sim: BattleSim, side: int) -> void:
 		else:
 			foe_n += 1
 			foe_c += u.pos
-			if u.ranged:
+			if u.ranged and u.cls in GameData.GROUPS: # troops only, as on the own side: one hero with a long gun outshoots no line
 				foe_reach = maxf(foe_reach, u.reach)
 				foe_shots += _shots(u)
 	if own_n == 0:

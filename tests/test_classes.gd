@@ -25,12 +25,12 @@ extends RefCounted
 ## 2026-12-25, on purpose: sieges by the ladder and gate rules (52e7ff3, 26c82f1, GATE_HP_SCALE 2.75 in 11daebb), mirror by "bow or blade" (9edc512), and
 ## last_stand and mirror by the stronger charge (CHARGE_MIGHT, note 65); with that factor at 1.0 last_stand gave its old number again.
 const HASHES := {
-	skirmish = 3529971131, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 833487192 (older changes: git log)
-	last_stand = 3822410249, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 2935758055 (older changes: git log)
-	mirror = 3680374682, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 254585174 (older changes: git log)
+	skirmish = 3502010540, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 833487192 (older changes: git log)
+	last_stand = 4279726495, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 2935758055 (older changes: git log)
+	mirror = 1079756078, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 254585174 (older changes: git log)
 	field = 1979213745, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 1792421880 (older changes: git log)
-	siege = 2170986191, # nobody stands inside a house, foot pulls back, the rallied halt (2026-12-27) changed it on purpose, from 1259556982 (older changes: git log)
-	defence = 1446996923, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 2138728941 (older changes: git log)
+	siege = 943245871, # nobody stands inside a house, foot pulls back, the rallied halt (2026-12-27) changed it on purpose, from 1259556982 (older changes: git log)
+	defence = 2945977533, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 2138728941 (older changes: git log)
 	crossing = 983856700, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 299362928 (older changes: git log)
 }
 

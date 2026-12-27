@@ -274,3 +274,29 @@ func test_a_wide_line_turns_about_without_a_long_way_round() -> void:
 		T.ok(most < (100.0 if deg < 100.0 else 45.0), "turned by %d: the longest way is %.0f m" % [deg, most])
 		T.ok(bent < 6.0, "and the line stays a line: at most %.1f m out of it" % bent)
 		T.ok(ids.all(func(id: int) -> bool: return sim.units[id].pos.distance_to(sim.units[id].slot) < 1.5), "all have arrived")
+
+
+## Owner note 188: musketeers fired as they walked. On foot nobody shoots on the march; standing they do.
+func test_a_shooter_on_foot_stands_to_shoot() -> void:
+	for key: String in ["musketeer", "archer"]:
+		var sim := duel({ key: 60 }, { spearman = 60 }, "crown", "humans")
+		var foe: Vector2 = sim.units[sim.group_ids(1, "all")[0]].pos
+		var ids := sim.group_ids(0, "all")
+		for u in sim.units:
+			if u.side == 1:
+				u.hp = 1.0e9 # the mark stays
+		sim.order_units(0, ids, HOLD, foe + Vector2(-20.0, 0.0), Vector2.RIGHT)
+		sim.order_units(1, sim.group_ids(1, "all"), HOLD, foe, Vector2.LEFT)
+		var walking := 0
+		var standing := 0
+		for i in 30 * 40:
+			sim.step()
+			for e: Dictionary in sim.events:
+				if e.get("ranged", false) and e.get("attacker", -1) >= 0 and sim.units[e.attacker].side == 0:
+					if sim.units[e.attacker].speed_now > 2.5:
+						walking += 1
+					else:
+						standing += 1
+			sim.events.clear()
+		T.eq(walking, 0, "%s: no shot on the march" % key)
+		T.ok(standing > 0, "%s: %d shots standing" % [key, standing])
