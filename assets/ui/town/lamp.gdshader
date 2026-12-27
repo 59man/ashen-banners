@@ -5,5 +5,6 @@ void fragment() {
 	vec2 px = 1.0 / TEXTURE_PIXEL_SIZE;
 	vec2 edge = min(UV, 1.0 - UV) * px;
 	vec3 c = COLOR.rgb;
-	COLOR = vec4(c * smoothstep(0.0, 26.0, min(edge.x, edge.y)), 1.0);
+	vec2 fade = smoothstep(vec2(0.0), min(vec2(90.0), px * 0.2), edge);
+	COLOR = vec4(c * fade.x * fade.y, 1.0);
 }

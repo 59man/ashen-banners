@@ -55,6 +55,7 @@ const RAID_MEAT := 40
 const RAID_INCOME_CUT := 0.5 # share of a raided town's income lost that turn
 const BURN_SHARE := 0.4 # share of a burned town's building worth taken as gold
 const BURN_MEAT := 120
+const BINDING_REST := 0.25 # what every town but the strongest adds of its `binding` (Campaign.binding)
 const HORDE_EAT := 2.0 # meat per 100 men per turn eaten in a horde's own land
 const HORDE_STARVE := 0.1 # share of each troop type a hungry army loses a turn with no meat
 const CAMP_MEAT := 60 # meat a beaten camp gives a horde
@@ -524,7 +525,7 @@ static var FACTION_BUILDINGS := {
 		"keep": {
 			name = "Keep",
 			place = false,
-			binding = [0, 600, 1500, 2000], # men bound by the keep: level 2 (the Dead home) holds the 1400 start men with room
+			binding = [0, 300, 1500, 1600], # men bound by the keep: level 2 (the Dead home) holds the 1400 start men with room
 			levels = [
 				{ cost = 0, turns = 0, effect = "Other buildings up to level {level}; {binding} bound troops" },
 				{ cost = 300, turns = 3, effect = "Other buildings up to level {level}; {binding} bound troops" },
@@ -533,8 +534,8 @@ static var FACTION_BUILDINGS := {
 		},
 		"graveyard": {
 			name = "Graveyard",
-			bones_income = [0, 20, 40, 70],
-			binding = [0, 200, 400, 600],
+			bones_income = [0, 14, 24, 36],
+			binding = [0, 100, 150, 200],
 			levels = [
 				{ cost = 120, turns = 2, effect = "{bones_income} bones a turn, {binding} bound troops" },
 				{ cost = 220, turns = 3, effect = "{bones_income} bones a turn, {binding} bound troops" },
@@ -651,10 +652,11 @@ static var FACTION_BUILDINGS := {
 			place = false,
 			core = true, # the camp's core building (the Keep's role): Campaign.can_build_camp
 			meat_income = [0, 10, 16, 24], # the pack hunts round a camp that stays (Campaign.resource_income)
+			income = [0, 90, 150, 220], # hides and tolls, wherever the camp is (Campaign.income): a horde that found nothing to raid never hired again
 			levels = [
-				{ cost = 0, turns = 0, effect = "Other camp buildings up to level {level}; {meat_income} meat a turn while encamped" },
-				{ cost = 300, turns = 3, effect = "Other camp buildings up to level {level}; {meat_income} meat a turn while encamped" },
-				{ cost = 600, turns = 4, effect = "Other camp buildings up to level {level}; {meat_income} meat a turn while encamped" },
+				{ cost = 0, turns = 0, effect = "Other camp buildings up to level {level}; {income} gold a turn, {meat_income} meat while encamped" },
+				{ cost = 300, turns = 3, effect = "Other camp buildings up to level {level}; {income} gold a turn, {meat_income} meat while encamped" },
+				{ cost = 600, turns = 4, effect = "Other camp buildings up to level {level}; {income} gold a turn, {meat_income} meat while encamped" },
 			],
 		},
 		"pens": {
@@ -904,7 +906,7 @@ const ECONOMY := {
 		upkeep = false,
 		bones = true,
 		# each city gives its own dead: without them a Dead faction that has not fought yet could never hire (a Ghoul regiment costs 120)
-		resource = { key = "bones", start = 400, city = 20, per_gold = 0.33 },
+		resource = { key = "bones", start = 400, city = 12, per_gold = 0.33 },
 		binding = true,
 	},
 	"beasts": {

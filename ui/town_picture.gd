@@ -39,7 +39,7 @@ const CELL := 128.0 # one drawing of a walker's sheet, 2.4 m high and wide
 const STEPS := 8
 const WALKERS := { village = 9, town = 15, city = 22 } # how many are out by day
 const INDOORS := Vector2(4.0, 22.0) # seconds somebody stays in a house or out of the picture
-const GUARDS := { humans = ["guard_post", "guard"], crown = ["crownguard_post", "crownguard"], dead = ["bones_post", "bones"], cult = ["zealot_post", "zealot"], beasts = ["goatman_post", "goatman"] } # at his post, on his round
+const GUARDS := { humans = ["guard_post", "guard"], crown = ["crownguard_post", "crownguard"], throne = ["scaleguard_post", "scaleguard"], dead = ["bones_post", "bones"], cult = ["zealot_post", "zealot"], beasts = ["goatman_post", "goatman"] } # at his post, on his round
 
 ## A building's or a plot's place: a Button that is as large as its picture and takes the mouse only on its outline.
 class Spot:

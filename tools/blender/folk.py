@@ -23,7 +23,7 @@ from paint import *  # noqa: E402,F403
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets", "ui", "town", "folk")
 C = {k: mat(k, c, .9, scale=9, var=.35, bump=.3) for k, c in {
     "brown": (.16, .09, .045), "green": (.07, .10, .045), "ochre": (.30, .20, .08), "blue": (.045, .08, .20), "grey": (.16, .155, .15), "rust": (.24, .08, .035),
-    "black": (.035, .033, .036), "bone": (.50, .45, .34), "skin": (.42, .25, .17), "fur": (.15, .095, .055), "wool": (.46, .42, .35), "hog": (.13, .09, .07), "red": (.26, .03, .02), "ash": (.25, .24, .23), "sack": (.17, .12, .06), "wicker": (.20, .12, .045)}.items()}
+    "black": (.035, .033, .036), "bone": (.50, .45, .34), "skin": (.42, .25, .17), "fur": (.15, .095, .055), "wool": (.46, .42, .35), "hog": (.13, .09, .07), "red": (.26, .03, .02), "ash": (.25, .24, .23), "sack": (.17, .12, .06), "scale": (.055, .13, .05), "jade": (.03, .24, .14), "feather": (.42, .05, .03), "yellow": (.75, .50, .04), "spotted": (.30, .185, .06), "wicker": (.20, .12, .045)}.items()}
 TORCH = mat("torch flame", (1, .22, .01), var=.3, emit=1.6)  # FLAME of paint.py is lamp glass: here it read as a white ball
 STEPS = 8
 
@@ -54,7 +54,7 @@ def skirt_cone(hip, k, length, legs, coat, w):
     mesh([v for ring_ in rings for v in ring_], faces, C[coat])
 
 
-def man(t, coat="brown", legs="black", skirt=0.0, hood=None, skin="skin", hold=None, k=1.0, lean=0.0, thin=1.0, horns=False):
+def man(t, coat="brown", legs="black", skirt=0.0, hood=None, skin="skin", hold=None, k=1.0, lean=0.0, thin=1.0, horns=False, snake=None):
     """A walker at `t` (0..1) of his two steps, looking to +x."""
     w = 2 * pi * t
     hip = V((0, 0, .92 * k + .025 * cos(2 * w)))
@@ -113,6 +113,23 @@ def man(t, coat="brown", legs="black", skirt=0.0, hood=None, skin="skin", hold=N
         for s in (-1, 1):
             cyl(head + V((0, s * .08, .07)), head + V((-.14, s * .2, .24)), .035, C["bone"], .006, 7)
         limb(head, head + V((.15, 0, -.05)), .07, C[skin], .05)
+    if snake:
+        snake_parts(head, hip, k, skin, snake, w)
+
+
+def snake_parts(head, hip, k, skin, crest, w, down=0.0):
+    """What makes a man one of the Coiled Throne: a long flat snout, a crest of feathers in the colour `crest`, a tail that swings."""
+    limb(head + V((-.02, 0, .01)) * k, head + V((.2, 0, -.035)) * k, .095 * k, C[skin], .06 * k)
+    ball(head + V((.06, 0, .01)) * k, .118 * k, C[skin], 10, 6)
+    for s in (-1, 1):
+        ball(head + V((.1, s * .075, .06)) * k, .024 * k, C["yellow"], 6, 5)
+    for i in range(3):
+        cyl(head + V((-.06 - i * .03, 0, .09 - i * .03)) * k, head + V((-.2 - i * .06, 0, .28 - i * .11)) * k, .03 * k, C[crest], .008, 5)
+    a = hip + V((-.1, 0, -.02)) * k
+    for i in range(5):
+        b = V((a.x - .16 * k, .07 * sin(w - i * .9), max(.05, a.z - (.13 + .03 * i) * k)))
+        limb(a, b, (.085 - i * .015) * k, C[skin], (.07 - i * .015) * k)
+        a = b
 
 
 def beast(t, l=.6, h=.5, r=.14, coat="fur", head=.1, neck=.18, tail=.3, snout=.13, woolly=False, tusk=False):
@@ -151,7 +168,7 @@ def turned(old, deg, dz=0.0):
 
 
 def pose(coat="brown", legs="black", skirt=0.0, hood=None, skin="skin", k=1.0, lean=0.0, thin=1.0, horns=False, left=(.1, -.05, -.62), right=(.1, .05, -.62),
-         kneel=False, step=0.0, lift=(0, 0), nod=0.0, turn=0, dz=0.0, hold=None):
+         kneel=False, step=0.0, lift=(0, 0), nod=0.0, turn=0, dz=0.0, hold=None, snake=None):
     """A body in one place, looking to +x. `left`, `right`: where the hands are, from the middle of the shoulders; `step`: how far the feet are apart fore
     and aft; `lift`: how high each foot is raised; `hold(l, r)` makes what the hands hold; `nod`: how far the head hangs. Returns nothing."""
     old = len(MADE)
@@ -198,6 +215,8 @@ def pose(coat="brown", legs="black", skirt=0.0, hood=None, skin="skin", k=1.0, l
         for s in (-1, 1):
             cyl(head + V((0, s * .08, .07)), head + V((-.14, s * .2, .24)), .035, C["bone"], .006, 7)
         limb(head, head + V((.15, 0, -.05)), .07, C[skin], .05)
+    if snake:
+        snake_parts(head, hip, k, skin, snake, 0)
     if hold:
         hold(*hands)
     turned(old, turn, dz)
@@ -341,8 +360,26 @@ def lampbearer(t):
     lantern(None, hand)
 
 
+def snake_priest(t):
+    """Lifts a bowl to the god in the pool, her back to us."""
+    b = (1 - cos(2 * pi * t)) / 2
+    def bowl(l, r):
+        a = (l + r) / 2
+        cyl(a, a + V((0, 0, .1)), .07, C["black"], .17, 12), cyl(a + V((0, 0, .09)), a + V((0, 0, .105)), .15, C["red"], n=12)
+    pose("wool", "scale", .8, None, "scale", 1.08, -.05 * b, turn=100, nod=-.2 * b, left=(.3, -.03, -.2 + .55 * b), right=(.3, .03, -.2 + .55 * b), hold=bowl, snake="feather")
+
+
+def scaled_kneeler(t):
+    """Bows down to the stones before the pool and up again."""
+    b = (1 - cos(2 * pi * t)) / 2
+    pose("scale", "scale", .3, None, "scale", kneel=True, lean=.15 + .95 * b, nod=.5 * b, turn=58, left=(.3 + .1 * b, .1, -.12 - .28 * b), right=(.3 + .1 * b, -.1, -.12 - .28 * b), snake="jade")
+
+
 GREEN = mat("corpse light", (.10, 1, .32), var=.3, emit=2.0)
 STILL = {  # those who stay in one place
+    "scaleguard_post": lambda t: guard(t, coat="jade", legs="scale", skin="scale", skirt=.28, k=1.06, hold=pike, snake="feather"),
+    "scaleguard": lambda t: man(t, "jade", "scale", .28, None, "scale", hold="spear", k=1.06, snake="feather"),
+    "snake_priest": snake_priest, "scaled_kneeler": scaled_kneeler,
     "guard_post": lambda t: guard(t, coat="blue", legs="grey", skirt=.24, hood="grey", k=1.04, left=(.2, 0, -.3), hold=shield),
     "crownguard_post": lambda t: guard(t, coat="ochre", legs="rust", skirt=.3, hood="grey", k=1.04, hold=pike),
     "bones_post": lambda t: guard(t, coat="bone", legs="bone", skin="bone", thin=.55, hold=pike),
@@ -354,6 +391,9 @@ STILL = {  # those who stay in one place
 }
 
 FOLK = {
+    "scaled": lambda t: man(t, "scale", "scale", .25, None, "scale", snake="jade", lean=.12),
+    "scaled_jar": lambda t: man(t, "ochre", "scale", .6, None, "scale", hold="basket", snake="feather", k=.95, lean=.08),
+    "hunting_cat": lambda t: beast(t, .75, .5, .16, "spotted", .13, .12, .55, .07),
     "townsman": lambda t: man(t, "ochre", "brown", .22, "brown", hold="sack"),
     "townswoman": lambda t: man(t, "green", "brown", .78, "wool", hold="basket", k=.94),
     "guard": lambda t: man(t, "blue", "grey", .24, "grey", hold="spear", k=1.04),

@@ -210,6 +210,7 @@ first four, and the fifth of 2026-12-26:
 | The Beasts | Fast, hard charges, weak in sieges; no mages. A horde with no towns: each army carries a camp, raids and burns towns, eats meat (phase 8) | Tusk Brute, Gorehorn, Bramblehide, Horned Colossus; Centaur Skirmisher, Centaur Lancer, Centaur Bowman, Stampede Lord; War-Hound; Horn-Caller (war horn); Rock Thrower; heroes Brood Chief, Stone Seer, Howl Mother |
 | The Cult | Ranged and sorcery, fragile up close; no cavalry | Zealot, Flagellant, Ashguard, Pyre Warden; Ash Slinger, Penitent Crossbow; Pyre Priest, Veiled Seer, Ember Mother, Fiend-Caller (Ash Fiends), Horror-Binder (a Bound Horror); Martyr Ram. Quick battle only until phase 8 |
 | The Sun-Forged Crown | Treasure hunters from across the sea, like the 17th century: pikes hold, guns kill, steam machines decide. Few, dear men; slow reload, wet powder, machines need coal. No magic (note 72) | Pikeman, Swordbearer; Musketeer, Grenadier; Pistoleer, Cuirassier; Engineer, Powder Master; Ribauldequin, Great Cannon; heroes Captain-General, Master of Engines, Grand Lancer, Navigator |
+| The Coiled Throne | Cannibals from the depths of the jungle, half snake: quick, lightly armoured, poisonous. Hurt men heal by eating the fallen, and foes who see it lose heart; captives are their food. Weak against armour and fire (note 71) | Fangling, Scaleguard, Flayer, Coil Guard; Dartman, Venom Spitter, Coil Archer; Spider Rider, Brood Rider, Hunting Cat; Great Serpent, Temple Ape; Blood Priestess, Dream Speaker; Ape Ram, Idol Thrower; heroes Coiled Queen, Brood Mother's Rider, First Priestess, Beast Caller |
 
 The Charger and the Hexer belong to the Dead (a dead warhorse, a hooded corpse-witch); this table once listed them as the
 Beasts' and the Cult's first units (phase 7 Ruling 2). **(owner, 2026-11-27)** Every faction gets a roster of its own
@@ -409,7 +410,7 @@ same share of a target as before; a man fighting in the line keeps his foe.
   (arrows from the front x0.5), `vs` (bonus damage against one class, shown as "+N dmg vs Cavalry"), own `armour`, and
   `pierce`; tier-3 shooters shoot flat and far (the Longbowman 90 m).
 - **Spells** (`GameData.SPELLS`, kinds heal, buff, area, curse): a mage casts at its attack time instead of shooting;
-  spells pass armour and the class counters, never through a standing wall; forest, a wall-top, loose order and a
+  spells pass armour and the class counters, never through a standing wall; forest, a wall-top and a
   shield wall's front blunt them as they blunt arrows.
 - **Effects** (`GameData.EFFECTS`): timed changes to attack speed, damage, damage taken, armour, speed, reach and morale
   loss; never stacked, the same kind refreshed. The war cry, the Chaplain's steadfast and the Rot Cantor's rot are
@@ -531,10 +532,9 @@ rules below are proposals and will be tuned by playing.
 
 *Formation shapes*
 - A group can be told its shape as well as its order: **line** (the default), **shield wall** (close ranks, slow,
-  better against arrows and charges, infantry only), **loose** (spread out, safer from arrows, weak in melee).
-- Built in phase 4: **hollow square** and **ring** (every man on the edge facing out: no flank or rear hits, slow,
-  steady against a charge) and **wedge** (point first: charge hits x1.25, takes x1.2 flank hits, keeps its shape on
-  Charge). Research may gate them later.
+  better against arrows and charges; shields only), **spear wall** (long weapons only: who runs into it is stabbed),
+  **wedge** (cavalry only: a harder charge, weaker flanks). Four in all since 2026-12-26 (owner note 109): loose, hollow
+  square and ring are gone.
 - Chosen from the command bar's plates or the keys (F5 to F10), in battle and while placing the army before it starts
   (owner 2026-11-21: there the band stands in the shape at once).
 
@@ -572,8 +572,7 @@ rulings and measured results in `git show 08fc173:docs/plans/phase-3-notes.md` a
   no foe near. At zero the unit routs: it ignores orders and runs; a routed unit that reaches the edge has fled and
   survives; one with no foe near for long enough rallies. A battle ends when a side has nobody left fighting. The Dead
   rout like everyone for now; "never rout, crumble when the leader falls" waits for their hero (phase 8).
-- **Shapes.** Line, shield wall (infantry: tight and slow, halves arrows, blunts a frontal charge) and loose (wide,
-  fewer arrow hits taken), F5 to F7 on a held band.
+- **Shapes.** Line, shield wall (tight and slow, halves arrows, blunts a frontal charge), spear wall and wedge, F5 to F8.
 - **Rivers.** A strip across the field, crossed only at a bridge and a ford (slow, no charge bonus); arrows fly over.
   On the campaign map two road nodes are river ground: a field battle there is fought across a river. Marching is not
   limited to crossings yet (phase 6, with the random map).
@@ -593,8 +592,7 @@ rulings and measured results in `git show 08fc173:docs/plans/phase-3-notes.md` a
 
 **Changed in phase 4 (2026-11-19, owner)**: bows reach 50 to 90 m by tier (hunter 50 m, Hexer 60 m, archer 75 m, 90 m is
 kept for a tier-3 shooter) and fire half as fast (`attack_time` x2); towers reach 80 m so a wall still outranges the field (90 m from 2026-11-28, as far as the Longbowman).
-Also phase 4 part 1 (2026-11-20): three more formation shapes (hollow square and ring: every side a front; wedge: a
-harder charge, weaker flanks); the Captain takes stair doors; siege quick battles bring two ladders and the computer
+Also phase 4 part 1 (2026-11-20): the wedge (a harder charge, weaker flanks); the Captain takes stair doors; siege quick battles bring two ladders and the computer
 attacks with ladder columns (at most 8 men a ladder) beside the gate; any faction raises an army in a city with
 barracks (200 gold, at most 1 + cities held). Numbers in `docs/decisions.md` "Phase 4 part 1".
 

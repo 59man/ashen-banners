@@ -1,6 +1,6 @@
 """Builds the city kit of Warband Survivors from primitives and exports one .glb per piece into assets/models/city/.
 
-Run:  blender -b -P tools/blender/city.py -- [--style humans|dead|beasts|cult|crown] [--only wall,gate] [--render]
+Run:  blender -b -P tools/blender/city.py -- [--style humans|dead|beasts|cult|crown|throne] [--only wall,gate] [--render]
 Other styles (phase 8 Part 5) write the same pieces to assets/models/city/<style>/ at the Humans' sizes: another palette,
 plus detail added inside the Humans' bounds (STYLED below). The default style, humans, is the plain kit above.
 
@@ -564,7 +564,7 @@ def door(m):
 # The Dead: black barrow stone, bone, crypts. The Beasts: logs, totems, hide. The Cult: dark brick, braziers, iron.
 # Everything a style adds stays inside the Humans' bounds of the piece (the sim never changes for a kit); main() checks it.
 BASE_PALETTE = dict(PALETTE)
-LIGHTEN = {"humans": 1.3, "dead": 1.75, "beasts": 1.25, "cult": 1.4, "crown": 1.25}
+LIGHTEN = {"humans": 1.3, "dead": 1.75, "beasts": 1.25, "cult": 1.4, "crown": 1.25, "throne": 1.3}
 LIT = ("stone", "stone_dark", "stone_wet", "timber", "timber_light", "plaster", "thatch", "slate", "tile", "cloth")
 PALETTES = {
     "humans": {},
@@ -587,6 +587,11 @@ PALETTES = {
         "stone": "#8f8266", "stone_dark": "#5a4a35", "stone_light": "#a5966f", "stone_wet": "#453a2a", "timber": "#3a2618",
         "timber_light": "#6a4a2c", "plaster": "#9a8d70", "thatch": "#5c3b28", "slate": "#533325", "tile": "#5f3a27",
         "rust": "#7a4418", "iron": "#33343a", "cloth": "#6a5a38", "cloth_dark": "#3a3226",
+    },
+    "throne": {  # limestone green with moss, palm leaves, jade and old red paint
+        "stone": "#77755c", "stone_dark": "#4c4e3a", "stone_light": "#8b8a6a", "stone_wet": "#2f3a28", "timber": "#3a2b1a",
+        "timber_light": "#5e4a2e", "plaster": "#8f8465", "thatch": "#665a32", "slate": "#4d5a3c", "tile": "#5a5634",
+        "rust": "#6a3a1b", "iron": "#24262a", "cloth": "#4a6a50", "cloth_dark": "#2a3a2c", "jade": "#2f8f63", "bone": "#a89f82",
     },
 }
 BASE = dict(PIECES)        # key -> the Humans' function
@@ -690,7 +695,37 @@ def stack(m, x, y, z, h, r=0.4):
         m.solid([_ring((x, y), w, z + h * q - 0.09, 8), _ring((x, y), w, z + h * q + 0.09, 8)], "brass")
 
 
-POSTS = {"dead": tusk_post, "beasts": totem_post, "cult": brazier_post, "crown": lamp_post}
+def snake_head(m, c, s, col="stone_light", feathers=False):
+    """A carved snake's head `s` wide looking to -x with its mouth open; `c` is the root of its jaws."""
+    x, y, z = c
+    m.box((x + 0.25 * s, y, z), (0.7 * s, 0.9 * s, 1.0 * s), col)
+    m.solid([[V((x, y + a * s, z + b * s)) for a, b in ((-.48, 0), (.48, 0), (.48, .48), (-.48, .48))], [V((x - 0.95 * s, y + a * s, z + b * s)) for a, b in ((-.3, .12), (.3, .12), (.3, .36), (-.3, .36))]], col)
+    m.solid([[V((x, y + a * s, z + b * s)) for a, b in ((-.42, -.45), (.42, -.45), (.42, -.18), (-.42, -.18))], [V((x - 0.8 * s, y + a * s, z + b * s)) for a, b in ((-.26, -.5), (.26, -.5), (.26, -.34), (-.26, -.34))]], col)
+    m.box((x - 0.05 * s, y, z - 0.08 * s), (0.25 * s, 0.7 * s, 0.3 * s), "dark")
+    for q in (-1, 1):
+        m.box((x - 0.3 * s, y + q * 0.36 * s, z + 0.42 * s), (0.24 * s, 0.16 * s, 0.18 * s), "ember")
+        cone(m, (x - 0.8 * s, y + q * 0.2 * s, z + 0.16 * s), 0.07 * s, 0.34 * s, "bone", n=4, rot=(180, 0, 0))
+    for i in range(5 if feathers else 0):
+        a = rad(-64 + 32 * i)
+        m.box((x + 0.4 * s, y + sin(a) * 0.75 * s, z + 0.2 * s + cos(a) * 0.75 * s), (0.12 * s, 0.26 * s, 0.8 * s), "paint" if i % 2 else "jade", rot=(-degrees(a), 0, 0))
+
+
+def signs(m, x, y0, y1, z, n, h=0.5):
+    """Stepped signs in red along a wall that looks to -x or +x."""
+    for i in range(n):
+        y = y0 + (i + 0.5) * (y1 - y0) / n
+        w = (y1 - y0) / n * 0.36
+        m.box((x, y - w / 2, z), (0.3 if abs(x) > 4 else 0.14, w, h), "paint")
+        m.box((x, y + w / 2, z - h / 4), (0.3 if abs(x) > 4 else 0.14, w, h / 2), "paint")
+
+
+def snake_post(m, x, y, h):
+    m.box((x, y, h * 0.35), (0.6, 0.6, h * 0.7), "stone", taper=0.85)
+    m.box((x, y, h * 0.52), (0.62, 0.62, 0.22), "paint")
+    snake_head(m, (x, y, h * 0.8), 0.5, "stone_light")
+
+
+POSTS = {"dead": tusk_post, "beasts": totem_post, "cult": brazier_post, "crown": lamp_post, "throne": snake_post}
 FOOT = ("house", "barracks", "market", "range", "stable", "smithy", "farm", "sanctum", "workshop")  # get corner posts
 _human = {}
 
@@ -935,6 +970,95 @@ def beast_keep(m):
     m.panel(-7.3, [(-1.0, 8.55), (1.0, 8.55), (1.0, 5.4), (0.0, 6.2), (-1.0, 5.4)], 0.08, "team")
 
 
+# ---- the Coiled Throne: limestone with red signs, stone snakes, roofs of palm leaves, a stepped pyramid for a keep
+@styled("throne", "wall")
+def throne_wall(m):
+    for x in (-3.62, 3.62):
+        signs(m, x, -1.9, 1.9, 3.7, 3, 0.7)
+    for x in (-2.8, 2.8):
+        m.box((x, 0, 5.4), (0.9, 0.5, 0.4), "jade", taper=0.6)
+
+
+@styled("throne", "gate")
+@styled("throne", "gate_open")
+def throne_gate(m):
+    snake_head(m, (-3.55, 0, 5.75), 0.62, "jade")
+    for s in (-1, 1):
+        signs(m, -3.92, s * 2.2 - 0.6, s * 2.2 + 0.6, 5.4, 1, 0.6)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m.box((sx * 2.2, sy * 2.6, 6.6), (0.5, 0.5, 0.3), "jade", taper=0.5)
+
+
+@styled("throne", "tower")
+def throne_tower(m):
+    for s in (-1, 1):
+        signs(m, s * 2.62, -2.2, 2.2, 6.1, 3, 0.7)
+        for sy in (-1, 1):
+            m.box((s * 2.4, sy * 2.4, 9.65), (0.4, 0.4, 0.5), "jade", taper=0.4)
+
+
+@styled("throne", "house", replace=True)
+def throne_house(m):
+    """A stone foot, limewashed walls with a red foot, a steep hipped roof of palm leaves with a comb of crossed poles."""
+    lo, hi = human_bounds("house")
+    hx, hy, top = (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, hi[2]
+    cx, cy = (hi[0] + lo[0]) / 2, (hi[1] + lo[1]) / 2
+    eave = lo[2] + (top - lo[2]) * 0.46
+    m.box((cx, cy, lo[2] + 0.35), (hx * 2, hy * 2, 0.7), "stone_dark", taper=0.97)
+    m.box((cx, cy, (lo[2] + 0.7 + eave) / 2 + 0.1), (hx * 2 - 1.3, hy * 2 - 1.3, eave - lo[2] - 0.5), "plaster")
+    m.box((cx, cy, lo[2] + 0.95), (hx * 2 - 1.24, hy * 2 - 1.24, 0.5), "paint")
+    m.box((cx - hx + 0.62, cy, lo[2] + 1.55), (0.12, 1.1, 1.8), "dark")
+    r_ = lambda ax, ay, z: [V((cx + a * ax, cy + b * ay, z)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    long_x = hx > hy
+    tip = (hx * 0.4, 0.12) if long_x else (0.12, hy * 0.4)
+    m.solid([r_(hx - 0.02, hy - 0.02, eave - 0.3), r_(hx - 0.02, hy - 0.02, eave), r_(*tip, top - 0.45)], "thatch")
+    for q in (-1, 0, 1):
+        at = (cx + q * tip[0], cy, top - 0.4) if long_x else (cx, cy + q * tip[1], top - 0.4)
+        for s in (-1, 1):
+            m.box(at, (0.12, 0.12, 0.9), "timber_light", rot=(s * 38, 0, 0) if long_x else (0, s * 38, 0))
+
+
+@styled("throne", "keep", replace=True)
+def throne_keep(m):
+    """The stepped pyramid: five steps, a stair between low walls to -x, the temple with its comb on top."""
+    m.box((0, 0, 0.45), (16.9, 16.9, 1.9), "stone_dark", taper=0.97)
+    n, each = 4, 2.05
+    for i in range(n):
+        w = 15.0 - i * 2.75
+        m.box((0, 0, 1.4 + (i + 0.5) * each - 0.1), (w, w, each - 0.2), "stone", taper=0.93)
+        m.box((0, 0, 1.4 + (i + 1) * each - 0.1), (w * 0.93 + 0.3, w * 0.93 + 0.3, 0.2), "stone_light")
+        for s in (-1, 1):
+            signs(m, -w / 2 + 0.12, s * (w / 4 + 0.7) - w / 8, s * (w / 4 + 0.7) + w / 8, 1.4 + (i + 0.55) * each, 2, 0.6)
+    top = 1.4 + n * each
+    k = 22
+    for i in range(k):  # the great stair
+        z = 1.44 + (i + 1) * (top - 1.4) / k
+        x0 = -7.75 + i * 4.9 / k
+        m.box(((x0 - 2.4) / 2, 0, (z + 1.2) / 2), (-2.4 - x0, 2.8, z - 1.2), "stone_light")
+    for s in (-1, 1):
+        m.solid([[V((x, s * 1.65 + q, z)) for x, z in ((-7.9, 1.2), (-2.4, 1.2), (-2.4, top + 0.35), (-3.0, top + 0.35), (-7.9, 2.0))] for q in (-0.22, 0.22)], "stone_dark")
+        snake_head(m, (-7.35, s * 1.65, 2.1), 0.62, "jade")
+        m.box((-7.2, s * 4.2, 1.9), (0.5, 0.5, 1.1), "stone_light")  # bowls of fire
+        m.box((-7.2, s * 4.2, 2.6), (0.9, 0.9, 0.35), "stone_light", taper=1.2)
+        m.box((-7.2, s * 4.2, 2.75), (0.8, 0.8, 0.12), "ember")
+    m.box((-4.6, 0, 1.4 + (top - 1.4) * 0.66), (0.05, 0.5, 0.05), "paint")
+    m.box((0.5, 0, top + 1.0), (4.2, 4.6, 2.1), "plaster")  # the temple
+    m.box((-1.62, 0, top + 0.85), (0.1, 1.4, 1.7), "dark")
+    for y in (-0.95, 0.95):
+        m.box((-1.66, y, top + 0.85), (0.16, 0.4, 1.7), "paint")
+    m.box((0.5, 0, top + 2.35), (4.8, 5.2, 0.7), "stone", taper=0.8)
+    signs(m, -1.75, -1.9, 1.9, top + 2.3, 4, 0.4)
+    comb = 14.0 - (top + 2.7)
+    m.box((0.9, 0, top + 2.7 + comb / 2), (0.5, 3.6, comb), "plaster")
+    for y in (-1.1, 0, 1.1):
+        m.box((0.62, y, top + 2.7 + comb * 0.5), (0.1, 0.5, comb * 0.5), "paint")
+    m.box((-1.86, 0, top + 2.95), (0.12, 3.0, 0.12), "iron")  # banner pole on the cornice, the cloth over the door
+    for y in (-1.3, 1.3):
+        m.box((-1.4, y, top + 2.95), (1.0, 0.1, 0.1), "iron")
+    m.panel(-1.92, [(-1.0, top + 2.9), (1.0, top + 2.9), (1.0, top + 1.6), (0.0, top + 1.95), (-1.0, top + 1.6)], 0.08, "team")
+
+
 for _style in POSTS:  # the other buildings: a post at each corner of the footprint, in the faction's style
     for _key in FOOT:
         if (_style, _key) not in REPLACE:
@@ -1003,7 +1127,33 @@ def coal_mine(m):
         m.solid([_ring((x, y), r, 0.05, 7), _ring((x, y), r * 0.5, r * 0.75, 7), [V((x, y, r * 0.95))]], "coal")
 
 
-OWN = {"dead": {"graveyard": graveyard}, "crown": {"coal_mine": coal_mine}}  # pieces only one style has
+def captive_pens(m):
+    """12 x 8 x 6, the Coiled Throne's only (OWN): three cages of poles on trodden mud, a post with a rope, a watch platform."""
+    m.box((0, 0, 0.0), (12.0, 8.0, 0.16), "mud")
+    for x, y, w, d in ((3.4, -1.9, 4.6, 3.6), (3.4, 2.1, 4.6, 3.4), (-1.9, 2.1, 4.4, 3.4)):
+        for k, (a, b, l) in enumerate(((0, -1, w), (0, 1, w), (-1, 0, d), (1, 0, d))):
+            n = int(l / 0.62)
+            for i in range(k // 2, n + 1 - k // 2):  # the corners once
+                u = -l / 2 + i * l / n
+                m.box((x + (u if a == 0 else a * w / 2), y + (u if b == 0 else b * d / 2), 1.15), (0.13, 0.13, 2.3), "timber_light" if k % 2 else "timber")
+            for z in (0.4, 2.25):
+                m.box((x + a * w / 2, y + b * d / 2, z), (l + 0.1 if a == 0 else 0.16, l + 0.1 if b == 0 else 0.16, 0.16), "timber")
+        for i in range(6):
+            m.box((x - w / 2 + (i + 0.5) * w / 6, y, 2.32), (0.12, d, 0.12), "timber_light")
+        m.box((x + w * 0.2, y + d * 0.15, 0.25), (1.3, 1.0, 0.4), "thatch", taper=0.6)
+        m.box((x - w / 2 - 0.08, y, 1.2), (0.12, 0.9, 0.3), "iron")
+    for sx in (-1, 1):  # the watch platform
+        for sy in (-1, 1):
+            m.box((-4.4 + sx * 0.8, -2.4 + sy * 0.8, 2.3), (0.18, 0.18, 4.6), "timber")
+    m.box((-4.4, -2.4, 3.0), (2.0, 2.0, 0.16), "timber_light")
+    for s in (-1, 1):
+        m.box((-4.4, -2.4 + s * 0.85, 3.6), (1.8, 0.1, 0.1), "timber"), m.box((-4.4 + s * 0.85, -2.4, 3.6), (0.1, 1.8, 0.1), "timber")
+    m.pyramid((-4.4, -2.4, 4.45), (2.9, 2.9), 1.5, "thatch")
+    m.box((-1.0, -2.2, 1.0), (0.3, 0.3, 2.0), "timber")  # the post
+    m.box((-1.0, -2.2, 1.6), (0.38, 0.38, 0.2), "thatch")
+
+
+OWN = {"dead": {"graveyard": graveyard}, "crown": {"coal_mine": coal_mine}, "throne": {"captive_pens": captive_pens}}  # pieces only one style has
 
 
 def styled_fn(key, style):

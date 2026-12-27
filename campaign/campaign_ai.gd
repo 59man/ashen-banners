@@ -106,6 +106,9 @@ static func _horde_order(c: Campaign, faction: int, id: int, a: Dictionary) -> v
 	c.encamp(id)
 	var did := _horde_build(c, faction, a)
 	did = _horde_recruit(c, faction, a) or did
+	if a.regiments.size() >= CampaignData.ARMY_LIMIT: # full: better troops first, then a second horde
+		did = _horde_promote(c, faction, a) or did
+		did = c.split_horde(id) >= 0 or did
 	if did or _camp_wants(c, faction, a) or not a.camp.get("building", { }).is_empty():
 		return # the camp stays planted: a building is going up, or there is one to start or a recruit to buy
 	_move_or_explore(c, id, a, target)
@@ -147,9 +150,22 @@ static func _horde_recruit(c: Campaign, faction: int, a: Dictionary) -> bool:
 	var did := false
 	for tier: Array in GameData.FACTIONS[c.faction_kind(faction)].recruits:
 		for k: String in tier:
+			var few := Regiments.size_of(k) < 10 # giants and engines: two of a horde's eight places, behind four regiments of troops
+			var held: int = a.regiments.filter(func(r: Dictionary) -> bool: return Regiments.size_of(r.key) < 10).size()
+			if few and (held >= 2 or a.regiments.size() - held < 4):
+				continue
 			if c.recruit_camp(a.id, k): # BUG-28: every troop it can pay for this turn, not one hire
 				did = true
 	return did
+
+
+## Promotes one regiment of the horde into the choice it has the fewest men of. Returns whether it did.
+static func _horde_promote(c: Campaign, faction: int, a: Dictionary) -> bool:
+	for r: Dictionary in a.regiments:
+		var to := _thinnest(c, faction, a.camp.buildings, r.key)
+		if to != "" and c.promote_camp(a.id, r.id, to):
+			return true
+	return false
 
 
 ## Whether the camp has anything more to raise right now: a building it can start or a troop it can hire. False when it can
@@ -1285,7 +1301,7 @@ static func promote(c: Campaign, faction: int, city: int, keep: int) -> int:
 	while again:
 		again = false
 		for g: Dictionary in c.state.cities[city].garrison_regiments:
-			var to := _thinnest(c, faction, city, g.key)
+			var to := _thinnest(c, faction, c.state.cities[city].buildings, g.key)
 			if to == "" or c.state.factions[faction].gold - g.men * GameData.UNITS[g.key].up < keep:
 				continue
 			var n: int = g.men
@@ -1296,14 +1312,14 @@ static func promote(c: Campaign, faction: int, city: int, keep: int) -> int:
 	return done
 
 
-## The choice of `key`'s `next` that the faction has the fewest men of among those `city`'s barracks allows, "" when none.
-static func _thinnest(c: Campaign, faction: int, city: int, key: String) -> String:
+## The choice of `key`'s `next` that the faction has the fewest men of among those the barracks in `buildings` allows, "" when none.
+static func _thinnest(c: Campaign, faction: int, buildings: Dictionary, key: String) -> String:
 	var best := ""
 	var fewest := 1 << 30
 	var all := c.troops(faction)
 	var promotes := CampaignData.promotes_key(c.state.factions[faction].key)
 	for to: String in GameData.UNITS[key].get("next", []):
-		if c.state.cities[city].buildings.get(promotes, 0) >= GameData.UNITS[to].tier and all.get(to, 0) < fewest:
+		if buildings.get(promotes, 0) >= GameData.UNITS[to].tier and all.get(to, 0) < fewest:
 			best = to
 			fewest = all.get(to, 0)
 	return best

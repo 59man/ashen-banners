@@ -93,7 +93,7 @@ func test_no_bones_refuses() -> void:
 	T.eq(c.can_recruit(CITY, "swarm"), "Not enough bones", "one bone short is short")
 
 
-## The binding cap: the Keep binds 1500 men a city (600 at level 1, 2000 at level 3), a graveyard 200 more (400, 600).
+## The binding cap: the Keep binds 1500 men (a quarter of it in every city but the strongest; 300 at level 1, 1600 at level 3), a graveyard 100 more (150, 200).
 func test_binding_full_refuses() -> void:
 	var c := _camp()
 	_empty_dead(c)
@@ -101,9 +101,9 @@ func test_binding_full_refuses() -> void:
 	c.state.factions[1].gold = 100000
 	var cap := 0
 	for city: int in CITIES:
-		cap += int(CampaignData.building("dead", "keep").binding[c.state.cities[city].buildings.keep])
+		cap += int(CampaignData.building("dead", "keep").binding[c.state.cities[city].buildings.keep] * (1.0 if cap == 0 else CampaignData.BINDING_REST))
 	T.eq(c.binding(1), cap, "the Dead's two keeps at level 2")
-	T.eq(c.binding(1), 3000, "1500 men each")
+	T.eq(c.binding(1), 1875, "1500 men and a quarter of 1500")
 	_garrison(c, CITY, { swarm = cap })
 	T.eq(c.bound(1), cap, "the men fill the cap")
 	T.eq(c.can_recruit(CITY, "swarm"), "Binding full", "nothing new is raised at the cap")
@@ -112,7 +112,7 @@ func test_binding_full_refuses() -> void:
 	T.eq(c.bound(1), cap - 140, "140 men under the cap")
 	T.eq(c.can_recruit(CITY, "swarm"), "", "room again")
 	c.state.cities[CITY].buildings.graveyard = 1
-	T.eq(c.binding(1), cap + 200, "a graveyard level 1 binds 200 more")
+	T.eq(c.binding(1), cap + 100, "a graveyard level 1 binds 100 more")
 	T.eq(c.bound(1), cap - 140, "and its men are not changed by it")
 
 
@@ -155,7 +155,7 @@ func test_a_battle_with_forty_fallen_gives_the_dead_twenty_bones() -> void:
 	T.eq(c.bones(1), floori(40 * CampaignData.BONES_PER_MAN), "the data's number")
 
 
-## A graveyard gives its bones each round (level 1: 20, level 3: 70) and nothing else does.
+## A graveyard gives its bones each round (level 1: 14, level 3: 36) and nothing else does.
 func test_a_graveyard_gives_bones_each_round() -> void:
 	var c := _camp()
 	c.state.factions[1].bones = 0
@@ -164,13 +164,13 @@ func test_a_graveyard_gives_bones_each_round() -> void:
 	_round(c)
 	T.eq(c.bones(1), base, "which the round pays")
 	c.state.cities[CITY].buildings.graveyard = 1
-	T.eq(c.resource_income(1), base + 20, "a graveyard level 1 adds 20")
+	T.eq(c.resource_income(1), base + 14, "a graveyard level 1 adds 14")
 	_round(c)
-	T.eq(c.bones(1), 2 * base + 20, "which the round pays")
+	T.eq(c.bones(1), 2 * base + 14, "which the round pays")
 	c.state.cities[CITY].buildings.graveyard = 3
-	T.eq(c.resource_income(1), base + 70, "level 3 adds 70")
+	T.eq(c.resource_income(1), base + 36, "level 3 adds 36")
 	_round(c)
-	T.eq(c.bones(1), 3 * base + 90, "and the round pays that")
+	T.eq(c.bones(1), 3 * base + 50, "and the round pays that")
 
 
 ## The Humans' economy is unchanged: the same upkeep and food as before this part (the rule of test_upkeep).
@@ -193,7 +193,7 @@ func test_the_graveyard_pictures_and_the_bone_icon_exist() -> void:
 	for level in 4:
 		T.ok(CityScreen.picture("graveyard", level, "dead") != null, "graveyard picture level %d" % level)
 	T.ok(InkIcons.has("bone"), "the ink bone icon")
-	T.eq(CampaignData.effect_text("graveyard", 1, "dead"), "20 bones a turn, 200 bound troops", "the level 1 effect text")
+	T.eq(CampaignData.effect_text("graveyard", 1, "dead"), "14 bones a turn, 100 bound troops", "the level 1 effect text")
 
 
 ## The town page of a bones faction tells its own rule, with the numbers from the data, and leaves the Humans' upkeep
@@ -221,8 +221,8 @@ func test_the_dead_buildings() -> void:
 	T.eq(dead.keys(), want + ["graveyard"], "the base set without the farm, and the graveyard")
 	T.eq(CampaignData.needs_place("graveyard", "dead"), true, "it holds a building place")
 	T.eq(CampaignData.needs_place("keep", "dead"), false, "the keep holds none")
-	T.eq(CampaignData.building("dead", "keep").binding, [0, 600, 1500, 2000], "the keep's binding by level")
-	T.eq(CampaignData.building("dead", "graveyard").bones_income, [0, 20, 40, 70], "the graveyard's bones income")
+	T.eq(CampaignData.building("dead", "keep").binding, [0, 300, 1500, 1600], "the keep's binding by level")
+	T.eq(CampaignData.building("dead", "graveyard").bones_income, [0, 14, 24, 36], "the graveyard's bones income")
 	T.eq(CampaignData.buildings_of("humans").keys(), CampaignData.BUILDINGS.keys(), "the Humans keep the base set")
 
 

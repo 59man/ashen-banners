@@ -80,6 +80,7 @@ var _gar_strip: HFlowContainer
 var _army_strip: HFlowContainer
 var _army_head: Label
 var _refill: Button # "Refill: on" / "off", the place's `no_refill`
+var _split: Button # sends out a second horde (Campaign.split_horde)
 var _camp_flow: HFlowContainer # the cards of the camp's own regiments
 var _raise: Button # the "Raise an army" plate beside the army heading
 var _hire: Control # the hire panel: 2-3 hero cards to choose from when raising an army (phase D Part 2 Task 7)
@@ -672,6 +673,13 @@ func _add_camp_recruits() -> void:
 	var own := HBoxContainer.new()
 	box.add_child(own)
 	UiTheme.heading(own, "Its regiments").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_split = UiTheme.button(own, "Second horde", Vector2(0, 40))
+	_split.pressed.connect(
+		func() -> void:
+			if c.split_horde(camp_army) >= 0:
+				say("A second horde goes its own way.")
+			refresh()
+	)
 	_add_refill_button(own)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -740,7 +748,20 @@ func _refresh_camp() -> void:
 		card.stats = UnitStats.card_rows(r.key, c.keep_rows(_owner(), r.key, r.men))
 		card.set_refill(refills.get(r.id, { }))
 		card.disabled = true
-		_camp_flow.add_child(card)
+		var cell := VBoxContainer.new()
+		cell.add_child(card)
+		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		for to: String in GameData.UNITS[r.key].get("next", []):
+			if ct.buildings.get(CampaignData.promotes_key(_kind()), 0) >= GameData.UNITS[to].tier:
+				var up: int = GameData.UNITS[r.key].up * r.men
+				var plate := UiTheme.button(cell, GameData.UNITS[to].name, Vector2(CELL_W, 40))
+				plate.disabled = _gold() < up or not ct.get("encamped", false)
+				plate.tooltip_text = "Promote these %d men to %s: %d g" % [r.men, GameData.UNITS[to].name, up]
+				plate.pressed.connect(_promote_pressed.bind(r.id, to))
+		_camp_flow.add_child(cell)
+	var why := c.can_split_horde(camp_army)
+	_split.disabled = why != ""
+	_split.tooltip_text = "Half of these regiments leave under a new hero, with a camp of their own, for %d g. The den allows one horde for each of its levels.%s" % [CampaignData.CAPTAIN_COST, "" if why == "" else "\n%s." % why]
 	for key: String in _recruit:
 		var card: UnitCard = _recruit[key]
 		var reason := _can_recruit(key)
@@ -1482,9 +1503,10 @@ func _army_picked(index: int) -> void:
 
 
 func _promote_pressed(rid: int, to: String) -> void:
-	var reg := _regiment(rid)
+	var reg: Dictionary = _camp_army_regs().filter(func(r: Dictionary) -> bool: return r.id == rid)[0] if is_camp() else _regiment(rid)
 	var from: String = GameData.UNITS[reg.key].name
-	var n: int = reg.men if c.promote(city, rid, to) else 0
+	var men: int = reg.men
+	var n: int = men if (c.promote_camp(camp_army, rid, to) if is_camp() else c.promote(city, rid, to)) else 0
 	say("Promoted %d %s to %s." % [n, from, GameData.UNITS[to].name])
 	refresh()
 

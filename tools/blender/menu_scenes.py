@@ -19,7 +19,7 @@ TOWN.update(mound=(0, 0, 1, 0), edge=1000, soil=kit.MUD, grass=kit.TURF)
 POST_X = 3.6   # the posts of the signs and, beyond it, the buildings (menu.py)
 WIDE = 4.5     # half the way between the houses, outside the Lantern Holds
 LANES = []     # further roads of a place, for the scene check: (points, width)
-END = {"humans": 27, "dead": 58, "beasts": 33, "cult": 46, "crown": 57}  # where the way ends: the gate, the keep, the den, the temple's steps, the citadel
+END = {"humans": 27, "dead": 58, "beasts": 33, "cult": 46, "crown": 57, "throne": 41}  # where the way ends: the gate, the keep, the den, the temple's steps, the citadel, the pyramid's stair
 
 
 def part(groups, name, fn, *args):
@@ -34,7 +34,7 @@ def build(kind, night, groups):
         return
     town = importlib.import_module("town_" + kind)
     old = len(MADE)
-    {"dead": dead, "beasts": beasts, "cult": cult, "crown": crown}[kind](town, groups)
+    {"dead": dead, "beasts": beasts, "cult": cult, "crown": crown, "throne": throne}[kind](town, groups)
     for o in MADE[old:]:  # the town's fires are made to be seen from far off
         if o.type == "LIGHT":
             o.data.energy *= .16
@@ -532,3 +532,43 @@ def crown(town, groups):
     for q in (-1, 1):
         box((q * 21, 41, -.09), (4, 4, .2), kit.PAVE, bev=0)
     LANES.append(([V((-21, 42)), V((-21, 37.5)), V((21, 37.5)), V((21, 42))], 4))
+
+
+def throne(town, groups):
+    """A causeway between stone snakes and huts under jungle trees, at its end the stepped pyramid."""
+    box((0, 40, -.15), (110, 160, .2), kit.TURF, bev=0)
+    box((0, 20, -.1), (7.4, 62, .2), kit.PAVE, bev=0)
+
+    def row(side, n):
+        for i in range(n):
+            with Spot(side * (WIDE + 4.5), -4.6 + i * 9.6, -side * 90, z=0):
+                town.hut(6.6, 4.6, i + (side > 0), .55)
+
+    part(groups, "row left", row, -1, 4)
+    part(groups, "row right", row, 1, 4)
+
+    def guardian():
+        """A snake of jade in coils on a carved block."""
+        box((0, 0, .5), (1.5, 1.5, 1.1), kit.ASHLAR, bev=.05)
+        box((0, 0, 1.08), (1.7, 1.7, .16), kit.ROUGH, bev=.03)
+        town.frieze(1.3, -.78, .55)
+        town.coil(0, .1, 1.14, .52, 1.8, .17, town.JADE)
+
+    for s in (-1, 1):
+        for y in (8.6, 18.2, 29.0):
+            with Spot(s * 3.35, y, z=0):
+                part(groups, "guardian", guardian)
+        for y in (6.0, 10.7, 20.4, 31.4, 36):
+            with Spot(s * 2.9, y, z=0):
+                part(groups, "bowl", town.firebowl, 0, 0, 1.2)
+        with Spot(s * 3.6, 14.2, z=0):
+            part(groups, "ferns", town.ferns, 0, 0, 9, .8)
+        with Spot(s * 3.55, 23.6, z=0):
+            part(groups, "skulls", town.skull_rack, 0, 0, 1.4, 2)
+    with Spot(0, 55, z=0):
+        part(groups, "keep", town.keep, 3)
+    for x, y, h in ((-15, 9, 13), (15.5, 14, 14), (-17, 29, 15), (16, 31, 14), (-19, 43, 16), (19, 45, 16), (-27, 66, 17), (24, 62, 17), (-13, 73, 17), (13, 74, 18), (-31, 36, 16), (31, 28, 16), (33, 52, 18), (-36, 54, 18)):
+        part(groups, "tree", town.jungle_tree, x, y, h)
+    for i in range(46):
+        x, y = R.uniform(-60, 60), R.uniform(78, 100)
+        town.tree_far_round(x, y, R.uniform(11, 18))

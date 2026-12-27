@@ -56,7 +56,7 @@ const CROWN_ARMY := { ribauldequin = 3, musketeer = 80, grenadier = 30, pikeman 
 const CROWN_FOE := { swarm = 160, ossuary_guard = 60, bone_spear = 60, barrow_rider = 30 }
 ## The Coiled Throne (note 71), every kind of it that fights in the open.
 const THRONE_ARMY := {
-	fangling = 80, scaleguard = 60, flayer = 40, coil_guard = 24, dartman = 60, venom_spitter = 30, coil_archer = 20, spider_rider = 30, brood_rider = 20,
+	fangling = 80, scaleguard = 80, flayer = 40, coil_guard = 24, dartman = 60, venom_spitter = 30, coil_archer = 20, spider_rider = 30, brood_rider = 20,
 	hunting_cat = 30, great_serpent = 1, temple_ape = 1, blood_priestess = 12, dream_speaker = 12,
 }
 const THRONE_FOE := { spearman = 120, swordsman = 60, halberdier = 30, archer = 80, crossbowman = 40, rider = 40, knight = 20, lamp_sister = 12 }
@@ -140,7 +140,7 @@ static func make(
 		"throne":
 			st.sides = [
 				_side("throne", "human", "coiled_queen", THRONE_ARMY.duplicate(), Vector2.ZERO),
-				_side("humans", "ai", "", THRONE_FOE.duplicate(), Vector2.ZERO),
+				_side("humans", "ai", "hero", THRONE_FOE.duplicate(), Vector2.ZERO),
 			]
 		"crossing":
 			st.sides = [

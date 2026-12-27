@@ -16,7 +16,12 @@ const CAP := 20.0 * 60.0
 const MATCHES := [["grave_fire", "swarm", 750]]
 # Task 13d: a spell whose side needs more than spearmen: ember_mend takes its heals from Zealot-line troops, so its MAGE line is
 # this mix (the spearmen's gold) plus the mothers, against the same mix with the mothers' gold in more spearmen.
-const MIX_OF := { "ember_mend": { "spearman": 100, "zealot": 40 } }
+# Quick match needs guns and repair machines (owner note 29).
+const MIX_OF := {
+	"ember_mend": { "spearman": 100, "zealot": 40 },
+	"quick_match": { "pikeman": 80, "musketeer": 80 },
+	"repair": { "pikeman": 100, "boiler_wagon": 3 },
+}
 
 var _casts := { } # spell to [casts, amount]
 
@@ -52,6 +57,8 @@ func _initialize() -> void:
 		if only == "" or only == m[0]:
 			_line("MATCH", m[0], m[1], m[2], seeds)
 	for spell: String in _casts:
+		if _mage_of(spell) == "":
+			continue # a spell cast in place of another (the Engineer's grenade)
 		var c: Array = _casts[spell]
 		var per: float = c[1] / maxf(c[0], 1.0)
 		print(

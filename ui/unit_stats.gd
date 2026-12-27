@@ -276,7 +276,12 @@ static func role_icons(key: String) -> Array:
 	for s: String in d.get("undoes", []):
 		out.append(["shape_" + s, "undone"])
 	if d.has("inflicts"):
-		out.append(["flame", "burns"] if GameData.EFFECTS[d.inflicts].has("burn") else ["hold", "holds fast"])
+		var e: Dictionary = GameData.EFFECTS[d.inflicts]
+		out.append(["flame", "poisons" if e.has("living") else "burns"] if e.has("burn") else ["hold", "holds fast"])
+	if d.has("feeds"):
+		out.append(["heart", "eats the fallen"])
+	if d.get("sure_foot", false):
+		out.append(["forest", "not slowed"])
 	if d.has("hunts"):
 		out.append(["crown", "shot first"])
 	if d.get("breaks", "") == "never":
@@ -293,10 +298,23 @@ static func special_words(d: Dictionary) -> Array[String]:
 		out.append("a %s gives no protection against it" % GameData.SHAPES[s].name.to_lower())
 	if d.has("inflicts"):
 		var e: Dictionary = GameData.EFFECTS[d.inflicts]
+		if e.has("living"):
+			out.append("poisons who it hits: %s damage a second for %s s and %d %% slower (not the undead, not machines)" % [_n(e.burn * GameData.TROOP_DMG_SCALE), _n(e.time), roundi((1.0 - e.speed) * 100.0)])
+		elif e.has("burn"):
+			out.append("sets who it hits alight: %s damage a second for %s s" % [_n(e.burn * GameData.TROOP_DMG_SCALE), _n(e.time)])
+		else:
+			out.append("holds who it hits: hardly a step for %s s" % _n(e.time))
+	if d.has("feeds"):
 		out.append(
-			"sets who it hits alight: %s damage a second for %s s" % [_n(e.burn * GameData.TROOP_DMG_SCALE), _n(e.time)] if e.has("burn")
-			else "holds who it hits: hardly a step for %s s" % _n(e.time)
+			"hurt and out of the fight, it eats a body within %d m: %d %% of its health back, at most every %d s, and foes within %d m lose heart" % [
+				roundi(GameData.FEAST_REACH),
+				roundi(d.feeds * 100.0),
+				roundi(GameData.FEAST_WAIT),
+				roundi(GameData.FEAST_SIGHT),
+			],
 		)
+	if d.get("sure_foot", false):
+		out.append("woods, marsh and other rough ground do not slow it")
 	if d.has("hunts"):
 		out.append("shoots heroes and mages in reach before all others")
 	if d.get("breaks", "") == "never":

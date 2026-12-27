@@ -65,8 +65,8 @@ find . -name '*.gd' -not -path './.godot/*' -not -path './.claude/*' -not -path 
 	for p in defence siege crossing last_stand field skirmish mirror roster starters; do
 		echo "job battle_$p $G tests/scripted_battle.gd -- --preset=$p --seed=1"
 	done
-	# a bot plays a whole campaign: every map size, and the Beasts' horde, the Cult, the Dead and the Crown
-	for r in large:humans medium:humans small:humans small:beasts small:cult small:dead small:crown; do
+	# a bot plays a whole campaign: every map size, and the Beasts' horde, the Cult, the Dead, the Crown and the Coiled Throne
+	for r in large:humans medium:humans small:humans small:beasts small:cult small:dead small:crown small:throne; do
 		echo "job campaign_${r/:/_} $G tests/scripted_campaign.gd -- --seed=1 --size=${r%%:*} --faction=${r##*:}"
 	done
 	echo "job campaign_rival_crown $G tests/scripted_campaign.gd -- --seed=1 --size=small --rival=crown" # the computer plays the Crown

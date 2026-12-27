@@ -749,26 +749,36 @@ func recruit(city: int, key: String, men := 0) -> bool:
 ## the id.
 func promote(city: int, rid: int, to := "") -> bool:
 	var c: Dictionary = state.cities[city]
-	var i := _regiment_index(c.garrison_regiments, rid)
-	if c.owner < 0 or i < 0:
+	return c.owner >= 0 and _promote(c.garrison_regiments, c.owner, kind_of(city), c.buildings, rid, to)
+
+
+## As promote, for a regiment of an encamped horde (its Pens).
+func promote_camp(army: int, rid: int, to := "") -> bool:
+	var a: Dictionary = state.armies[army_index(army)]
+	return a.camp.get("encamped", false) and _promote(a.regiments, a.faction, faction_kind(a.faction), a.camp.buildings, rid, to)
+
+
+func _promote(regs: Array, owner: int, kind: String, buildings: Dictionary, rid: int, to: String) -> bool:
+	var i := _regiment_index(regs, rid)
+	if i < 0:
 		return false
-	var reg: Dictionary = c.garrison_regiments[i]
+	var reg: Dictionary = regs[i]
 	var choices: Array = GameData.UNITS[reg.key].get("next", [])
-	if not _own_troop(c.owner, reg.key): # a foreign regiment is not promoted at home (phase D Part 2)
+	if not _own_troop(owner, reg.key): # a foreign regiment is not promoted at home (phase D Part 2)
 		return false
 	var next: String = to if to != "" else (choices[0] if not choices.is_empty() else "")
-	var promotes := CampaignData.promotes_key(kind_of(city))
-	if next not in choices or promotes == "" or c.buildings.get(promotes, 0) < GameData.UNITS[next].tier:
+	var promotes := CampaignData.promotes_key(kind)
+	if next not in choices or promotes == "" or buildings.get(promotes, 0) < GameData.UNITS[next].tier:
 		return false
 	var price: int = GameData.UNITS[reg.key].up * reg.men
-	if state.factions[c.owner].gold < price:
+	if state.factions[owner].gold < price:
 		return false
-	state.factions[c.owner].gold -= price
+	state.factions[owner].gold -= price
 	var parts := Regiments.split(next, reg.men)
 	reg.key = next
 	reg.men = parts[0].men
 	for j in range(1, parts.size()):
-		c.garrison_regiments.insert(i + j, state.new_regiments({ next: parts[j].men })[0])
+		regs.insert(i + j, state.new_regiments({ next: parts[j].men })[0])
 	return true
 
 
@@ -918,6 +928,45 @@ func recruit_camp(army: int, key: String, men := 0) -> bool:
 	a.regiments.append_array(state.new_regiments({ key: n }))
 	recruited[a.faction] = recruited.get(a.faction, 0) + n
 	return true
+
+
+## "" when the horde `army` may send out a second one, else the reason. A horde holds no towns, so its Den counts instead: one
+## army for each level of its best Den (owner note 29: one army of ARMY_LIMIT regiments was all a horde could ever be).
+func can_split_horde(army: int) -> String:
+	var a: Dictionary = state.armies[army_index(army)]
+	if a.get("camp", { }).is_empty():
+		return "Not a camp"
+	if not a.camp.get("encamped", false):
+		return "Encamp first"
+	var have := 0
+	var limit := 1
+	for b: Dictionary in state.armies:
+		if b.faction == a.faction:
+			have += 1
+			limit = maxi(limit, int(b.get("camp", { }).get("buildings", { }).get(CampaignData.camp_core(faction_kind(a.faction)), 1)))
+	if have >= limit:
+		return "Needs den level %d" % (have + 1) if have < 3 else "At most 3 hordes"
+	if a.regiments.size() < 4:
+		return "Needs four regiments"
+	if state.factions[a.faction].gold < CampaignData.CAPTAIN_COST:
+		return "Not enough gold"
+	return ""
+
+
+## Every second regiment of the horde `army` leaves with a hero and a young camp of its own, for CAPTAIN_COST. Returns the new
+## army's id, -1 when can_split_horde says no.
+func split_horde(army: int) -> int:
+	if can_split_horde(army) != "":
+		return -1
+	var a: Dictionary = state.armies[army_index(army)]
+	state.factions[a.faction].gold -= CampaignData.CAPTAIN_COST
+	var id := state.next_army_id
+	# -2 is nobody: a cell no army stands on, its own mother horde included
+	state.add_army({ faction = a.faction, cell = _free_cell_near(a.cell, -2), units = { }, points = 0.0 })
+	var herd: Dictionary = state.armies[army_index(id)]
+	for i in range(a.regiments.size() - 1, 0, -2):
+		herd.regiments.append(a.regiments.pop_at(i))
+	return id
 
 
 ## "" when the camp may start this building, else the reason: the camp must be encamped and free, `key` one of the
@@ -3286,7 +3335,7 @@ func advance() -> Dictionary:
 
 
 ## Gold a faction earns at the start of each round: every owned city and its buildings with an `income` list (the
-## market), times its `pressure`.
+## market; a horde's den in each camp), times its `pressure`.
 func income(faction: int) -> int:
 	var gold := 0
 	var kind: String = state.factions[faction].key if faction >= 0 else ""
@@ -3301,6 +3350,10 @@ func income(faction: int) -> int:
 			if int(c.get("raided_by", -1)) >= 0: # a raided town pays its raider (phase 8 Part 3 Task 2)
 				city_gold = floori(city_gold * (1.0 - CampaignData.RAID_INCOME_CUT))
 			gold += city_gold
+	for a: Dictionary in state.armies: # a horde's camps earn too
+		if a.faction == faction:
+			for key: String in a.get("camp", { }).get("buildings", { }):
+				gold += int(set[key].get("income", [0, 0, 0, 0])[a.camp.buildings[key]])
 	return roundi(gold * pressure(faction))
 
 
@@ -3471,20 +3524,25 @@ func bone_price(key: String, men: int) -> int:
 
 
 ## The men a faction's `binding` buildings let it hold: every owned city and what its buildings with a `binding` list (the
-## Dead's keep and graveyards) give at their levels. 0 for a faction whose economy has no binding rule.
+## Dead's keep and graveyards) give at their levels, the strongest city in full and every other one
+## CampaignData.BINDING_REST of it (owner note 29: eight towns bound 10000 men, five times any other faction's army). 0 for a faction whose economy has no binding rule.
 func binding(faction: int) -> int:
-	var n := 0
+	var most := 0
+	var rest := 0
 	var kind := faction_kind(faction)
 	if not CampaignData.economy(kind).get("binding", false):
 		return 0
 	var set := CampaignData.buildings_of(kind)
 	for c: Dictionary in state.cities:
 		if c.owner == faction:
+			var n := 0
 			for key: String in set:
 				var b: Dictionary = set[key]
 				if b.has("binding"):
 					n += int(b.binding[c.buildings.get(key, 0)])
-	return n
+			rest += mini(n, most)
+			most = maxi(n, most)
+	return most + floori(rest * CampaignData.BINDING_REST)
 
 
 ## The faction's troops, all men of its armies and garrisons together (heroes are not troops and do not count): the men a

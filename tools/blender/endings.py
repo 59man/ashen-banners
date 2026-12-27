@@ -1,6 +1,6 @@
 """The pictures of the end of a campaign (owner note 31): for each faction a victory and a defeat.
 
-blender -b -P tools/blender/endings.py -- <humans|dead|beasts|cult|crown> [--look victory|defeat] [--percent 100] [--samples 64]
+blender -b -P tools/blender/endings.py -- <humans|dead|beasts|cult|crown|throne> [--look victory|defeat] [--percent 100] [--samples 64]
     assets/ui/endings/<kind>/<look>.webp   the faction's place of the main menu (menu_scenes.py), whole or ruined, 2560 x 1440
     assets/ui/endings/<kind>/<look>.json   what the game lays over it (ui/ending_screen.gd): fires, smoke, colours, where the banner
                                            stands, where the soldiers stand (game metres) and the camera that drew the place
@@ -135,7 +135,10 @@ def wreck(o, base, deps):
     hi = V([max(v.co[i] for v in me.vertices) for i in range(3)])
     mid = (lo + hi) / 2
     name = o.name
+    burnt = KIND == "throne" and (name.startswith("vine") or o.data.materials[:1] == [kit.THATCH])  # palm leaves burn off whole, the walls stay
     bpy.data.objects.remove(o)
+    if burnt:
+        return None
     if lo.z > height_at(mid.x, mid.y, base) + .25 or mid.z > height_at(mid.x, mid.y, base) + .9:  # a roof does not fold down: it is gone
         return None
     if hi.z > height_at(mid.x, mid.y, base) - .6:
@@ -146,8 +149,17 @@ def wreck(o, base, deps):
             if not long:
                 break
             bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
+        cut = set()
         for v in bm.verts:
-            v.co.z = min(v.co.z, height_at(v.co.x, v.co.y, base))
+            if v.co.z > height_at(v.co.x, v.co.y, base):
+                v.co.z = height_at(v.co.x, v.co.y, base)
+                cut.add(v)
+        if KIND == "throne" and me.materials:  # a wall is a full block here: what the break lays open is burnt, not a clean lid
+            me.materials.append(bpy.data.materials.get("burnt break") or mat("burnt break", (.03, .022, .018), .95, scale=2, var=.7, bump=1.0))
+            bm.normal_update()
+            for f in bm.faces:
+                if f.normal.z > .25 and cut.issuperset(f.verts):
+                    f.material_index, f.smooth = len(me.materials) - 1, False
         bm.to_mesh(me)
         bm.free()
     new = bpy.data.objects.new(name, me)

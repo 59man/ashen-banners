@@ -184,3 +184,27 @@ func _neighbour(c: Campaign, cell: Vector2i) -> Vector2i:
 		if not c.grid.path(n, cell, { }, PackedByteArray()).is_empty():
 			return n
 	return cell
+
+
+## Owner note 29: a horde of eight regiments was full for good. The Pens promote its regiments, and a level 2 Den sends out a second one.
+func test_a_full_horde_promotes_and_splits() -> void:
+	var c := _campaign()
+	var beast := _beast(c)
+	var a := _army(c, beast)
+	c.state.factions[beast].gold = 100000
+	a.regiments.assign(c.state.new_regiments({ brute = 8 * Regiments.size_of("brute") }))
+	T.eq(c.can_split_horde(a.id), "Encamp first", "on the march it stays together")
+	c.encamp(a.id)
+	T.ok(not c.promote_camp(a.id, a.regiments[0].id), "no Pens, no promotion")
+	a.camp.buildings.pens = 2
+	T.ok(c.promote_camp(a.id, a.regiments[0].id, "gorehorn"), "Pens level 2 promote")
+	T.eq(a.regiments[0].key, "gorehorn", "into the chosen troop")
+	T.eq(c.split_horde(a.id), -1, "a level 1 Den allows one horde")
+	a.camp.buildings.den = 2
+	var men := Campaign.men(Regiments.counts(a.regiments))
+	var id := c.split_horde(a.id)
+	T.ok(id >= 0, "a level 2 Den a second one")
+	var b: Dictionary = c.state.armies[c.army_index(id)]
+	T.eq(Campaign.men(Regiments.counts(a.regiments)) + Campaign.men(Regiments.counts(b.regiments)), men, "nobody is lost or made")
+	T.ok(b.hero != "" and not b.camp.is_empty() and b.cell != a.cell, "with a hero, a camp and ground of its own")
+	T.eq(c.split_horde(a.id), -1, "and no third")

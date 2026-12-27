@@ -16,6 +16,8 @@ class_name GameData
 ## spell = a SPELLS key: the troop is a mage (cls "mage") that casts it every attack_time instead of shooting (BattleSim._cast); its dmg is the spell's power (damage, or health for a heal), melee_dmg its dagger inside min_reach. batch = troops hired at once (default CampaignData.RECRUIT_BATCH).
 ## missile = a MISSILES key: what the troop shoots, drawn flying from the shooter to the target (view/missiles.gd; every rng troop, the centaurs, the shooting engines and the tower have one; mages, heroes and rams none).
 ## ammo = a shooter's shots in a battle (absent = no limit; a siege's defenders have none); at 0 its reach is min_reach and it fights as a melee man (audit PLAY-07).
+## feeds = the share of its full health a body gives it back when it eats one (FEAST_*, BattleSim._feast); sure_foot = no ground slows it; inflicts = the EFFECTS key its hit leaves; hunts = the classes it shoots first;
+## remains = { key, count }: what rises where it falls. creep = how its body moves in the picture ("snake", "tail", "serpent", "spider"; view/unit_renderer.gd). captives (cost) = captives a man costs its faction (Campaign.store_price).
 ## kite = a mounted shooter rides away from a foe closer than this x its reach while its band has Charge (BattleSim._update).
 ## Hero types (cls "hero", phase D Part 2): a faction's `heroes` list names them, the first its `hero`. Each adds `start`
 ## (an effect, the type's own strength: the same kinds the skills and items use, `Heroes.effect`) and `skill_weights`
@@ -374,7 +376,7 @@ const UNITS := {
 		radius = 0.4,
 		cost = 25,
 		recruit = { building = "range", level = 1 },
-		up = 35,
+		up = 28,
 		next = ["archer", "crossbowman"],
 		morale = 35.0,
 	},
@@ -736,7 +738,7 @@ const UNITS := {
 		radius = 0.5,
 		charge = 2.4,
 		morale = 60.0,
-		up = 70,
+		up = 55,
 		next = ["doom_rider"], # its tier 3 (phase 8 Part 2 Task 3)
 		breaks = "crumble", # the Dead do not run (MORALE.crumble_rate)
 	},
@@ -755,8 +757,8 @@ const UNITS := {
 		bones = 2,
 		brace = true,
 		vs = { cav = 1.325, giant = 1.5 },
-		hp = 90.0,
-		dmg = 13.0,
+		hp = 76.0,
+		dmg = 11.0,
 		reach = 2.2,
 		attack_time = 0.8,
 		speed = 4.5,
@@ -862,8 +864,8 @@ const UNITS := {
 		undead = true, # immune to fear (phase 8 Part 2)
 		tier = 2,
 		bones = 2,
-		hp = 70.0,
-		dmg = 13.0,
+		hp = 95.0,
+		dmg = 16.0,
 		reach = 1.3,
 		attack_time = 0.5,
 		speed = 22.0,
@@ -1006,7 +1008,7 @@ const UNITS := {
 		tier = 1, # hired (Ruling 6: tier 1 is hired); mages are never promoted
 		spell = "grave_fire",
 		hp = 30.0,
-		dmg = 35.0,
+		dmg = 30.0,
 		reach = 40.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
@@ -1033,7 +1035,7 @@ const UNITS := {
 		tier = 1, # hired (Ruling 6: tier 1 is hired); mages are never promoted
 		spell = "rot",
 		hp = 30.0,
-		dmg = 250.0, # phase E Task 11 mage_check (regiments): 80 2/5, 110 and 150 2/5, 250 3/5
+		dmg = 90.0, # phase E Task 11 mage_check (regiments): 80 2/5, 110 and 150 2/5, 250 3/5
 		reach = 45.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
@@ -1200,7 +1202,7 @@ const UNITS := {
 		radius = 0.55,
 		charge = 2.4, # the only infantry with a rider's charge
 		morale = 45.0,
-		up = 70,
+		up = 60,
 		next = ["axe_lord"],
 	},
 	"bramblehide": {
@@ -1276,7 +1278,7 @@ const UNITS := {
 		pierce = 3,
 		upkeep = 1.7,
 		radius = 0.45,
-		cost = 42,
+		cost = 50,
 		recruit = { building = "range", level = 1 },
 		morale = 48.0,
 		up = 40,
@@ -1368,7 +1370,7 @@ const UNITS := {
 		upkeep = 1.0,
 		radius = 0.5,
 		charge = 1.1,
-		cost = 22,
+		cost = 25,
 		recruit = { building = "barracks", level = 1 },
 		morale = 66.0,
 		up = 40,
@@ -1431,7 +1433,7 @@ const UNITS := {
 		tier = 1,
 		spell = "repair",
 		hp = 50.0,
-		dmg = 30.0,
+		dmg = 60.0,
 		reach = 22.0,
 		min_reach = 4.0,
 		melee_dmg = 3.0,
@@ -1440,7 +1442,7 @@ const UNITS := {
 		armour = 1,
 		upkeep = 3.0,
 		radius = 0.45,
-		cost = 43,
+		cost = 38,
 		recruit = { building = "sanctum", level = 1 },
 		batch = 4,
 		morale = 60.0,
@@ -1462,7 +1464,7 @@ const UNITS := {
 		speed = 8.0,
 		upkeep = 3.0,
 		radius = 0.45,
-		cost = 48,
+		cost = 38,
 		recruit = { building = "sanctum", level = 2 },
 		batch = 4,
 		morale = 60.0,
@@ -1672,7 +1674,7 @@ const UNITS := {
 		speed = 10.5,
 		upkeep = 0.8,
 		radius = 0.45,
-		cost = 22,
+		cost = 28,
 		recruit = { building = "barracks", level = 1 },
 		charge = 1.3,
 		morale = 52.0,
@@ -1707,7 +1709,7 @@ const UNITS := {
 		food = 4.0,
 		radius = 1.2,
 		room = Vector2(2.4, 3.2),
-		cost = 260,
+		cost = 225,
 		recruit = { building = "workshop", level = 2 },
 		regiment = 1,
 		batch = 1,
@@ -1934,7 +1936,7 @@ const UNITS := {
 		attack_clip = "push",
 		brace = true,
 		vs = { cav = 1.45, giant = 1.5 },
-		hp = 125.0,
+		hp = 135.0,
 		dmg = 13.0,
 		reach = 3.0,
 		attack_time = 0.95,
@@ -1956,7 +1958,7 @@ const UNITS := {
 		regiment = 40,
 		undoes = ["wall"],
 		vs = { inf = 1.26 },
-		hp = 200.0,
+		hp = 220.0,
 		dmg = 28.0,
 		reach = 1.9,
 		attack_time = 1.0,
@@ -2057,7 +2059,7 @@ const UNITS := {
 		speed = 10.0,
 		upkeep = 1.0,
 		radius = 0.45,
-		cost = 25,
+		cost = 28,
 		recruit = { building = "pyre_yard", level = 1 },
 		up = 35,
 		next = ["flagellant", "ashguard", "chained_penitent"],
@@ -2075,14 +2077,14 @@ const UNITS := {
 		tier = 2,
 		martyr = true,
 		vs = { inf = 1.26 },
-		hp = 80.0,
+		hp = 88.0,
 		dmg = 20.0,
 		reach = 1.5,
 		attack_time = 0.55,
 		speed = 10.0,
 		upkeep = 1.0,
 		radius = 0.45,
-		up = 60,
+		up = 45,
 		next = ["pyre_warden"],
 		charge = 1.5,
 		morale = 95.0,
@@ -2097,7 +2099,7 @@ const UNITS := {
 		tier = 2,
 		martyr = true,
 		shield = true,
-		hp = 95.0,
+		hp = 105.0,
 		dmg = 14.0,
 		reach = 1.5,
 		attack_time = 0.7,
@@ -2120,8 +2122,8 @@ const UNITS := {
 		regiment = 40, # men in one regiment (Regiments.size_of; phase E Ruling 1)
 		martyr = true,
 		vs = { inf = 1.26 },
-		hp = 110.0,
-		dmg = 24.0,
+		hp = 130.0,
+		dmg = 27.0,
 		reach = 1.6,
 		attack_time = 0.55,
 		speed = 10.0,
@@ -2222,7 +2224,7 @@ const UNITS := {
 		tier = 2,
 		martyr = true,
 		breaks = "never",
-		hp = 115.0,
+		hp = 125.0,
 		dmg = 17.0,
 		reach = 1.6,
 		attack_time = 0.85,
@@ -2277,7 +2279,7 @@ const UNITS := {
 		upkeep = 12.0,
 		food = 4.0,
 		radius = 1.2,
-		cost = 320,
+		cost = 400,
 		recruit = { building = "temple", level = 2 },
 		batch = 1,
 		charge = 1.2,
@@ -2312,7 +2314,7 @@ const UNITS := {
 		food = 4.0,
 		radius = 1.2,
 		room = Vector2(2.4, 3.2),
-		cost = 190,
+		cost = 160,
 		recruit = { building = "martyr_works", level = 1 },
 		regiment = 1,
 		batch = 1,
@@ -2348,7 +2350,7 @@ const UNITS := {
 		tier = 1,
 		spell = "blind",
 		hp = 30.0,
-		dmg = 30.0, # blind's power (phase E Task 11 mage_check with blind 18 s: 3/5; 120 with 20 s won 5/5 after regiments; Ruling 1b 10)
+		dmg = 140.0, # blind's power (phase E Task 11 mage_check with blind 18 s: 3/5; 120 with 20 s won 5/5 after regiments; Ruling 1b 10)
 		reach = 45.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
@@ -2370,7 +2372,7 @@ const UNITS := {
 		tier = 1,
 		spell = "ember_mend",
 		hp = 35.0,
-		dmg = 25.0, # ember_mend's heal per target; each heal costs the nearest martyr troop SPELLS.ember_mend.sacrifice of it
+		dmg = 60.0, # ember_mend's heal per target; each heal costs the nearest martyr troop SPELLS.ember_mend.sacrifice of it
 		reach = 25.0,
 		min_reach = 4.0,
 		melee_dmg = 2.0,
@@ -2378,7 +2380,7 @@ const UNITS := {
 		speed = 8.0,
 		upkeep = 3.0,
 		radius = 0.4,
-		cost = 40,
+		cost = 30,
 		recruit = { building = "temple", level = 1 },
 		batch = 4,
 		morale = 60.0,
@@ -2423,7 +2425,7 @@ const UNITS := {
 		speed = 8.0,
 		upkeep = 6.0,
 		radius = 0.45,
-		cost = 200,
+		cost = 100,
 		recruit = { building = "temple", level = 2 },
 		batch = 1,
 		morale = 60.0,
@@ -2592,7 +2594,7 @@ const UNITS := {
 		speed = 9.25,
 		upkeep = 0.8,
 		radius = 0.45,
-		cost = 21,
+		cost = 23,
 		recruit = { building = "barracks", level = 1 },
 		up = 35,
 		next = ["scaleguard", "flayer"],
@@ -2775,8 +2777,9 @@ const UNITS := {
 		attack_time = 0.75,
 		speed = 14.0,
 		upkeep = 1.6,
+		impact = 0.8,
 		radius = 0.6,
-		cost = 46,
+		cost = 42,
 		recruit = { building = "stable", level = 1 },
 		up = 80,
 		next = ["brood_rider"],
@@ -2808,6 +2811,7 @@ const UNITS := {
 		speed = 14.0,
 		armour = 1,
 		upkeep = 1.8,
+		impact = 0.6,
 		radius = 0.6,
 		morale = 58.0,
 	},
@@ -2828,8 +2832,9 @@ const UNITS := {
 		attack_time = 0.55,
 		speed = 20.0,
 		upkeep = 0.8,
+		impact = 0.3, # a cat leaps, it does not ride men down
 		radius = 0.45,
-		cost = 20,
+		cost = 26,
 		captives = 1,
 		recruit = { building = "stable", level = 1 },
 		charge = 2.0,
@@ -2907,7 +2912,7 @@ const UNITS := {
 		creep = "tail",
 		spell = "blood_gift",
 		hp = 40.0,
-		dmg = 28.0,
+		dmg = 36.0,
 		reach = 26.0,
 		min_reach = 4.0,
 		melee_dmg = 3.0,
@@ -2930,7 +2935,7 @@ const UNITS := {
 		creep = "snake",
 		spell = "evil_dream",
 		hp = 42.0,
-		dmg = 40.0,
+		dmg = 200.0,
 		reach = 45.0,
 		min_reach = 4.0,
 		melee_dmg = 3.0,
@@ -4409,10 +4414,10 @@ const HOLD_MARGIN := 9.0 # a hold point is kept this far inside the arena edge (
 const EFFECTS := {
 	"war_cry": { time = 5.0, attack_speed = 2.0 },
 	"steadfast": { time = 8.0, armour = 2.0, morale_loss = 0.5 },
-	"rot": { time = 12.0, dmg = 0.6, dmg_taken = 1.4 },
+	"rot": { time = 12.0, dmg = 0.6, dmg_taken = 1.3 },
 	"frenzy": { time = 8.0, speed = 1.2, dmg = 1.2 }, # the heroes' war horn (Task 13 mage_check: dmg 1.15, radius 10, every 10 s won 0/5; 1.2, 12 m, every 8 s 3/5)
 	"horn_call": { time = 1.2, speed = 1.2, dmg = 1.25 }, # the Horn-Caller's aura, given anew every half second (BattleSim._auras)
-	"blind": { time = 18.0, reach = 0.6, attack_speed = 0.5 }, # phase E Task 11 mage_check: 20 s 5/5, 10 and 15 s 1/5, 18 s 3/5; the Veiled Seer's (Task 13d mage_check: the plan's x1.5 attack time for 10 s won 0/5 or 1/5 at any power; x2 for 20 s: see the Seer's dmg)
+	"blind": { time = 22.0, reach = 0.6, attack_speed = 0.5 }, # phase E Task 11 mage_check: 20 s 5/5, 10 and 15 s 1/5, 18 s 3/5; the Veiled Seer's (Task 13d mage_check: the plan's x1.5 attack time for 10 s won 0/5 or 1/5 at any power; x2 for 20 s: see the Seer's dmg)
 	"bulwark": { time = 10.0, armour = 2.0, dmg_taken = 0.8 }, # the Castellan's (phase 9 Part 3; the four are first guesses, see tests/hero_check.gd)
 	"grave_vigour": { time = 10.0, attack_speed = 1.25, dmg_taken = 0.85 }, # the Bone Reeve's
 	"tail_wind": { time = 8.0, speed = 1.35 }, # the Sky Reader's
@@ -4420,7 +4425,7 @@ const EFFECTS := {
 	"pike_and_shot": { time = 9.0, attack_speed = 1.2, armour = 1.0 }, # the Captain-General's (the three are first guesses, see tests/hero_check.gd)
 	"full_steam": { time = 10.0, attack_speed = 1.4, speed = 1.4 }, # the Master of Engines'
 	"charge_call": { time = 8.0, speed = 1.25, dmg = 1.15 }, # the Grand Lancer's
-	"quick_match": { time = 9.0, attack_speed = 1.3 }, # the Powder Master's
+	"quick_match": { time = 14.0, attack_speed = 1.6 }, # the Powder Master's
 	# the heroes' skills and spells (owner note 110)
 	"supercharge": { time = 10.0, speed = 1.3, charge = 1.6 },
 	"cold": { time = 10.0, speed = 0.5, attack_speed = 0.7 },
@@ -4434,7 +4439,7 @@ const EFFECTS := {
 	"poisoned": { time = 6.0, burn = 1.2, speed = 0.85, living = true }, # owner note 71; living: the undead and machines take none
 	"webbed": { time = 3.5, speed = 0.12, attack_speed = 0.6 }, # the Brood Rider's net
 	"great_webbed": { time = 6.0, speed = 0.12, attack_speed = 0.6 }, # the Brood Matron's
-	"evil_dream": { time = 12.0, speed = 0.55, attack_speed = 0.6, reach = 0.7 }, # the Dream Speaker's
+	"evil_dream": { time = 16.0, speed = 0.55, attack_speed = 0.6, reach = 0.7 }, # the Dream Speaker's
 	"blood_frenzy": { time = 8.0, attack_speed = 1.35, dmg = 1.1 }, # the Coiled Queen's
 	"the_hunt": { time = 8.0, speed = 1.3, dmg = 1.15 }, # the Beast Caller's
 	"lamplight": { time = 9.0, morale_loss = 0.6, clears = 0.5 }, # clears: the share of the reach that fog takes, given back
@@ -5935,7 +5940,7 @@ const SPELLS := {
 		guns = true, # troops with `powder` only
 		targets = 1,
 		below = 1.0,
-		radius = 11.0,
+		radius = 14.0,
 		effect = "quick_match",
 		friendly = 0.0,
 		morale = 0.0,
@@ -6028,7 +6033,7 @@ const SPELLS := {
 		radius = 5.0,
 		effect = "",
 		friendly = 1.0, # the Cult burns its own as hard
-		morale = 0.1, # shakes each foe regiment hit once (phase E Task 11 mage_check: 3 -> 0.1; 0 1/5, 0.05 2/5, 0.1 4/5, 0.25 5/5)
+		morale = 0.7, # shakes each foe regiment hit once (phase E Task 11 mage_check: 3 -> 0.1; 0 1/5, 0.05 2/5, 0.1 4/5, 0.25 5/5)
 		colour = Color("#ff7a2a"),
 		fx = { look = "burst", missile = { speed = 36.0, arc = 0.35, size = 0.6 } },
 		ai_dps = 2.25, # measured 4.55 (mage_check)
@@ -6054,18 +6059,18 @@ const SPELLS := {
 	"ember_mend": {
 		name = "Ember mend",
 		kind = "heal",
-		targets = 3,
+		targets = 5,
 		below = 0.95,
 		radius = 0.0,
 		effect = "",
 		friendly = 0.0,
 		morale = 0.0,
-		sacrifice = 0.5, # share of each heal taken from the nearest own martyr troop in reach (UNITS martyr), never below 1 health
+		sacrifice = 0.15, # share of each heal taken from the nearest own martyr troop in reach (UNITS martyr), never below 1 health
 		colour = Color("#ff9a5a"),
 		fx = { look = "motes" },
 		ai_dps = 2.5, # measured 4.89 health/s (mage_check, spearmen and zealots)
 		short = "heals the wounded with the life of its own zealots",
-		desc = "heals the 3 most wounded own troops in reach (below 95 %) by its power, never above full; half of each heal is taken from the nearest own Zealot, Flagellant, Ashguard or Pyre Warden in reach (none: no heal) and never kills it.",
+		desc = "heals the 5 most wounded own troops in reach (below 95 %) by its power, never above full; a seventh of each heal is taken from the nearest own Zealot, Flagellant, Ashguard or Pyre Warden in reach (none: no heal) and never kills it.",
 	},
 	"call_fiends": {
 		name = "Call fiends",
