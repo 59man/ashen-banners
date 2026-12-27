@@ -152,3 +152,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 157 to 162. Sound effects: `wind_loop`, `arrow_rain_1`, `whirl_1`, `frost_1`, `tentacles_1` anew (157 to 161); a sound of its own for every creature and machine: moving, blow or shot, voice, death or breaking (162).
 - [ ] 163. The Ranger fights with the bow: range, shots, shooting animation, a blade up close. After the 33 findings, before the music.
 - [ ] 164. Every hero type gets bonuses and weaknesses against troop classes, shown in the panels as for troops; measured with `tests/hero_check.gd`. With 163.
+- [ ] 165. Damage and kills of every unit on the result panels. After 163 and 164.
+- [ ] 166. A town without troops is taken after the battle for it. Now, with finding 2 of the 33 (the same lines of code).
