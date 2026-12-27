@@ -752,7 +752,7 @@ func _refresh_camp() -> void:
 		cell.add_child(card)
 		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		for to: String in GameData.UNITS[r.key].get("next", []):
-			if ct.buildings.get(CampaignData.promotes_key(_kind()), 0) >= GameData.UNITS[to].tier:
+			if GameData.UNITS[r.key].faction == _kind() and ct.buildings.get(CampaignData.promotes_key(_kind()), 0) >= GameData.UNITS[to].tier:
 				var up: int = GameData.UNITS[r.key].up * r.men
 				var plate := UiTheme.button(cell, GameData.UNITS[to].name, Vector2(CELL_W, 40))
 				plate.disabled = _gold() < up or not ct.get("encamped", false)
