@@ -8,8 +8,7 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 - **2026-12-27: every note up to 126 is built and on `main`** (full self-check: 2107 passed, 0 failed) (`docs/plans/notes-round.md`, numbers in `docs/decisions.md`). He playtests next and does not play before. Pushed to GitHub on 2026-12-27 with his yes; the next push needs a new one.
 - **2026-12-27, later: note 75 (skeletons for all animals) is built and on `main`.** The self-check passed but for three speed tests that ran while pictures were drawn; alone they pass (3000 men 23.8 ms, `main` 23.7).
 - **2026-12-27, evening: notes 127 to 136 and 140 to 142 are built and on `main`** (full self-check: 2116 passed, 4 tests with old prices in them corrected after it and passed). Guns fell men, higher tiers cost
-  less, the Coiled Throne are legless snakes in three colourings, the Hunting Cat is a sabre-tooth. Next: 137 to 139, three search-only agents (`hunt-bugs`, `hunt-ui`, `hunt-play`); their findings are checked one by one, then one list
-  for the owner. The owner chose the mix of snake colours.
+  less, the Coiled Throne are legless snakes in three colourings, the Hunting Cat is a sabre-tooth. 137 to 139 have searched: 33 findings in `docs/hunt-2026-12-27.md`, none corrected; the owner picks. The owner chose the mix of snake colours.
 - **His to decide or judge:** the music (78, 26 new tracks nobody has listened to); the open mages (rot too strong, ember mend too weak) and the Hollow Host's strength (`docs/decisions.md`, prices).
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.
 - **The desktop crashed at 01:43 on 2026-12-26** because the music tool filled the graphics card (no restart of the computer). Such jobs run through `tools/gpu_guard.sh` now (`docs/tools.md`).

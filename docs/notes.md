@@ -38,4 +38,5 @@ Added 2026-12-24 ("do every note, in order"):
 
   For 137 to 139: the three agents work independently of each other and only search, they change nothing. Each brief carries the list of open notes, so that known faults do not come back as new. Every finding comes with how to see it again (a picture, a seed or the place in the code) and how bad it is; the main session tries each one before
   it counts. Then the owner gets one list, the worst first, and what he wants done becomes notes of its own. No more than two Godot runs at once (memory).
+  **All three have searched (2026-12-27); the checked list is `docs/hunt-2026-12-27.md`. Waiting for the owner to pick.**
   Seen while building 75, for 138 to judge: a dark round patch on the ground under very big single troops (Great Serpent, Temple Ape), harder than any shadow; `main` had it before.
