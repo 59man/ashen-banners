@@ -458,10 +458,15 @@ func _fill_sides(info: Dictionary, res: Variant) -> void:
 		var regs: Array = res.regiments[i] if res != null else info.regiments[i]
 		if regs.size() > MAX_CARDS:
 			regs = _by_type(regs)
+		var kills := 0
+		for g: Dictionary in res.get("heroes", [[], []])[i] if res != null else []: # the heroes first; they are no troops and count in no sum of men
+			row.add_child(UnitCard.of_result(g, _colour(info.factions[i]), regs.size()))
+			kills += g.kills
 		for g: Dictionary in regs:
+			kills += g.get("kills", 0)
 			var gone: int = g.get("lost", 0) if res != null else 0
 			lost += gone
-			var card := UnitCard.of_result({ key = g.key, men = g.men, lost = gone }, _colour(info.factions[i]), regs.size())
+			var card := UnitCard.of_result(g.merged({ lost = gone }, true), _colour(info.factions[i]), regs.size())
 			if res == null:
 				card.set_loss(-1)
 				card.tooltip_text = "%s: %d" % [GameData.UNITS[g.key].name, g.men]
@@ -471,6 +476,8 @@ func _fill_sides(info: Dictionary, res: Variant) -> void:
 			head += "%d troops" % info.troops[i]
 		else:
 			head += "lost %s" % ("%d of %d troops" % [lost, info.troops[i]] if lost > 0 else "nobody")
+			if kills > 0:
+				head += ", killed %d" % kills
 		_side_heads[i].text = head
 		_side_swatches[i].color = _colour(info.factions[i])
 
@@ -480,10 +487,15 @@ static func _by_type(regs: Array) -> Array:
 	var out: Array = []
 	for k: String in GameData.UNITS:
 		var sum := { key = k, men = 0, lost = 0 }
+		if regs.any(func(g: Dictionary) -> bool: return g.has("damage")):
+			sum.merge({ damage = 0.0, kills = 0 })
 		for g: Dictionary in regs:
 			if g.key == k:
 				sum.men += g.men
 				sum.lost += g.get("lost", 0)
+				if sum.has("damage"):
+					sum.damage += g.get("damage", 0.0)
+					sum.kills += g.get("kills", 0)
 		if sum.men > 0:
 			out.append(sum)
 	return out

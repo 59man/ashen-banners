@@ -23,7 +23,8 @@ func test_counter_disadvantage():
 
 func test_same_class_and_hero_neutral():
 	T.near(Combat.hit_multiplier(u("recruit"), u("swarm")), 1.0, 0.001, "inf vs inf")
-	T.near(Combat.hit_multiplier(u("hero"), u("swarm")), 1.0, 0.001, "hero")
+	T.near(Combat.hit_multiplier(u("hero"), u("swarm")), GameData.UNITS.hero.vs.inf, 0.001, "a hero by his own `vs` alone (note 164)")
+	T.near(Combat.hit_multiplier(u("swarm"), u("hero")), 1.0, 0.001, "and nothing counts more on him")
 
 
 ## GameData.SLOPE: the higher one hits harder, a shot by the metres between them, a blow by the slope; never on a wall.

@@ -25,6 +25,8 @@ const ROW := 10 # a result panel shows a side of so many regiments on full cards
 const COUNT_FONT := 20
 const TITLE_FONT := 14 # the one text under 18: a name under its picture, "Crossbowman" on a card six to a row (16 px at 1600x900)
 const COIN := 20.0 # the coin of the price line
+const TALLY_H := 21.0 # a line of set_tally
+const TALLY_ICON := 13.0
 const LOSS_H := 28.0 # the extra height of the loss line, and of the price line
 const TAB := Vector2(26, 26) # the control-group tab in the top-left corner
 const TAB_FONT := 18
@@ -99,6 +101,7 @@ var _title: Label # a priced card has the troop's name where the others have the
 var _boned := false
 var _store := "bone" # the icon of the second price: "bone", "coal" or "captive"
 var _tab: Label
+var _tally: Array[Label] = [] # damage and kills on a result card (set_tally)
 var _refill: Label # "fill 30": the men it gains next turn (set_refill)
 
 
@@ -311,7 +314,7 @@ func set_troop(icon_kind: String, n: int, share: float, st: int, col: Color) -> 
 	queue_redraw()
 
 
-## The card of one regiment on a result panel: `g` {key, men, lost}, small when the side has more than `ROW` of them.
+## The card of one regiment on a result panel: `g` {key, men, lost, and after a fought battle damage, kills}, small when the side has more than `ROW` of them.
 static func of_result(g: Dictionary, col: Color, many: int) -> UnitCard:
 	var c := UnitCard.new()
 	var left: int = g.men - g.lost
@@ -321,7 +324,38 @@ static func of_result(g: Dictionary, col: Color, many: int) -> UnitCard:
 	c.set_troop(g.key, left, left / float(g.men), 0, col)
 	c.set_loss(g.lost)
 	c.tooltip_text = "%s: %d of %d left, %d lost" % [GameData.UNITS[g.key].name, left, g.men, g.lost]
+	if g.has("damage"): # a calculated battle knows none
+		c.tooltip_text += ", %d damage, %d killed" % [roundi(g.damage), g.kills]
+		c.set_tally(g.damage, g.kills)
 	return c
+
+
+## Two lines under the card: a sword and the damage it dealt, a skull and the foes it killed (owner note 165).
+func set_tally(damage: float, kills: int) -> void:
+	for t: String in [short_number(damage), str(kills)]:
+		var l := Label.new()
+		l.text = t
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.add_theme_font_override("font", UiTheme.font("bold"))
+		l.add_theme_font_size_override("font_size", 18)
+		l.add_theme_color_override("font_color", UiTheme.INK)
+		add_child(l)
+		_tally.append(l)
+	if _loss != null:
+		_loss.visible = true # the lines of all cards at one height, whether men were lost or not
+	_layout()
+
+
+## 950, 1.2k, 34k: damage has room for four signs.
+static func short_number(n: float) -> String:
+	if n < 1000.0:
+		return str(roundi(n))
+	return "%.1fk" % (n / 1000.0) if n < 9950.0 else "%dk" % roundi(n / 1000.0)
+
+
+func tally_text() -> String:
+	return " ".join(_tally.map(func(l: Label) -> String: return l.text))
 
 
 ## The men a click on a recruit card hires, "+n" in its corner (with set_price, which lays the card out).
@@ -517,6 +551,11 @@ func _layout() -> void:
 	var extra := LOSS_H if (_loss != null and _loss.visible) or _priced else 0.0
 	if _boned: # the bone price has a line of its own under the coin's
 		extra += LOSS_H
+	for i in _tally.size():
+		_tally[i].position = Vector2(0.0, b.y - 6.0 + extra + i * TALLY_H)
+		_tally[i].size = Vector2(b.x - 5.0, TALLY_H)
+	if not _tally.is_empty():
+		extra += _tally.size() * TALLY_H
 	custom_minimum_size = b + Vector2(0, extra)
 	_count.position = Vector2(0, 31 if compact else 54)
 	_count.size = Vector2(b.x, 26 if compact else 28)
@@ -592,6 +631,8 @@ func _draw() -> void:
 	draw_rect(r.grow(-BORDER / 2.0), border_colour(), false, BORDER)
 	if group_number > 0:
 		draw_rect(Rect2(BORDER, BORDER, TAB.x, TAB.y), Ink.INK)
+	for i in _tally.size():
+		InkIcons.draw(self, Rect2(3.0, _tally[i].position.y + 7.0, TALLY_ICON, TALLY_ICON), ["sword", "skull"][i], Ink.INK)
 	if _priced:
 		Ink.symbol(self, Rect2(5, b.y + 2, COIN, COIN), "coin")
 	if _boned:

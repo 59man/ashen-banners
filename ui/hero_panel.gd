@@ -203,7 +203,8 @@ func wound_text() -> String:
 
 ## The same words for a hero type's own starting strength (the hire panel's card, `start` in its data block).
 static func start_text(type: String) -> String:
-	return effect_words(GameData.UNITS[type].get("start", { }))
+	var vs := UnitStats.vs_icons(GameData.UNITS[type].get("vs", { })).map(func(r: Array) -> String: return r[1])
+	return effect_words(GameData.UNITS[type].get("start", { })) + (". Own damage: " + ", ".join(vs) if not vs.is_empty() else "")
 
 
 ## Whom each field of an effect touches (owner note 96: a trait must say it): who, then field to its words. "%" is a share, "-" one where

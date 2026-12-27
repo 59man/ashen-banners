@@ -3542,10 +3542,9 @@ def ranger(m):
     m.limb((0, -.015, 1.43), (0, -.02, 1.53), .125, .095, "cloth_dark", n=8)  # a scarf wound close round the neck
     quiver(m, (.12, .20, 1.10), (.10, .22, 1.52), arrows=3)
     quiver(m, (-.12, .20, 1.10), (-.10, .22, 1.50), arrows=3, mat_="rust")
-    hl = arm(m, L, (.22, -.42, 1.28), "cloth_dark", "leather", "leather", r=.05, hint=(.3, .3, -1))
-    bow(m, hl, h=1.55, bulge=.22)
-    arm(m, R, (-.14, -.20, 1.34), "cloth_dark", "leather", "leather", r=.05, hint=(-.4, .5, -1))
-    m.box((.205, -.10, .93), (.04, .03, .20), "bone")  # a hunting knife at the hip
+    with m.gear("far"):
+        archer_arms(m, ("cloth_dark", "leather", "leather"), ("cloth_dark", "leather", "leather"), h=1.75, bulge=.28, r=.05)
+    side_arm(m, short_sword(blade=.75), "cloth_dark", "leather", "leather")
 
 
 @unit("ash_prophet", "Ash Prophet", "enemy")

@@ -777,7 +777,8 @@ func _fill_result_cards(r: BattleResult) -> void:
 		var regs: Array = r.regiments[i]
 		var men: int = regs.reduce(func(n: int, g: Dictionary) -> int: return n + g.men, 0)
 		var lost: int = regs.reduce(func(n: int, g: Dictionary) -> int: return n + g.lost, 0)
-		UiTheme.label(_result_rows, "%s: lost %d of %d" % [_faction_name(i), lost, men], FONT)
+		var kills: int = regs.reduce(func(n: int, g: Dictionary) -> int: return n + g.kills, 0)
+		UiTheme.label(_result_rows, "%s: lost %d of %d, killed %d" % [_faction_name(i), lost, men, kills], FONT)
 		var flow := HFlowContainer.new()
 		flow.custom_minimum_size.x = RESULT_W
 		flow.add_theme_constant_override("h_separation", 6)
@@ -1205,7 +1206,7 @@ static func _traits_help() -> String:
 			parts.append("braced against a charge into its front even while walking")
 		if d.get("shield", false):
 			parts.append("arrows into its front do x%.1f damage (not stacked with a shield wall)" % GameData.SHIELD_RANGED_IN)
-		for c: String in d.get("vs", { }):
+		for c: String in d.get("vs", { }) if d.cls != "hero" else { }: # a hero's stand on his own card: 25 heroes would fill the page
 			parts.append("x%.2f damage against %s" % [d.vs[c], GameData.GROUP_NAMES[c]])
 		if d.get("cleave", 1) > 1:
 			parts.append("each blow hits up to %d foes in front of it" % d.cleave)
