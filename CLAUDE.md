@@ -1,4 +1,4 @@
-# Warband Survivors
+# Ashen Banners
 
 Single-player game made for its owner to play, on a CachyOS desktop (dedicated AMD Radeon RX 9060 XT 16 GB since 2026-12-21; no integrated-GPU limits any more). Desktop only: no Steam Deck port, gamepad or 1280x800 rules (owner, 2026-12-21).
 Godot 4.7, GDScript, no addons.

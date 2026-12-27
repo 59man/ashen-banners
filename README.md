@@ -1,4 +1,4 @@
-# Ashen Banners (Warband Survivors)
+# Ashen Banners
 
 A single-player medieval grimdark fantasy strategy game: a turn-based campaign on a 3D map, with real-time battles
 and sieges between regiments. Made with Godot 4.7 in GDScript; it uses no addons.
@@ -11,8 +11,8 @@ and sieges between regiments. Made with Godot 4.7 in GDScript; it uses no addons
 ## Run the game
 
 ```sh
-git clone https://github.com/59man/warband-survivors.git
-cd warband-survivors
+git clone https://github.com/59man/ashen-banners.git
+cd ashen-banners
 tools/play.sh
 ```
 
