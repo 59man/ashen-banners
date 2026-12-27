@@ -459,9 +459,14 @@ static func _hold_back(sim: BattleSim, side: int, point: Vector2, facing: Vector
 static func power(sim: BattleSim, side: int) -> float:
 	var dps := 0.0
 	var hp := 0.0
+	var like: SimUnit = null # the man counted before: his comrades of the same regiment deal what he does (note 167)
+	var one := 0.0
 	for u in sim.units:
 		if u.side == side and not u.dead and not u.routed and not u.structure and not u.engine:
-			dps += _dps(u)
+			if like == null or u.key != like.key or u.dmg != like.dmg or u.attack_time != like.attack_time or u.ranged != like.ranged:
+				one = _dps(u)
+				like = u
+			dps += one
 			hp += u.hp
 	return dps * hp
 
@@ -526,8 +531,9 @@ static func _field(sim: BattleSim, side: int) -> void:
 				own_c += u.pos
 				if u.ranged:
 					own_reach = maxf(own_reach, u.reach)
-					own_shots += _shots(u)
-					guns += _shots(u) if u.powder else 0.0
+					var shots := _shots(u)
+					own_shots += shots
+					guns += shots if u.powder else 0.0
 				elif GameData.place_of(u.cls) == "front": # riders alone cannot hold a line: with no infantry the side charges
 					melee += 1
 		else:
@@ -631,9 +637,12 @@ static func _field(sim: BattleSim, side: int) -> void:
 			kept = _reserve_ids(sim, inf, reserve_share)
 		if not kept.is_empty(): # BUG-38: a hard reserve joins when half the line is in contact or after AI_RESERVE_WAIT, not at once
 			var touching := 0
+			var behind := { } # a lookup: a search through hundreds for each man was slow (note 167)
+			for id in kept:
+				behind[id] = true
 			committed = [] as Array[int]
 			for id in inf:
-				if id in kept:
+				if behind.has(id):
 					continue
 				committed.append(id)
 				var t := sim.units[id].target
@@ -664,8 +673,11 @@ static func _field(sim: BattleSim, side: int) -> void:
 	var keep := _reserve_ids(sim, line, reserve_share)
 	if not keep.is_empty():
 		var front: Array[int] = []
+		var behind := { }
+		for id in keep:
+			behind[id] = true
 		for id in line:
-			if id in keep:
+			if behind.has(id):
 				held.append(id)
 			else:
 				front.append(id)

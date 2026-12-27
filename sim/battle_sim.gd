@@ -165,6 +165,7 @@ var _has_fear := false # a unit with `fear` has been spawned
 var _raisers := false # a unit with `raise` is on the field (set by spawn): no raiser, _die skips the search
 var _orders_dirty := false # an order changed: slots are recomputed and every unit re-thinks in the next step
 var _rethink := false
+var _slots_dirty := false # a ladder fell, rose or got other men: new slots at once, but nobody has to think before his turn
 var _ai_due := { } # side index to true: a unit spawned for a computer side, which decides again this step
 var _push := PackedVector2Array() # per unit id, crowd push from the last think
 var _fpush := PackedVector2Array() # per unit id, a man in ranks: the way out of the foes he touched at his last think (_crowd_push)
@@ -716,9 +717,11 @@ func _band_members(side: int, own: Array[int]) -> Array[int]:
 		bs[units[id].band] = true
 		mine[id] = true
 	var out: Array[int] = []
-	for u in units:
-		if u.side == side and (mine.has(u.id) or (not u.dead and not u.routed and _wall[u.id] == 0 and bs.has(u.band))):
-			out.append(u.id)
+	for b: int in bs: # the bands' own lists: a walk through every unit for each order was most of the computer's thinking (note 167)
+		for u: SimUnit in sides[side].bands[b].men:
+			if mine.has(u.id) or (not u.dead and not u.routed and _wall[u.id] == 0):
+				out.append(u.id)
+	out.sort()
 	return out
 
 
@@ -746,8 +749,9 @@ func attack(side: int, ids: Array[int], foe_band_key: int) -> bool:
 	order_units(side, own, Order.CHARGE)
 	var there := Vector2.ZERO
 	var men := 0
-	for u in units:
-		if not u.dead and band_key(u) == foe_band_key:
+	var foes: Array = [sides[fs].hero] if fb == HERO_BAND else sides[fs].bands[fb].men
+	for u: SimUnit in foes:
+		if not u.dead:
 			there += u.pos
 			men += 1
 	for b: int in _bands_of(own):
@@ -1593,17 +1597,22 @@ func _orders_phase() -> void:
 		for k in s.ability_waits.size():
 			s.ability_waits[k] = maxf(s.ability_waits[k] - STEP, 0.0)
 	var every := _step_index % _ai_steps == 0
+	var at_once := _orders_dirty # a person's order, or what happened on the field
 	for s in sides:
 		if s.controller == "ai" and (every or _ai_due.has(s.index)):
 			SideAI.think(self, s.index) # a side with new units thinks at once, so they do not stand in FOLLOW
 		elif s.controller == "human" and s.hero_auto and every:
 			SideAI.use_abilities(self, s.index, 1)
 	_ai_due.clear()
-	if _orders_dirty or _step_index % THINK_EVERY == 0:
+	if _orders_dirty or _slots_dirty or _step_index % THINK_EVERY == 0:
+		_orders_dirty = false
+		_slots_dirty = false
 		_aim()
 		for s in sides:
 			Formations.assign(self, s)
-		_rethink = _orders_dirty # also set by a hero's death turning FOLLOW into HOLD inside assign
+		# Everybody thinks anew after a person's order. The computer orders every second: its men take it up at their own next think, within
+		# THINK_EVERY steps; all of them in one step was a stutter of 150 ms a second with 3000 men (note 167).
+		_rethink = at_once or _orders_dirty # dirty again: a hero's death turned FOLLOW into HOLD inside assign
 		_orders_dirty = false
 
 
@@ -3449,7 +3458,7 @@ func _ladder_columns(side: int, ids: Array[int]) -> Array[int]:
 				_leave_ladder_place(units[id])
 				_take_ladder_place(units[id], k)
 				units[id].column = k
-				_orders_dirty = true
+				_slots_dirty = true
 	rest.append_array(free)
 	rest.sort()
 	return rest
@@ -3469,7 +3478,7 @@ func _ladder_phase(k: int) -> void:
 		if _ladder_work[k] >= GameData.LADDER_RAISE_TIME:
 			_ladder_work[k] = 0.0
 			ladder_down[k] = Ladder.UP
-			_orders_dirty = true
+			_slots_dirty = true
 			events.append({ kind = "ladder_up", ladder = k })
 		return
 	var pushers := 0
@@ -3495,7 +3504,7 @@ func _ladder_phase(k: int) -> void:
 			if u.column == k:
 				_leave_ladder_place(u)
 				u.column = -1
-	_orders_dirty = true
+	_slots_dirty = true
 	events.append({ kind = "ladder_fall", ladder = k })
 
 
