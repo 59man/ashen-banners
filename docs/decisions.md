@@ -1780,3 +1780,11 @@ Every line troop met seven common foes at equal whole price from both sides (`te
 - "Before" has the new guns already; whole armies were not measured with the old ones. One seed a pair, computer-played: a gap of .2 says little. The Dead stay strong while cheap and many, on purpose.
 - A calculated battle counts half of a gun's damage a second (`AUTO_GUN_SHARE` 0.5). It names the winner of 27 of these 45 armies; other weights for fear, shooters and riders reach 29 at most.
   Open: it overrates the Dead at tier 3.
+
+## Snakes, not lizards, and a sabre-toothed cat (notes 141, 142), 2026-12-27
+
+- Nobody of the Coiled Throne has legs any more: all are snakes from the hips down, on the one skeleton `snake` (the skeleton `tail` is gone), without spines on back and head, with a flat broad
+  viper's head on a thin neck. Built without waiting for the owner's choice: he has the picture with the colour sets and may still choose otherwise.
+- Colours by kind, `Model.skin` in `tools/blender/units.py`: sand and brown bands for the common ones, black with red rings (`coral_`) for who spits, flays or kills with blood, bone white with
+  black and rust (`ivory_`) for the elite. The town's walkers and the regiment signs follow; the painted town itself is unchanged.
+- The Hunting Cat has its own build (`SKELETONS.cat`) and its own blow (`strike_cat`): it rears, bears its prey down with the forelegs and bites from above. Its numbers are unchanged.

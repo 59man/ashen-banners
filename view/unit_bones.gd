@@ -1,6 +1,6 @@
 class_name UnitBones
 extends RefCounted
-## The skeletons of the animals (owner note 75): horses, centaurs, hounds, the cat, boars, snakes, spiders and tails. The joints come from
+## The skeletons of the animals (owner note 75): horses, centaurs, hounds, the cat, boars, snakes and spiders. The joints come from
 ## data/skeletons.json (written by `units.py -- --skeletons`, which also gives every point of a model its two bones); this file poses them, clip by
 ## clip, and bakes the poses into one texture per skeleton. The vertex shader reads it (view/unit_anim.gdshaderinc, bone_tex), so a whole look stays one
 ## MultiMesh and no node per animal exists.
@@ -189,7 +189,7 @@ func clips_of() -> Dictionary:
 	if sk.kind != "quad":
 		out[CREEP] = "creep"
 		out[LIMP] = "limp"
-	if name in ["snake", "tail"]:
+	if name == "snake":
 		return out # the man above has his own clips
 	out[CHEER] = "cheer"
 	for c: String in GameData.ANIM:

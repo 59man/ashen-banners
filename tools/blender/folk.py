@@ -23,7 +23,7 @@ from paint import *  # noqa: E402,F403
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "assets", "ui", "town", "folk")
 C = {k: mat(k, c, .9, scale=9, var=.35, bump=.3) for k, c in {
     "brown": (.16, .09, .045), "green": (.07, .10, .045), "ochre": (.30, .20, .08), "blue": (.045, .08, .20), "grey": (.16, .155, .15), "rust": (.24, .08, .035),
-    "black": (.035, .033, .036), "bone": (.50, .45, .34), "skin": (.42, .25, .17), "fur": (.15, .095, .055), "wool": (.46, .42, .35), "hog": (.13, .09, .07), "red": (.26, .03, .02), "ash": (.25, .24, .23), "sack": (.17, .12, .06), "scale": (.055, .13, .05), "jade": (.03, .24, .14), "feather": (.42, .05, .03), "yellow": (.75, .50, .04), "spotted": (.30, .185, .06), "wicker": (.20, .12, .045)}.items()}
+    "black": (.035, .033, .036), "bone": (.50, .45, .34), "skin": (.42, .25, .17), "fur": (.15, .095, .055), "wool": (.46, .42, .35), "hog": (.13, .09, .07), "red": (.26, .03, .02), "ash": (.25, .24, .23), "sack": (.17, .12, .06), "scale": (.32, .215, .10), "band": (.62, .53, .35), "jade": (.03, .24, .14), "feather": (.42, .05, .03), "yellow": (.75, .50, .04), "spotted": (.30, .185, .06), "wicker": (.20, .12, .045)}.items()}
 TORCH = mat("torch flame", (1, .22, .01), var=.3, emit=1.6)  # FLAME of paint.py is lamp glass: here it read as a white ball
 STEPS = 8
 
@@ -68,9 +68,10 @@ def man(t, coat="brown", legs="black", skirt=0.0, hood=None, skin="skin", hold=N
         knee = h + V((sin(swing), 0, -cos(swing))) * .45 * k
         foot = knee + V((sin(swing - bend), 0, -cos(swing - bend))) * .45 * k
         walked.append((h, knee, foot))
-        limb(h, knee, .085 * girth * thin * k, C[legs], .065 * girth * thin * k)
-        limb(knee, foot, .062 * girth * thin * k, C[legs], .045 * thin * k)
-        box(foot + V((.05, 0, 0)) * k, (.24 * k, .1 * k, .09 * k), C[legs if legs == "bone" else "black"], (0, 0, 0), .02)  # bare bones wear no shoes
+        if not snake:  # a snake has no legs (note 141)
+            limb(h, knee, .085 * girth * thin * k, C[legs], .065 * girth * thin * k)
+            limb(knee, foot, .062 * girth * thin * k, C[legs], .045 * thin * k)
+            box(foot + V((.05, 0, 0)) * k, (.24 * k, .1 * k, .09 * k), C[legs if legs == "bone" else "black"], (0, 0, 0), .02)  # bare bones wear no shoes
         if s > 0 and hold == "spear":
             hand = neck + V((.26, .2, -.32)) * k
             limb(neck + V((0, .2, -.06)) * k, hand, .055 * k, C[coat], .045 * k)
@@ -118,21 +119,28 @@ def man(t, coat="brown", legs="black", skirt=0.0, hood=None, skin="skin", hold=N
 
 
 def snake_parts(head, hip, k, skin, crest, w, down=0.0):
-    """What makes a man one of the Coiled Throne: a long flat snout, a crest of feathers in the colour `crest`, a tail that swings."""
+    """What makes a man one of the Coiled Throne: a long flat snout, a crest of feathers in the colour `crest`, and from the hips down a banded snake that
+    winds along behind him."""
     limb(head + V((-.02, 0, .01)) * k, head + V((.2, 0, -.035)) * k, .095 * k, C[skin], .06 * k)
     ball(head + V((.06, 0, .01)) * k, .118 * k, C[skin], 10, 6)
     for s in (-1, 1):
         ball(head + V((.1, s * .075, .06)) * k, .024 * k, C["yellow"], 6, 5)
     for i in range(3):
         cyl(head + V((-.06 - i * .03, 0, .09 - i * .03)) * k, head + V((-.2 - i * .06, 0, .28 - i * .11)) * k, .03 * k, C[crest], .008, 5)
-    a = hip + V((-.1, 0, -.02)) * k
-    for i in range(5):
-        b = V((a.x - .16 * k, .07 * sin(w - i * .9), max(.05, a.z - (.13 + .03 * i) * k)))
-        limb(a, b, (.085 - i * .015) * k, C[skin], (.07 - i * .015) * k)
-        a = b
+    n = 16
+    top = hip.z / k
+    path = [V((x, 0, z)) for x, z in ((0, top), (.05, top * .62), (.02, top * .30), (-.14, .135), (-.40, .10), (-.66, .08), (-.90, .05))]
+    def at(t):
+        t *= len(path) - 1
+        i = min(int(t), len(path) - 2)
+        p = path[i].lerp(path[i + 1], t - i)
+        return V((p.x, .10 * min(1, max(0, -p.x * 3)) * sin(w + p.x * 7), p.z)) * k
+    for i in range(n):
+        girth = lambda t: (.150 if t < .5 else .150 - .27 * (t - .5)) * k
+        limb(at(i / n), at((i + 1) / n), girth(i / n), C[(skin, skin, "black", "band", "black")[i % 5]], girth((i + 1) / n))
 
 
-def beast(t, l=.6, h=.5, r=.14, coat="fur", head=.1, neck=.18, tail=.3, snout=.13, woolly=False, tusk=False):
+def beast(t, l=.6, h=.5, r=.14, coat="fur", head=.1, neck=.18, tail=.3, snout=.13, woolly=False, tusk=False, sabre=False):
     """A four-legged animal, trotting to +x."""
     w = 2 * pi * t
     z = h + .015 * cos(2 * w)
@@ -154,6 +162,8 @@ def beast(t, l=.6, h=.5, r=.14, coat="fur", head=.1, neck=.18, tail=.3, snout=.1
     limb(hd, hd + V((head + snout, 0, -.05)), head * .6, C["black" if woolly else coat], head * .42)
     for s in (-1, 1):
         cyl(hd + V((-.02, s * head * .6, head * .5)), hd + V((-.05, s * head * .9, head * 1.35)), head * .3, C["black" if woolly else coat], .01, 6)
+        if sabre:
+            cyl(hd + V((head + snout * .75, s * .035, -.07)), hd + V((head + snout * .6, s * .035, -.24)), .018, C["bone"], .003, 5)
         if tusk:
             cyl(hd + V((head + snout * .7, s * .05, -.06)), hd + V((head + snout * .9, s * .08, .06)), .018, C["bone"], .003, 5)
     if tail:
@@ -183,9 +193,10 @@ def pose(coat="brown", legs="black", skirt=0.0, hood=None, skin="skin", k=1.0, l
             foot = V((s * step / 2 * k, h.y * 1.15, .06 + lift[i]))
             knee = (h + foot) / 2 + V((.06 + lift[i] * .7, 0, lift[i] * .25)) * k
         walked.append((h, knee, foot))
-        limb(h, knee, .085 * thin * k, C[legs], .065 * thin * k)
-        limb(knee, foot, .062 * thin * k, C[legs], .045 * thin * k)
-        box(foot + V((.05, 0, 0)) * k, (.24 * k, .1 * k, .09 * k), C[legs if legs == "bone" else "black"], (0, 0, 0), .02)
+        if not snake:
+            limb(h, knee, .085 * thin * k, C[legs], .065 * thin * k)
+            limb(knee, foot, .062 * thin * k, C[legs], .045 * thin * k)
+            box(foot + V((.05, 0, 0)) * k, (.24 * k, .1 * k, .09 * k), C[legs if legs == "bone" else "black"], (0, 0, 0), .02)
     hands = []
     for s, h in ((-1, left), (1, right)):
         sh, hand = neck + V((0, s * .2, -.06)) * k, neck + V(h) * k + V((0, s * .2, 0)) * k
@@ -393,7 +404,7 @@ STILL = {  # those who stay in one place
 FOLK = {
     "scaled": lambda t: man(t, "scale", "scale", .25, None, "scale", snake="jade", lean=.12),
     "scaled_jar": lambda t: man(t, "ochre", "scale", .6, None, "scale", hold="basket", snake="feather", k=.95, lean=.08),
-    "hunting_cat": lambda t: beast(t, .75, .5, .16, "spotted", .13, .12, .55, .07),
+    "hunting_cat": lambda t: beast(t, .72, .52, .20, "spotted", .15, .13, .12, .12, sabre=True),
     "townsman": lambda t: man(t, "ochre", "brown", .22, "brown", hold="sack"),
     "townswoman": lambda t: man(t, "green", "brown", .78, "wool", hold="basket", k=.94),
     "guard": lambda t: man(t, "blue", "grey", .24, "grey", hold="spear", k=1.04),

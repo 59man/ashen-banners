@@ -2585,7 +2585,7 @@ const UNITS := {
 		cls = "hero",
 		blow = "axe",
 		attack_clip = "chop",
-		skeleton = "tail",
+		skeleton = "snake",
 		feeds = 0.06,
 		abilities = ["call_the_hunt"],
 		start = { army_speed = 0.08 },
@@ -2605,7 +2605,7 @@ const UNITS := {
 		cls = "inf",
 		sub = "levy",
 		tier = 1,
-		skeleton = "tail",
+		skeleton = "snake",
 		feeds = 0.25,
 		hp = 72.0,
 		dmg = 11.0,
@@ -2629,7 +2629,7 @@ const UNITS := {
 		forms = ["wall", "spears"],
 		sub = "spear",
 		tier = 2,
-		skeleton = "tail",
+		skeleton = "snake",
 		brace = true,
 		shield = true,
 		vs = { cav = 1.35 },
@@ -2655,7 +2655,7 @@ const UNITS := {
 		cls = "inf",
 		sub = "shock",
 		tier = 2,
-		skeleton = "tail",
+		skeleton = "snake",
 		vs = { inf = 1.2 },
 		feeds = 0.45,
 		hp = 92.0,
@@ -2670,7 +2670,7 @@ const UNITS := {
 		charge = 1.6,
 		morale = 62.0,
 	},
-	"coil_guard": { # with age the legs are shed: the throne's own guard is a snake from the hips down
+	"coil_guard": { # the throne's own guard
 		name = "Coil Guard",
 		icon = "hood_great",
 		faction = "throne",
@@ -2706,7 +2706,7 @@ const UNITS := {
 		cls = "rng",
 		sub = "javelin",
 		tier = 1,
-		skeleton = "tail",
+		skeleton = "snake",
 		inflicts = "poisoned",
 		feeds = 0.3,
 		hp = 42.0,
@@ -2735,7 +2735,7 @@ const UNITS := {
 		cls = "rng",
 		sub = "bow",
 		tier = 2,
-		skeleton = "tail",
+		skeleton = "snake",
 		inflicts = "poisoned",
 		feeds = 0.3,
 		hp = 82.0,
@@ -2929,7 +2929,7 @@ const UNITS := {
 		cls = "mage",
 		sub = "healer",
 		tier = 1,
-		skeleton = "tail",
+		skeleton = "snake",
 		spell = "blood_gift",
 		hp = 40.0,
 		dmg = 36.0,
@@ -4148,9 +4148,9 @@ const GAITS := {
 }
 ## Wheel turn: metres of ground per turn of a wheel (2 pi x the wheel's radius, tools/blender/units.py `wheel`).
 const WHEEL_CIRCUMFERENCE := 2.9
-## What moves by a wave or in steps and not by a clip (`skeleton` in a troop's block, owner notes 71 and 75): metres of ground for one turn of it. A snake's body and a tail run
+## What moves by a wave or in steps and not by a clip (`skeleton` in a troop's block, owner notes 71 and 75): metres of ground for one turn of it. A snake's body runs
 ## a wave from head to tip, a spider's eight legs go in two groups (view/unit_bones.gd). Times the model's scale.
-const CREEP := { snake = 1.7, serpent = 3.4, tail = 1.8, spider = 1.6 }
+const CREEP := { snake = 1.7, serpent = 3.4, spider = 1.6 }
 
 ## A ranged shot may not cross a wall unless the shooter or its target stands on a wall-top, or the shooter has `arc`
 ## (a bow, shooting high: Hunter, Archer; not the Hexer's bolts). Arcing fire over a wall does this share of its damage.

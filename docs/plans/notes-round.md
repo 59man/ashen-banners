@@ -144,6 +144,6 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 135. The Crown stronger, its guns first: measure in full battles what each gun really does for its price, then raise the numbers and the effect of a volley. After 134.
 - [x] 136. Prices of the higher tiers down and by one rule for all factions (`cost`, `up`, `upkeep`), measured by worth in a fight for the gold. With 135.
 - [x] 140. The same gold in a higher tier is worth about as much in a fight as in tier 1; today 8 to 33 % on paper at tier 3. One work with 136.
-- [ ] 141. The Coiled Throne in the colours and patterns of snakes, less green, heads and necks of snakes instead of lizards; colour sets to choose from first. After 140.
+- [x] 141. The Coiled Throne in the colours and patterns of snakes, less green, heads and necks of snakes instead of lizards; colour sets to choose from first. After 140.
 - [x] 142. The Hunting Cat rebuilt as a sabre-toothed cat (Smilodon fatalis): teeth, heavy forequarters, short tail, its own bite. With 141.
 - [ ] 137, 138, 139. Three independent Claude agents search the finished game, changing nothing: 137 bugs in general, 138 inconsistencies in the UI, 139 playability, movement and mechanics. After 136, when the known faults are gone; findings checked, then one list for the owner.
