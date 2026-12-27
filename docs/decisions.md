@@ -1863,3 +1863,17 @@ Three agents searched the game for faults, for the UI at odds with itself and fo
 - Low now draws the 3D world at 0.7 of its size each way (`LOW_SHARP`; the interface stays sharp; the slider "3D sharpness" had been hidden because the Compatibility renderer was thought to ignore it) and works out a regiment every 2nd frame from 25 m and 300 men on.
 - First start: Low on graphics built into the processor (told by the name, `Settings.weak_chip`), else High.
 - The options say what suits the computer (`Settings.recommended`): the graphics by the chip, the battle size by a test of the processor of 0.01 s (`processor_factor`, 1.0 on the owner's desktop): the largest battle whose scripts take 22 ms a frame at most.
+
+### Measured on the laptop itself, 2026-12-27
+
+Ryzen 5 PRO 5650U, graphics in the processor, 1920x1080, on the charger in performance mode (90 degrees), the thick of a field battle:
+
+| | 460 men | 990 men | 2000 men |
+|---|---|---|---|
+| Low, frames a second | 59 | 31 | 8 |
+| scripts of a frame | 10 ms | 30 ms | 124 ms |
+| graphics chip | 10 ms | 15 ms | 24 ms |
+
+- Medium with 990 men: 17. The processor test says 1.63 (1.6 estimated), the options recommend Low and x1.0.
+- Low with 1000 men is slower than the estimate (31, not 35 to 45): below 30 frames a second every frame has to work out a whole step of the battle or more, which with 2000 men runs away. So `SCRIPT_BUDGET_MS` gives about 30 frames on the laptop, not 40.
+- The scripts take 30 of 32 ms: only a faster core for the men helps there, no graphics setting.
