@@ -277,6 +277,79 @@ static func resolve(setup: BattleSetup, rng: RandomNumberGenerator, tune := { })
 	return r
 
 
+## The end of a battle the person leaves half fought (owner note 174): who has fallen stays fallen, those who fled live and fight no more, and the men
+## still standing are calculated to the end as any battle. `setup` is what `sim` was made of; the result counts from its numbers, as a fought one's.
+## ponytail: a wounded man counts as a whole one.
+static func finish(sim: BattleSim, setup: BattleSetup, rng: RandomNumberGenerator) -> BattleResult:
+	var rest := BattleSetup.new()
+	for p in setup.get_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			rest.set(p.name, setup.get(p.name))
+	rest.sides = setup.sides.duplicate(true)
+	rest.waves = []
+	var away: Array[Dictionary] = [{ }, { }] # per side the men who fled or are running, by key
+	var fallen: Array[Dictionary] = [{ }, { }] # per side regiment id to its dead so far
+	var risen := [0, 0]
+	for i in 2:
+		var stand := { } # band to its men still fighting
+		var hero := ""
+		for u in sim.units:
+			if u.side != i or u.structure or u.summoned:
+				continue
+			if u.cls == "hero":
+				hero = u.key if not u.dead else ""
+			elif u.raised:
+				risen[i] += 0 if u.dead else 1
+			elif u.band >= 0:
+				var rid: int = sim.sides[i].bands[u.band].rid
+				if u.dead and not u.fled:
+					fallen[i][rid] = fallen[i].get(rid, 0) + 1
+				elif u.fled or u.routed:
+					away[i][u.key] = away[i].get(u.key, 0) + 1
+				else:
+					stand[u.band] = stand.get(u.band, 0) + 1
+		var regs: Array[Dictionary] = []
+		for b: int in stand:
+			regs.append({ key = sim.sides[i].bands[b].key, men = stand[b], id = sim.sides[i].bands[b].rid })
+		for w: Dictionary in sim.sides[i].waiting:
+			regs.append({ key = w.key, men = w.men, id = w.id })
+		rest.sides[i].regiments = regs
+		rest.sides[i].units = Regiments.counts(regs)
+		rest.sides[i].hero = hero
+	if not sim.gates.is_empty():
+		rest.gates = [] as Array[Dictionary]
+		if not sim.gates.any(func(g: SimUnit) -> bool: return g.dead): # one way in is open: no wall holds them up
+			rest.gates = setup.gates.duplicate(true)
+			rest.gates[0].hp = sim.gates[0].hp / GameData.GATE_HP_SCALE
+	var r := resolve(rest, rng)
+	r.duration = sim.time
+	for i in 2:
+		for key: String in away[i]:
+			r.survivors[i][key] = r.survivors[i].get(key, 0) + away[i][key]
+		var all := Regiments.counts(BattleSetup.regiments_of(setup.sides[i]))
+		if setup.sides[i].get("hero", "") != "":
+			all[setup.sides[i].hero] = 1
+		r.losses[i] = { }
+		for key: String in all:
+			var lost: int = all[key] - r.survivors[i].get(key, 0)
+			if lost > 0:
+				r.losses[i][key] = lost
+		for rid: int in fallen[i]:
+			if rid >= 0:
+				r.regiment_losses[i][rid] = r.regiment_losses[i].get(rid, 0) + fallen[i][rid]
+		r.raised[i] += risen[i] if i == r.winner else 0
+	if setup.gates.is_empty():
+		r.gate_hp = -1.0
+	elif rest.gates.is_empty():
+		r.gate_hp = 0.0
+	r.regiments = sim.result().regiments # what each did until then: damage and kills
+	for i in 2:
+		for g: Dictionary in r.regiments[i]:
+			if GameData.UNITS[g.key].cls == "hero":
+				g.lost = r.losses[i].get(g.key, 0)
+	return r
+
+
 ## How many men a side's `raise` units may bring back in a calculated battle: each raiser band its `raise.max` (a hero one
 ## band; BattleSim caps the fought sim the same way, a band a battle).
 static func _raise_cap(units: Dictionary, hero := "") -> int:

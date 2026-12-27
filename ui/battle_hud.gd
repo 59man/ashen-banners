@@ -1611,7 +1611,7 @@ func _build_help() -> void:
 	_help_continue = UiTheme.button(row, "Continue", Vector2(320, 48))
 	var leave := UiTheme.button(
 		row,
-		"Leave unfought" if Battle.in_campaign() else "Leave the battle",
+		"Leave, calculate the rest" if Battle.in_campaign() else "Leave the battle",
 		Vector2(340, 48),
 	)
 	var options := UiTheme.button(row, "Options", Vector2(200, 48))
@@ -1649,7 +1649,7 @@ func _build_help() -> void:
 	leave.pressed.connect(
 		_leave_ask.open.bind(
 			"Leave the battle?",
-			"The battle is dropped" + (" unfought; the campaign takes it as not fought." if Battle.in_campaign() else "."),
+			"The rest is calculated from the men who still stand. The fallen stay fallen." if Battle.in_campaign() else "The battle is dropped.",
 			"Leave",
 			"No",
 			_battle.leave,

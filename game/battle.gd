@@ -1446,6 +1446,9 @@ func leave() -> void:
 		return
 	left = true
 	Engine.time_scale = 1.0
+	if in_campaign() and not over and last_result == null and CampaignScene.current != null: # left half fought: the rest is calculated (owner note 174)
+		last_result = AutoResolve.finish(sim, last_setup, CampaignScene.current.rng)
+		CampaignScene.current.sync_rng()
 	var scene := return_scene
 	return_scene = MENU_SCENE
 	if scene != CampaignScene.CAMPAIGN_SCENE:

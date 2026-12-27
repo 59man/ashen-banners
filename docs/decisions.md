@@ -1877,3 +1877,13 @@ Ryzen 5 PRO 5650U, graphics in the processor, 1920x1080, on the charger in perfo
 - Medium with 990 men: 17. The processor test says 1.63 (1.6 estimated), the options recommend Low and x1.0.
 - Low with 1000 men is slower than the estimate (31, not 35 to 45): below 30 frames a second every frame has to work out a whole step of the battle or more, which with 2000 men runs away. So `SCRIPT_BUDGET_MS` gives about 30 frames on the laptop, not 40.
 - The scripts take 30 of 32 ms: only a faster core for the men helps there, no graphics setting.
+
+## Assault button, resource lists, hiring, turning about, leaving a battle (notes 170 to 174), 2026-12-27
+
+- 170: a siege's button says "Assault in 4 turns" until two ladders stand (`Campaign.ladder_eta(city, upto)`), instead of being dead without a word.
+- 171: pointing at gold, food or the faction's own resource opens a list: a row for each town (with its buildings), camp, army and garrison, the sum of a turn, and what refilling costs besides (`Ledger`, `LedgerTip`). The rows make exactly the figure on the bar.
+- 172: two buttons under every hiring card: the whole regiment for its full price, or a part (a third, `Campaign.part_men`; fewer when the gold ends before) that fills up turn by turn. Machines come whole.
+- 173: a regiment told to face about (over 100 degrees, `Formations.TURN_ABOUT`) takes its new front man by man, each the nearest place; before it swung round its middle: a line of 60 took 17.3 s for 25 m and its last man walked 160 m, now 4.2 s and 25 m. A line over 24 files
+  wheels no faster than its outer men run (`WHEEL_PACE`), so it stays straight: up to 10 m out of line before, 4 now, and no slower (90 degrees 9.8 to 8.8 s).
+- 174: leaving a campaign battle no longer leaves it unfought: the fallen stay fallen, who fled lives, the men still standing are calculated to the end (`AutoResolve.finish`). Left at 20 to 150 s in 17 battles, field and siege, the calculation named the winner of the fight every time; its losses are mostly higher than those of
+  the battle fought out, as in every calculated battle. A wounded man counts as a whole one.
