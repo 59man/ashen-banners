@@ -1713,3 +1713,30 @@ Five battles each (`tests/siege_balance.gd`):
 
 One ram alone on a level 1 gate: 55 s; one mangonel on one wall section: 32 s; a Colossus on the gate: 47 s. The old target `gate_time` (men alone through a gate in 30 to 120 s) is
 dropped: without a ram a gate is meant to hold.
+
+## The Coiled Throne (note 71), 2026-12-27
+
+- Owner: cannibals from the depths of the jungle, mostly snake hybrids; common troops and spider riders have legs, a snake's head, scales and a tail, elites and heroes a snake's lower body; real towns with stepped stone pyramids. Being cannibals
+  does three things: they heal by eating the fallen in battle (`feeds`; one body feeds one man, no bones, machines or called creatures), captives are their food and their resource on the campaign map, and every meal takes morale from living foes within 10 m
+  (`FEAST_FEAR` 0.6). New rules in data: `sure_foot` (woods and marsh do not slow), poison and webs through `inflicts`, `impact` (a troop's own weight in a charge).
+- 13 troops, 2 mages, 4 heroes, towns, menu, end scenes and five music tracks of their own.
+- Light animals shook regiments like knights' horses and ended battles in 62 to 93 s: `impact` is 0.3 for the Hunting Cat, 0.8 Spider Rider, 0.6 Brood Rider (cavalry 1.0). At equal gold (24680 to 24960) and a hero each the Throne then won 5 of 8 battles in 74 to 214 s.
+- Until note 75 the bodies move as stiff parts with a wave in the shader (`GameData.CREEP`).
+
+## Prices, mages and hordes (note 29), 2026-12-27
+
+Every line troop met seven common foes at equal whole price from both sides (`tests/price_check.gd`), read within its class only. Clear outliers corrected:
+
+| Troop | Change |
+|---|---|
+| Dearer | Musketeer 42 to 50, Pikeman 22 to 25, Buckler Man 22 to 28, Zealot 25 to 28, Fangling 21 to 23, Hunting Cat 20 to 26, Thing from the Well 320 to 400 |
+| Cheaper | Mortar 260 to 225, Ember Censer 190 to 160, Spider Rider 46 to 42; promotions: Hunter 35 to 28, Charger to Barrow Rider 70 to 55, Gorehorn 70 to 60, Flagellant 60 to 45 (each the next step after it) |
+| Weaker | Bone Spear 90 to 76 hp, 13 to 11 dmg |
+| Stronger | Ghoul Hound 70 to 95 hp, 13 to 16 dmg; Axe-lord 200 to 220 hp; Pyre Warden 110 to 130 hp, 24 to 27 dmg; Ashguard, Flagellant, Chained Penitent and Antler Warden 8 to 10 hp more |
+
+- Mages, 12 of them with 120 Spearmen against Spearmen of the same gold (`tests/mage_check.gd`, wins of 5, target 3 or 4), before and after: ash storm 0 and 4, blind 0 and 3, evil dream 0 and 3, quick match 0 and 3, bind horror 0 and 3, blood gift 1 and 4,
+  repair 0 and 2, grave fire 5 and 3. Rot still wins 5 of 5 though its blow went from 250 to 90 and its weakening from x1.4 to x1.3; ember mend still 0 of 5 though it heals five for 60 instead of three for 25 at a lower price. Both stay open for his playtest.
+- The Kin died out in 11 of 18 computer campaigns. Causes: a horde had no gold without a raid, eight regiments were its limit for good and rams filled them, and the Pens' promotion did nothing. Now the Den earns 90 / 150 / 220 gold a turn, Pens promote,
+  a camp sends out a second horde (`Campaign.split_horde`, 200 gold, one horde a Den level) and the computer takes at most two engines or giants. After: none of 12 died out, 592 men on turn 80 (79 before).
+- The Hollow Host stood at 7300 men on turn 80. Its strongest town binds in full and every other a quarter (`BINDING_REST`), a graveyard gives 14 / 24 / 36 bones (20 / 40 / 70), a town 12 (20): now 3100, and Ghouls are worth less than half a Spearman.
+  It still wins most decided campaigns (6 of 8). In these runs the person's faction is played by a very passive bot, so its numbers say little.
