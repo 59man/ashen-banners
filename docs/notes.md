@@ -64,3 +64,13 @@ Added 2026-12-27, the owner on the campaign music:
 - [ ] **155. `campaign_music_cult`: "at 20 s mark it has some high pitch sound".** Look at the spectrogram round 0:20 and remove the sound, or make the track anew.
 - [ ] **156. The factions must sound different from one another** ("generaly the music all sound to simmilart faction to faction", "make the music generaly more diverese between factions"). For campaign and battle: the Beasts "something more tribal like drums"; the Crown like "Conquest of Paradise" (149); the Dead pipe organs (143, 150). For the Humans, the Cult and
   the Throne he named nothing: a sound of its own for each is to be proposed before anything is made. Likely cause: nearly every order says "played by a live symphony orchestra" with horns, trombones and timpani. The rule in the skill against drum words has to be tried again for the Beasts: hand drums, frame drums and log drums, no modern drum kit.
+
+Added 2026-12-27, the owner on the sound effects:
+
+- [ ] **157. `wind_loop`: "needs to bec hanges to osund like the wind sound".** Look-up: it was ordered as storm wind with heavy rain and is only 5 s long; `wind.ogg` (steady wind over open land, 20 s) is the other wind in the game. Taken as: it must sound like real wind, as `wind.ogg` does, without the rain in it.
+- [ ] **158. `arrow_rain_1`: "change sound like clown flute not rain of arrows".** Look-up: mixed from 60 arrow hits and a generated whistle at the start; the whistle is most likely the flute. Many short hisses of arrows in the air, then the hits.
+- [ ] **159. `whirl_1`: "sound aslo weird need to be changed".** Look-up: 1.1 s, ordered as a great sword swung in a circle, then metal hits.
+- [ ] **160. `frost_1`: "changed to osund more like ice forst".** Look-up: 1.9 s of cold wind and glassy crackle; more cracking ice, less wind.
+- [ ] **161. `tentacles_1`: "does nto osund kike tentacltels hitting".** Look-up: ordered as tentacles that burst out of the earth; there is no blow in it. Heavy wet slaps and lashes against bodies and ground.
+- [ ] **162. More moving sounds on the battlefield** ("fro battflieds more sound like moving machinery cannos and also moving spiders and snakes"). Look-up: only horses have a sound for moving (`hooves_loop`). New loops, heard near such troops while they move: machines (creaking wood, wheels, chains; the Boiler Wagon with steam), guns
+  on their carriages, spiders (many quick hard legs), snakes (scales sliding over earth and grass, a hiss). "cannos" can also mean the shots; those exist, so ask if he meant them.
