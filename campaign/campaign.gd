@@ -1915,10 +1915,13 @@ func _walk(army: int, to: Vector2i, foe: int) -> Dictionary:
 
 ## The foe army id that starts a field battle this step, -1 for none: the mover stands within Chebyshev 1 of its
 ## `target_army` (a following order), or of a foe army standing on the destination cell (a plain cell; a city is entered
-## to besiege it, not met in the field).
+## to besiege it, not met in the field; so is an army that stands in its own town).
 func _contact(a: Dictionary, dest: Vector2i, foe: int, follow: bool) -> int:
 	if follow and army_index(foe) >= 0 and _cheb(a.cell, state.armies[army_index(foe)].cell) <= 1:
-		return foe
+		var in_town := state.city_at_cell(state.armies[army_index(foe)].cell)
+		if in_town < 0 or state.cities[in_town].owner != state.armies[army_index(foe)].faction:
+			return foe
+		return -1 # it holds its own town: the mover goes on into it, a fight for the town (_approach_city), not one in the field that leaves the town as it was
 	if state.city_at_cell(dest) >= 0:
 		return -1
 	for id in state.armies_on(dest):

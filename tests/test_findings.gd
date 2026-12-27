@@ -6,8 +6,17 @@ const CHARGE := BattleSim.Order.CHARGE
 
 
 ## Two armies with no hero on bare flat ground, every side ordered by hand.
-static func duel(a: Dictionary, b: Dictionary, fa := "humans", fb := "dead", weather := "clear") -> BattleSim:
-	var sides: Array[Dictionary] = [{ faction = fa, controller = "human", units = a, hero = "" }, { faction = fb, controller = "human", units = b, hero = "" }]
+static func duel(
+	a: Dictionary,
+	b: Dictionary,
+	fa := "humans",
+	fb := "dead",
+	weather := "clear",
+) -> BattleSim:
+	var sides: Array[Dictionary] = [
+		{ faction = fa, controller = "human", units = a, hero = "" },
+		{ faction = fb, controller = "human", units = b, hero = "" },
+	]
 	var st := Presets.built(sides, "plain", { }, 1)
 	st.sides[1].controller = "human" # Presets.built gives a person one side at most
 	st.terrain.clear()
@@ -73,7 +82,10 @@ func test_a_regiment_that_rallies_waits_for_an_order() -> void:
 	T.ok(sim.sides[0].bands[0].order != CHARGE, "the attack is over")
 	var at := mean(sim, 0)
 	run(sim, 10.0)
-	T.ok(mean(sim, 0).distance_to(at) < 12.0, "it forms up where it is (%.0f m)" % mean(sim, 0).distance_to(at))
+	T.ok(
+		mean(sim, 0).distance_to(at) < 12.0,
+		"it forms up where it is (%.0f m)" % mean(sim, 0).distance_to(at),
+	)
 
 
 func test_mounted_shooters_keep_away_as_one_regiment() -> void:
@@ -98,7 +110,10 @@ func test_no_defender_has_his_place_inside_a_house() -> void:
 	var g := sim.nav_for(sim.defender)
 	var inside := 0
 	for u in sim.units:
-		if u.side == sim.defender and not u.dead and not u.structure and not u.on_wall and u.cls != "hero" and u.rank < 0 and g.is_blocked(u.slot):
+		if (
+			u.side == sim.defender and not u.dead and not u.structure and not u.on_wall
+			and u.cls != "hero" and u.rank < 0 and g.is_blocked(u.slot)
+		):
 			inside += 1
 	T.eq(inside, 0, "every place is on open ground")
 
@@ -108,7 +123,10 @@ static func game(kind: String) -> Campaign:
 
 
 static func army_of(c: Campaign, f: int) -> Dictionary:
-	return c.state.armies.filter(func(x: Dictionary) -> bool: return x.faction == f)[0]
+	return c.state.armies.filter(
+		func(x: Dictionary) -> bool:
+			return x.faction == f,
+	)[0]
 
 
 static func town_of(c: Campaign, f: int) -> int:
@@ -161,7 +179,10 @@ func test_a_won_field_battle_on_a_town_does_not_put_the_army_inside() -> void:
 			if c.state.pending_battle.is_empty():
 				continue
 			c.auto_resolve()
-			T.ok(c.state.armies[c.army_index(mine.id)].cell != ct.cell, "it stands before the town, whose garrison is untouched")
+			T.ok(
+				c.state.armies[c.army_index(mine.id)].cell != ct.cell,
+				"it stands before the town, whose garrison is untouched",
+			)
 			return
 	T.ok(false, "no town for the battle")
 
@@ -169,7 +190,9 @@ func test_a_won_field_battle_on_a_town_does_not_put_the_army_inside() -> void:
 func test_coal_spent_after_a_march_does_not_make_the_march_free() -> void:
 	var c := game("crown")
 	var a := army_of(c, 0)
-	a.regiments.append_array(c.state.new_regiments({ "ribauldequin": Regiments.size_of("ribauldequin") }))
+	a.regiments.append_array(c.state.new_regiments(
+			{ "ribauldequin": Regiments.size_of("ribauldequin") }
+		))
 	c.state.factions[0].coal = c.coal_need(0) + 1
 	a.points = c.army_points(a)
 	a.fresh = a.points
@@ -190,3 +213,33 @@ func test_the_beaten_do_not_flee_into_a_besieged_town() -> void:
 	a.cell = c.state.cities[home].cell + Vector2i(6, 0)
 	c._retreat([a.id], [foe.id])
 	T.ok(a.cell != c.state.cities[home].cell, "not through the besiegers' lines")
+
+
+## Owner note 166: the town had no garrison, only an army in it; a click on that army was a field battle, and the won town stayed the foe's.
+func test_an_army_attacked_in_its_own_town_is_fought_for_the_town() -> void:
+	for wall in [0, 1]:
+		var c := game("humans")
+		var i := town_of(c, 1)
+		var town: Dictionary = c.state.cities[i]
+		town.buildings.wall = wall
+		town.garrison_regiments.clear()
+		var foe := army_of(c, 1)
+		foe.regiments.assign(c.state.new_regiments({ "swarm": 30 }))
+		foe.cell = town.cell
+		var mine := army_of(c, 0)
+		mine.regiments.assign(c.state.new_regiments({ "knight": 200, "spearman": 300 }))
+		var beside := c.grid.circle(town.cell, 1.0).filter(
+			func(x: Vector2i) -> bool:
+				return x != town.cell and c.grid.cost(x) < INF,
+		)
+		mine.cell = beside[0]
+		mine.points = c.army_points(mine)
+		var id: int = mine.id
+		var out := c.attack_army(id, foe.id)
+		if wall == 1:
+			T.eq(out.get("kind"), "siege_started", "a walled town is besieged")
+			continue
+		T.eq(c.state.pending_battle.get("kind"), "siege", "a fight for the town")
+		c.auto_resolve()
+		T.eq(town.owner, 0, "the winner holds it")
+		T.eq(c.state.armies[c.army_index(id)].cell, town.cell, "and stands in it")
