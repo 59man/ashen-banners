@@ -10,7 +10,7 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 - **2026-12-27, evening: notes 127 to 136 and 140 to 142 are built and on `main`** (full self-check: 2116 passed, 4 tests with old prices in them corrected after it and passed). Guns fell men, higher tiers cost
   less, the Coiled Throne are legless snakes in three colourings, the Hunting Cat is a sabre-tooth. 137 to 139 have searched: 33 findings, all corrected since. The owner chose the mix of snake colours.
 - **His to decide or judge:** the open mages (rot too strong, ember mend too weak) and the Hollow Host's strength (`docs/decisions.md`, prices).
-- **2026-12-27, night: the 33 findings and notes 163 to 166 are built and on `main`** (not pushed; full self-check of the findings: 2131 passed, 0 failed; `docs/decisions.md`, "The 33 findings"; tests in `tests/test_findings.gd`).
+- **2026-12-27, night: the 33 findings and notes 163 to 166 are built and on `main`** (not pushed; full self-check of the findings: 2131 passed, 0 failed; of 163 to 165: seven test files with old numbers corrected after it and passed; `docs/decisions.md`, "The 33 findings"; tests in `tests/test_findings.gd`).
 - **NEXT, in this order:**
   1. **Music, notes 143 to 156.** A sound of its own for each faction (156, his wishes for all six are there), then the tracks. Four tracks stay: `campaign_music_2`, `_3`, `_throne`, `_dead_2`.
   2. **Sound effects, notes 157 to 162**, with a sound of its own for every creature and machine, shots too (162).

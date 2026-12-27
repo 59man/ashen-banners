@@ -26,6 +26,7 @@ const COUNT_FONT := 20
 const TITLE_FONT := 14 # the one text under 18: a name under its picture, "Crossbowman" on a card six to a row (16 px at 1600x900)
 const COIN := 20.0 # the coin of the price line
 const TALLY_H := 21.0 # a line of set_tally
+const TALLY_ICON := 13.0
 const LOSS_H := 28.0 # the extra height of the loss line, and of the price line
 const TAB := Vector2(26, 26) # the control-group tab in the top-left corner
 const TAB_FONT := 18
@@ -337,7 +338,7 @@ func set_tally(damage: float, kills: int) -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		l.add_theme_font_override("font", UiTheme.font("bold"))
-		l.add_theme_font_size_override("font_size", 15)
+		l.add_theme_font_size_override("font_size", 18)
 		l.add_theme_color_override("font_color", UiTheme.INK)
 		add_child(l)
 		_tally.append(l)
@@ -551,8 +552,8 @@ func _layout() -> void:
 	if _boned: # the bone price has a line of its own under the coin's
 		extra += LOSS_H
 	for i in _tally.size():
-		_tally[i].position = Vector2(TALLY_H + 2.0, b.y - 4.0 + extra + i * TALLY_H)
-		_tally[i].size = Vector2(b.x - TALLY_H - 7.0, TALLY_H)
+		_tally[i].position = Vector2(0.0, b.y - 6.0 + extra + i * TALLY_H)
+		_tally[i].size = Vector2(b.x - 5.0, TALLY_H)
 	if not _tally.is_empty():
 		extra += _tally.size() * TALLY_H
 	custom_minimum_size = b + Vector2(0, extra)
@@ -631,7 +632,7 @@ func _draw() -> void:
 	if group_number > 0:
 		draw_rect(Rect2(BORDER, BORDER, TAB.x, TAB.y), Ink.INK)
 	for i in _tally.size():
-		InkIcons.draw(self, Rect2(4.0, _tally[i].position.y + 3.0, TALLY_H - 5.0, TALLY_H - 5.0), ["sword", "skull"][i], Ink.INK)
+		InkIcons.draw(self, Rect2(3.0, _tally[i].position.y + 7.0, TALLY_ICON, TALLY_ICON), ["sword", "skull"][i], Ink.INK)
 	if _priced:
 		Ink.symbol(self, Rect2(5, b.y + 2, COIN, COIN), "coin")
 	if _boned:

@@ -1206,7 +1206,7 @@ static func _traits_help() -> String:
 			parts.append("braced against a charge into its front even while walking")
 		if d.get("shield", false):
 			parts.append("arrows into its front do x%.1f damage (not stacked with a shield wall)" % GameData.SHIELD_RANGED_IN)
-		for c: String in d.get("vs", { }):
+		for c: String in d.get("vs", { }) if d.cls != "hero" else { }: # a hero's stand on his own card: 25 heroes would fill the page
 			parts.append("x%.2f damage against %s" % [d.vs[c], GameData.GROUP_NAMES[c]])
 		if d.get("cleave", 1) > 1:
 			parts.append("each blow hits up to %d foes in front of it" % d.cleave)
