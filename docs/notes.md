@@ -30,6 +30,6 @@ Added 2026-12-24 ("do every note, in order"):
 
 - [x] **78. Music: he has listened (2026-12-27); his judgement is 143 to 156.** 21 weak tracks were made anew and five for the Coiled Throne added (2026-12-27); every line in `assets/sounds/SOURCES.txt` says "not yet heard by the owner". What he does not like is remade with the skill `game-music`.
 
-- [ ] **78, 143 to 162. Music and sounds: he has to listen.** Everything made on 2026-12-27 (`docs/decisions.md`, "Music by faction" and "Sounds of their own") is unheard: `tools/hear_new.sh`. What he does not like is remade.
-  Still open in them: battle music for the Throne that is mysterious (156: the new take was no better than the old), and a second organ piece for the Dead (143).
+- [x] **143 to 156. Music: he has heard it, "music for now is fine"** (2026-12-27). Left for later, only if he asks: battle music for the Throne that is mysterious, a second organ piece for the Dead.
+- [ ] **157 to 162. Sound effects: he has to listen** (`tools/hear_new.sh`; `docs/decisions.md`, "Sounds of their own"). What he does not like is remade.
 - [ ] **168. Playable on the owner's laptop at low settings** ("i want so even my lapton could run on low setting on managle fps count"; he means a manageable frame rate; the desktop barely holds 60). Look-up: HP EliteBook 845 G8, Ryzen 5 PRO 5650U with its built-in graphics. The desktop's Radeon 610M (weaker graphics) is the stand-in: 1000 men, 1920x1080, Low 45, Medium 22, High 20 frames a second.
