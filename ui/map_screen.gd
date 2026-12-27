@@ -203,6 +203,7 @@ func refresh() -> void:
 	var econ := CampaignData.economy(c.faction_kind(cur))
 	_bar_gold.text = str(f.gold)
 	_var_income(cur, f)
+	LedgerTip.over(_stat_slot.gold, "Gold", _stat_words("gold"), func() -> Dictionary: return Ledger.gold(c, cur))
 	for key: String in RESOURCES:
 		if not econ.get(key, false):
 			continue
@@ -211,6 +212,7 @@ func refresh() -> void:
 			continue
 		if key == "food":
 			label.text = str(roundi(c.support(cur)))
+			LedgerTip.over(_stat_slot.food, "Food", UiTheme.upkeep_tip(c, cur), func() -> Dictionary: return Ledger.food(c, cur))
 			continue
 		label.text = str(c.store(cur))
 		var due := c.resource_due(cur)
@@ -223,6 +225,7 @@ func refresh() -> void:
 		_stat_slot[key].tooltip_text = "%s\nNext turn: %d gained, %d %s, %d for refilling." % [
 			_stat_tip(key), c.resource_income(cur), due, "burnt if all machines march" if key == "coal" else "eaten" if key in ["meat", "captives"] else "used", refill,
 		]
+		LedgerTip.over(_stat_slot[key], key.capitalize(), _stat_words(key), func() -> Dictionary: return Ledger.store(c, cur))
 	_refresh_view()
 	_sync_marks()
 	_update_panels()
@@ -863,6 +866,13 @@ func _build_stat_slots(row: HBoxContainer) -> void:
 			_bar_gold = label
 			_bar_income = label.get_parent().get_node("Income") as Label # green income beside the number
 			_bar_income.mouse_filter = Control.MOUSE_FILTER_STOP # a Label ignores the pointer, and then shows no tooltip
+
+
+## _stat_tip without the resource's name in front, for the list that bears it as its title.
+func _stat_words(key: String) -> String:
+	var t := _stat_tip(key)
+	t = t.substr(t.find(": ") + 2)
+	return t[0].to_upper() + t.substr(1)
 
 
 ## The tooltip (resource name on hover) of a stat slot.

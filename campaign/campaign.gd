@@ -2110,7 +2110,7 @@ func ladders(city: int) -> int:
 ## When the next ladder comes: `per_turn` ladders a round (the besiegers' troops now x LADDER_POINTS over LADDER_COST,
 ## the same sum `_siege_round` adds) and `turns` rounds until the next one is built, with the siege attrition of each
 ## round; -1 when none are coming (no siege, no men, or every ladder spot of the layout has one).
-func ladder_eta(city: int) -> Dictionary:
+func ladder_eta(city: int, upto := -1) -> Dictionary:
 	var s := siege_of(city)
 	if s.is_empty():
 		return { per_turn = 0.0, turns = -1 }
@@ -2119,7 +2119,7 @@ func ladder_eta(city: int) -> Dictionary:
 		men += ladder_men(Regiments.counts(state.armies[army_index(id)].regiments))
 	var points := men * CampaignData.LADDER_POINTS
 	var spots: int = CityLayouts.BY_SIZE[state.cities[city].size].ladders_max
-	var done := floori(s.ladder_points / CampaignData.LADDER_COST)
+	var done := maxi(floori(s.ladder_points / CampaignData.LADDER_COST), upto - 1)
 	if points <= 0.0 or done >= spots:
 		return { per_turn = points / CampaignData.LADDER_COST, turns = -1 }
 	# The rounds as _siege_round plays them: count the men, then attrition takes its share.
@@ -3358,19 +3358,31 @@ func income(faction: int) -> int:
 	var set := CampaignData.buildings_of(kind)
 	for c: Dictionary in state.cities:
 		if c.owner == faction:
-			var city_gold := CampaignData.CITY_INCOME
-			for key: String in set:
-				var b: Dictionary = set[key]
-				if b.has("income"):
-					city_gold += int(b.income[c.buildings.get(key, 0)])
-			if int(c.get("raided_by", -1)) >= 0: # a raided town pays its raider (phase 8 Part 3 Task 2)
-				city_gold = floori(city_gold * (1.0 - CampaignData.RAID_INCOME_CUT))
-			gold += city_gold
+			gold += city_gold(c, set)
 	for a: Dictionary in state.armies: # a horde's camps earn too
 		if a.faction == faction:
-			for key: String in a.get("camp", { }).get("buildings", { }):
-				gold += int(set[key].get("income", [0, 0, 0, 0])[a.camp.buildings[key]])
+			gold += camp_gold(a, set)
 	return roundi(gold * pressure(faction))
+
+
+## What the town `c` gives each round, `set` its owner's buildings (CampaignData.buildings_of).
+func city_gold(c: Dictionary, set: Dictionary) -> int:
+	var n := CampaignData.CITY_INCOME
+	for key: String in set:
+		var b: Dictionary = set[key]
+		if b.has("income"):
+			n += int(b.income[c.buildings.get(key, 0)])
+	if int(c.get("raided_by", -1)) >= 0: # a raided town pays its raider (phase 8 Part 3 Task 2)
+		n = floori(n * (1.0 - CampaignData.RAID_INCOME_CUT))
+	return n
+
+
+## What the camp of army `a` gives each round; 0 for an army without one.
+func camp_gold(a: Dictionary, set: Dictionary) -> int:
+	var n := 0
+	for key: String in a.get("camp", { }).get("buildings", { }):
+		n += int(set[key].get("income", [0, 0, 0, 0])[a.camp.buildings[key]])
+	return n
 
 
 ## The computer's income factor (Ruling 11, design 8): 1 for a person's faction and before AI.pressure_turn, then

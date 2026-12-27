@@ -1541,6 +1541,9 @@ func _upkeep_text() -> String:
 	if owner < 0:
 		return ""
 	_bar_upkeep.tooltip_text = UiTheme.upkeep_tip(c, owner)
+	for l: Label in [_bar_gold, _bar_upkeep]:
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		LedgerTip.over(l, "Gold", _bar_upkeep.tooltip_text, func() -> Dictionary: return Ledger.gold(c, owner))
 	if _bones() >= 0:
 		_bar_upkeep.add_theme_color_override(
 			"font_color",
@@ -1567,6 +1570,8 @@ func _show_store() -> void:
 	_bar_store_icon.kind = MapScreen.RES_SYMBOL[key]
 	_bar_store_icon.queue_redraw()
 	_bar_store.text = "%s %d (%+d)" % [key.capitalize(), c.store(_owner()), c.store_change(_owner())]
+	_bar_store.mouse_filter = Control.MOUSE_FILTER_PASS
+	LedgerTip.over(_bar_store, key.capitalize(), "", func() -> Dictionary: return Ledger.store(c, _owner()))
 
 
 ## The bones the place's owner holds; -1 when its economy has none (its bar shows gold and upkeep alone). Phase 8 Part 2.
