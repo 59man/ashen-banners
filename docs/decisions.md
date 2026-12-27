@@ -1908,6 +1908,6 @@ Four generated medium maps, all factions computer-played, 40 turns. Before: 12 a
 - 187: the Navigator (key `navigator`, so saves load) is the Sharpshooter: a musket that reaches 90 m, as far as a tower, one shot every 4.5 s, loaded again before each (clip `rifle`, the musketeers' motion in 4.4 s instead of 7.8), a hanger within 9 m. With a damage of 560 he won 8 of 18 against the
   other three heroes (`tests/hero_check.gd`, target at most 60 %); with 790 and 95 m 9 of 12.
 - The computer counted a foe hero's gun or bow in "do they outshoot us?" but not its own hero's (`SideAI._field`). One shooting hero made a whole army believe it was outranged and walk into the muskets: even a Sharpshooter who did no harm won 4 of 4. Troops only now, on both sides. The Ranger went
-  from 4 to 12 of 16 by it, over the target; his damage was the owner's order, so it stays until he has judged it.
+  from 4 to 12 of 16 by it, over the target; so the owner had him weakened a little: `dmg` 165 (150 before note 186, 210 by it) wins 10 of 16.
 - 188: a shooter on foot who moves faster than `SHOOT_STILL` (1 m/s) does not fire; he goes on loading. Riders and a hero steered by hand still shoot on the move.
 - For note 183: a computer hero never uses his army call ("Pike and shot", "Full steam") on Easy and Normal (`AI_LEVELS.ability_bands` 0), only his aimed skills.
