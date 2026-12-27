@@ -12,6 +12,7 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 - **His to decide or judge:** the open mages (rot too strong, ember mend too weak) and the Hollow Host's strength (`docs/decisions.md`, prices).
 - **2026-12-27, night: the 33 findings and notes 163 to 166 are built and on `main`** (not pushed; full self-check of the findings: 2131 passed, 0 failed; of 163 to 165: seven test files with old numbers corrected after it and passed; `docs/decisions.md`, "The 33 findings"; tests in `tests/test_findings.gd`).
 - **2026-12-27, late: notes 143 to 162 (music and sounds) are built and on `main`** (full self-check with the sounds: 2136 passed, 0 failed; the music files came after it, their test passes). `tools/hear_new.sh` plays what is new.
+- **2026-12-27, night: note 167 (speed) is built and on `main`** (`docs/decisions.md`, "Speed"; full self-check 2137 passed, one corrected after it). Stutters a third shorter, the average hardly better: GDScript is the limit. A C++ module for the men would be the next leap; his decision.
 - **NEXT:** he listens and plays; what he does not like is remade. No other note is open but the two bits in `docs/notes.md`. Pushed to GitHub on 2026-12-27 with his yes; the next push needs a new one.
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.
 - **The desktop crashed at 01:43 on 2026-12-26** because the music tool filled the graphics card (no restart of the computer). Such jobs run through `tools/gpu_guard.sh` now (`docs/tools.md`).
@@ -23,6 +24,7 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 - From the audit of 2026-12-20, not done: OPT-03 (changes results), OPT-08 (a snapshot for `SideAI`, big rebuild), a click on a foe's banner.
 - A dark round patch on the ground under very big single troops (Great Serpent, Temple Ape), harder than any shadow (seen 2026-12-27; `main` had it before).
 - Not covered by the searches of 2026-12-27: sieges fought by mouse, the siege screen, most options, the tutorial, saving and loading through the screens, spear and shield wall by mouse, high ground, many campaign turns by hand.
+- The scripted town defence (`--preset=defence --seed=1`) runs to the 900 s limit: about 10 riders of the Dead stay outside and never get in, nobody goes out to them (seen 2026-12-27, older than that).
 - Seen in November, not checked since: Hexers and other flat shooters can stand in the gate's cells.
 
 ## Not judged by anyone yet

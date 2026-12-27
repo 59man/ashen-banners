@@ -449,6 +449,7 @@ func step() -> void:
 		prof_us.orders += t2 - t1
 		prof_us.move += t3 - t2
 	_rethink = false
+	_fresh.clear()
 	time += STEP
 	_step_index += 1
 
@@ -1601,7 +1602,6 @@ func _orders_phase() -> void:
 			s.ability_waits[k] = maxf(s.ability_waits[k] - STEP, 0.0)
 	var every := _step_index % _ai_steps == 0
 	var at_once := _orders_dirty # a person's order, or what happened on the field
-	_fresh.clear()
 	for s in sides:
 		if s.controller == "ai" and (every or _ai_due.has(s.index)):
 			var was := { }
