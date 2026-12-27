@@ -38,3 +38,4 @@ If the same fault comes back, do not add a second line: the old one was not chec
 - Spider legs all stepping together, or a body that bobs with every step.
 - A snake that slides as one stiff piece, or whose wave runs without the body moving forward.
 - Hit-stop through `Engine.time_scale`: it stops the whole battle and fights with the 1x / 2x button.
+- A man on foot never walks and shoots at once: he stops, aims, fires and reloads standing (note 188, musketeers, 2026-12-27).

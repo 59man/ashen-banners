@@ -175,3 +175,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 185. More different death sounds, quieter. After 183.
 - [ ] 186. Heroes hit 40 % harder. After 181, before 183 measures the computer.
 - [ ] 187. The Navigator becomes a sharpshooter with a musket. With 186.
+- [ ] 188. Musketeers stand to shoot. Next after 180/181 are merged, with 185 to 187.
