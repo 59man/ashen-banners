@@ -171,3 +171,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 181. The computer factions take empty towns and fight one another more. After 180.
 - 182. The rewrite in Rust: not in this round, a later session.
 - [ ] 183. Test the computer on every difficulty, campaign and battle, with numbers. Straight after 181 (he calls it a pretty big problem).
+- [ ] 184. Riders of the Coiled Throne with a serpent body instead of legs. After 178, with the Blender work of 179.
