@@ -486,23 +486,6 @@ static func castle(ci: CanvasItem, base: Vector2, level: int, colour: Color, see
 	return bounds
 
 
-## The siege mark: a camp of the besiegers' tents (cloth in `colour`) pitched on both sides of a city's plate (its
-## castle and name). Returns the tent bases, so a test can see where they stand.
-static func siege_mark(ci: CanvasItem, plate: Rect2, colour: Color, seed := 0) -> PackedVector2Array:
-	var bases := PackedVector2Array()
-	for side in [-1.0, 1.0]:
-		var x: float = plate.position.x - 4.0 if side < 0.0 else plate.end.x + 4.0
-		for k in 3:
-			var base := Vector2(x + side * (6.0 + (k % 2) * 16.0), plate.end.y - 10.0 - k * 22.0)
-			bases.append(base)
-			var tent := PackedVector2Array([base + Vector2(-13, 0), base + Vector2(0, -20), base + Vector2(13, 0)])
-			ci.draw_colored_polygon(tent, colour.lightened(0.1))
-			outline(ci, tent, 2.0, INK, seed + k * 7 + int(side + 2.0))
-			ci.draw_colored_polygon(PackedVector2Array([base + Vector2(-4, 0), base + Vector2(0, -9), base + Vector2(4, 0)]), INK)
-			line(ci, PackedVector2Array([base + Vector2(0, -20), base + Vector2(0, -27)]), 2.0, INK, seed + k)
-	return bases
-
-
 static func _merlons(ci: CanvasItem, p: Rect2, fill: Color, seed: int) -> void:
 	var n := maxi(2, int(p.size.x / 7.0))
 	var mw := p.size.x / (2 * n - 1)

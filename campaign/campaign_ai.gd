@@ -109,6 +109,9 @@ static func _horde_order(c: Campaign, faction: int, id: int, a: Dictionary) -> v
 	if a.regiments.size() >= CampaignData.ARMY_LIMIT: # full: better troops first, then a second horde
 		did = _horde_promote(c, faction, a) or did
 		did = c.split_horde(id) >= 0 or did
+	if not did and target == Campaign.NO_CELL and a.regiments.size() >= CampaignData.HORDE_LOOK: # nothing to hire now, nobody known to fight, and strong
+		_move_or_explore(c, id, a, target) # enough: it looks for foes, it does not sit in its first camp for forty turns (owner note 181)
+		return
 	if did or _camp_wants(c, faction, a) or not a.camp.get("building", { }).is_empty():
 		return # the camp stays planted: a building is going up, or there is one to start or a recruit to buy
 	_move_or_explore(c, id, a, target)
@@ -391,6 +394,18 @@ static func _order(c: Campaign, id: int, a: Dictionary, guard: int) -> void:
 		a.target_army = foe
 		c.attack_army(id, foe)
 		return
+	_leave_men(c, a)
+	var fetch := _fetch(c, a)
+	if fetch >= 0 and a.cell == c.state.cities[fetch].cell: # it stands among them: they march with it now
+		for g: Dictionary in _sortie_regiments(c.state.cities[fetch].garrison_regiments):
+			c.transfer(id, g.id, true)
+		fetch = -1
+	if a.regiments.is_empty(): # a hero alone takes no town and holds none: he goes to the muster town and waits there for men
+		var at := muster(c, a.faction) if muster(c, a.faction) >= 0 else _nearest_own_city(c, a.faction, a.cell)
+		a.target = c.state.cities[at].cell if at >= 0 and c.state.cities[at].cell != a.cell else Campaign.NO_CELL
+		if a.target != Campaign.NO_CELL:
+			c.move_army(id, a.target)
+		return
 	var dest := _plan(c, a)
 	if dest != Campaign.NO_CELL:
 		var ci := c.state.city_at_cell(dest)
@@ -399,6 +414,10 @@ static func _order(c: Campaign, id: int, a: Dictionary, guard: int) -> void:
 		else:
 			a.target = dest
 			c.move_army(id, dest)
+		return
+	if fetch >= 0:
+		a.target = c.state.cities[fetch].cell
+		c.move_army(id, a.target)
 		return
 	if id != guard:
 		var cell := explore(c, a)
@@ -413,6 +432,33 @@ static func _order(c: Campaign, id: int, a: Dictionary, guard: int) -> void:
 	if home >= 0 and c.node_cell(c.state.cities[home].node) != a.cell:
 		a.target = c.node_cell(c.state.cities[home].node)
 		c.move_to_node(id, c.state.cities[home].node)
+
+
+## An army in an own town without a garrison leaves its smallest regiment there (of three or more) before it goes: the towns it took stood empty, the
+## next hero walked in, and it came back for the same town again and again (owner note 181).
+static func _leave_men(c: Campaign, a: Dictionary) -> void:
+	var ci := c.state.city_at_cell(a.cell)
+	if ci < 0 or c.state.cities[ci].owner != a.faction or a.regiments.size() < 3 or not c.state.cities[ci].garrison_regiments.is_empty():
+		return
+	var least: Dictionary = a.regiments[0]
+	for g: Dictionary in a.regiments:
+		if Regiments.size_of(g.key) >= 10 and (g.men < least.men or Regiments.size_of(least.key) < 10):
+			least = g
+	c.transfer(a.id, least.id, false)
+
+
+## The own town whose garrison can spare army `a` at least as many men as it has, -1 when none or a foe threatens that town: it goes there for them before it looks round
+## further (owner note 181: armies of 67 men, and heroes with nobody, wandered for the whole campaign while men sat at home).
+static func _fetch(c: Campaign, a: Dictionary) -> int:
+	var m := muster(c, a.faction)
+	if m < 0 or a.hero == "" or a.regiments.size() >= CampaignData.ARMY_CAP:
+		return -1
+	var garrison: Array = c.state.cities[m].garrison_regiments
+	if Regiments.men(garrison) < CampaignData.AI.min_garrison:
+		return -1
+	if Regiments.men(_sortie_regiments(garrison)) < maxi(Regiments.men(a.regiments), 1) or _threat_steps(c, m, a.faction) >= 0:
+		return -1
+	return m
 
 
 ## The one army a faction keeps home while it has two or more: the one nearest its home city (ties: the lower id), so
@@ -655,6 +701,17 @@ static func _unseen_in(c: Campaign, seen: PackedByteArray, cell: Vector2i, radiu
 	return n
 
 
+## What looking from `cell` is worth to army `a`: the unseen land there; more at the end of a road, which leads to a town as anybody knows, and more
+## where it was already going, so it does not turn round half way (owner note 181: after 42 turns they knew 3 of 13 towns).
+static func _look_worth(c: Campaign, seen: PackedByteArray, cell: Vector2i, base: float, a: Dictionary) -> float:
+	var n := float(_unseen_in(c, seen, cell, Fog.radius(c.grid, cell, base)))
+	if n > 0.0 and c.grid.has(cell, MapGrid.ROAD):
+		n *= CampaignData.AI_EXPLORE_ROAD
+	if n > 0.0 and a.get("target", Campaign.NO_CELL) != Campaign.NO_CELL and cell.distance_squared_to(a.target) <= 4:
+		n *= CampaignData.AI_EXPLORE_ON
+	return n
+
+
 ## The cell an army with no target worth taking and no threat to answer should march to: of the seen cells, the one whose
 ## sight circle holds the most unseen land, less AI_EXPLORE_COST per turn of the walk there (a cheap Chebyshev estimate
 ## first, a real path only for the best few), and away from where its other armies head; ties by the lower index. NO_CELL when the faction
@@ -682,7 +739,7 @@ static func explore(c: Campaign, a: Dictionary) -> Vector2i:
 	var best_few: Array[Vector2i] = []
 	var best_few_score: Array[float] = []
 	for cell: Vector2i in candidates:
-		var score := float(_unseen_in(c, seen, cell, Fog.radius(c.grid, cell, base))) - CampaignData.AI_EXPLORE_COST * _cheb_turns(a.cell, cell)
+		var score := _look_worth(c, seen, cell, base, a) - CampaignData.AI_EXPLORE_COST * _cheb_turns(a.cell, cell)
 		if best_few.size() < 8:
 			best_few.append(cell)
 			best_few_score.append(score)
@@ -700,7 +757,7 @@ static func explore(c: Campaign, a: Dictionary) -> Vector2i:
 		var turns := _turns(c, faction, a.cell, cell)
 		if turns < 0:
 			continue
-		var score := float(_unseen_in(c, seen, cell, Fog.radius(c.grid, cell, base))) - CampaignData.AI_EXPLORE_COST * turns
+		var score := _look_worth(c, seen, cell, base, a) - CampaignData.AI_EXPLORE_COST * turns
 		if score > best_score:
 			best = cell
 			best_score = score
@@ -1250,6 +1307,9 @@ static func _recruit_in(c: Campaign, faction: int, keep: int, cities: Array, nex
 				next[ci] = n + 1
 				var key := keys[n % keys.size()]
 				var size := Regiments.size_of(key)
+				var part := Campaign.part_men(key)
+				if part > 0 and c.state.factions[faction].gold - GameData.UNITS[key].cost * size < keep: # the whole one is too dear: a part, which fills
+					size = part # up turn by turn, as a person may (notes 172, 181: it saved for years for a regiment of 1200 gold)
 				var price: int = GameData.UNITS[key].cost * size
 				var bones: int = c.bone_price(key, size)
 				if (
@@ -1257,8 +1317,8 @@ static func _recruit_in(c: Campaign, faction: int, keep: int, cities: Array, nex
 					and c.bones(faction) - bones >= 0
 					and not _capped(c, faction, ci, key)
 					and _affordable_upkeep(c, faction, key, income)
-					and c.can_recruit(ci, key) == "" # the buildings, the binding cap and the gold: the rest is held back above
-					and c.recruit(ci, key)
+					and c.can_recruit(ci, key, size) == "" # the buildings, the binding cap and the gold: the rest is held back above
+					and c.recruit(ci, key, size)
 				):
 					bought = true
 					break

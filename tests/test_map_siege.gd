@@ -70,9 +70,33 @@ func _widgets(root: Node, out: Array[Control] = []) -> Array[Control]:
 func test_a_besieged_city_shows_the_siege_mark() -> void:
 	var c := _besieging()
 	var m := _map(c)
-	T.eq(m.sieged_nodes(), [TOWN], "only the besieged city carries the mark")
+	var city := c.besieged_city(0)
+	for i: int in m._view._town_nodes:
+		T.eq(m._view._town_nodes[i].node.has_node("Siege"), i == city, "town %d: only the besieged one has a camp round it" % i)
+	var town: Node3D = m._view._town_nodes[city].node
+	T.ok(m._view.army_node(0).position.distance_to(town.position) > 20.0, "the besieging hero stands before the town, not in it")
+	T.eq(m._plates[city].siege_text, ArmyPanel.assault_text(c, city), "the plate says when the assault can be")
+	T.ok(m._plates[city].siege_text.begins_with("Assault in "), "in so many turns: %s" % m._plates[city].siege_text)
+	var row := m._ribbon.find_child("Siege%d" % city, true, false) as Button
+	T.ok(row != null and row.tooltip_text.contains("Assault in "), "and so does the list at the left")
+	c.state.cities[city].siege.ladder_points = CampaignData.LADDER_COST * CampaignData.LADDERS_TO_ASSAULT
+	m.refresh()
+	T.eq(m._plates[city].siege_text, "Assault ready", "two ladders stand")
 	var quiet := _map(Campaign.create(1))
-	T.eq(quiet.sieged_nodes(), [] as Array[int], "no mark without a siege")
+	T.ok(quiet._view._town_nodes.values().all(func(e: Dictionary) -> bool: return not e.node.has_node("Siege")), "no camp without a siege")
+
+
+## Who is besieged sees it on the map; a faction that cannot see the town does not.
+func test_the_besieged_sees_it_and_a_stranger_does_not() -> void:
+	var c := _besieged()
+	var m := _map(c)
+	var city := c.state.city_at_cell(c.node_cell(HOME))
+	T.eq(m._plates[city].siege_text, "Besieged", "the owner is told")
+	T.ok(m._view._town_nodes[city].node.has_node("Siege"), "and sees the camp")
+	var far := _besieging()
+	var n := far.state.city_at_cell(far.node_cell(TOWN))
+	T.ok(m.siege_seen(city, 0) and _map(far).siege_seen(n, 0), "owner and besieger know")
+	T.ok(not _map(Campaign.create(1)).siege_seen(n, 0), "nothing to know without one")
 
 
 func test_the_besieger_sees_food_ladders_and_assault() -> void:

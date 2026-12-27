@@ -1191,6 +1191,8 @@ func _refresh_view() -> void:
 				name = c.map().nodes[ct.node].city,
 			}
 		)
+		if siege_seen(i, v):
+			towns[-1].siege = c.faction_colour(int(ct.siege.faction))
 	_view.set_towns(towns)
 	_refresh_plates(v, towns)
 	var armies: Array[Dictionary] = []
@@ -1216,6 +1218,10 @@ func _refresh_view() -> void:
 				camp = bool(a.get("camp", { }).get("encamped", false)), # an encamped horde shows its camp (phase 8 Part 3)
 			}
 		)
+		var at := c.besieged_city(a.id)
+		if at >= 0:
+			armies[-1].siege = String(c.state.cities[at].size)
+			armies[-1].siege_place = c.siege_of(at).armies.find(a.id)
 	_view.set_weather(CampaignData.WEATHER_REGION, c.state.weather.get("now", []))
 	_view.set_armies(armies)
 	var camps: Array[Dictionary] = []
@@ -1280,6 +1286,10 @@ func _refresh_plates(v: int, towns: Array[Dictionary]) -> void:
 			plate.name = "Plate%d" % i
 			_plates_layer.add_child(plate)
 		plate.show_town(String(t.name), t.colour, garrison, int(known.get("wall", 0)) > 0, int(known.get("towers", 0)))
+		var siege := ""
+		if t.has("siege"):
+			siege = ArmyPanel.assault_text(c, i) if int(c.siege_of(i).faction) == v else "Besieged"
+		plate.show_siege(siege, t.get("siege", Color.GRAY))
 		_plates[i] = plate
 		_plate_size[i] = String(t.size)
 	for p: TownPlate in old.values():
@@ -1977,13 +1987,11 @@ func _open_camp_here() -> void:
 		camp_opened.emit(selected)
 
 
-## The map nodes of the cities under siege (each carries the besiegers' tents).
-func sieged_nodes() -> Array[int]:
-	var out: Array[int] = []
-	for i in c.state.cities.size():
-		if not c.siege_of(i).is_empty():
-			out.append(c.state.cities[i].node)
-	return out
+## Whether `v` knows of a siege of `city`: the besieger, the town's owner and who sees the town (as ArmyPanel._siege).
+func siege_seen(city: int, v: int) -> bool:
+	var s := c.siege_of(city)
+	var ct: Dictionary = c.state.cities[city]
+	return not s.is_empty() and (int(s.faction) == v or ct.owner == v or c.sees_cell(v, ct.cell))
 
 
 func assault_button() -> Button:

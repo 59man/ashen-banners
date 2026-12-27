@@ -242,10 +242,7 @@ func _siege(city: int, v: int) -> void:
 	_sally.visible = ct.owner == me
 	if _assault.visible:
 		_assault.disabled = not _c.can_assault(city)
-		_assault.text = "Assault"
-		if _assault.disabled: # it says when: a dead button told it only to who pointed at it (owner note 170)
-			var wait: int = _c.ladder_eta(city, CampaignData.LADDERS_TO_ASSAULT).turns
-			_assault.text = "Assault in %s" % UiTheme.turns(wait) if wait > 0 else "No assault"
+		_assault.text = assault_text(_c, city) if _assault.disabled else "Assault" # it says when: a dead button told it only to who pointed at it (owner note 170)
 		_assault.tooltip_text = (
 			"Storm the walls"
 			if not _assault.disabled
@@ -260,6 +257,14 @@ func _siege(city: int, v: int) -> void:
 			if not _sally.disabled
 			else "No sally now: the city sallies once a round and needs men inside"
 		)
+
+
+## When the besieger of `city` can storm it: "Assault in 4 turns", "Assault ready", "No assault" (nobody builds ladders).
+static func assault_text(c: Campaign, city: int) -> String:
+	if c.can_assault(city):
+		return "Assault ready"
+	var wait: int = c.ladder_eta(city, CampaignData.LADDERS_TO_ASSAULT).turns
+	return "Assault in %s" % UiTheme.turns(wait) if wait > 0 else "No assault"
 
 
 ## "+0.5 per turn, next in 3 turns" for the siege of a city (what is wrong when none is coming).

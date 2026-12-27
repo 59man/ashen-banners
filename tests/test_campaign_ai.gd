@@ -927,7 +927,7 @@ func test_ai_wants_the_barracks_for_the_first_promotion() -> void:
 func test_ai_hires_regiments() -> void:
 	var c := builder(5000, 2, 2, 2)
 	var before: int = c.state.cities[2].garrison_regiments.size()
-	c.state.factions[1].gold = 3 # under the price of every whole regiment (the Dead's cheapest is a 4 g Gravedigger)
+	c.state.factions[1].gold = 3 # under the price of every regiment and part (the Dead's cheapest is a 4 g Gravedigger)
 	CampaignAI.recruit(c, 1)
 	T.eq(c.state.cities[2].garrison_regiments.size(), before, "short of a regiment: nothing hired")
 	T.eq(c.state.factions[1].gold, 3, "the gold is kept")
@@ -937,7 +937,7 @@ func test_ai_hires_regiments() -> void:
 	T.ok(not hired.is_empty(), "with the gold for regiments it hires")
 	var paid := 0
 	for g: Dictionary in hired:
-		T.eq(g.men, Regiments.size_of(g.key), "%s: a full regiment" % g.key)
+		T.ok(g.men in [Regiments.size_of(g.key), Campaign.part_men(g.key)], "%s: a full regiment, or the part a person may hire: %d" % [g.key, g.men])
 		paid += g.men * GameData.UNITS[g.key].cost
 	T.eq(c.state.factions[1].gold, 2000 - paid, "paid the price x size of each")
 
@@ -957,3 +957,27 @@ func test_ai_merges_half_empty() -> void:
 	T.eq(Regiments.counts(g), { swarm = full * 3 / 2, shooter = 5 }, "no man lost")
 	T.eq(g.size(), 3, "three regiments left")
 	T.eq(CampaignAI.merge_regiments(c, 1), 0, "nothing more to merge")
+
+
+## Owner note 181: with too little gold for a whole regiment it hires the part a person may, it does not save for ten turns.
+func test_ai_hires_a_part_when_the_whole_is_too_dear() -> void:
+	var c := builder(5000, 2, 2, 2)
+	var before: int = c.state.cities[2].garrison_regiments.size()
+	c.state.factions[1].gold = GameData.UNITS.swarm.cost * Campaign.part_men("swarm")
+	CampaignAI.recruit(c, 1)
+	var hired: Array = c.state.cities[2].garrison_regiments.slice(before)
+	T.ok(hired.size() == 1 and hired[0].men < Regiments.size_of(hired[0].key), "a part: %s" % [hired])
+
+
+## Owner note 181: an army leaves men in an empty town it holds, and a hero without men goes home for them, not at a town.
+func test_ai_holds_what_it_took_and_no_hero_marches_alone() -> void:
+	var c := builder(0, 2, 2, 2)
+	var id := c.add_army(1, c.state.cities[2].node, { swarm = 480 })
+	var a: Dictionary = c.state.armies[c.army_index(id)]
+	c.state.cities[2].garrison_regiments.clear()
+	CampaignAI._leave_men(c, a)
+	T.ok(Regiments.men(c.state.cities[2].garrison_regiments) > 0, "somebody holds the town")
+	T.ok(Regiments.men(a.regiments) >= 240, "most march on")
+	c.state.cities[2].garrison_regiments.assign(c.state.new_regiments({ swarm = 480 }))
+	a.regiments.clear()
+	T.eq(CampaignAI._fetch(c, a), 2 if a.hero != "" else -1, "a hero alone goes for the men at home")
