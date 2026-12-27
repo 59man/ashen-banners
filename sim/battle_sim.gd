@@ -165,6 +165,7 @@ var _has_fear := false # a unit with `fear` has been spawned
 var _raisers := false # a unit with `raise` is on the field (set by spawn): no raiser, _die skips the search
 var _orders_dirty := false # an order changed: slots are recomputed and every unit re-thinks in the next step
 var _rethink := false
+var _fresh := { } # band_keys the computer gave another order or foe in this step: their men think at once
 var _slots_dirty := false # a ladder fell, rose or got other men: new slots at once, but nobody has to think before his turn
 var _ai_due := { } # side index to true: a unit spawned for a computer side, which decides again this step
 var _push := PackedVector2Array() # per unit id, crowd push from the last think
@@ -1600,9 +1601,16 @@ func _orders_phase() -> void:
 			s.ability_waits[k] = maxf(s.ability_waits[k] - STEP, 0.0)
 	var every := _step_index % _ai_steps == 0
 	var at_once := _orders_dirty # a person's order, or what happened on the field
+	_fresh.clear()
 	for s in sides:
 		if s.controller == "ai" and (every or _ai_due.has(s.index)):
+			var was := { }
+			for b: int in s.bands:
+				was[b] = [s.bands[b].order, s.bands[b].target]
 			SideAI.think(self, s.index) # a side with new units thinks at once, so they do not stand in FOLLOW
+			for b: int in s.bands:
+				if was.get(b) != [s.bands[b].order, s.bands[b].target]:
+					_fresh[s.index * BAND_KEY + b] = true
 		elif s.controller == "human" and s.hero_auto and every:
 			SideAI.use_abilities(self, s.index, 1)
 	_ai_due.clear()
@@ -1612,8 +1620,8 @@ func _orders_phase() -> void:
 		_aim()
 		for s in sides:
 			Formations.assign(self, s)
-		# Everybody thinks anew after a person's order. The computer orders every second: its men take it up at their own next think, within
-		# THINK_EVERY steps; all of them in one step was a stutter of 150 ms a second with 3000 men (note 167).
+		# Everybody thinks anew after a person's order. The computer orders every second, mostly the same again: only the regiments whose order or foe
+		# changed think at once (`_fresh`); all men in one step was a stutter of 150 ms a second with 3000 men (note 167).
 		_rethink = at_once or _orders_dirty # dirty again: a hero's death turned FOLLOW into HOLD inside assign
 		_orders_dirty = false
 
@@ -2022,7 +2030,7 @@ func state_hash() -> int:
 func _update(u: SimUnit) -> void:
 	u.cooldown -= STEP
 	u.rest -= STEP
-	var think := _rethink or (_step_index + u.id) % THINK_EVERY == 0
+	var think := _rethink or (_step_index + u.id) % THINK_EVERY == 0 or (not _fresh.is_empty() and _fresh.has(u.side * BAND_KEY + u.band))
 	if u.target != null and u.target.dead:
 		u.target = null
 		think = true

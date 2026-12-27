@@ -187,7 +187,7 @@ func test_fx_units_stay_in_id_order() -> void:
 ## both on purpose: last_stand 1033138589 -> 988127971, field 2301362116 -> 3167635929.
 ## Owner 2026-12-22 TROOP_HP_SCALE 8.5 -> 6.375 changed both on purpose: last_stand 988127971 -> 198129342, field 3167635929 -> 997939241.
 ## Melee at contact (owner 2026-12-22) moved both on purpose: last_stand 198129342, field 997939241 before.
-const CRY_HASHES := { last_stand = 1353800040, field = 3776802477 } # heroes against classes (note 164, 2026-12-27) changed last_stand on purpose, from 3435570250 (older changes: git log)
+const CRY_HASHES := { last_stand = 3873878497, field = 1319468901 } # note 167 (2026-12-27) changed both on purpose, from 1353800040 and 3776802477; heroes against classes (note 164, 2026-12-27) changed last_stand on purpose, from 3435570250 (older changes: git log)
 
 
 func test_war_cry_hash_equals_before_the_change() -> void:

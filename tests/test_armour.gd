@@ -127,7 +127,7 @@ func test_no_smithy_keeps_the_same_battle() -> void:
 		s.step()
 	# phase E Task 2 (regiments in the sim) changed it on purpose: 1885484682 -> 2781843018 (test_sim_core's field hash)
 	# phase E Task 3 (rigid melee) changed it on purpose: 2781843018 -> 2143159033
-	T.eq(s.state_hash(), 3839372332, "same field result as before armour") # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 2861021036 (older changes: git log)
+	T.eq(s.state_hash(), 651456650, "same field result as before armour") # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 3839372332 (older changes: git log)
 	var st2 := Presets.make("field", 1, 1.0)
 	st2.sides[0].smithy = 1
 	var s2 := BattleSim.new(st2)

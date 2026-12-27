@@ -266,7 +266,7 @@ func test_field_hash_unchanged(): # recorded before the Task 2 speed-ups; a pure
 	for i in 900:
 		s.step()
 	print("SIM field hash: %d" % s.state_hash())
-	T.eq(s.state_hash(), 3839372332, "same field result") # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 2861021036 (older changes: git log)
+	T.eq(s.state_hash(), 651456650, "same field result") # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 3839372332 (older changes: git log)
 
 
 func test_step_cost_at_3000_units(): # field x3, armies engaged: measure steps 300 to 600
