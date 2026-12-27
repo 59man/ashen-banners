@@ -11,10 +11,8 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
   less, the Coiled Throne are legless snakes in three colourings, the Hunting Cat is a sabre-tooth. 137 to 139 have searched: 33 findings, all corrected since. The owner chose the mix of snake colours.
 - **His to decide or judge:** the open mages (rot too strong, ember mend too weak) and the Hollow Host's strength (`docs/decisions.md`, prices).
 - **2026-12-27, night: the 33 findings and notes 163 to 166 are built and on `main`** (not pushed; full self-check of the findings: 2131 passed, 0 failed; of 163 to 165: seven test files with old numbers corrected after it and passed; `docs/decisions.md`, "The 33 findings"; tests in `tests/test_findings.gd`).
-- **NEXT, in this order:**
-  1. **Music, notes 143 to 156.** A sound of its own for each faction (156, his wishes for all six are there), then the tracks. Four tracks stay: `campaign_music_2`, `_3`, `_throne`, `_dead_2`.
-  2. **Sound effects, notes 157 to 162**, with a sound of its own for every creature and machine, shots too (162).
-  - He has answered the questions on 151, 156 and 162; the answers stand in the notes. Nothing waits for him.
+- **2026-12-27, late: notes 143 to 162 (music and sounds) are built and on `main`** (full self-check with the sounds: 2136 passed, 0 failed; the music files came after it, their test passes). `tools/hear_new.sh` plays what is new.
+- **NEXT:** he listens and plays; what he does not like is remade. No other note is open but the two bits in `docs/notes.md`. GitHub: `main` is ahead, the push needs his yes.
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.
 - **The desktop crashed at 01:43 on 2026-12-26** because the music tool filled the graphics card (no restart of the computer). Such jobs run through `tools/gpu_guard.sh` now (`docs/tools.md`).
 - `docs/tools.md` says how to go on when Blender crashes on the graphics card. His pictures from the project folder lie in `build/owner_images/`.
