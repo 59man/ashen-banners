@@ -88,3 +88,37 @@ func test_the_assault_button_says_when() -> void:
 	p.show_army(c, a.id, at)
 	T.ok(not p._assault.disabled and p._assault.text == "Assault", "ready: " + p._assault.text)
 	p.free()
+
+
+## Owner note 172: two buttons, the whole regiment for its full price or a part that fills up.
+func test_one_hires_a_whole_regiment_or_a_part() -> void:
+	var c := Campaign.from_state(Campaign.generated(4, "small", "cult", 3))
+	c.advance()
+	var home := range(c.state.cities.size()).filter(func(i: int) -> bool: return c.state.cities[i].owner == 0)[0] as int
+	var cost: int = GameData.UNITS.zealot.cost
+	var full := Regiments.size_of("zealot")
+	var part := Campaign.part_men("zealot")
+	T.ok(part >= full / 4 and part <= full / 2, "a part is about a third: %d of %d" % [part, full])
+	T.eq(Campaign.part_men("ram"), 0, "a machine comes whole")
+	c.state.factions[0].gold = cost * part + 3
+	var s := CityScreen.new()
+	tree.root.add_child(s)
+	s.open(c, home)
+	s.open_panel()
+	var b := s.recruit_buttons("zealot")
+	T.eq(s.recruit_card("zealot").price_text(), str(cost * full), "the card tells the full price")
+	T.ok(b[0].disabled and not b[1].disabled, "gold for a part only")
+	T.ok(str(cost * part) in b[1].text, "with its price: " + b[1].text)
+	var before := Regiments.men(c.state.cities[home].garrison_regiments)
+	b[1].pressed.emit()
+	T.eq(Regiments.men(c.state.cities[home].garrison_regiments) - before, part, "the part is hired")
+	T.eq(c.state.factions[0].gold, 3, "and paid")
+	c.state.factions[0].gold = cost * full * 2
+	s.refresh()
+	T.ok(not b[0].disabled and not b[1].disabled, "with gold for all of it both can be pressed")
+	b[0].pressed.emit()
+	T.eq(Regiments.men(c.state.cities[home].garrison_regiments) - before, part + full, "the whole regiment")
+	c.state.factions[0].gold = cost * 10
+	s.refresh()
+	T.ok("10 for" in b[1].text and not b[1].disabled, "with little gold a smaller part: " + b[1].text)
+	s.free()

@@ -719,6 +719,16 @@ func hire_men_camp(army: int, key: String) -> int:
 	return _most_men(key, func(n: int) -> bool: return can_recruit_camp(army, key, n) == "")
 
 
+## The men of a regiment of `key` one can begin with: a third (full tens of a big one); the refill brings the others turn by turn (owner note 172).
+## 0 for a troop that comes whole (a machine).
+static func part_men(key: String) -> int:
+	var full := Regiments.size_of(key)
+	var n := ceili(full / 3.0)
+	if full >= 3 * CampaignData.HIRE_STEP:
+		n = ceili(n / float(CampaignData.HIRE_STEP)) * CampaignData.HIRE_STEP
+	return n if n < full else 0
+
+
 static func _most_men(key: String, may: Callable) -> int:
 	var n := Regiments.size_of(key)
 	while n > 0 and not may.call(n):
