@@ -68,7 +68,7 @@ func test_every_unit_armour_and_pierce_in_range() -> void:
 	for k: String in GameData.UNITS:
 		var u: Dictionary = GameData.UNITS[k]
 		for f in ["armour", "pierce"]:
-			T.ok(int(u.get(f, 0)) >= 0 and int(u.get(f, 0)) <= 3, "%s %s 0-3" % [k, f])
+			T.ok(int(u.get(f, 0)) >= 0 and int(u.get(f, 0)) <= 4, "%s %s 0-4" % [k, f])
 
 
 func test_the_smithy_is_a_building_with_a_place_and_an_armour_list() -> void:

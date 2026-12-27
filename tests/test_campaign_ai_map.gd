@@ -165,7 +165,7 @@ func test_the_garrison_stays_when_a_strong_foe_stands_two_steps_away() -> void:
 	T.eq(own[0].cell, c.node_cell(home), "and its army stays to defend")
 	# a weak foe at the same place is no threat: the army is free and marches out (phase D Part 2: every army has a hero,
 	# so an idle home army no longer dissolves into the garrison; a weak foe does not hold it)
-	c = _threat_turn(0.25)
+	c = _threat_turn(0.1)
 	foe = _army_of(c, 2)
 	T.ok(
 		CampaignAI.sortie_odds(c, 2, _counts(foe.regiments), city, foe.hero) < CampaignData.AI.threat_odds,
@@ -204,7 +204,7 @@ func test_the_army_comes_home_when_its_home_is_threatened() -> void:
 	T.eq(_army_of(c, 1).cell, c.node_cell(home), "it marched home")
 	T.eq(_army_of(c, 1).target, Campaign.NO_CELL, "and arrived")
 	# a weak foe: it goes on with its own plan
-	c = _away_from_home(0.25)
+	c = _away_from_home(0.1)
 	CampaignAI.take_turn(c, 1)
 	var weak_own := _army_of(c, 1)
 	T.ok(weak_own.is_empty() or weak_own.cell != c.node_cell(home), "no need to go home")

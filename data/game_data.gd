@@ -1625,7 +1625,7 @@ const UNITS := {
 		muzzle = { ahead = 1.3, height = 1.4, wide = 0.1 },
 		hp = 65.0,
 		dmg = 130.0,
-		reach = 95.0,
+		reach = 90.0, # as far as a tower, no farther (owner 2026-11-28)
 		min_reach = 4.0,
 		ammo = 12,
 		melee_dmg = 30.0,
@@ -2423,7 +2423,7 @@ const UNITS := {
 		melee_dmg = 2.0,
 		attack_time = 30.0,
 		speed = 8.0,
-		upkeep = 6.0,
+		upkeep = 4.0,
 		radius = 0.45,
 		cost = 100,
 		recruit = { building = "temple", level = 2 },
@@ -5811,6 +5811,86 @@ const HERO_STORIES := {
 			],
 		},
 	],
+	"coiled_queen": [
+		{
+			trigger = { level = 2 },
+			title = "The skin she left",
+			text = "Her old skin lies whole on the stones, as long as four men. The young ones have begun to bring it food.",
+			choices = [
+				{ label = "Let them pray to it", effect = { "trait": { army_morale = 0.08, upkeep = 0.03 } } },
+				{ label = "Have it cut into straps", effect = { "trait": { army_armour = 1, army_morale = -0.05 } } },
+			],
+		},
+		{
+			trigger = { won = 3 },
+			title = "The place at the feast",
+			text = "Two scaleguards lay the best of the dead before her and neither will look at the other. Only one may eat beside her tonight.",
+			choices = [
+				{ label = "Let them settle it with knives", effect = { "trait": { army_dmg = 0.08, army_morale = -0.04 } } },
+				{ label = "Eat alone", effect = { "trait": { hero_hp = 0.1 } } },
+			],
+		},
+	],
+	"brood_matron": [
+		{
+			trigger = { level = 2 },
+			title = "A warm egg",
+			text = "One egg of the last clutch has not hatched, and it is still warm. Something inside it answers when she taps the shell.",
+			choices = [
+				{ label = "Carry it with her", effect = { "trait": { hero_dmg = 0.12, hero_hp = -0.05 } } },
+				{ label = "Give it to the brood to eat", effect = { "trait": { army_speed = 0.06 } } },
+			],
+		},
+		{
+			trigger = { won = 3 },
+			title = "Threads over the camp",
+			text = "After the fight the spiders spin over the whole camp in a night. No man can leave his tent, and no stranger can come in.",
+			choices = [
+				{ label = "Leave the threads up", effect = { "trait": { army_morale = 0.08, army_speed = -0.04 } } },
+				{ label = "Burn a way through", effect = { "trait": { army_dmg = 0.06 } } },
+			],
+		},
+	],
+	"first_priestess": [
+		{
+			trigger = { level = 2 },
+			title = "The water rises",
+			text = "The well under the shrine stands a hand higher each night, and nobody has poured anything into it. She knows what it is asking for.",
+			choices = [
+				{ label = "Give it a prisoner", effect = { "trait": { spell_power = 0.12, army_morale = -0.04 } } },
+				{ label = "Close the lid", effect = { "trait": { army_morale = 0.08 } } },
+			],
+		},
+		{
+			trigger = { won = 3 },
+			title = "A voice in the reeds",
+			text = "A voice in the reeds says her name as her mother said it. Her mother went into the well when she was six.",
+			choices = [
+				{ label = "Answer it", effect = { "trait": { spell_power = 0.15, hero_hp = -0.08 } } },
+				{ label = "Drive the army past", effect = { "trait": { army_speed = 0.06 } } },
+			],
+		},
+	],
+	"beast_caller": [
+		{
+			trigger = { level = 2 },
+			title = "The cat that waits",
+			text = "A hunting cat has followed the army for nine days and eats only what the Caller has killed. It has never once been called.",
+			choices = [
+				{ label = "Feed it by hand", effect = { "trait": { hero_dmg = 0.12, upkeep = 0.03 } } },
+				{ label = "Let it hunt ahead", effect = { "trait": { sight = 1 } } },
+			],
+		},
+		{
+			trigger = { won = 3 },
+			title = "No birds",
+			text = "The jungle is silent for a whole day after the fight. The beasts lie flat, and the Caller finds he is lying flat among them.",
+			choices = [
+				{ label = "Wait until it has gone by", effect = { "trait": { army_morale = 0.08 } } },
+				{ label = "Follow it", effect = { "trait": { loot = 0.2, army_morale = -0.04 } } },
+			],
+		},
+	],
 	"navigator": [
 		{
 			trigger = { level = 2 },
@@ -5897,7 +5977,7 @@ const SPELLS := {
 		fx = { look = "wisps" },
 		ai_dps = 2.0, # a guess
 		short = "slows and dulls the strongest foe in reach",
-		desc = "strikes the foe in reach with the most health (the hero first, one not dreaming yet) for its power; for 12 s he walks and attacks about half as fast and reaches x0.7 as far.",
+		desc = "strikes the foe in reach with the most health (the hero first, one not dreaming yet) for its power; for 16 s he walks and attacks about half as fast and reaches x0.7 as far.",
 	},
 	"repair": {
 		name = "Repair",
@@ -5948,7 +6028,7 @@ const SPELLS := {
 		fx = { look = "pulse" },
 		ai_dps = 0.0,
 		short = "the guns near him load faster",
-		desc = "own guns within 11 m of the own gun nearest the foe load x1.3 as fast for 9 s, the machines among them too.",
+		desc = "own guns within 14 m of the own gun nearest the foe load x1.6 as fast for 14 s, the machines among them too.",
 	},
 	"mend": {
 		name = "Mend",
@@ -6023,7 +6103,7 @@ const SPELLS := {
 		fx = { look = "wisps" },
 		ai_dps = 1.75,
 		short = "weakens the strongest foe in reach",
-		desc = "strikes the foe in reach with the most health (the Captain first, one not rotting yet) for its power; it then deals x0.6 and takes x1.4 damage for 12 s.",
+		desc = "strikes the foe in reach with the most health (the Captain first, one not rotting yet) for its power; it then deals x0.6 and takes x1.3 damage for 12 s.",
 	},
 	"ash_storm": {
 		name = "Ash storm",
@@ -6038,7 +6118,7 @@ const SPELLS := {
 		fx = { look = "burst", missile = { speed = 36.0, arc = 0.35, size = 0.6 } },
 		ai_dps = 2.25, # measured 4.55 (mage_check)
 		short = "burns and frightens the foes in front of it",
-		desc = "burns everyone within 5 m of a point just beyond the nearest foe in reach for its power, own troops x1 as hard, and shakes each foe regiment hit (-0.1 morale); it waits while as many own troops stand there as foes.",
+		desc = "burns everyone within 5 m of a point just beyond the nearest foe in reach for its power, own troops x1 as hard, and shakes each foe regiment hit (-0.7 morale); it waits while as many own troops stand there as foes.",
 	},
 	"blind": {
 		name = "Blind",
@@ -6054,7 +6134,7 @@ const SPELLS := {
 		fx = { look = "wisps" },
 		ai_dps = 2.0, # measured 3.97 (mage_check)
 		short = "blinds foe shooters and mages",
-		desc = "strikes the nearest foe shooter or mage in reach (else the nearest foe; one not blind yet) for its power; it then reaches x0.6 as far and attacks half as fast for 18 s.",
+		desc = "strikes the nearest foe shooter or mage in reach (else the nearest foe; one not blind yet) for its power; it then reaches x0.6 as far and attacks half as fast for 22 s.",
 	},
 	"ember_mend": {
 		name = "Ember mend",

@@ -241,12 +241,13 @@ func test_the_cult_is_told_of_converts_once_it_has_some() -> void:
 	Settings.seen_tips = PackedStringArray(["select_army", "march", "town", "end_turn"])
 	var plan: Array[Dictionary] = [{ key = "cult", controller = "human", hero = "" }, { key = "dead", controller = "ai", hero = "" }]
 	var c := Campaign.from_state(Campaign.setup(5, "small", plan, "normal"))
+	c.state.factions[0].converts = 0 # the Cult starts with some (owner note 120)
 	var m := MapScreen.new()
 	vp.add_child(m)
 	m.size = Vector2(1280, 800)
 	m.open(c)
 	m.select_army(c.state.armies[0].id)
-	T.ok(m.get_node_or_null("Tip") == null, "none yet: no tip")
+	T.ok(m.get_node_or_null("Tip") == null, "none yet: no tip (%s, converts %d)" % [m.get_node("Tip").get_meta(&"key") if m.has_node("Tip") else "", c.converts_of(0)])
 	c.state.factions[0].converts = 60
 	m.refresh()
 	T.eq(m.get_node("Tip").get_meta(&"key"), "converts", "the tip comes with the first converts")

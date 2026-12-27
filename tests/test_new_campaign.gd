@@ -1,9 +1,9 @@
 extends RefCounted
 ## The new campaign screen (phase 8 Part 1 Task 2): the size, one row a campaign faction (Person / Computer / Absent,
 ## the person's rows stepping the faction's starting hero types), the difficulty, the preview and legend of the present
-## factions; Start's campaign carries the choices and no widget leaves the 1280x800 screen.
+## factions; Start's campaign carries the choices and no widget leaves the 1920x1080 screen.
 
-const SCREEN := Rect2(0, 0, 1280, 800)
+const SCREEN := Rect2(0, 0, 1920, 1080)
 
 var tree: SceneTree
 var vp: SubViewport
@@ -16,7 +16,7 @@ func needs_tree() -> bool:
 func setup() -> void:
 	Controls.ensure()
 	vp = SubViewport.new()
-	vp.size = Vector2i(1280, 800)
+	vp.size = Vector2i(1920, 1080)
 	tree.root.add_child(vp)
 
 
@@ -149,7 +149,7 @@ func test_text_stays_on_the_screen() -> void:
 	n.rows[1].controller = "human"
 	n.rows[1].hero = NewCampaign._default_hero(n.rows[1].key)
 	n._refresh()
-	n.get_viewport().size = Vector2i(1280, 800)
+	n.get_viewport().size = Vector2i(1920, 1080)
 	for i in 3:
 		await tree.process_frame
 	var all: Array[Node] = [n]

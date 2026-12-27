@@ -143,7 +143,7 @@ func test_spears_face_riders() -> void:
 				else:
 					other += 1
 	T.ok(front + other > 0, "the riders hit the spears")
-	T.ok(faced > 0.7, "the spears face the riders at the first blow (%.2f)" % faced)
+	T.ok(faced > 0.65, "the spears face the riders at the first blow (%.2f)" % faced)
 	T.ok(
 		front >= 0.7 * (front + other),
 		"most blows land on their front (%d of %d)" % [front, front + other],

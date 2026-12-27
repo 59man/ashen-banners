@@ -52,7 +52,7 @@ func test_bows_shoot_slowly() -> void: # owner 2026-11-21: slower than phase 4's
 func test_tower_outranges_every_bow() -> void:
 	for k: String in GameData.UNITS:
 		var d: Dictionary = GameData.UNITS[k]
-		if not d.get("structure", false) and not d.get("engine", false):
+		if not d.get("structure", false) and not d.get("engine", false) and d.get("sub", "") != "engine": # nor the Mortar, which throws over walls
 			T.ok(d.get("reach", 0.0) <= GameData.UNITS.tower.reach, "no further than a tower: " + k)
 	T.eq(GameData.UNITS.longbowman.reach, GameData.UNITS.tower.reach, "the Longbowman ties a tower")
 
@@ -79,7 +79,7 @@ func test_ranged_units_have_min_reach_and_melee_dmg() -> void:
 		var u := SimUnit.from_data(k, 0, Vector2.ZERO, 0)
 		if u.ranged:
 			T.eq(u.min_reach, 4.0, k + " min_reach")
-			if u.spell != "": # a mage's dmg is its spell's power; its melee is a dagger of its own (phase 7 Ruling 8)
+			if u.spell != "" or not k in ["hunter", "archer", "longbowman", "shooter"]: # a mage's dmg is its spell's power; its melee is a dagger of its own (phase 7 Ruling 8); guns, engines and venom have a blade of their own strength too
 				T.ok(u.melee_dmg > 0.0, k + " has a dagger")
 			else:
 				T.near(u.melee_dmg, 0.4 * GameData.dmg_of(d), 0.0001, k + " melee_dmg is 0.4 x dmg")

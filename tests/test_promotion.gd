@@ -41,7 +41,7 @@ func _campaign_troop(key: String) -> bool:
 
 
 func test_next_is_a_list_of_units_one_tier_up() -> void:
-	T.ok(_pairs().size() == 37, "the rosters have their promotions (30, and 7 of owner note 69): %d" % _pairs().size())
+	T.ok(_pairs().size() == 44, "the rosters have their promotions (30, 7 of owner note 69, 7 of the Coiled Throne): %d" % _pairs().size())
 	for p in _pairs():
 		var src: Dictionary = GameData.UNITS[p[0]]
 		var dst: Dictionary = GameData.UNITS[p[1]]
@@ -166,7 +166,7 @@ func test_unit_value_is_hire_plus_the_promotions_on_the_path() -> void:
 		T.ok(Campaign.unit_value(k) > 0, k + " is worth something")
 	T.eq(Campaign.unit_value("knight"), 30 + 40 + 60, "squire, rider, knight: 30 + 40 + 60 = 130")
 	T.eq(Campaign.unit_value("outrider"), 30 + 40, "squire to outrider")
-	T.eq(Campaign.unit_value("longbowman"), 25 + 35 + 50, "hunter, archer, longbowman")
+	T.eq(Campaign.unit_value("longbowman"), 25 + 28 + 50, "hunter, archer, longbowman")
 	T.eq(Campaign.unit_value("halberdier"), 20 + 30 + 50, "recruit, spearman, halberdier")
 
 

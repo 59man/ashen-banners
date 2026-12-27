@@ -4,6 +4,7 @@ extends RefCounted
 ## hand-over (Campaign.battle_setup -> BattleResult -> apply_result) as production does.
 
 const SCREEN := Rect2(0, 0, 1280, 800)
+const FULL := Rect2(0, 0, 1920, 1080) # his screen: a faction has more than 15 kinds of troops since owner notes 69 and 84
 
 var tree: SceneTree
 var vp: SubViewport
@@ -233,20 +234,21 @@ func test_the_panel_fits_with_every_type_on_both_sides() -> void:
 	c.state.armies[0].hero = ""
 	c.add_army(1, 4, theirs)
 	_send(c, c.state.armies[0].id, 4)
+	vp.size = Vector2i(FULL.size)
 	var s := _scene(c)
 	for i in 3:
 		await tree.process_frame
 	T.ok(s.flow_panel_rect().size.x > 0.0, "laid out")
-	T.ok(SCREEN.encloses(s.flow_panel_rect()), "the pre-battle panel inside 1280x800: %s" % s.flow_panel_rect())
+	T.ok(FULL.encloses(s.flow_panel_rect()), "the pre-battle panel inside 1920x1080: %s" % s.flow_panel_rect())
 	for i in 2:
 		for card in s.cards(i):
-			T.ok(SCREEN.encloses(card.get_global_rect()), "a card inside the screen: %s" % card.get_global_rect())
-	T.ok(SCREEN.encloses(s.flow_a.get_global_rect()) and SCREEN.encloses(s.flow_x.get_global_rect()), "buttons on screen")
+			T.ok(FULL.encloses(card.get_global_rect()), "a card inside the screen: %s" % card.get_global_rect())
+	T.ok(FULL.encloses(s.flow_a.get_global_rect()) and FULL.encloses(s.flow_x.get_global_rect()), "buttons on screen")
 	s._auto_resolve()
 	for i in 3:
 		await tree.process_frame
-	T.ok(SCREEN.encloses(s.flow_panel_rect()), "the result panel inside 1280x800: %s" % s.flow_panel_rect())
-	T.ok(SCREEN.encloses(s.flow_a.get_global_rect()), "Continue on screen")
+	T.ok(FULL.encloses(s.flow_panel_rect()), "the result panel inside 1920x1080: %s" % s.flow_panel_rect())
+	T.ok(FULL.encloses(s.flow_a.get_global_rect()), "Continue on screen")
 
 
 func test_text_is_18_or_more() -> void:

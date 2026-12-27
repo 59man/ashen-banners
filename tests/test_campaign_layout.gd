@@ -4,7 +4,7 @@ extends RefCounted
 ## resource; horde and Cult actions; End turn asks as today; event buttons for marching foes and a pending skill.
 
 const SIZES := [Vector2i(1280, 800), Vector2i(1920, 1080)]
-const RESOURCES := ["food", "bones", "meat", "converts"]
+const RESOURCES := MapScreen.RESOURCES
 
 var tree: SceneTree
 var vp: SubViewport
@@ -100,7 +100,7 @@ func test_bottom_panels_do_not_overlap() -> void:
 
 
 func test_top_bar_has_one_slot_per_economy_resource() -> void:
-	var cases := [["humans", 2], ["dead", 2], ["beasts", 2], ["cult", 3]]
+	var cases := [["humans", 3], ["dead", 2], ["beasts", 2], ["cult", 3]]
 	for case in cases:
 		var kind: String = case[0]
 		var want: int = case[1]

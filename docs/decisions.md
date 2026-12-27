@@ -1740,3 +1740,13 @@ Every line troop met seven common foes at equal whole price from both sides (`te
   a camp sends out a second horde (`Campaign.split_horde`, 200 gold, one horde a Den level) and the computer takes at most two engines or giants. After: none of 12 died out, 592 men on turn 80 (79 before).
 - The Hollow Host stood at 7300 men on turn 80. Its strongest town binds in full and every other a quarter (`BINDING_REST`), a graveyard gives 14 / 24 / 36 bones (20 / 40 / 70), a town 12 (20): now 3100, and Ghouls are worth less than half a Spearman.
   It still wins most decided campaigns (6 of 8). In these runs the person's faction is played by a very passive bot, so its numbers say little.
+
+## Calculated sieges and broken ladders (task O), 2026-12-27
+
+- Fighting the 60 reference sieges again showed 180 men of the Hollow Host failing before a village held by 9 to 15 men, ladders and all: the two ladders before them broke, everybody hammered at the gate and six whole ladders stood unused round the town.
+  Now a side whose ladders are broken sends its share round to the whole ones (`BattleSim._ladder_columns`): the same siege is won in under two minutes. Without ladders or an engine such a mob still cannot get in.
+- The siege weights were fitted to those fights, with weaker gates, stronger engines and the attackers' rout in them (`tests/auto_resolve_fit.gd -- --siege`): shooters 10 to 1, riders 0.3 to 1.7, mages 6 to 2.9, engines 1 to 0.5; `shots` 0.15 to 0.32, `men` 0.096 to 0.26, `climb` 10 to 28 s.
+  Same winner: AUTO 24 of 24, AUTO_HOLDOUT 30 of 32, AUTO_SIEGE 24 of 24 (15 before all this), AUTO_ROSTER and AUTO_MANGONEL as printed by the check.
+- The Longshot reaches 90 m (95 before): no shooter outranges a tower (owner, 2026-11-28); the Mortar may, it throws over walls. The Binder costs 4 gold a turn per ten (6 before), since its price was halved.
+- Speed: a step of a 3000-man field battle takes 23.1 ms, 24.5 on `main` the same hour.
+- A beaten army keeps half its men after a calculated field battle (`AUTO_ROUT_KEEP` 0.5, owner).

@@ -18,7 +18,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 12c. The computer attacks and defends several sides.
 - [x] F. Three men on a ladder, faster climbing, defenders on the wall push ladders off by themselves; a ladder breaks at its third fall (2026-12-25).
 - [x] 27 (built 2026-12-26). Engines stronger, gates and walls weaker; `gate_time` target. Measured after 12b, 12c and F, because all four move the same balance.
-- [ ] O. A beaten army keeps 50 % after a calculated battle; calculated sieges fitted again.
+- [x] O (done 2026-12-27). A beaten army keeps 50 % after a calculated battle; calculated sieges fitted again.
 
 ## Part 2: the battle
 

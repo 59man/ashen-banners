@@ -91,7 +91,7 @@ func test_price_barracks_and_the_new_army() -> void:
 	T.ok(a.regiments.is_empty(), "no troops")
 	T.eq(a.champion.type, c.hire_offer(0)[0], "the first hero of the city's offer")
 	T.eq(a.hero, a.champion.type, "its hero is the champion's type")
-	T.eq(a.points, CampaignData.ARMY_POINTS, "may march this turn")
+	T.eq(a.points, c.army_points(a), "may march this turn")
 	c.state.cities[0].buildings.barracks = 0
 	T.eq(c.can_raise_army(0), "Needs barracks level 1", "no barracks, no captain")
 	T.eq(c.raise_army(0), -1, "refused")
