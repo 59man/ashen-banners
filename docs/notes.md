@@ -57,3 +57,16 @@ Added 2026-12-24 ("do every note, in order"):
   the Longbowman, 5.3 for the Wight Archer. So the weakness shows in the fight, likely causes, none measured: few volleys before contact (one shot in 9 s, reach 62 m); a shot of 85 is wasted on a man with 26 to 50 health; friends in the line of fire spoil flat shots. Weak on paper too: Grenadier 2.2 a second,
   Ribauldequin (280 gold) and Mortar (225 gold) 60 damage every 14 s, area not counted. Known: in the fights of 6000 gold each the Crown lost all 8 against the Cult and the Dead (`docs/decisions.md`, "The Sun-Forged Crown"), and in campaigns it has few men. Way: first measure his situation, army against army deployed in
   full: damage done per man and gold for each gun, shots fired, shots wasted, next to the shooters of the other factions; then raise what falls short in `data/`. The feel counts as well: a volley must visibly throw men down and break the front rank's morale.
+- [ ] **136. Gold: troops of the higher tiers cost too much, and the factions are not consistent with each other** (owner, 2026-12-27: "and gold balncing too high cost for higer tier stroops band incostienceies betweens factions"). Looked up: price of one man with all his promotions (`Campaign.unit_value`: `cost` plus `up`), tier 1 / 2 / 3:
+
+  | Faction | Foot | Shooters | Riders |
+  |---|---|---|---|
+  | Lantern Holds | 20 / 50 / 100 | 25 / 53 / 103 | 30 / 70 / 130 |
+  | Hollow Host | 3 / 15 / 75 | 7 / 32 / 82 | 10 / 50 / 105 |
+  | Crown | 25 / 65 / 145 | 50 / 90 / 180 | 40 / 100 / 190 |
+  | Kin | 25 / 60 / 120 | 34 / none / none | 45 / 105 / 185 |
+  | Covenant | 28 / 63 / 108 | 18 / 48 / 108 | none |
+  | Coiled Throne | 23 / 58 / 138 | 27 / 77 / 157 | 42 / 122 / none |
+
+  A tier 3 man costs 4 to 6 times his tier 1 (the Host up to 25 times); the same tier costs up to 1.9 times as much in another faction (Longbowman 103, Longshot 180), and the Crown, which feels weak (135), is dearest at tier 3 in every class. Way: measure what a man of each tier is worth in a fight for his gold, then set `cost`, `up` and `upkeep` by one common rule
+  (tier 3 clearly cheaper than now), with differences between factions only where they are meant (the Host cheap and many). Then fit the campaign's income and the computer's buying again. Together with 135.

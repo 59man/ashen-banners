@@ -142,3 +142,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 133. The plate of the formation in force is lit, a second press ends it, and the regiment on the field shows it. With 132.
 - [ ] 134. The result of a battle lists every regiment with its men left and lost, not sums by troop type; quick battle and campaign. After 133.
 - [ ] 135. The Crown stronger, its guns first: measure in full battles what each gun really does for its price, then raise the numbers and the effect of a volley. After 134.
+- [ ] 136. Prices of the higher tiers down and by one rule for all factions (`cost`, `up`, `upkeep`), measured by worth in a fight for the gold. With 135.
