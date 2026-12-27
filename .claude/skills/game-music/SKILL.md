@@ -37,6 +37,13 @@ Tried on 2026-12-25 with 24 takes of 30 s for the same battle (`fits`, mean of t
 - Close with "Acoustic instruments only, recorded in a large hall." No names of real composers, works or games.
 - Lyrics stay `[Instrumental]`; no tempo or key.
 
+Tried on 2026-12-27, four takes of 150 s each: an order that opens with a choir, tribal drummers or "old medieval instruments" scored 0.10 to 0.55 (heard as jazz or hip hop). The same instruments
+inside the sentence "Orchestral film score for ..., played by a live symphony orchestra with ..." scored 0.45 to 0.95. So: the orchestra is the frame, the faction's own instruments carry the melody or the pulse in it.
+`LYRICS="..."` in front of `make_music.sh` has a choir sing words of our own (the Cult's chant).
+
+`tools/measure_music.py` finds what the listening model does not hear: `top` is the loudest single high tone (what the owner calls great has 0.14 or less, what hurt his ears 0.36 to 0.63), `start` the first 20 s
+against the whole, `clip` full-scale samples. `make_music.sh` takes points off for all three, cuts a quiet start and evens the loudness.
+
 ## Listening tools
 
 | Tool | Good for | Not for |

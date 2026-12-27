@@ -25,9 +25,9 @@ for t in $(seq 0 $((${TAKES:-4} - 1))); do
 done
 ~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/listen_music.py "$tmp"/r*.wav 2> "$tmp/listen.log" | tee "$tmp/scores"
 ~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/measure_music.py "$tmp"/r*.wav | tee "$tmp/shrill"
-# fits + worst, less what is shrill (`top` over 0.12, twice) and a start far quieter than the rest (over 3 dB, 0.1 a dB)
+# fits + worst, less what is shrill (`top` over 0.12, twice) and a start far quieter than the rest (over 3 dB, 0.1 a dB), and what is clipped (over 8000 samples)
 best=$(cat "$tmp/scores" "$tmp/shrill" | awk '/^LISTEN/ { split($3, a, "="); split($4, b, "="); s[$2] += a[2] + b[2] }
-	/^MEASURE/ { for (i = 3; i <= NF; i++) { if ($i ~ /^top=/) t = substr($i, 5); if ($i ~ /^start=/) q = substr($i, 7) }; if (t > 0.12) s[$2] -= 2 * (t - 0.12); if (q < -3) s[$2] -= 0.1 * (-3 - q) }
+	/^MEASURE/ { for (i = 3; i <= NF; i++) { if ($i ~ /^top=/) t = substr($i, 5); if ($i ~ /^start=/) q = substr($i, 7); if ($i ~ /^clip=/) c = substr($i, 6) }; s[$2] -= c > 20000 ? 0.4 : c > 8000 ? 0.2 : 0; if (t > 0.12) s[$2] -= 2 * (t - 0.12); if (q < -3) s[$2] -= 0.1 * (-3 - q) }
 	END { for (k in s) if (n == "" || s[k] > m) { m = s[k]; n = k }; print n, m }')
 echo "KEPT $best"
 best=${best% *}
