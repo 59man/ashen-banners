@@ -168,3 +168,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 178. The lessons button as a painted sign of its own in every main menu picture. After 176.
 - [ ] 179. Better walkers in the town, soldiers from the troop models. After 178.
 - [ ] 180. A siege seen on the map and its countdown in the list at the top left. Now: it completes 170.
+- [ ] 181. The computer factions take empty towns and fight one another more. After 180.
+- 182. The rewrite in Rust: not in this round, a later session.
