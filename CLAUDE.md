@@ -145,6 +145,7 @@ Agents stalled for hours on 2026-11-20 and 2026-11-22 waiting for test runs that
   Never write "player" and "enemy" as two different kinds of thing in new code: a faction is controlled by a person
   or by the computer as a setting, and the computer must be able to play every faction. Local multiplayer may come
   later, so never assume exactly one human. See `docs/design.md` sections 9 and 18.
+- It must run at a manageable frame rate at Low on the owner's laptop, whose graphics are in the processor (owner, 2026-12-27): measure on the small chip, the scripts are the limit (`docs/decisions.md`, "Low settings for a laptop").
 - Desktop only (owner, 2026-12-21): no Steam Deck port, no gamepad rule and no 1280x800 rule. Build for mouse and
   keyboard at the owner's desktop resolution; existing pad bindings may stay but need not be kept working.
 - Controls follow Bannerlord and Total War conventions by default, because that is how the owner thinks about them.

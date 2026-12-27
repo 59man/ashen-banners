@@ -10,19 +10,27 @@ const BASE_SIZE := Vector2i(1280, 800) # project.godot window/size; the interfac
 const UI_SCALE_MIN := 1.0 # auto_ui_scale range
 const UI_SCALE_MAX := 2.5
 const FRAME_LIMITS: Array[int] = [0, 30, 60, 120] # 0 = monitor rate
-## The Quality row of the Options screen: each sets the three rows below it (phase 10 Part 7). High is the first start.
+## The Quality row of the Options screen: each sets the three rows below it (phase 10 Part 7) and the 3D sharpness (LOW_SHARP at Low). High is the first
+## start, Low on a graphics chip built into the processor (weak_chip, note 168).
 const QUALITY := {
 	"Low": { shadows = 0, msaa = 0, detail = 0 },
 	"Medium": { shadows = 2, msaa = 1, detail = 1 },
 	"High": { shadows = 3, msaa = 2, detail = 2 },
 	"Ultra": { shadows = 4, msaa = 3, detail = 3 },
 }
+const LOW_SHARP := 0.7 # the 3D world at Low is drawn this much coarser each way; the interface stays sharp
+const WEAK_CHIPS: Array[String] = ["ryzen", "radeon graphics", "radeon(tm) graphics", "vega", "intel", "llvmpipe"] # in the names of built-in graphics ...
+const STRONG_CHIPS: Array[String] = ["arc", "radeon rx", "radeon pro"] # ... unless one of these is there
+const SPEED_TEST_US := 3050.0 # processor_factor's loop on the owner's desktop
+const SCRIPT_MS := 13.0 # the scripts of a frame with a thousand men in the melee there (measured 2026-12-27) ...
+const SCRIPT_BUDGET_MS := 22.0 # ... and what they may take
 const SHADOWS: Array[String] = ["Off", "Low", "Medium", "High", "Ultra"] # sizes: SHADOW_SIZE, SHADOW_SOFT
 const SHADOW_SIZE: Array[int] = [2048, 2048, 4096, 8192, 8192]
 const SHADOW_SOFT: Array[int] = [0, 1, 2, 3, 5] # RenderingServer.ShadowQuality
 const MSAA: Array[String] = ["Off", "2x", "4x", "8x"] # Viewport.MSAA
 const DETAIL: Array[String] = ["Low", "Medium", "High", "Ultra"] # BattleView.GRASS_SHARE, BURST_SHARE
 
+static var _factor := 0.0 # processor_factor, measured once
 static var battle_size := GameData.BATTLE_SIZE_DEFAULT
 ## Where load_settings / save_settings read and write by default; the test runner points it at a scratch file.
 static var file := "user://settings.cfg"
@@ -39,7 +47,7 @@ static var resolution := Vector2i.ZERO # (0, 0) = the native size of the monitor
 static var monitor := 0
 static var max_fps := 0 # 0 = monitor rate
 static var ui_scale := 0.0 # total interface size, 1.0 = 100 % at 1280 x 800; 0.0 = auto from the screen height
-static var render_scale := 1.0 # 3D sharpness (Viewport.scaling_3d_scale; the Compatibility renderer ignores it, so the Options screen hides the slider there)
+static var render_scale := 1.0 # 3D sharpness (Viewport.scaling_3d_scale)
 static var vsync := true
 static var shadows := 3 # index in SHADOWS
 static var msaa := 2 # index in MSAA
@@ -104,6 +112,10 @@ static func load_settings(path := "") -> void:
 	tutorial_offered = false
 	var cf := ConfigFile.new()
 	if cf.load(path) != OK:
+		if DisplayServer.get_name() != "headless": # the first start: what suits this computer (note 169)
+			var fit := recommended_here()
+			set_quality(fit.quality)
+			battle_size = minf(battle_size, fit.battle_size)
 		return
 	var v := float(cf.get_value("game", "battle_size", GameData.BATTLE_SIZE_DEFAULT))
 	for s in GameData.BATTLE_SIZES:
@@ -173,6 +185,57 @@ static func set_quality(name: String) -> void:
 	shadows = QUALITY[name].shadows
 	msaa = QUALITY[name].msaa
 	detail = QUALITY[name].detail
+	render_scale = sharp_of(name)
+
+
+static func sharp_of(quality: String) -> float:
+	return LOW_SHARP if quality == "Low" else 1.0
+
+
+## How many times slower than the owner's desktop (Ryzen 5 7600X, SPEED_TEST_US) this processor runs scripts: the step and the poses of the men are
+## scripts, and they set the frame rate, not the graphics card (note 168). A loop like the battle's own, the best of three; about 0.01 s.
+static func processor_factor() -> float:
+	if _factor > 0.0:
+		return _factor
+	var best := INF
+	for k in 3:
+		var t := Time.get_ticks_usec()
+		var at := PackedVector2Array()
+		at.resize(256)
+		var push := Vector2.ZERO
+		var near := { }
+		for i in 40000:
+			var a := i & 255
+			var d := at[a] - at[(i * 7) & 255]
+			if d.length_squared() < 4.0:
+				push += Vector2(a, i & 15) * 0.001
+			if a == 0:
+				near[i] = push
+			at[a] = at[a] + push * 0.01
+		best = minf(best, Time.get_ticks_usec() - t)
+	_factor = maxf(best / SPEED_TEST_US, 0.1)
+	return _factor
+
+
+## What suits a computer: { quality, battle_size }. `factor` as processor_factor. The largest battle whose men take SCRIPT_BUDGET_MS a frame at
+## most in the thick of it, about 40 frames a second; a thousand men are size 1 and take SCRIPT_MS on the owner's desktop.
+static func recommended(chip: String, factor: float) -> Dictionary:
+	var size: float = GameData.BATTLE_SIZES[0]
+	for s in GameData.BATTLE_SIZES:
+		if s * SCRIPT_MS * factor <= SCRIPT_BUDGET_MS:
+			size = s
+	return { quality = "Low" if weak_chip(chip) else "High", battle_size = size }
+
+
+static func recommended_here() -> Dictionary:
+	return recommended(RenderingServer.get_video_adapter_name(), processor_factor())
+
+
+## True for the graphics of a processor, by the name its driver gives (the Compatibility renderer does not tell the kind).
+static func weak_chip(name: String) -> bool:
+	var n := name.to_lower()
+	var is_in := func(word: String) -> bool: return RegEx.create_from_string("(^|[^a-z])" + word.replace("(", "\\(").replace(")", "\\)")).search(n) != null
+	return WEAK_CHIPS.any(is_in) and not STRONG_CHIPS.any(is_in)
 
 
 ## The preset these rows make, "Custom" for none.

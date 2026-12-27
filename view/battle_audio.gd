@@ -50,6 +50,7 @@ const BEDS := {
 	engine = { clip = "engine_loop", full = 2.0, db = -12.0, speed = -1.0 }, # its boiler works while it stands too
 }
 const BED_REACH := 150.0 # metres from the camera itself (zoom counts) at which a man is not heard any more
+const CROWD_ALL := 600 # units up to which every man is counted (crowd)
 const BED_EVERY := 0.25 # seconds between two counts of the crowd
 const BED_FADE := 40.0 # dB per second
 const RIDE_SPEED := 4.0 # m/s: a slower horse makes no bed
@@ -334,7 +335,9 @@ static func crowd(sim: BattleSim, focus: Vector2, zoom: float) -> Dictionary:
 	var out := { }
 	for key: String in BEDS:
 		out[key] = 0.0
-	for u in sim.units:
+	var by := 1 if sim.units.size() < CROWD_ALL else 3 # in a big battle every third man speaks for three: nobody hears the difference (note 168)
+	for i in range(0, sim.units.size(), by):
+		var u := sim.units[i]
 		if u.dead or u.structure:
 			continue
 		var fights := not u.ranged and u.cooldown > 0.0
@@ -343,7 +346,7 @@ static func crowd(sim: BattleSim, focus: Vector2, zoom: float) -> Dictionary:
 			bed = ""
 		if not fights and bed == "":
 			continue
-		var w := maxf(0.0, 1.0 - Vector2(u.pos.distance_to(focus), zoom).length() / BED_REACH)
+		var w := maxf(0.0, 1.0 - Vector2(u.pos.distance_to(focus), zoom).length() / BED_REACH) * by
 		if fights:
 			out.melee += w
 		if bed != "":

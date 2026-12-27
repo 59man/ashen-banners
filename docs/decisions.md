@@ -1846,3 +1846,20 @@ Three agents searched the game for faults, for the UI at odds with itself and fo
 - Tried and dropped: poses on several threads (35 ms instead of 20: the scripts wait for each other's shared tables).
 - Not needed: a turn on a large map takes 0.35 s at most, a siege of 3 times the size starts in 0.36 s.
 - What is left is the speed of GDScript itself. A real leap for 2000 men and more needs the men's step and poses in C++ (GDExtension): a project of its own, for the owner to decide.
+
+## Low settings for a laptop, and what suits a computer (notes 168, 169), 2026-12-27
+
+- The owner wants the game to run at a manageable frame rate on his laptop (Ryzen 5 PRO 5650U, graphics in the processor) at Low. The laptop was off; the stand-in is the desktop's Radeon 610M, whose graphics are weaker, but with a faster processor than the laptop's.
+- Real game in a hidden window on a real chip (gamescope), 1920x1080, the thick of a field battle, frames a second:
+
+| Radeon 610M | 460 men | 990 men | 2000 men |
+|---|---|---|---|
+| Low now | 98 | 57 | 33 |
+| Low before | - | 51 | - |
+| High | - | 21 | - |
+
+- The RX 9060 XT at 2560x1440 and High: 69 with 990 men. Of those 14.5 ms the scripts take 12.8, the card needs 7: **the processor sets the limit on every computer**, by the step of the battle and the poses of the men.
+- Not measured on the laptop itself. Its processor is about 1.6 times slower with one thread (estimate), so some 35 to 45 frames at Low with 1000 men, to be checked there.
+- Low now draws the 3D world at 0.7 of its size each way (`LOW_SHARP`; the interface stays sharp; the slider "3D sharpness" had been hidden because the Compatibility renderer was thought to ignore it) and works out a regiment every 2nd frame from 25 m and 300 men on.
+- First start: Low on graphics built into the processor (told by the name, `Settings.weak_chip`), else High.
+- The options say what suits the computer (`Settings.recommended`): the graphics by the chip, the battle size by a test of the processor of 0.01 s (`processor_factor`, 1.0 on the owner's desktop): the largest battle whose scripts take 22 ms a frame at most.
