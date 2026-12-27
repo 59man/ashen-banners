@@ -134,3 +134,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 71 (built 2026-12-26). New faction: the cannibal snake people of the jungle, with spider riders. `docs/decisions.md` "The Coiled Throne".
 - [ ] 75 (his choice 2026-12-27: B, real skeletons for all animals; branch `bones-75`). Baked skeletons for animals: first a test with one horse and one snake, he chooses from the result. **Last of all, after 71 (owner, 2026-12-26).** The snakes and spiders of 71 are built with stiff parts and a wave in the shader until then.
 - [ ] 127. A plate for running beside the order plates: the selected regiments run or walk (today only F12 and a double right click). After 75.
+- [ ] 128. The sword pointer over an enemy hero, and the click on him orders the attack (a hero has no regiment, so both skip him). After 127.
