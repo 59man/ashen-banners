@@ -10,7 +10,6 @@ extends Node
 const MAX_VOICES := 16
 const PRIORITY_VOICES := 2 # their own players: a melee clash can never cut a gate_break off
 const HEAR_RADIUS := 60.0 # metres from the camera focus
-const DIR := "res://assets/sounds/"
 ## The one-shot pools and how many takes each has (<pool>_1.ogg ...): what a weapon sounds like (GameData.blow_of), what it
 ## strikes, what looses a missile and what it lands with (GameData.MISSILES). A blow lands UnitRenderer.SOUND_LEAD into its clip.
 const CLIPS := {
@@ -394,7 +393,7 @@ func _sting_play(key: String) -> void:
 
 func _stream(key: String) -> AudioStream:
 	if not _streams.has(key):
-		_streams[key] = load(DIR + key + ".ogg")
+		_streams[key] = load(Sounds.path(key))
 	return _streams[key]
 
 

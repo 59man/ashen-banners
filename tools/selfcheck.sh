@@ -15,12 +15,12 @@ if [ -z "${SELFCHECK_GUARDED:-}" ] && command -v systemd-run >/dev/null && comma
 fi
 cd "$(dirname "$0")/.."
 # every sound clip has a SOURCES.txt line (source and licence) and every line names an existing file
-for f in assets/sounds/*.ogg; do
+for f in $(find assets/sounds -name "*.ogg"); do
 	grep -q "^$(basename "$f") |" assets/sounds/SOURCES.txt || { echo "SOURCES FAIL: $f not listed in assets/sounds/SOURCES.txt"; exit 1; }
 done
 while IFS='|' read -r name _; do
 	name=$(xargs <<<"$name")
-	[ -z "$name" ] || [ -f "assets/sounds/$name" ] || { echo "SOURCES FAIL: $name listed but missing"; exit 1; }
+	[ -z "$name" ] || [ -n "$(find assets/sounds -name "$name")" ] || { echo "SOURCES FAIL: $name listed but missing"; exit 1; }
 done < assets/sounds/SOURCES.txt
 # QA-02: engine errors and leak warnings fail a run too, not only SCRIPT ERROR (BUG-06 leaked audio streams at exit)
 export BAD='SCRIPT ERROR|Parse Error|^ERROR:|WARNING:.*leaked|ObjectDB instances leaked|resources still in use'

@@ -16,7 +16,7 @@ electronic music. So every track is measured, and the owner's ears decide.
 3. **Judge it:** keep a track at `fits` 0.70 or more and `worst` 0.30 or more, `gaps=0`, and above the track it replaces. Else change the
    wording, not only the dice. Always look at a spectrogram: noise, but also a drone. On 2026-12-26 two takes scored 0.85 and 0.86 and were one held chord (flat, unbroken
    stripes from start to end); a real piece shows notes that change.
-4. **Put it in** `assets/sounds/`, change its line in `SOURCES.txt` (caption, date, score, "not yet heard by the owner"), run `--import`.
+4. **Put it in** `assets/sounds/music/` (`screens`, `campaign` or `battle`), change its line in `SOURCES.txt` (caption, date, score, "not yet heard by the owner"), run `--import`.
 5. **Tell the owner** which tracks are new, with one command to hear them. Say plainly that nobody has listened yet.
 
 ## Writing the order

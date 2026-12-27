@@ -1,8 +1,6 @@
 extends RefCounted
 ## BattleAudio: which events are heard, nearest first; every sound file has a recorded source.
 
-const DIR := "res://assets/sounds/"
-
 var tree: SceneTree
 
 
@@ -33,7 +31,7 @@ func test_pick_caps_and_sorts_nearest_first() -> void:
 func test_every_weapon_has_its_sound() -> void:
 	for pool: String in BattleAudio.CLIPS:
 		for i in range(1, BattleAudio.CLIPS[pool] + 1):
-			T.ok(ResourceLoader.exists(DIR + "%s_%d.ogg" % [pool, i]), "%s_%d.ogg" % [pool, i])
+			T.ok(Sounds.path("%s_%d" % [pool, i]) != "", "%s_%d.ogg" % [pool, i])
 	for k: String in GameData.UNITS:
 		if GameData.UNITS[k].cls != "structure":
 			T.ok(BattleAudio.CLIPS.has(GameData.blow_of(k)), "the blow of %s" % k)
@@ -116,7 +114,7 @@ func test_loop_floor_while_running_silent_otherwise() -> void:
 
 func test_sources_file_matches_oggs() -> void:
 	var named := { }
-	var f := FileAccess.open(DIR + "SOURCES.txt", FileAccess.READ)
+	var f := FileAccess.open(Sounds.DIR + "SOURCES.txt", FileAccess.READ)
 	T.ok(f != null, "SOURCES.txt exists")
 	if f == null:
 		return
@@ -128,10 +126,15 @@ func test_sources_file_matches_oggs() -> void:
 		T.eq(parts.size(), 4, "four fields: " + line)
 		named[parts[0].strip_edges()] = true
 	for n in named:
-		T.ok(FileAccess.file_exists(DIR + n), "listed file exists: " + n)
-	for n in DirAccess.get_files_at(DIR):
-		if n.ends_with(".ogg"):
-			T.ok(named.has(n), "ogg named in SOURCES.txt: " + n)
+		T.ok(Sounds.path(n.get_basename()) != "", "listed file exists: " + n)
+	var seen := { }
+	for d: String in ["music/screens", "music/campaign", "music/battle", "effects/weapons", "effects/magic", "effects/horns_and_calls", "effects/battlefield", "effects/weather", "effects/misc"]:
+		for n in DirAccess.get_files_at(Sounds.DIR + d):
+			if n.ends_with(".ogg"):
+				T.ok(named.has(n), "ogg named in SOURCES.txt: " + n)
+				T.ok(not seen.has(n), "a clip's name stands once in all folders: " + n)
+				seen[n] = true
+	T.eq(seen.size(), named.size(), "every named clip lies in one of the folders")
 	for n in [
 		"gate_hit",
 		"gate_break",
@@ -189,7 +192,7 @@ func test_volumes_on_buses() -> void:
 ## Audit PLAY-05: every event kind of the sim that has a sound is played from the camera's reach, once per CALL_GAP.
 func test_event_clips_exist_and_play_once_per_gap() -> void:
 	for k in ["charge", "rout_horn", "rally_horn", "spell", "heal", "raise", "war_cry", "death", "crumble", "wind", "menu_music", "campaign_music", "campaign_music_2", "campaign_music_3", "battle_music", "battle_music_2", "battle_music_3"]:
-		T.ok(ResourceLoader.exists("res://assets/sounds/%s.ogg" % k), k + " is in assets/sounds")
+		T.ok(Sounds.path(k) != "", k + " is in assets/sounds")
 	var sim := _sim_with_targets([1.0])
 	var a := BattleAudio.new()
 	var rig := CameraRig.new()
@@ -280,7 +283,7 @@ func test_the_weather_loops_by_kind() -> void:
 	a.set_weather("storm")
 	T.eq(a.weather_loops(), ["wind_loop", "rain_loop"], "storm: wind and rain")
 	for k: String in ["rain_loop", "wind_loop"]:
-		var s: AudioStreamOggVorbis = load(DIR + k + ".ogg")
+		var s: AudioStreamOggVorbis = load(Sounds.path(k))
 		T.ok(s != null, k + " loads")
 		T.ok(a._weather.any(func(p: AudioStreamPlayer) -> bool: return p.stream.loop), "a loop loops")
 	a.free()

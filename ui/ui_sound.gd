@@ -49,7 +49,7 @@ static func tracks(key: String) -> PackedStringArray:
 	var n := 1
 	while true:
 		var k := key if n == 1 else "%s_%d" % [key, n]
-		if not ResourceLoader.exists("res://assets/sounds/%s.ogg" % k):
+		if Sounds.path(k) == "":
 			return out
 		out.append(k)
 		n += 1
@@ -84,7 +84,7 @@ func _start_music(key: String) -> void:
 
 func _play(track: String, from: float) -> void:
 	if _music.stream == null or _music.stream.resource_path.get_file().get_basename() != track:
-		_music.stream = load("res://assets/sounds/%s.ogg" % track)
+		_music.stream = load(Sounds.path(track))
 	_music_key = track
 	_music.play(from)
 
@@ -136,7 +136,7 @@ func _on_node_added(n: Node) -> void:
 
 func _player(key: String, db: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
-	p.stream = load("res://assets/sounds/%s.ogg" % key)
+	p.stream = load(Sounds.path(key))
 	p.volume_db = db
 	p.bus = "SFX"
 	add_child(p)

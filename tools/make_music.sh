@@ -1,6 +1,6 @@
 #!/bin/bash
 # One music track with ACE-Step 1.5 (docs/tools.md): tools/make_music.sh <out key> <seconds> "<caption>" [--loop]
-# Writes assets/sounds/<key>.ogg: the take with every silence over 0.6 s cut out (ACE-Step writes songs with breaks),
+# Writes assets/sounds/music/<battle, campaign or screens, by the key>/<key>.ogg: the take with every silence over 0.6 s cut out (ACE-Step writes songs with breaks),
 # -20 LUFS, and with --loop a 3 s crossfade of the tail onto the head so a single track loops. Prints the length, the
 # gaps left (silencedetect -45 dB, 0.7 s) and the loudness; look at a spectrogram before keeping it.
 # Makes TAKES takes (default 4) and keeps the one tools/listen_music.py finds most fitting (`fits` + `worst`): the same order gave 0.38
@@ -9,8 +9,10 @@ set -euo pipefail
 key=$1; secs=$2; caption=$3; loop=${4:-}
 A=~/.local/share/warband-tools/acestep.cpp
 cd "$(dirname "$0")/.."
-mkdir -p "${OUT:-assets/sounds}"
-out=$(realpath "${OUT:-assets/sounds}")/$key.ogg
+case $key in battle_music*) dir=battle ;; campaign_music*) dir=campaign ;; *) dir=screens ;; esac
+OUT=${OUT:-assets/sounds/music/$dir}
+mkdir -p "$OUT"
+out=$(realpath "$OUT")/$key.ogg
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # One take after the other, each under tools/gpu_guard.sh: six takes in one go need about 19 GB of the card's 16 and took the whole desktop
