@@ -29,6 +29,7 @@ enum Morale {
 
 const AURA_EVERY := 15 # steps between two calls of _auras (half a second)
 const ROUT_AHEAD := 30.0 # metres ahead a routed runner looks for blocked ground (nav waypoint)
+const SHOOT_STILL := 1.0 # m/s: a shooter on foot who moves faster does not fire (a step to dress the ranks counts as standing)
 const MARCH_SPEED := 0.4 # m/s: a man faster than this is on the move (band_banners)
 const BAND_KEY := 100000 # BUG-56: a band key is side * BAND_KEY + band (more bands than this on one side never happen)
 const HERO_BAND := BAND_KEY - 1 # the band part of a hero's key (note 128): he is in no band, but a regiment can be sent at him
@@ -2105,7 +2106,9 @@ func _update(u: SimUnit) -> void:
 			u.target = t
 			dist = u.pos.distance_to(t.pos)
 		if u.cooldown <= 0.0 and dist <= rch + t.radius + slack and not u.mage:
-			if u.turn > 0.0 and u.pos != t.pos and absf(u.facing.angle_to(u.pos.direction_to(t.pos))) > VOLLEY_AIM:
+			if u.ranged and u.speed_now > SHOOT_STILL and u.cls != "cav" and u.mode != Mode.HERO and not hits_melee(u, t):
+				pass # a shooter on foot stops, aims and fires; he does not loose on the march (owner note 188)
+			elif u.turn > 0.0 and u.pos != t.pos and absf(u.facing.angle_to(u.pos.direction_to(t.pos))) > VOLLEY_AIM:
 				pass # still turning to it
 			elif u.salvo and not hits_melee(u, t) and not _ranks_turn(u):
 				pass # another rank fires now

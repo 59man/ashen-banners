@@ -2,8 +2,8 @@ extends RefCounted
 ## Morale, routing, rally and the end of a field battle (phase 3 Task 2). Direct calls of _hit, _shake and _think
 ## keep each rule on its own; the stepped tests run the whole sim.
 
-const MORALE_STATE_SKIRMISH := 529814166 # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 1008116902 (older changes: git log)
-const MORALE_STATE_SIEGE := 526826520 # nobody stands inside a house (2026-12-27) changed it on purpose, from 509049191 (older changes: git log)
+const MORALE_STATE_SKIRMISH := 3916723241 # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 1008116902 (older changes: git log)
+const MORALE_STATE_SIEGE := 2364620866 # nobody stands inside a house (2026-12-27) changed it on purpose, from 509049191 (older changes: git log)
 
 
 func side(faction: String, units: Dictionary, at: Vector2, hero := "") -> Dictionary:

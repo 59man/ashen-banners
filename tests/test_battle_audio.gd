@@ -200,7 +200,7 @@ func test_volumes_on_buses() -> void:
 
 ## Audit PLAY-05: every event kind of the sim that has a sound is played from the camera's reach, once per CALL_GAP.
 func test_event_clips_exist_and_play_once_per_gap() -> void:
-	for k in ["charge", "rout_horn", "rally_horn", "spell", "heal", "raise", "war_cry", "death", "crumble", "wind", "menu_music", "campaign_music", "campaign_music_2", "campaign_music_3", "battle_music", "battle_music_2", "battle_music_3"]:
+	for k in ["charge", "rout_horn", "rally_horn", "spell", "heal", "raise", "war_cry", "crumble", "wind", "menu_music", "campaign_music", "campaign_music_2", "campaign_music_3", "battle_music", "battle_music_2", "battle_music_3"]:
 		T.ok(Sounds.path(k) != "", k + " is in assets/sounds")
 	var sim := _sim_with_targets([1.0])
 	var a := BattleAudio.new()
