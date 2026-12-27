@@ -522,3 +522,24 @@ func test_a_ladder_falls_sooner_or_later() -> void:
 	var mean := GameData.LADDER_PUSH_WORK / GameData.LADDER_PUSH_MEN
 	T.ok(early > runs / 4 and early < runs, "some fall before the first man is up: %d of %d" % [early, runs])
 	T.near(sum / runs, mean, mean * 0.5, "the average")
+
+
+## Task O: the two ladders before the besiegers broken, six more stood unused round the town while everybody hammered at the gate.
+func test_with_their_ladders_broken_men_go_round_to_the_others() -> void:
+	var s := siege({ spearman = 80 }, { recruit = 1 }, 99, "ai")
+	var home := CityLayouts.side_at(s.inner, first(s, 0, "spearman").pos)
+	var other := 0
+	for k in s.ladder_spots.size():
+		if CityLayouts.side_at(s.inner, s.ladder_spots[k]) == home:
+			s.ladder_down[k] = BattleSim.Ladder.GONE
+		else:
+			other += 1
+	T.ok(other > 0, "ladders stand on other sides too")
+	for i in 60:
+		s.step()
+	var there := 0
+	for u in s.units:
+		if u.side == 0 and u.column >= 0:
+			there += 1
+			T.ok(s.ladder_down[u.column] == BattleSim.Ladder.UP, "each to a whole ladder")
+	T.ok(there > 0, "men wait at the ladders of the other sides (%d)" % there)

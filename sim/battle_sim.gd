@@ -3253,6 +3253,9 @@ func _ladder_columns(side: int, ids: Array[int]) -> Array[int]:
 	var ways := PackedByteArray([0, 0, 0, 0]) # per side of the town, 1 with a ladder up or a gate: its men go in there
 	for g in gates:
 		ways[CityLayouts.side_at(inner, g.pos)] = 1
+	for k in n: # its ladders broken, a side sends its share round to those still whole (task O: six of eight ladders stood unused)
+		if ladder_down[k] == Ladder.GONE:
+			ways[CityLayouts.side_at(inner, ladder_spots[k])] = 0
 	for k in n:
 		if ladder_down[k] == 0:
 			ways[CityLayouts.side_at(inner, ladder_spots[k])] = 1

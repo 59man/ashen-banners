@@ -24,31 +24,13 @@ Added 2026-12-24 ("do every note, in order"):
 - **Siege town (12):** walls all round and several gates, 1 in a village, 2 in a town, 3 in a city. The attacker can split up and attack several sides
   at once. The computer has to learn it, attacking and defending; new balancing.
 - **Pictures** (town screens, main menus, end scenes): no waiting for his OK on drafts. Build them all, he looks at the end.
-- **Prices (29):** correct what is clearly wrong and show him a table of old and new prices; close calls stay.
 - **GitHub:** one push of `main` when all notes are done, not before.
 
 ## Notes
 
-- [ ] **29. Check the balance of the gold cost per unit for every faction.** Not checked yet, only the prices in `data/game_data.gd` were read (gold a man, promotions included): first
-  tier Humans 20 to 30, Beasts 12 to 45, Cult 18 to 25, the Dead 3 to 10 plus 1 to 3 bones; second tier for example Spearman 50 (130 hit points, damage 15),
-  Bone Spear 15 plus bones (90, 13), Rider 70 (100, 17), Barrow Rider 50 plus bones (110, 18, with armour). The Dead's low gold prices are meant (they
-  also pay bones and have a cap on their men), but nobody has measured whether the whole price is fair. To do: fights at equal price, every
-  troop against the same few opponents, both sides swapped; a price for a bone in gold; upkeep and regiment size beside it; then a table by faction with
-  the troops that are too cheap or too dear, shown to the owner before a price changes. Prices only in `data/`.
-- [ ] **71. New faction: a cannibal people from the depths of the jungle** (owner, 2026-12-25). His words: they ride spiders, and have jungle creatures, fantastic and mysterious, "like big snakes or snake hybrids", Amazon-like.
-  Looked up: a faction is a block in `GameData.FACTIONS` with its troops in `UNITS`, four heroes, `recruits` for the four recruit buildings, a town look (`town_style`), two rival names, `CampaignData.HOME` / `START` / `AI`, a menu
-  picture and victory and defeat scenes. The rigs of `GameData.GAITS` are man, rider, beast, giant and engine: a spider (eight legs) and a snake each need a new rig and new clips. An invented people, not a real one (`docs/design.md`, setting).
-  **His answers, 2026-12-25:** the people are mostly snake hybrids. Being cannibals does three things: they heal in battle by eating the fallen (needs note 74), captives are their food on the campaign map, and they cause fear.
-  To settle in the design: how their fear differs from the Hollow Host's (`fear` in a unit block).
-  Bodies are mixed: common troops and spider riders have legs, with a snake head, scales and a tail (the present animations fit); elites and heroes have a snake's lower body instead of legs (new rig). They live in real towns that look
-  like Mayan pyramids. Creatures besides the spider riders: a giant snake, poison spitters, big hunting cats; big gorillas are possible too.
-- [ ] **75. Skeleton animation for animals: snakes and spiders, and the mounts and beasts there are now** (owner, 2026-12-25: "for the beast ones also, probably for Briarhorn Kin and horses"). Looked up: every unit is moved as stiff parts by the
+- [ ] **75. Skeleton animation for animals: snakes and spiders, and the mounts and beasts there are now** **Tested 2026-12-27, his choice is open: `docs/suggestions/README.md` (moving pictures of horse and snake both ways).** (owner, 2026-12-25: "for the beast ones also, probably for Briarhorn Kin and horses"). Looked up: every unit is moved as stiff parts by the
   vertex shader (`GameData.ANIM`, `view/unit_anim.gdshaderinc`); a horse's leg has one joint below the hip, its back and neck do not bend. Four-legged today: horses of the riders (Squire, Rider, Outrider, Knight, Barrow Rider, Doom Rider),
   the beasts (Charger, Ghoul Hound, War Hound) and the centaurs of the Kin with the Brood Chief. The Kin on two legs (Brute, Gorehorn, Bramblehide, Horn Caller) and the men stay with stiff parts; the giants (Colossus,
   Rock Thrower, Bound Horror) only if the test is good. Way: bones in Blender, their positions baked into a texture, still one MultiMesh per look; no `Skeleton3D` per unit. **Test before anything is rebuilt:** one horse and one giant
   snake, each with stiff parts (the snake as a wave in the shader) and with baked bones, 300 of them on the field; frame rate and pictures, then he chooses. **Do it as the last one (owner, 2026-12-26), after 71.** The rider on a horse and armour on the horse must follow its back.
-- [ ] **78. Repair the music** (owner, 2026-12-25: later, only noted; **2026-12-26: no longer on hold, go on with it**). **Installed the same day:** the project skills `game-music` (how to order, several takes, how to judge) and `acestep-songwriting` (ACE-Step's own guide), the listening
-  check `tools/listen_music.py`, and the MCP server `audio-analyzer`; `tools/make_music.sh` now makes four takes and keeps the best. **Left to do:** 19 of the 27 tracks sound too little like medieval or orchestral music by that check (`fits` under
-  0.70 of 1.00), worst the Beasts' tracks, `battle_music_2`, `campaign_music_dead`, `victory_music`. Two were remade as a trial, neither good enough yet: `battle_music` 0.69 (before 0.61), `battle_music_2` 0.68 (before 0.15) with four gaps;
-  they lie in `build/music` of the worktree `select`, not in the game. The check cannot judge drums alone or choirs, so the owner's ears decide. First thing to try: more takes, and orders with fewer drums; old orders are lists of words, which
-  gave 0.00 in the test.
+- [ ] **78. Music: he has to listen.** 21 weak tracks were made anew and five for the Coiled Throne added (2026-12-27); every line in `assets/sounds/SOURCES.txt` says "not yet heard by the owner". What he does not like is remade with the skill `game-music`.

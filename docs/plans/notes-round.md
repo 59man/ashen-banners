@@ -88,7 +88,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 - [x] 124 (built 2026-12-26). A person's regiments start the battle on Hold, not on Follow; reinforcements too. Small: with 122 and 123.
 - [x] 125 (built 2026-12-26). The bar of shots left (95) lies flat under the morale bar, not upright at the card's edge. Small: with 124.
 - [x] 126 (built 2026-12-26). Special troops (class mage: Lamp Sisters, Gravediggers and the others) 12 to a regiment instead of 4, spells and prices balanced with `mage_check`. With 110.
-- [ ] 78, second half. Remake the 19 tracks that do not sound medieval or orchestral (no longer on hold: owner, 2026-12-26). One take at a time in the background, beside the other work.
+- [x] 78, second half (done 2026-12-27, nobody has listened yet). Remake the 19 tracks that do not sound medieval or orchestral (no longer on hold: owner, 2026-12-26). One take at a time in the background, beside the other work.
 - The owner's choices for 69, 76, 84, 90, 110 and 119 are laid out in `docs/suggestions/README.md` (2026-12-26); all answered on 2026-12-26.
 - [x] 65. Charges 15 % stronger, the panel shows the real number, a landed charge has a mark and a crash.
 - [x] 66 (built 2026-12-25). In a melee the whole regiment fights: idle men of a line come up too, and a regiment in a formation breaks out when it attacks; only one that holds its place in a formation keeps its ranks.
@@ -118,7 +118,7 @@ built on the branch `town-screen`; the merge to `main` follows the self-check of
 
 ## Part 5: last
 
-- [ ] 29. Prices measured at equal cost; clear cases corrected; table for the owner.
+- [x] 29 (built 2026-12-26). Prices measured at equal cost; clear cases corrected; table for the owner.
 - [x] 21. Two playable lessons, battle and campaign.
 - [ ] Full self-check, handoff, push to GitHub (his OK given for this one push).
 - [x] 79 (built 2026-12-26). Rows of back spikes grow out of the back at their own height (`back_thorns` in `units.py`): Rock Thrower, Bramblehide, Colossus.
@@ -131,5 +131,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 72. New faction: The Sun-Forged Crown (built 2026-12-26; numbers in `docs/decisions.md`).
 - [x] 73. More varied land on the generated map: jungle, deep forest, mountains, plains. Together with 68 and 70: built 2026-12-26, numbers in `docs/decisions.md`, "The land".
 - [x] 74 (built 2026-12-26). Dead bodies stay on the battlefield. Before 71, whose people eat them.
-- [ ] 71. New faction: the cannibal snake people of the jungle, with spider riders. Design and steps: `docs/plans/coiled-throne.md`.
-- [ ] 75. Baked skeletons for animals: first a test with one horse and one snake, he chooses from the result. **Last of all, after 71 (owner, 2026-12-26).** The snakes and spiders of 71 are built with stiff parts and a wave in the shader until then.
+- [x] 71 (built 2026-12-26). New faction: the cannibal snake people of the jungle, with spider riders. `docs/decisions.md` "The Coiled Throne".
+- [ ] 75 (test done 2026-12-27, his choice is open). Baked skeletons for animals: first a test with one horse and one snake, he chooses from the result. **Last of all, after 71 (owner, 2026-12-26).** The snakes and spiders of 71 are built with stiff parts and a wave in the shader until then.

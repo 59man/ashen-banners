@@ -5,21 +5,14 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 
 ## Handoff (updated after every task; owner says just "continue" in a new session)
 
-- **2026-12-26: the Sun-Forged Crown (note 72) is finished and on `main`** together with the sieges (12c, F), 66, 80 and 81; his yes for the push to GitHub was for exactly this. Numbers: `docs/decisions.md`; what each open note asks: `docs/notes.md`;
-  order and ticks: `docs/plans/notes-round.md`.
-- **2026-12-26: the land (73, 68, 70), the click on a gate (102) and the controls page (104) are on `main`**, 79 and 82 too. The self-check of that merge: 2048 passed, two speed tests failed inside the run (siege step 17.2 ms, limit 17; large map 333 ms, limit 300)
-  and passed three times each on a quiet computer (16.3 to 16.5 ms, 231 ms). The push of all this to GitHub waits for his yes.
-- **Next, in this order:** the bugs on the branch `bugs-104-116` (worktree `gate-click`): 105, 115, 116, 121 and the rings of 90 are built there, one full self-check, then merge. After it the notes 83 to 120 (`docs/plans/notes-round.md`); his choices for 69, 76, 84, 90, 110
-  and 119 are in `docs/suggestions/README.md`. Computer-played sieges by a mass of foot no longer take the gate at all (`docs/decisions.md`, the land, step 7): do it with 27 and O, soon.
-  Between them when they fit: 29 (prices: `tests/price_check.gd` is built, the table for him is not), 74, 75, 71.
-- **Music (78) is no longer on hold:** `build/music/batch.sh` remakes the weak tracks one take at a time (orders in `orders.txt`, log in `batch.log`, results in `build/music/new`); none is in the game before it scores 0.70 and beats the old one.
+- **2026-12-27: every note up to 126 is built** (`docs/plans/notes-round.md`, numbers in `docs/decisions.md`). He playtests next and does not play before. Nothing since the Sun-Forged Crown is on GitHub: that push waits for his yes.
+- **His to decide or judge:** 75 (stiff parts or skeleton for animals, pictures in `docs/suggestions/README.md`); the music (78, 26 new tracks nobody has listened to); the open mages (rot too strong, ember mend too weak) and the Hollow Host's strength (`docs/decisions.md`, prices).
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.
 - **The desktop crashed at 01:43 on 2026-12-26** because the music tool filled the graphics card (no restart of the computer). Such jobs run through `tools/gpu_guard.sh` now (`docs/tools.md`).
 - `docs/tools.md` says how to go on when Blender crashes on the graphics card. His pictures from the project folder lie in `build/owner_images/`.
 
 ## Small things still open
 
-- `tests/siege_balance.gd`: `gate_time` misses its target (30 to 120 s), the gate never falls without engines or ladders. Do it with note 27.
 - Calculated battles: the losses they predict are further off since heroes count (`docs/decisions.md`, "Heroes and camps"); cause not found.
 - From the audit of 2026-12-20, not done: OPT-03 (changes results), OPT-08 (a snapshot for `SideAI`, big rebuild), a click on a foe's banner.
 - Seen in November, not checked since: Hexers and other flat shooters can stand in the gate's cells.
