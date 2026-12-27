@@ -4,7 +4,7 @@
 # -20 LUFS, and with --loop a 3 s crossfade of the tail onto the head so a single track loops. Prints the length, the
 # gaps left (silencedetect -45 dB, 0.7 s) and the loudness; look at a spectrogram before keeping it.
 # Makes TAKES takes (default 4) and keeps the one tools/listen_music.py finds most fitting (`fits` + `worst`): the same order gave 0.38
-# to 0.91. Write the caption in whole sentences, as the skill `game-music` says. OUT=<folder> writes elsewhere, to compare first.
+# to 0.91; shrill takes and quiet starts lose points (tools/measure_music.py). LYRICS="..." has a choir sing words. Write the caption in whole sentences, as the skill `game-music` says. OUT=<folder> writes elsewhere, to compare first.
 set -euo pipefail
 key=$1; secs=$2; caption=$3; loop=${4:-}
 A=~/.local/share/warband-tools/acestep.cpp
@@ -18,15 +18,22 @@ trap 'rm -rf "$tmp"' EXIT
 # One take after the other, each under tools/gpu_guard.sh: six takes in one go need about 19 GB of the card's 16 and took the whole desktop
 # down on 2026-12-26. One take peaks at 7.4 GB (ace-lm) and 3.8 GB (ace-synth, --vae-chunk 256: the default tile loses the Vulkan device past 60 s).
 for t in $(seq 0 $((${TAKES:-4} - 1))); do
-	python3 -c 'import json,sys; json.dump({"caption": sys.argv[1], "lyrics": "[Instrumental]", "duration": int(sys.argv[2]), "lm_batch_size": 1, "output_format": "wav16"}, open(sys.argv[3], "w"))' "$caption" "$secs" "$tmp/t$t.json"
+	python3 -c 'import json,os,sys; json.dump({"caption": sys.argv[1], "lyrics": os.environ.get("LYRICS", "[Instrumental]"), "duration": int(sys.argv[2]), "lm_batch_size": 1, "output_format": "wav16"}, open(sys.argv[3], "w"))' "$caption" "$secs" "$tmp/t$t.json"
 	tools/gpu_guard.sh 7000 "$A/build/ace-lm" --models "$A/models" --request "$tmp/t$t.json" > "$tmp/lm.log" 2>&1 || { tail -4 "$tmp/lm.log" >&2; exit 1; }
 	tools/gpu_guard.sh 4000 "$A/build/ace-synth" --models "$A/models" --vae-chunk 256 --request "$tmp/t${t}0.json" > "$tmp/synth.log" 2>&1 || { tail -4 "$tmp/synth.log" >&2; exit 1; }
 	mv "$tmp/t${t}00.wav" "$tmp/r$t.wav"
 done
 ~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/listen_music.py "$tmp"/r*.wav 2> "$tmp/listen.log" | tee "$tmp/scores"
-best=$(sed -E 's/^LISTEN (\S+) fits=(\S+) worst=(\S+) .*/\1 \2 \3/' "$tmp/scores" | awk '{ if ($2 + $3 > m || !n) { m = $2 + $3; n = $1 } } END { print n }')
+~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/measure_music.py "$tmp"/r*.wav | tee "$tmp/shrill"
+# fits + worst, less what is shrill (`top` over 0.12, twice) and a start far quieter than the rest (over 3 dB, 0.1 a dB), and what is clipped (over 8000 samples)
+best=$(cat "$tmp/scores" "$tmp/shrill" | awk '/^LISTEN/ { split($3, a, "="); split($4, b, "="); s[$2] += a[2] + b[2] }
+	/^MEASURE/ { for (i = 3; i <= NF; i++) { if ($i ~ /^top=/) t = substr($i, 5); if ($i ~ /^start=/) q = substr($i, 7); if ($i ~ /^clip=/) c = substr($i, 6) }; s[$2] -= c > 20000 ? 0.4 : c > 8000 ? 0.2 : 0; if (t > 0.12) s[$2] -= 2 * (t - 0.12); if (q < -3) s[$2] -= 0.1 * (-3 - q) }
+	END { for (k in s) if (n == "" || s[k] > m) { m = s[k]; n = k }; print n, m }')
 echo "KEPT $best"
+best=${best% *}
 ffmpeg -v error -y -i "$tmp/$best" -af "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_duration=0.6:stop_threshold=-45dB:stop_silence=0.3" "$tmp/t.wav"
+from=$(~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/measure_music.py --start "$tmp/t.wav") # there from the first second, and even (note 154)
+ffmpeg -v error -y -ss "$from" -i "$tmp/t.wav" -af "dynaudnorm=f=1500:g=21:m=2,afade=t=in:d=0.5" "$tmp/u.wav" && mv "$tmp/u.wav" "$tmp/t.wav"
 L=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$tmp/t.wav" | cut -d. -f1)
 if [ "$loop" = "--loop" ]; then
 	X=3

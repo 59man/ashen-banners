@@ -15,13 +15,18 @@ const HEAR_RADIUS := 60.0 # metres from the camera focus
 const CLIPS := {
 	sword = 6, cut = 4, axe = 3, club = 6, spear = 3, claw = 3, smash = 3, shield = 4,
 	bow = 4, crossbow = 3, throw = 3, catapult = 2, arrow_hit = 4, boulder = 2, hex = 3, hex_hit = 2, charge_hit = 2,
-	musket = 4, volley = 2, blast = 3,
+	musket = 4, volley = 2, blast = 3, pistol = 2, cannon = 3, mortar_shot = 2, many_barrels = 2, ram_hit = 2, venom_spit = 2, web_shot = 1,
+	# creatures and machines (GameData.VOICES)
+	hound = 2, hound_die = 1, cat = 2, cat_die = 1, boar = 2, boar_die = 1, ape = 2, ape_die = 1, giant = 2, giant_die = 1, bone_giant = 2, spider = 2, spider_die = 1,
+	snake = 3, snake_die = 2, serpent = 2, horror = 2, horror_die = 1, fiend = 2, fiend_die = 1, bones_die = 2, horned = 2, horned_die = 2, horse_die = 2, machine_break = 2, boiler_burst = 1,
 	# the heroes' skills and spells (GameData.ABILITIES sound)
 	fire_throw = 1, embers = 1, bolt = 1, lightning = 1, frost = 1, tentacles = 1, thorns = 1, gale = 1, light = 1, ward = 1, bash = 1, whirl = 1, arrow_rain = 1, challenge = 1,
 }
 const SHIELD_SHARE := 0.4 # of the blows at a man with a shield are taken on it
 const CUT_SHARE := 0.4 # of the blades at a man in little armour go into flesh
 const FIRST_DB := 5.0 # a noise marked `first` (a charge that lands) is louder, and is heard before the blows round it
+const CRY_SHARE := 0.3 # of a creature's blows come with its voice (GameData.VOICES cry) ...
+const CRY_GAP := 0.35 # ... but one kind cries at most this often, s
 const POOL_GAP := 0.05 # seconds between two clips of one pool
 const FAR_DB := 14.0 # softer at HEAR_RADIUS than at the camera
 const ZOOM_FAR := 0.35 # metres farther per metre the camera is up
@@ -33,10 +38,16 @@ const LOOP_SMOOTH := 1.5 # seconds the heard hit rate is averaged over
 const LOOP_FADE := 0.4 # seconds the bed takes to cover its whole range: no jump (a click) on pause or at the end
 const HIT_DB := -8.0
 ## The crowd beds (phase 10 Part 6): loops that swell with the men fighting hand to hand and the horses riding near the
-## camera. `full` = the men (weighted by their distance, crowd()) at which the bed is at its `db`.
+## camera, and with every other kind of creature and machine that moves faster than `speed` m/s (GameData.VOICES bed, note 162). `full` = the men (weighted by their distance, crowd()) at which the bed is at its `db`.
 const BEDS := {
 	melee = { clip = "melee_loop", full = 90.0, db = -9.0 },
 	hooves = { clip = "hooves_loop", full = 30.0, db = -10.0 },
+	paws = { clip = "paws_loop", full = 25.0, db = -12.0, speed = 3.0 },
+	spider = { clip = "spider_loop", full = 20.0, db = -11.0, speed = 1.0 },
+	snake = { clip = "snake_loop", full = 40.0, db = -13.0, speed = 1.0 },
+	giant = { clip = "giant_loop", full = 3.0, db = -10.0, speed = 0.8 },
+	wheels = { clip = "wheels_loop", full = 4.0, db = -11.0, speed = 0.5 },
+	engine = { clip = "engine_loop", full = 2.0, db = -12.0, speed = -1.0 }, # its boiler works while it stands too
 }
 const BED_REACH := 150.0 # metres from the camera itself (zoom counts) at which a man is not heard any more
 const BED_EVERY := 0.25 # seconds between two counts of the crowd
@@ -94,7 +105,7 @@ static func pick(noises: Array[Dictionary], focus: Vector2) -> Array[Dictionary]
 static func blow_pool(by: String, on: String, roll: float) -> String:
 	var kind := GameData.blow_of(by)
 	var foe: Dictionary = GameData.UNITS[on]
-	if kind == "smash":
+	if kind in ["smash", "ram_hit"]:
 		return kind
 	if foe.get("structure", false) or (foe.get("shield", false) and roll < SHIELD_SHARE):
 		return "shield"
@@ -200,10 +211,23 @@ func play_noises(noises: Array[Dictionary], sim: BattleSim) -> void:
 		_last[pool] = _clock
 		var far := Vector2(n.at.distance_to(_camera.focus), _camera.distance * ZOOM_FAR).length()
 		var p: AudioStreamPlayer = free[0]
-		p.stream = _stream("%s_%d" % [pool, _rng.randi_range(1, CLIPS[pool])] if CLIPS.has(pool) else pool)
+		p.stream = _stream(_take(pool))
 		p.pitch_scale = _rng.randf_range(0.92, 1.08)
 		p.volume_db = HIT_DB - FAR_DB * clampf(far / HEAR_RADIUS, 0.0, 1.0) + (FIRST_DB if n.has("first") else 0.0)
 		p.play()
+		var cry: String = GameData.voice_of(sim.units[n.by].key).get("cry", "") if n.has("by") else ""
+		if cry != "" and free.size() > 1 and _rng.randf() < CRY_SHARE and _clock - _last.get(cry, -99.0) >= CRY_GAP:
+			_last[cry] = _clock
+			var v: AudioStreamPlayer = free[1]
+			v.stream = _stream(_take(cry))
+			v.pitch_scale = _rng.randf_range(0.9, 1.1)
+			v.volume_db = p.volume_db
+			v.play()
+
+
+## One take of a pool of CLIPS, by lot; any other name is a clip of its own.
+func _take(pool: String) -> String:
+	return "%s_%d" % [pool, _rng.randi_range(1, CLIPS[pool])] if CLIPS.has(pool) else pool
 
 
 ## The clips of the other sim events, heard like a hit (near the camera focus) and not too often (CALL_GAP): a rout or a
@@ -217,7 +241,7 @@ func _event_sound(e: Dictionary, sim: BattleSim) -> void:
 		"rally":
 			key = "rally_horn"
 		"death":
-			key = "death"
+			key = GameData.voice_of(sim.units[e.id].key).die if e.get("id", -1) >= 0 and e.id < sim.units.size() else "death"
 		"crumble":
 			key = "crumble"
 		"spell":
@@ -231,11 +255,11 @@ func _event_sound(e: Dictionary, sim: BattleSim) -> void:
 			player = _magic
 		_:
 			return
-	if _camera == null or not _event_heard(e, sim) or _clock - _last.get(key, -99.0) < CALL_GAP.get(key, 0.5):
+	if _camera == null or not _event_heard(e, sim) or _clock - _last.get(key, -99.0) < CALL_GAP.get(key, 0.25 if e.kind == "death" else 0.5):
 		return
 	_last[key] = _clock
-	if key == "death" or key == "crumble":
-		_play(key)
+	if e.kind in ["death", "crumble"]:
+		_play(_take(key))
 		return
 	player.stream = _stream(key)
 	player.pitch_scale = _rng.randf_range(0.95, 1.05)
@@ -305,21 +329,25 @@ func defeat() -> void:
 	_sting_play("defeat")
 
 
-## The men heard fighting hand to hand and the horses heard riding, each weighted from 1 at the camera to 0 at BED_REACH.
+## What each of BEDS has near the camera: the men heard fighting hand to hand, the horses, creatures and carts heard moving, each weighted from 1 at the camera to 0 at BED_REACH.
 static func crowd(sim: BattleSim, focus: Vector2, zoom: float) -> Dictionary:
-	var out := { melee = 0.0, hooves = 0.0 }
+	var out := { }
+	for key: String in BEDS:
+		out[key] = 0.0
 	for u in sim.units:
 		if u.dead or u.structure:
 			continue
 		var fights := not u.ranged and u.cooldown > 0.0
-		var rides := u.cls == "cav" and u.speed_now > RIDE_SPEED
-		if not fights and not rides:
+		var bed: String = GameData.voice_of(u.key).get("bed", "")
+		if bed != "" and u.speed_now <= BEDS[bed].get("speed", RIDE_SPEED):
+			bed = ""
+		if not fights and bed == "":
 			continue
 		var w := maxf(0.0, 1.0 - Vector2(u.pos.distance_to(focus), zoom).length() / BED_REACH)
 		if fights:
 			out.melee += w
-		if rides:
-			out.hooves += w
+		if bed != "":
+			out[bed] += w
 	return out
 
 

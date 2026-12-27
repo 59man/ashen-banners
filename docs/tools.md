@@ -67,6 +67,14 @@ user with `claude mcp add`) measures loudness, tempo, key and sections.
 
 Full request reference: `$A/docs/ARCHITECTURE.md`. A browser UI: `$A/build/ace-server --models $A/models`.
 
+`tools/measure_music.py <files>` (2026-12-27) measures shrill tones, a quiet start and clipping, which the owner complained of and the listening model does not notice.
+
+## Many sound effects at once
+
+`~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/make_sfx.py tools/sfx_orders.json <folder> [key,key]` (2026-12-27): loads Stable Audio 3 Small-SFX once, makes eight takes or so for each order, ranks
+them with the CLAP model, trims, loops and sets the loudness. About 20 s an effect on the processor; no graphics memory. `sure` near 0 means that the sound is not what was ordered: word it more plainly and try again.
+`tools/hear_new.sh [part of a name]` plays what the owner has not heard yet.
+
 ## midi-render
 
 Each MIDI track's name picks its instrument, as an `.sfz` path relative to

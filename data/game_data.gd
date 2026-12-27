@@ -1114,6 +1114,7 @@ const UNITS := {
 		breaks = "crumble",
 	},
 	"ram": {
+		blow = "ram_hit",
 		name = "Ram",
 		attack_clip = "ram",
 		icon = "engine_ram",
@@ -1505,6 +1506,7 @@ const UNITS := {
 		morale = 60.0,
 	},
 	"pistoleer": { # The Sun-Forged Crown (note 72)
+		shot = "pistol",
 		name = "Pistoleer",
 		faction = "crown",
 		missile = "ball",
@@ -1559,6 +1561,7 @@ const UNITS := {
 		next = ["gilded_lancer"],
 	},
 	"great_cannon": { # The Sun-Forged Crown (note 72): breaks towers, walls and gates like the Mangonel, harder and slower; never aims at men
+		shot = "cannon",
 		name = "Great Cannon",
 		attack_clip = "volley",
 		missile = "cannonball",
@@ -1587,6 +1590,7 @@ const UNITS := {
 		burn = 1, # coal it burns in a turn on the march
 	},
 	"ribauldequin": { # The Sun-Forged Crown (note 72): a steam cart that fires all its barrels at once.
+		shot = "many_barrels",
 		# A shooter, not an `engine` (those never aim at troops). `volley`: the fan of balls, `boiler`: its end (BattleSim._volley, _die).
 		name = "Ribauldequin",
 		rig = "engine", attack_clip = "volley",
@@ -1721,6 +1725,7 @@ const UNITS := {
 		morale = 52.0,
 	},
 	"mortar": { # owner note 69: shells over walls and lines; a shooter, not an `engine` (those never aim at men)
+		shot = "mortar_shot",
 		name = "Mortar",
 		rig = "engine",
 		attack_clip = "volley",
@@ -1758,6 +1763,7 @@ const UNITS := {
 		burn = 1,
 	},
 	"boiler_wagon": { # owner note 69: an armoured steam wagon with guns behind its plates; its boiler may take its neighbours along
+		voice = "steam", shot = "many_barrels",
 		name = "Boiler Wagon",
 		rig = "engine",
 		attack_clip = "volley",
@@ -2285,6 +2291,7 @@ const UNITS := {
 		morale = 100.0,
 	},
 	"drowned_brother": { # owner note 69: half a cultist, half something else; his arm holds a foe fast (EFFECTS held)
+		voice = "horror",
 		blow = "claw",
 		name = "Drowned Brother",
 		icon = "cowl_drowned",
@@ -2307,6 +2314,7 @@ const UNITS := {
 		morale = 85.0,
 	},
 	"well_thing": { # owner note 69: a mass of tentacles; many blows round it, slow, and nobody likes to stand near it
+		voice = "horror",
 		name = "Thing from the Well",
 		rig = "giant",
 		icon = "imp_well",
@@ -2483,6 +2491,7 @@ const UNITS := {
 	# Summoned (SPELLS kind "summon"): never hired, never in an army, never a loss; they crumble, never rout, and vanish when
 	# only summoned troops (and engines) of their side are left (BattleSim._vanish_summons).
 	"ash_fiend": {
+		voice = "fiend",
 		blow = "claw",
 		name = "Ash Fiend",
 		icon = "imp_ash",
@@ -2502,6 +2511,7 @@ const UNITS := {
 		breaks = "crumble",
 	},
 	"bound_horror": {
+		voice = "horror",
 		name = "Bound Horror",
 		rig = "giant",
 		icon = "imp_bound",
@@ -2526,6 +2536,7 @@ const UNITS := {
 		breaks = "crumble",
 	},
 	"martyr_ram": {
+		blow = "ram_hit",
 		name = "Martyr Ram",
 		attack_clip = "ram",
 		icon = "engine_martyr",
@@ -2928,6 +2939,7 @@ const UNITS := {
 		morale = 74.0,
 	},
 	"temple_ape": {
+		voice = "ape",
 		name = "Temple Ape",
 		icon = "giant_ape",
 		faction = "throne",
@@ -3003,6 +3015,7 @@ const UNITS := {
 		morale = 56.0,
 	},
 	"ape_ram": { # an ape with a stone head on a trunk; an engine to every rule, a beast to look at
+		voice = "ape",
 		name = "Ape Ram",
 		icon = "engine_ape",
 		faction = "throne",
@@ -3030,6 +3043,7 @@ const UNITS := {
 		batch = 1,
 	},
 	"idol_thrower": { # an ape that hurls stone heads, as the Rock Thrower does
+		voice = "ape",
 		name = "Idol Thrower",
 		icon = "engine_idol",
 		faction = "throne",
@@ -3419,8 +3433,8 @@ const RANGED_REACH := 5.0
 const MISSILES := {
 	arrow = { loose = "bow", lands = "arrow_hit", clip = "shoot", speed = 70.0, arc = 0.12, arc_max = 8.0, length = 1.2, radius = 0.022, colour = Color("#8a6a42"), vanes = Color("#efe9da"), stick = 6.0, scatter = 1.2 },
 	dart = { loose = "throw", lands = "arrow_hit", clip = "javelin", speed = 48.0, arc = 0.12, arc_max = 5.0, length = 1.0, radius = 0.016, colour = Color("#8a6a42"), head = Color("#7fae2a"), binding = Color("#6b4a30"), stick = 6.0, scatter = 1.0 },
-	venom = { loose = "hex", lands = "hex_hit", clip = "cast", speed = 32.0, arc = 0.12, arc_max = 3.0, length = 0.5, radius = 0.13, colour = Color("#a6d432"), rise = 0.2, stick = 0.0, scatter = 0.4 }, # the Venom Spitter's, from the mouth
-	web = { loose = "throw", lands = "shield", clip = "throw", speed = 30.0, arc = 0.15, arc_max = 4.0, length = 0.6, radius = 0.34, colour = Color("#e4e0d2"), stick = 0.0, scatter = 0.5 }, # the Brood Rider's net
+	venom = { loose = "venom_spit", lands = "hex_hit", clip = "cast", speed = 32.0, arc = 0.12, arc_max = 3.0, length = 0.5, radius = 0.13, colour = Color("#a6d432"), rise = 0.2, stick = 0.0, scatter = 0.4 }, # the Venom Spitter's, from the mouth
+	web = { loose = "web_shot", lands = "shield", clip = "throw", speed = 30.0, arc = 0.15, arc_max = 4.0, length = 0.6, radius = 0.34, colour = Color("#e4e0d2"), stick = 0.0, scatter = 0.5 }, # the Brood Rider's net
 	bolt = { loose = "crossbow", lands = "arrow_hit", clip = "crossbow", speed = 85.0, arc = 0.06, arc_max = 4.0, length = 0.75, radius = 0.028, colour = Color("#7a5c3a"), vanes = Color("#c9b98f"), stick = 6.0, scatter = 0.8 },
 	hex = { loose = "hex", lands = "hex_hit", clip = "hex", speed = 55.0, arc = 0.05, arc_max = 3.0, length = 0.36, radius = 0.18, colour = Color("#a8e63a"), glow = true, rise = 1.3, stick = 0.0, scatter = 0.0 }, # the Hexer's, from the head of the staff
 	javelin = { loose = "throw", lands = "arrow_hit", clip = "throw", speed = 45.0, arc = 0.15, arc_max = 6.0, length = 2.0, radius = 0.026, colour = Color("#8a6a42"), head = Color("#d9cfae"), binding = Color("#6b4a30"), stick = 8.0, scatter = 1.0 },
@@ -6416,6 +6430,56 @@ static func rig_of(key: String) -> String:
 	if d.get("engine", false):
 		return "engine"
 	return "rider" if d.get("cls", "") == "cav" else "man"
+
+
+## What a creature or machine sounds like (note 162): `cry` with some of its blows, `die` when it falls (pools of BattleAudio.CLIPS), `bed` the
+## loop of many of them moving (BattleAudio.BEDS). A block names its own with `voice`, else its body decides (voice_of).
+const VOICES := {
+	man = { die = "death" },
+	horse = { die = "horse_die", bed = "hooves" },
+	bone_horse = { die = "bones_die", bed = "hooves" },
+	centaur = { cry = "horned", die = "horned_die", bed = "hooves" },
+	horned = { cry = "horned", die = "horned_die" },
+	bones = { die = "bones_die" },
+	hound = { cry = "hound", die = "hound_die", bed = "paws" },
+	cat = { cry = "cat", die = "cat_die", bed = "paws" },
+	boar = { cry = "boar", die = "boar_die", bed = "paws" },
+	spider = { cry = "spider", die = "spider_die", bed = "spider" },
+	snake = { cry = "snake", die = "snake_die", bed = "snake" },
+	serpent = { cry = "serpent", die = "snake_die", bed = "snake" },
+	ape = { cry = "ape", die = "ape_die", bed = "giant" },
+	giant = { cry = "giant", die = "giant_die", bed = "giant" },
+	bone_giant = { cry = "bone_giant", die = "giant_die", bed = "giant" },
+	horror = { cry = "horror", die = "horror_die" },
+	fiend = { cry = "fiend", die = "fiend_die" },
+	cart = { die = "machine_break", bed = "wheels" },
+	steam = { die = "boiler_burst", bed = "engine" },
+}
+static var _voices := { } # unit key to its VOICES key, found once
+
+
+static func voice_of(key: String) -> Dictionary:
+	if not _voices.has(key):
+		_voices[key] = _voice_key(key)
+	return VOICES[_voices[key]]
+
+
+static func _voice_key(key: String) -> String:
+	var d: Dictionary = UNITS[key]
+	if d.has("voice"):
+		return d.voice
+	var dead: bool = d.get("undead", false)
+	var mount: String = d.get("skeleton", "")
+	if mount == "centaur" or VOICES.has(mount) and mount != "horse":
+		return mount
+	match rig_of(key):
+		"engine", "none":
+			return "cart"
+		"giant":
+			return "bone_giant" if dead else "giant"
+		"rider", "beast":
+			return "bone_horse" if dead else "horse"
+	return "bones" if dead else "horned" if d.get("faction", "") == "beasts" else "man"
 
 
 ## What a melee blow of `key` sounds like (a pool of BattleAudio.CLIPS): its `blow`, else by its rig and clip. `side_arm` in a

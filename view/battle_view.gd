@@ -1503,7 +1503,7 @@ func _show_salvo(men: Array[SimUnit]) -> void:
 	var muzzle: Dictionary = GameData.UNITS[men[0].key].muzzle
 	var at := mid + dir * float(muzzle.ahead) + across * (lo + hi) * 0.5
 	_powder(at, dir, shot_height(men[0]) - SHOT_HEIGHT + float(muzzle.height), hi - lo + float(muzzle.wide), mini(men.size() * (8 if men[0].machine else 1), 24))
-	noises.append({ clip = "volley" if men.size() >= 6 or men[0].machine else "musket", at = mid })
+	noises.append({ clip = GameData.UNITS[men[0].key].get("shot", "volley" if men.size() >= 6 or men[0].machine else "musket"), at = mid })
 
 
 ## All barrels of a cart at once (BattleSim._volley): a flash along the row of muzzles, a bank of smoke, one sound.
@@ -1512,7 +1512,7 @@ func _show_volley(e: Dictionary) -> void:
 	var muzzle: Dictionary = GameData.UNITS[u.key].muzzle
 	var at := u.pos + u.facing * float(muzzle.ahead)
 	_powder(at, u.facing, ground_height_at(at) + float(muzzle.height), muzzle.wide, u.volley.barrels)
-	noises.append({ clip = "volley", at = u.pos })
+	noises.append({ clip = GameData.UNITS[u.key].get("shot", "volley"), at = u.pos })
 
 
 ## Flash and smoke of `shots` shots fired from `at` towards `dir`, side by side over `wide` metres, `height` up.
