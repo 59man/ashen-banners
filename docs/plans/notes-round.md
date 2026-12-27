@@ -136,3 +136,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 127. A plate for running beside the order plates: the selected regiments run or walk (today only F12 and a double right click). After 75.
 - [ ] 128. The sword pointer over an enemy hero, and the click on him orders the attack (a hero has no regiment, so both skip him). After 127.
 - [ ] 129. The range in metres in every description of a unit that shoots, casts or throws, under the name "Range". After 128.
+- [ ] 130. A pistol in the empty left hand of the Powder Master (model only). After 129.
