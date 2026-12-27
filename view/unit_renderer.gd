@@ -811,7 +811,6 @@ func _group_of(key: String, side: int, look: int, mesh: Mesh) -> Group:
 		var m := ShaderMaterial.new()
 		m.shader = _mm_shader
 		m.set_shader_parameter("clip_tex", anim_tables().texture)
-		m.set_shader_parameter("clip_page", GameData.clip_page(GameData.rig_of(key)))
 		dress_bones(m, key)
 		m.set_shader_parameter("side_color", _colour_of(side))
 		m.set_shader_parameter("tint_jitter", TINT_JITTER)
@@ -822,8 +821,9 @@ func _group_of(key: String, side: int, look: int, mesh: Mesh) -> Group:
 	return g
 
 
-## Gives the material of a model of `key` the poses of its animal (view/unit_bones.gd).
+## Gives the material of a model of `key` its page of clips and the poses of its animal (view/unit_bones.gd). Whoever draws a unit calls it.
 static func dress_bones(m: ShaderMaterial, key: String) -> void:
+	m.set_shader_parameter("clip_page", GameData.clip_page(GameData.rig_of(key)))
 	var bones := GameData.bones_of(key)
 	if bones != "":
 		m.set_shader_parameter("has_bones", true)
