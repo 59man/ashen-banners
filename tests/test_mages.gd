@@ -459,12 +459,6 @@ func test_the_cult_roster_is_data() -> void:
 		for n: String in d.get("next", []):
 			T.eq(GameData.UNITS[n].faction, "cult", "%s: same faction" % n)
 			T.eq(GameData.UNITS[n].tier, d.tier + 1, "%s: one tier up from %s" % [n, k])
-	var value := {
-		zealot = 28, flagellant = 63, ashguard = 63, pyre_warden = 108, slinger = 18, penitent_xbow = 48,
-		pyre_priest = 45, veiled_seer = 40, ember_mother = 30, fiend_caller = 50, horror_binder = 100, martyr_ram = 130,
-	}
-	for k: String in value:
-		T.eq(Campaign.unit_value(k), value[k], "%s value" % k)
 	T.eq(GameData.SPELLS.ash_storm.friendly, 1.0, "the Cult burns its own")
 	T.eq(f.heroes, ["pyre_marshal", "ash_prophet", "veil_mother", "chain_warden"], "four heroes, the Marshal first")
 

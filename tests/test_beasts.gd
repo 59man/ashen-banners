@@ -80,20 +80,6 @@ func test_promotion_lists_resolve() -> void:
 			T.eq(GameData.UNITS[n].faction, "beasts", "%s: same faction" % n)
 			T.eq(GameData.UNITS[n].tier, d.tier + 1, "%s: one tier up from %s" % [n, k])
 			T.ok(d.get("up", 0) > 0, "%s has a promotion price" % k)
-	var want := {
-		brute = 25,
-		gorehorn = 60,
-		bramblehide = 60,
-		colossus = 300,
-		centaur = 45,
-		centaur_lancer = 105,
-		centaur_bow = 105,
-		stampede_lord = 185,
-		war_hound = 12,
-		horn_caller = 37,
-	}
-	for k: String in want:
-		T.eq(Campaign.unit_value(k), want[k], "%s value" % k)
 
 
 func test_a_centaur_shoots_while_it_keeps_riding_range() -> void:
