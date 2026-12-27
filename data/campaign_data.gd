@@ -1316,7 +1316,7 @@ const AI_LEVELS := {
 		weak_bias = 0.0,
 		flank_engaged = GameData.AI_FLANK_ENGAGED,
 		clump = false,
-		ability_bands = 0,
+		ability_bands = 2,
 		powers = true,
 		patient = false,
 		pressure_cap = 1.5, # PLAY-12: the most the computer's income pressure reaches (easy 1 = none; AI.pressure_turn and pressure_rate set when and how fast)
@@ -1336,7 +1336,7 @@ const AI_LEVELS := {
 		weak_bias = 0.5,
 		flank_engaged = 0.1,
 		clump = true,
-		ability_bands = 3,
+		ability_bands = 1,
 		powers = true,
 		patient = true,
 		pressure_cap = 2.0, # PLAY-12: the most the computer's income pressure reaches (easy 1 = none; AI.pressure_turn and pressure_rate set when and how fast)
