@@ -173,3 +173,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 183. Test the computer on every difficulty, campaign and battle, with numbers. Straight after 181 (he calls it a pretty big problem).
 - [ ] 184. Riders of the Coiled Throne with a serpent body instead of legs. After 178, with the Blender work of 179.
 - [ ] 185. More different death sounds, quieter. After 183.
+- [ ] 186. Heroes hit 40 % harder. After 181, before 183 measures the computer.
