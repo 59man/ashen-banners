@@ -21,6 +21,7 @@ const GOOD := Color("#4e7a3a") # a steady regiment's morale bar
 const SHOTS := Color("#3f6f9e") # a shooter's shots left
 const BORDER := 3.0
 const STRIP := 7.0 # the faction colour along the top
+const ROW := 10 # a result panel shows a side of so many regiments on full cards, one of more on compact ones
 const COUNT_FONT := 20
 const TITLE_FONT := 14 # the one text under 18: a name under its picture, "Crossbowman" on a card six to a row (16 px at 1600x900)
 const COIN := 20.0 # the coin of the price line
@@ -308,6 +309,19 @@ func set_troop(icon_kind: String, n: int, share: float, st: int, col: Color) -> 
 	colour = col
 	_count.text = str(n)
 	queue_redraw()
+
+
+## The card of one regiment on a result panel: `g` {key, men, lost}, small when the side has more than `ROW` of them.
+static func of_result(g: Dictionary, col: Color, many: int) -> UnitCard:
+	var c := UnitCard.new()
+	var left: int = g.men - g.lost
+	c.compact = many > ROW
+	c.hover_light = false
+	c.mouse_filter = Control.MOUSE_FILTER_PASS # for the words
+	c.set_troop(g.key, left, left / float(g.men), 0, col)
+	c.set_loss(g.lost)
+	c.tooltip_text = "%s: %d of %d left, %d lost" % [GameData.UNITS[g.key].name, left, g.men, g.lost]
+	return c
 
 
 ## The men a click on a recruit card hires, "+n" in its corner (with set_price, which lays the card out).

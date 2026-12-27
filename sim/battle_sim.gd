@@ -1893,6 +1893,9 @@ func result() -> BattleResult:
 		r.losses.append({ })
 		r.regiment_losses.append({ })
 		r.raised.append(0)
+	var regs: Array[Dictionary] = [] # per side: its band, or a lone man's key, -> his entry of r.regiments
+	for s in sides:
+		regs.append({ })
 	if not gates.is_empty(): # the campaign keeps one number for a town's gates: their mean (0 for a broken one, an opened one was not)
 		r.gate_hp = 0.0
 		for g in gates:
@@ -1903,6 +1906,10 @@ func result() -> BattleResult:
 		var lost := (u.dead and not u.fled) or (u.engine and r.winner != u.side) # fled and routed units survive; a beaten side's engines do not
 		var d: Dictionary = r.losses[u.side] if lost else r.survivors[u.side]
 		d[u.key] = d.get(u.key, 0) + 1
+		var of: Variant = u.band if u.band >= 0 else u.key
+		var g: Dictionary = regs[u.side].get_or_add(of, { key = u.key, men = 0, lost = 0 })
+		g.men += 1
+		g.lost += int(lost)
 		var rid: int = sides[u.side].bands[u.band].rid if lost and u.band >= 0 else -1
 		if rid >= 0:
 			r.regiment_losses[u.side][rid] = r.regiment_losses[u.side].get(rid, 0) + 1
@@ -1913,8 +1920,11 @@ func result() -> BattleResult:
 			var lost: bool = GameData.UNITS[w.key].get("engine", false) and r.winner != s.index
 			var d: Dictionary = r.losses[s.index] if lost else r.survivors[s.index]
 			d[w.key] = d.get(w.key, 0) + w.men
+			regs[s.index]["waiting %d" % regs[s.index].size()] = { key = w.key, men = w.men, lost = w.men if lost else 0 }
 			if lost and w.id >= 0:
 				r.regiment_losses[s.index][w.id] = r.regiment_losses[s.index].get(w.id, 0) + w.men
+	for g in regs:
+		r.regiments.append(g.values())
 	return r
 
 

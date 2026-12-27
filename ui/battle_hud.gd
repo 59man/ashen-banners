@@ -764,37 +764,26 @@ func _unroll_banner(won: bool) -> void:
 	add_child(end_banner)
 
 
-## Per side a name and one row of unit cards, one card per troop type that fought (its icon, the survivors, and "-n" for
-## the ones lost; a fled or routed man survives, as in the result), in the order of GameData.UNITS.
+## Per side its name and loss, and a card for every regiment that fought, the hero too: its picture, the men left, and "-n" for the ones
+## lost (a fled or routed man survives, as in the result). A long list scrolls (owner note 134).
 func _fill_result_cards(r: BattleResult) -> void:
 	for c in _result_rows.get_children():
 		_result_rows.remove_child(c)
 		c.queue_free()
 	_result_side_cards.clear()
-	var kinds := 0 # a side with many troop types gets the small cards, so the panel stays on a 1280 x 800 screen
-	for i in r.survivors.size():
-		kinds = maxi(kinds, GameData.UNITS.keys().filter(func(k: String) -> bool: return r.survivors[i].get(k, 0) + (r.losses[i].get(k, 0) if i < r.losses.size() else 0) > 0).size())
-	var crowded := kinds > 9
-	for i in r.survivors.size():
-		UiTheme.label(_result_rows, _faction_name(i), FONT)
+	for i in r.regiments.size():
+		var regs: Array = r.regiments[i]
+		var men: int = regs.reduce(func(n: int, g: Dictionary) -> int: return n + g.men, 0)
+		var lost: int = regs.reduce(func(n: int, g: Dictionary) -> int: return n + g.lost, 0)
+		UiTheme.label(_result_rows, "%s: lost %d of %d" % [_faction_name(i), lost, men], FONT)
 		var flow := HFlowContainer.new()
 		flow.custom_minimum_size.x = RESULT_W
 		flow.add_theme_constant_override("h_separation", 6)
 		flow.add_theme_constant_override("v_separation", 6)
 		_result_rows.add_child(flow)
 		var cards: Array[UnitCard] = []
-		for k: String in GameData.UNITS:
-			var alive: int = r.survivors[i].get(k, 0)
-			var lost: int = r.losses[i].get(k, 0) if i < r.losses.size() else 0
-			if alive + lost == 0:
-				continue
-			var c := UnitCard.new()
-			c.compact = crowded
-			c.hover_light = false
-			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			c.set_troop(k, alive, float(alive) / (alive + lost), 0, _battle.view.side_colour(i))
-			c.set_loss(lost)
-			c.tooltip_text = "%s: %d left, %d lost" % [GameData.UNITS[k].name, alive, lost]
+		for g: Dictionary in regs:
+			var c := UnitCard.of_result(g, _battle.view.side_colour(i), regs.size())
 			flow.add_child(c)
 			cards.append(c)
 		_result_side_cards.append(cards)

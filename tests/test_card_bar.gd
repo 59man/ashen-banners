@@ -189,18 +189,21 @@ func test_end_panel_cards() -> void:
 	b.hud.show_result(r)
 	T.ok(not b.hud.result_text().contains("survivors"), "no survivor sentence any more")
 	for side in r.survivors.size():
-		var keys: Array[String] = []
-		for k: String in GameData.UNITS:
-			if r.survivors[side].has(k) or r.losses[side].has(k):
-				keys.append(k)
+		var bands: Array = b.sim.sides[side].bands.values().filter(func(d: Dictionary) -> bool: return d.men0 > 0)
+		var heroes := int(b.sim.sides[side].hero != null)
 		var cards := b.hud.result_cards(side)
-		T.eq(cards.size(), keys.size(), "side %d: a card per troop type" % side)
-		for i in mini(cards.size(), keys.size()):
-			var k := keys[i]
-			T.eq(cards[i].ink_icon(), GameData.UNITS[k].icon, "the card's icon is its troop's")
-			T.eq(cards[i].count_text(), str(r.survivors[side].get(k, 0)), "survivors of %s" % k)
-			var lost: int = r.losses[side].get(k, 0)
-			T.eq(cards[i].loss_text(), "-%d" % lost if lost > 0 else "", "losses of %s (no line when none)" % k)
+		T.eq(cards.size(), bands.size() + heroes, "side %d: a card per regiment, one for the hero" % side)
+		var left := { }
+		var lost := { }
+		for i in cards.size():
+			var g: Dictionary = r.regiments[side][i]
+			T.eq(cards[i].ink_icon(), GameData.UNITS[g.key].icon, "the card's icon is its troop's")
+			T.eq(cards[i].count_text(), str(g.men - g.lost), "the men left")
+			T.eq(cards[i].loss_text(), "-%d" % g.lost if g.lost > 0 else "", "the losses (no line when none)")
+			left[g.key] = left.get(g.key, 0) + g.men - g.lost
+			lost[g.key] = lost.get(g.key, 0) + g.lost
+		for k: String in left:
+			T.eq([left[k], lost[k]], [r.survivors[side].get(k, 0), r.losses[side].get(k, 0)], "the regiments of %s add up to the result" % k)
 
 
 func test_health_bar_current() -> void:
