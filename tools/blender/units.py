@@ -4154,34 +4154,41 @@ def grand_lancer(m):
             m.plate([(0, .05), (.44, .17), (.30, .04), (.70, -.04), (.42, -.13), (0, -.06)], .02, "team", X(tip + V((0, .12, 0))) @ RZ)
 
 
-@unit("navigator", "Navigator", "player")
+@unit("navigator", "Sharpshooter", "player")
 def navigator(m):
     m.scale = FOOT * 1.05
-    # the one who found the way here: a long weathered coat, a cloak, a wide hat, a brass star-ring in the left hand, a curved hanger in the right, a spyglass
+    # the Crown's best shot (the Navigator until note 187): a long weathered coat, a half cloak, a wide hat with one side turned up, a long
+    # musket with a brass-bound stock and a brass sighting tube on the barrel, wooden charges on a bandolier, a hanger for who comes too near
     legs(m, trousers=("cloth", "cloth"), boots=("leather", "leather"), stance=.17, fy=(-.12, .10))
     torso(m, ["cloth_dark", "cloth_dark", "cloth_dark"], bulk=1.06)
     skirt(m, "cloth_dark", 1.03, .46, .18, .135, n=8, flare=1.36)
     skirt(m, "team", 1.48, .62, .19, .135, cy=.10, n=8, flare=1.42, mud=None, jit=(0, .12, .04, .18, .06, .14, .0, .1))  # half cloak
     m.box((0, -.150, 1.24), (.12, .03, .40), "bone")      # shirt front between the lapels
     belt(m, "leather", w=.38, d=.27)
-    m.limb((.21, -.10, .96), (.24, .16, .84), .034, .030, "leather", n=8)  # spyglass at the belt
-    m.limb((.205, -.13, .973), (.212, -.08, .95), .042, .042, "brass", n=8)
-    m.limb((.236, .12, .858), (.246, .19, .826), .037, .037, "brass", n=8)
+    path = [V((-.17, -.100, 1.475)), V((-.02, -.176, 1.27)), V((.18, -.135, 1.04))]  # bandolier: the chest, over the shoulder, the back
+    back = [V((x, -y, z)) for x, y, z in path]
+    for a, b in list(zip(path, path[1:])) + list(zip(back, back[1:])) + [(path[0], back[0]), (path[-1], back[-1])]:
+        m.limb(a, b, .024, .024, "leather", n=4, wide=(1.4, .6))
+    for a, b in zip(path, path[1:]):
+        for t in (.3, .6, .9):  # the charges hang from it
+            c = a.lerp(b, t)
+            m.limb(c + V((0, -.010, .008)), c + V((0, -.018, -.085)), .017, .014, "wood", n=5)
     m.limb((0, 0, 1.44), (0, 0, 1.54), .15, .105, "bone", n=8)
     head(m, 1.62)
     m.limb((0, -.10, 1.55), (0, -.125, 1.46), .07, .025, "cloth_dark", n=6)  # short beard
     felt_hat(m, 1.70, 1.10)
-    hand = arm(m, R, (-.28, -.32, 1.18), "cloth_dark", "cloth_dark", "leather", r=.052)
-    sword(m, hand, V((-.04, -.50, .80)), blade=.78)
-    hl = arm(m, L, (.25, -.36, 1.24), "cloth_dark", "cloth_dark", "leather", r=.052)
-    with m.carry(hl):  # astrolabe: a ring on a loop, a bar across it
-        c = V(hl) + V((0, -.02, -.20))
-        m.limb(V(hl), c + V((0, 0, .13)), .010, .010, "brass", n=4)
-        for k in range(10):
-            a, b = k * pi / 5, (k + 1) * pi / 5
-            m.limb(c + V((.12 * cos(a), 0, .12 * sin(a))), c + V((.12 * cos(b), 0, .12 * sin(b))), .017, .017, "brass", n=4)
-        m.limb(c + V((-.115, 0, -.05)), c + V((.115, 0, .05)), .014, .014, "brass", n=4)
-        m.blob(c, (.026, .026, .026), "brass", n=6)
+    with m.gear("far"):
+        with wield(m, "crossbow", ("cloth_dark", "cloth_dark", "leather"), ("cloth_dark", "cloth_dark", "leather"), r=.052) as (g, d, edge):
+            butt, d = g + V((0, .22, .03)), V(d).normalized()
+            musket(m, butt, d, 1.56)
+            up = V((0, 0, 1)) - d * d.z
+            for t in (.62, .98, 1.36):  # brass bands hold barrel and stock together
+                m.limb(butt + d * t + up * .016, butt + d * (t + .03) + up * .016, .036, .036, "brass", n=6)
+            m.limb(butt + d * .36 + up * .086, butt + d * .74 + up * .086, .017, .017, "brass", n=8)  # the sighting tube ...
+            for t in (.42, .68):  # ... on its two feet on the barrel
+                m.limb(butt + d * t + up * .04, butt + d * t + up * .08, .010, .010, "brass", n=4)
+        ramrod(m, g + d * .26, .95)
+    side_arm(m, short_sword(blade=.75), "cloth_dark", "cloth_dark", "leather")
 
 
 @unit("ribauldequin", "Ribauldequin", "player")

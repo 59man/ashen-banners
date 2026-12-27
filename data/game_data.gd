@@ -75,7 +75,7 @@ const UNITS := {
 		reach = 85.0,
 		min_reach = 4.0,
 		ammo = 60,
-		melee_dmg = 18.0,
+		melee_dmg = 25.0,
 		blade = { time = 0.42, reach = 6.0 },
 		arc = true,
 		pierce = 1,
@@ -1374,8 +1374,8 @@ const UNITS := {
 		radius = 0.7,
 	},
 	"navigator": {
-		name = "Navigator",
-		icon = "hat_ring",
+		name = "Sharpshooter",
+		icon = "hat_musket",
 		faction = "crown",
 		cls = "hero",
 		vs = { rng = 1.25, cav = 0.8 },
@@ -1383,9 +1383,22 @@ const UNITS := {
 		start = { sight = 2, points = 2 },
 		skill_weights = { scout_eyes = 3, forced_march = 3, swift_march = 2, plunderer = 2, field_rations = 1, hard_to_kill = 1 },
 		hp = 620.0,
-		dmg = 25.0,
-		reach = 6.0,
-		attack_time = 0.42,
+		missile = "ball", # the Navigator until note 187: one hard, far shot at a time, the hanger when a foe is near (BattleSim._hero_arms)
+		sub = "musket",
+		attack_clip = "rifle",
+		powder = true,
+		side_arm = true,
+		muzzle = { ahead = 1.1, height = 1.4, wide = 0.1 },
+		dmg = 560.0,
+		reach = 95.0,
+		min_reach = 4.0,
+		ammo = 40,
+		melee_dmg = 25.0,
+		blade = { time = 0.42, reach = 6.0 },
+		arc = false,
+		pierce = 3,
+		through = 2,
+		attack_time = 4.5,
 		speed = 10.0,
 		radius = 0.62,
 	},
@@ -3430,6 +3443,16 @@ const REAR_DMG := 1.65
 ## A unit with reach >= this is ranged.
 const RANGED_REACH := 5.0
 
+## Fire a musket and load it again, kneeling (ANIM.musket, ANIM.rifle).
+const MUSKET_KEYS := {
+	body = [[0.0, -5, -6, -4, 0.0], [0.03, -2, -3, 0], [0.05], [0.12, 2, 0, 10, -0.44], [0.16, 0, 6, 12, -0.44], [0.3, 0, 6, 16, -0.44], [0.4, 0, 6, 6, -0.44], [0.46, 0, 6, 16, -0.44], [0.52, 0, 6, 6, -0.44], [0.58, 0, 6, 16, -0.44], [0.64, 0, 6, 6, -0.44], [0.7, 0, 6, 16, -0.44], [0.8, 0, 0, 10, -0.44], [0.88, 0, 0, 8, -0.43], [0.95]],
+	leg_l = [[0.05], [0.12, 82, 0, 0, 88], [0.88, 82, 0, 0, 88], [0.95]], leg_r = [[0.05], [0.12, 6, 0, 0, 90], [0.88, 6, 0, 0, 90], [0.95]],
+	hand_r = [[0.0, 0.04, 0, -0.1], [0.05], [0.16, -0.36, 0.06, 0.04], [0.76, -0.36, 0.06, 0.04], [0.84, -0.14, 0.02, 0.05], [0.95]],
+	pole = [[0.0, 9], [0.05, 2], [0.16, 66, 6], [0.76, 66, 6], [0.84, 30, 4], [0.95]],
+	hand_l = [[0.12], [0.18, -0.3, -0.12, 0.2, 1], [0.24, 0.3, -0.12, 0.36, 1], [0.3, 0.3, -0.12, 0.36, 1], [0.34, 0.1, -0.12, 0.3, 1], [0.4, 0.5, -0.12, 0.42, 1], [0.46, 0.16, -0.12, 0.3, 1], [0.52, 0.5, -0.12, 0.42, 1], [0.58, 0.16, -0.12, 0.3, 1], [0.64, 0.5, -0.12, 0.42, 1], [0.7, 0.16, -0.12, 0.3, 1], [0.76, -0.1, -0.06, 0.24, 1], [0.8]],
+	spare = [[0.36, -114, -6], [0.74, -114, -6]],
+}
+
 ## What a shot looks like in flight (phase 10 Part 1, view/missiles.gd, one MultiMeshInstance3D per kind): clip = the ANIM clip its shooter plays (the shooter's `attack_clip`; none = the man's own), speed in m/s, arc = lift
 ## as a share of the shot's length up to arc_max metres, length and radius of the model in metres, colour, stick = seconds a landed
 ## one stays in the ground (0 = vanishes), scatter = metres round the target a landing spreads (view only, the sim has no misses),
@@ -3753,14 +3776,12 @@ const ANIM := {
 	# poured in, the ramrod down three times, the match blown on, up again and to the shoulder. Low the whole time: the next rank shoots over him.
 	musket = {
 		id = 26, rig = "man", length = 7.8, loop = false, arm = "crossbow", swings = {},
-		keys = {
-			body = [[0.0, -5, -6, -4, 0.0], [0.03, -2, -3, 0], [0.05], [0.12, 2, 0, 10, -0.44], [0.16, 0, 6, 12, -0.44], [0.3, 0, 6, 16, -0.44], [0.4, 0, 6, 6, -0.44], [0.46, 0, 6, 16, -0.44], [0.52, 0, 6, 6, -0.44], [0.58, 0, 6, 16, -0.44], [0.64, 0, 6, 6, -0.44], [0.7, 0, 6, 16, -0.44], [0.8, 0, 0, 10, -0.44], [0.88, 0, 0, 8, -0.43], [0.95]],
-			leg_l = [[0.05], [0.12, 82, 0, 0, 88], [0.88, 82, 0, 0, 88], [0.95]], leg_r = [[0.05], [0.12, 6, 0, 0, 90], [0.88, 6, 0, 0, 90], [0.95]],
-			hand_r = [[0.0, 0.04, 0, -0.1], [0.05], [0.16, -0.36, 0.06, 0.04], [0.76, -0.36, 0.06, 0.04], [0.84, -0.14, 0.02, 0.05], [0.95]],
-			pole = [[0.0, 9], [0.05, 2], [0.16, 66, 6], [0.76, 66, 6], [0.84, 30, 4], [0.95]],
-			hand_l = [[0.12], [0.18, -0.3, -0.12, 0.2, 1], [0.24, 0.3, -0.12, 0.36, 1], [0.3, 0.3, -0.12, 0.36, 1], [0.34, 0.1, -0.12, 0.3, 1], [0.4, 0.5, -0.12, 0.42, 1], [0.46, 0.16, -0.12, 0.3, 1], [0.52, 0.5, -0.12, 0.42, 1], [0.58, 0.16, -0.12, 0.3, 1], [0.64, 0.5, -0.12, 0.42, 1], [0.7, 0.16, -0.12, 0.3, 1], [0.76, -0.1, -0.06, 0.24, 1], [0.8]],
-			spare = [[0.36, -114, -6], [0.74, -114, -6]],
-		},
+		keys = MUSKET_KEYS,
+	},
+	# The same by a practised hand (the Sharpshooter, note 187).
+	rifle = {
+		id = 42, rig = "man", length = 4.4, loop = false, arm = "crossbow", swings = {},
+		keys = MUSKET_KEYS,
 	},
 	# The grenade, thrown like a ball: a step back and the arm behind the hip, over the head with the whole trunk, then the next one out of the satchel.
 	grenade = {
@@ -6099,20 +6120,20 @@ const HERO_STORIES := {
 	"navigator": [
 		{
 			trigger = { level = 2 },
-			title = "The star that is not there",
-			text = "The star ring shows a star where the sky is black. The Navigator has checked it on four nights. On the fifth it has moved nearer.",
+			title = "The mark that waited",
+			text = "At four hundred paces a man in grey stands on the ridge and does not move. The Sharpshooter has had him in his sights on four evenings. On the fifth he stands nearer.",
 			choices = [
-				{ label = "Steer by it", effect = { "trait": { sight = 1, army_morale = -0.04 } } },
-				{ label = "Scratch it off the ring", effect = { "trait": { army_morale = 0.06 } } },
+				{ label = "Leave him standing", effect = { "trait": { sight = 1, army_morale = -0.04 } } },
+				{ label = "Fire", effect = { "trait": { army_morale = 0.06 } } },
 			],
 		},
 		{
 			trigger = { won = 3 },
-			title = "The way home",
-			text = "The men ask how far it is to the harbour they came from. The Navigator knows the number of days and knows that no harbour stands there any more.",
+			title = "The notches",
+			text = "The men ask what the notches on the stock are for. The Sharpshooter knows the number, and knows that eleven of them wore the Crown's own coat.",
 			choices = [
 				{ label = "Tell them", effect = { "trait": { army_dmg = 0.08, army_morale = -0.04 } } },
-				{ label = "Say it is not far", effect = { "trait": { army_speed = 0.06 } } },
+				{ label = "Say they are for the wolves", effect = { "trait": { army_speed = 0.06 } } },
 			],
 		},
 	],
