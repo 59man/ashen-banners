@@ -157,3 +157,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 167 (built 2026-12-27). Speed: measure first (sim step, view, campaign, loading), then the biggest costs, with identical battle results. After 166.
 - [x] 168 (built 2026-12-27). Low settings for a laptop: a coarser 3D picture, cheaper ground and men, measured on the small graphics chip. After 167.
 - [x] 169 (built 2026-12-27). The options recommend a graphics preset and a battle size, from the graphics chip and a short test of the processor. With 168.
+- [ ] 170. The siege menu can be seen and clicked: rebuild his situation at 2560x1440 first. After the laptop test of 168.
+- [ ] 171. The tooltips of gold and the other resources list every income and every cost. After 170.
