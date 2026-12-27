@@ -64,6 +64,10 @@ const AIM_WAIT := 0.3 # seconds a shooter keeps his bow drawn when the shot does
 const FADE_TIME := 0.12 # seconds one clip takes to go over into the next
 const STANCE_TIME := 0.5 # and a man into or out of his stance in a wall (GameData.STANCES)
 const STANCE_LAG := 0.4 # the last man follows the order this many seconds after the first
+const OFF_EVERY := 4 # frames: how often a man out of the picture is worked out (_waits)
+const OFF_MARGIN := 15.0 # m beyond its edge, for his shadow and for a camera that turns
+const FAR := 70.0 # m the camera is up, and FAR_MEN on the field: then a regiment moves in every second frame
+const FAR_MEN := 800
 const MM_STRIDE := 20 # 12 floats of transform, 4 of colour (always white: the model's vertex colour must pass unchanged) and 4 of INSTANCE_CUSTOM
 
 
@@ -108,6 +112,16 @@ class Slot extends RefCounted:
 	var close := -1.0 # the _clock until which it fights hand to hand
 	var armed := false # the side arm is drawn
 	var seen := -1 # sync stamp
+	var at := -1 # his place in the buffer of `at_group` when he was last written: still there, he may keep it (_waits)
+	var at_group: Group = null
+	var off := false # out of the picture when last looked at
+	var owed := 0.0 # seconds of frames he was not worked out
+	var clip_from := 0.0 # _clip_offset of clip `from_of`
+	var from_of := -1
+	var gait := 0 # _gait_of at the share of his speed `gait_v`
+	var gait_v := -1.0
+	var walks := false # GameData.GAITS has his rig, GameData.CREEP his body: asked once, not by name in every frame (note 167)
+	var creeps := false
 	var lunge := 0.0 # seconds left
 	var lunge_dir := Vector2.ZERO
 	var flash := 0.0 # seconds left
@@ -148,6 +162,8 @@ var ground_height := func(_p: Vector2) -> float:
 var _pointed := -1 # the band_key of the regiment under the pointer, -1 for none
 var _human := -1 # the side the person plays, for the colour of that light
 var _selected := { } # unit id to true
+var _planes: Array[Plane] = [] # the sides of the camera's view (look), pointing outwards
+var _far := false # a big battle seen from far up
 var _shader: Shader
 var _stamp := 0
 var _clock := 0.0
@@ -193,18 +209,27 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 				_release(u.id)
 			continue
 		var s: Slot = _slots.get(u.id)
+		if s != null and s.off and not u.dead and (_stamp + s.id) % OFF_EVERY != 0 and s.group == s.at_group and s.at == s.group.n and not _planes.is_empty():
+			s.seen = _stamp # out of the picture: he keeps the pose of the last frame, and his place in the buffer (note 167)
+			s.owed += dt
+			s.group.n += 1
+			drawn += 1
+			continue
 		if s == null:
 			if u.dead or u.structure: # the gate is drawn by the city, not here
 				continue
 			s = _new_slot(u)
 			if s == null:
 				continue
-		elif not u.dead and new_step:
+		elif not u.dead and (new_step or s.off): # unseen he may have missed the frames in which the sim stepped
 			s.prev_pos = s.cur_pos
 			s.prev_yaw = s.cur_yaw
 			s.cur_pos = u.pos
 			s.cur_yaw = atan2(u.facing.x, u.facing.y)
 			s.speed = s.prev_pos.distance_to(s.cur_pos) / _step_dt if _step_dt > 0.0 else 0.0
+			if s.off: # some steps went by unseen
+				s.prev_pos = s.cur_pos
+				s.speed = u.speed_now
 			if s.aim != "":
 				_aim(s, u)
 			_stand(s, u)
@@ -219,7 +244,14 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 			s.close = _clock + 0.5
 		if u.dead and s.dying < 0.0 and not held.has(u.id): # held: a missile in flight still kills it (BattleView)
 			_start_dying(s)
-		if _pose(s, u.id, blend, dt):
+		if not _planes.is_empty() and s.dying < 0.0 and s.group != null and _waits(s):
+			s.owed += dt
+			s.group.n += 1
+			drawn += 1
+			continue
+		var over := dt + s.owed
+		s.owed = 0.0
+		if _pose(s, u.id, blend, over):
 			drawn += 1
 	for g: Group in _groups.values():
 		_flush(g)
@@ -235,6 +267,25 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 			_release(id)
 		_gone.clear()
 	_draw_rings()
+
+
+## Tells the renderer what the camera sees, before each sync (note 167). Never called (tests, pictures): every man is worked out in every frame.
+func look(camera: Camera3D, distance: float) -> void:
+	_planes = camera.get_frustum().slice(2) # without near and far
+	_far = distance >= FAR and _slots.size() >= FAR_MEN
+
+
+## True when `s` keeps the pose of his last frame in this one: from far up, in a big battle, his whole regiment moves every second frame. Only while his
+## place in the buffer is the same. Also looks now and then whether he is in the picture (`off`): out of it he is worked out every OFF_EVERY frames (sync).
+func _waits(s: Slot) -> bool:
+	if (_stamp + s.id) % OFF_EVERY == 0:
+		s.off = false
+		for p in _planes:
+			if p.distance_to(s.pos) > OFF_MARGIN:
+				s.off = true
+				break
+		return false
+	return _far and (_stamp + s.band) % 2 != 0 and s.group == s.at_group and s.at == s.group.n
 
 
 ## Reacts to sim events: hit makes the attacker lunge and the target flash, death starts the fall.
@@ -356,7 +407,7 @@ func _blow_of(a: Slot, ranged: bool) -> String:
 ## The ANIM id a slot draws now (0 = none: a rig with no clips, a corpse): a climber climbs, a one-shot plays out, else
 ## the motion decides (GameData.GAITS: idle, walk, run, or a mount's gaits). View only; the sim already did everything.
 func clip_of(s: Slot) -> int:
-	if not GameData.GAITS.has(s.rig):
+	if not s.walks:
 		return 0
 	if s.dying >= 0.0:
 		return GameData.ANIM[s.once].id if GameData.ANIM.has(s.once) and GameData.ANIM[s.once].get(
@@ -375,11 +426,15 @@ func clip_of(s: Slot) -> int:
 ## The clip of the way it moves now.
 func _gait_of(s: Slot) -> int:
 	var v := 0.0 if _since_step > STALL else s.speed / s.base_speed
+	if v == s.gait_v:
+		return s.gait
 	var gait := ""
 	for g: Array in GameData.GAITS[s.rig]: # slowest first: the last one reached plays
 		if v >= g[0]:
 			gait = g[1]
-	return GameData.ANIM[gait].id
+	s.gait_v = v
+	s.gait = GameData.ANIM[gait].id
+	return s.gait
 
 
 ## Lights up the men of band `key` (a BattleSim.band_key, -1 for none): red for a foe of side `human`, gold for his own.
@@ -569,7 +624,7 @@ func _pose(s: Slot, id: int, blend: float, dt: float) -> bool:
 		if s.group != null:
 			_advance(s, dt)
 	else:
-		if s.group != null and GameData.GAITS.has(s.rig): # the clips replace bob, sway and lunge
+		if s.group != null and s.walks: # the clips replace bob, sway and lunge
 			_advance(s, dt)
 		else:
 			if s.cur_pos.distance_to(s.prev_pos) > MOVE_EPS:
@@ -635,12 +690,13 @@ func _advance(s: Slot, dt: float) -> void:
 			s.once_t = 0.0
 	if s.rig == "engine" and _since_step <= STALL: # wheels roll with the ground covered, and only then
 		s.roll = fposmod(s.roll + s.speed * dt / GameData.WHEEL_CIRCUMFERENCE, 1.0)
-	elif GameData.CREEP.has(s.bones) and _since_step <= STALL and s.dying < 0.0:
+	elif s.creeps and _since_step <= STALL and s.dying < 0.0:
 		s.roll = fposmod(s.roll + s.speed * dt / (GameData.CREEP[s.bones] * s.pace), 1.0)
 		if s.bones == "spider" and s.speed <= 0.05 * s.base_speed: # it stands with all eight feet on the ground
 			s.roll = fposmod(move_toward(s.roll, roundf(s.roll * 2.0) * 0.5, dt), 1.0)
 	var c := clip_of(s)
-	s.fade = maxf(s.fade - dt / s.fade_time, 0.0)
+	if s.fade > 0.0:
+		s.fade = maxf(s.fade - dt / s.fade_time, 0.0)
 	if s.fade == 0.0 and c == s.clip:
 		s.fade_time = FADE_TIME
 	if c != s.clip:
@@ -753,6 +809,8 @@ func _new_slot(u: SimUnit) -> Slot:
 	s.phase = fmod(u.id * 0.7, TAU)
 	s.rig = GameData.rig_of(u.key)
 	s.bones = GameData.bones_of(u.key)
+	s.walks = GameData.GAITS.has(s.rig)
+	s.creeps = GameData.CREEP.has(s.bones)
 	s.pace = UnitBones.pace(s.bones, _meshes_of(u.key)[0])
 	s.attack = GameData.attack_clip_of(u.key)
 	var shot := GameData.clip_for(s.rig, s.attack)
@@ -849,6 +907,9 @@ func _colour_of(side: int) -> Color:
 ## Appends the pose of `s` (basis `b`, position s.pos) to its group's buffer.
 func _write(s: Slot, b: Basis) -> void:
 	var g := s.group
+	var kept := s.at == g.n and s.at_group == g # the four colours of this place are written already
+	s.at = g.n
+	s.at_group = g
 	var at := g.n * MM_STRIDE
 	if at + MM_STRIDE > g.buf.size():
 		g.buf.resize(maxi(g.buf.size() * 2, 64 * MM_STRIDE))
@@ -865,13 +926,15 @@ func _write(s: Slot, b: Basis) -> void:
 	buf[at + 9] = b.y.z
 	buf[at + 10] = b.z.z
 	buf[at + 11] = s.pos.z
-	buf[at + 12] = 1.0
-	buf[at + 13] = 1.0
-	buf[at + 14] = 1.0
-	buf[at + 15] = 1.0
+	if not kept:
+		buf[at + 12] = 1.0
+		buf[at + 13] = 1.0
+		buf[at + 14] = 1.0
+		buf[at + 15] = 1.0
 	buf[at + 16] = _blend_code(s) + (POINTED if s.band == _pointed else 0)
 	buf[at + 17] = s.tint + (8 if s.flash_on else 0) + 16 * (int(s.roll * ROLL_STEPS) % ROLL_STEPS)
-	buf[at + 18] = -_clip_code(s) if s.armed else _clip_code(s)
+	var code := _clip_code(s)
+	buf[at + 18] = -code if s.armed else code
 	buf[at + 19] = s.clip_t + _clip_offset(s)
 	g.buf = buf
 	g.n += 1
@@ -879,9 +942,10 @@ func _write(s: Slot, b: Basis) -> void:
 
 ## Where in its loop a man's clip starts: his own random share of the clip's length, so a band is never in step.
 func _clip_offset(s: Slot) -> float:
-	if s.clip == 0 or not _tables.clips[s.clip].loop:
-		return 0.0
-	return s.phase / TAU * _tables.clips[s.clip].length
+	if s.from_of != s.clip: # the same as long as his clip is
+		s.from_of = s.clip
+		s.clip_from = 0.0 if s.clip == 0 or not _tables.clips[s.clip].loop else s.phase / TAU * _tables.clips[s.clip].length
+	return s.clip_from
 
 
 const CLIP_ROWS := 25 # and CLIP_FRAMES: as in unit_anim.gdshaderinc

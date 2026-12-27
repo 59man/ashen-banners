@@ -1828,3 +1828,21 @@ Three agents searched the game for faults, for the UI at odds with itself and fo
 - Bad starts cut off: `battle_music_beasts_2` 43 s, `battle_music_beasts_3` 41 s (and its end), `campaign_music_throne_2` 20 s, `campaign_music_dead_3` 20 s and evened.
 - Shrill tones measured (`tools/measure_music.py`, `top`): the four he calls great 0.08 to 0.14, those he complained of 0.36 to 0.63, the new ones 0.04 to 0.15 but for the two of the Crown (0.21 and 0.26).
 - Tried and not kept, since no better than the old: `battle_music_throne` (0.67, shrill), `campaign_music_dead`, `battle_music_dead_3` (scored 0.87 but one held organ chord). A Cult chant with words of our own scored low; the hymns are without words.
+
+## Speed (note 167), 2026-12-27
+
+- Processor time of a real frame (a person against the computer, field battle in the melee, camera 60 m up, 60 frames a second), `main` before and after; the graphics card is not in it:
+
+| Men | average | 1 frame in 100 is over | worst |
+|---|---|---|---|
+| 1000 | 14.6 and 14.7 ms | 46 and 32 ms | 58 and 41 ms |
+| 2000 | 27.6 and 25.8 ms | 87 and 55 ms | 95 and 75 ms |
+| 3000 | 41.6 and 37.8 ms | 130 and 87 ms | 160 and 112 ms |
+
+- The stutter once a second: the computer's orders, mostly the same ones again, made every man think in the same step. Now only the regiments whose order or foe changed think at once (`_fresh`); a person's order still wakes everybody.
+  In a siege of 1500 men steps over 50 ms went from about 20 to 3 in a battle. This changes how a battle runs in detail, not its rules.
+- Men out of the picture are worked out every 4th frame; with the camera 70 m up or more and 800 men or more on the field a regiment moves in every 2nd frame (`UnitRenderer.look`, `_waits`). The view of 3000 men: 21 ms before, 13 to 16 after.
+- Exact short cuts, same results: a regiment's own list of men for its orders, a box round each regiment (`_band_box`), the strength count once a regiment.
+- Tried and dropped: poses on several threads (35 ms instead of 20: the scripts wait for each other's shared tables).
+- Not needed: a turn on a large map takes 0.35 s at most, a siege of 3 times the size starts in 0.36 s.
+- What is left is the speed of GDScript itself. A real leap for 2000 men and more needs the men's step and poses in C++ (GDExtension): a project of its own, for the owner to decide.
