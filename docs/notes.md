@@ -68,5 +68,5 @@ Added 2026-12-24 ("do every note, in order"):
   | Covenant | 28 / 63 / 108 | 18 / 48 / 108 | none |
   | Coiled Throne | 23 / 58 / 138 | 27 / 77 / 157 | 42 / 122 / none |
 
-  A tier 3 man costs 4 to 6 times his tier 1 (the Host up to 25 times); the same tier costs up to 1.9 times as much in another faction (Longbowman 103, Longshot 180), and the Crown, which feels weak (135), is dearest at tier 3 in every class. Way: measure what a man of each tier is worth in a fight for his gold, then set `cost`, `up` and `upkeep` by one common rule
+  A tier 3 man costs 4 to 6 times his tier 1 (the Host up to 25 times); the same tier 3 costs up to 2.2 times as much in another faction (Wight Archer 82, Longbowman 103, Longshot 180), and the Crown, which feels weak (135), is dearest at tier 3 in every class. Way: measure what a man of each tier is worth in a fight for his gold, then set `cost`, `up` and `upkeep` by one common rule
   (tier 3 clearly cheaper than now), with differences between factions only where they are meant (the Host cheap and many). Then fit the campaign's income and the computer's buying again. Together with 135.
