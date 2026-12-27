@@ -64,6 +64,7 @@ const CAMP_MEAT := 60 # meat a beaten camp gives a horde
 const HORDE_MEAT_LOW := 80
 ## The computer horde (CampaignAI._horde_order) marches at a known target within this many turns of march; a farther one is
 ## left until its camp has nothing more to raise (it stays to grow, build and hire first). First guess (design Ruling 6).
+const HORDE_LOOK := 4 # regiments from which a horde that knows no foe goes and looks for one
 const HORDE_NEAR := 2
 const HORDE_RICH := 300 # gold with which the computer horde camps to hire and build before it raids on (it raided one town for ten turns with 600 unspent)
 ## A beaten horde has no town to fall back to (Campaign._retreat): it flees this many cells away from the winner. Beaten in its camp, or with
@@ -121,6 +122,8 @@ const AI_MEMORY := 2
 ## What one turn of marching costs an exploring computer army's score (CampaignAI.explore): a cell must hold this many
 ## more unseen cells per turn of the walk to be worth going to.
 const AI_EXPLORE_COST := 4.0
+const AI_EXPLORE_ROAD := 2.5 # unseen land at the end of a road counts this many times: roads lead to towns
+const AI_EXPLORE_ON := 1.5 # and where the army was already heading
 ## Strength pips on an army's pin (Campaign.strength_pips): its Lanchester strength over the median army's, under
 ## PIP_EDGES[0] is one pip, then one more at each edge, so the median army (ratio 1) has three and 5 is over the last
 ## edge. Strength is squared in the numbers: 0.35 is 0.6 of the median army's men, 2.8 is 1.7 times.

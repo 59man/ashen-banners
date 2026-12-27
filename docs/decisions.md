@@ -1889,3 +1889,14 @@ Ryzen 5 PRO 5650U, graphics in the processor, 1920x1080, on the charger in perfo
   the battle fought out, as in every calculated battle. A wounded man counts as a whole one.
 - 180: a siege is seen on the campaign map by the besieger, the town's owner and who sees the town: a ring of stakes and tents in the besieger's colour (`MapView._add_siege`), the besieging hero before the town and not inside its keep, "Assault in 5 turns", "Assault ready" or "Besieged" on the town's plate, and "Siege of ..." with the same words
   in the list at the top left from the first turn. The mark of the old flat map had been drawn by nobody since the 3D map came.
+
+## The computer's campaign armies (note 181), 2026-12-27
+
+Four generated medium maps, all factions computer-played, 40 turns. Before: 12 attacks on one another's towns in all four; after: 44. Before, in the owner's save, no faction knew a single unclaimed town by turn 42.
+
+- It hires the part of a regiment a person may (`Campaign.part_men`) when the whole is too dear; it saved ten turns for one of 1200 gold.
+- An army takes the men its muster town can spare when they at least double it and no foe threatens that town (`_fetch`); a hero without men goes home and waits (before, he took empty towns).
+- An army leaves its smallest regiment, of three or more, in an own town that has no garrison (`_leave_men`): towns taken stood empty and changed hands again and again.
+- A horde of four regiments (`HORDE_LOOK`) that knows no foe and can hire nothing goes and looks; the Beasts had seen 3 % of the land after 20 turns.
+- Exploring: unseen land at the end of a road counts 2.5 times, the way it was going 1.5 times (`AI_EXPLORE_ROAD`, `AI_EXPLORE_ON`).
+- Still weak: after 40 turns a faction knows 3 to 5 of 8 towns and gold over 1000 still lies about in some. Note 183 measures it on every difficulty.

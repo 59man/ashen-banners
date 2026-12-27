@@ -74,6 +74,8 @@ func test_hard_respects_fog() -> void:
 	c.state.difficulty = "hard"
 	c.state.armies.clear()
 	var town := 2
+	for ct: Dictionary in c.state.cities: # no men at home either: it may go home for those (note 181)
+		ct.garrison_regiments.clear()
 	var foe := c.add_army(0, 5, { recruit = 200 })
 	var mine := c.add_army(1, 7, { swarm = 300 })
 	c.state.armies[c.army_index(mine)].points = CampaignData.ARMY_POINTS * 10.0
