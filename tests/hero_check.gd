@@ -1,7 +1,7 @@
 extends SceneTree
 ## Balance of a faction's newest hero type (phase 9 Part 3 Task 3): two equal armies of one faction in the open field, one
 ## led by its fourth hero, the other by each of the older three, both sides and each seed. Not part of the self-check.
-##   godot --headless --path . -s tests/hero_check.gd -- --faction=humans [--seeds=N]     (one process per faction)
+##   godot --headless --path . -s tests/hero_check.gd -- --faction=humans [--hero=ranger (else the newest)] [--seeds=N]     (one process per faction)
 ## Line: `HERO faction=.. hero=.. wins=a/n against {older: wins}`; the plan's target is at most 60 %.
 
 const ARMY := {
@@ -18,16 +18,20 @@ const LIMIT := 400.0 # s; a battle still going then is nobody's
 func _initialize() -> void:
 	var seeds := 2
 	var faction := "humans"
+	var hero := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seeds="):
 			seeds = int(a.substr(8))
 		elif a.begins_with("--faction="):
 			faction = a.substr(10)
+		elif a.begins_with("--hero="):
+			hero = a.substr(7)
 	var heroes: Array = GameData.FACTIONS[faction].heroes
-	var hero: String = heroes[-1]
+	if hero == "":
+		hero = heroes[-1]
 	var wins := { }
 	var n := 0
-	for old: String in heroes.slice(0, -1):
+	for old: String in heroes.filter(func(h: String) -> bool: return h != hero):
 		wins[old] = 0
 		for s in range(1, seeds + 1):
 			for side in 2:

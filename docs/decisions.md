@@ -1804,3 +1804,11 @@ Three agents searched the game for faults, for the UI at odds with itself and fo
 - An army attacked in its own town is fought for the town (or besieged, behind a wall), not in the field: the won town had stayed with the foe (note 166).
 - Measured, the Hollow Host against the Humans' passive bot, four medium campaigns before and after armies of 20 from the raised: 3685 and 3684, 3165 and 3174, 2507 and 2303 men on turn 40, the same winner each time (one was over by turn 38). No stronger for it.
 - Speed, 3000 men, three runs in turns with `main`: 21.7 ms a step, `main` 21.5.
+
+## The Ranger's bow, heroes against classes, what each unit did (notes 163 to 165), 2026-12-27
+
+- The Ranger shoots: 85 m, 150 damage every 1.2 s, 60 arrows. With a foe within 9 m (`HERO_BLADE_R`) or no arrow left he draws a sword (the old blow: 18 every 0.42 s, reach 6 m), by himself, also when the player steers him.
+- Two equal Human armies, each hero against the other four, 16 battles (`tests/hero_check.gd -- --faction=humans --hero=ranger`): the Ranger with the sword won 9, with the bow at 36 damage 0, 70: 4, 110: 4, 150: 7. Away from the front he no longer takes blows for his men, so the bow has to be strong.
+- Every hero has a `vs`: a bonus of 20 to 50 % and a weakness of 15 to 20 %, by his weapon. Long blades: infantry, not cavalry. Axes: cavalry, not mages. Hammers and flails: infantry and giants, not cavalry. Mounted: ranged troops and mages, not infantry.
+  Staffs: mages, not cavalry. Marshal: cavalry, not ranged. Beast Caller: giants and cavalry, not infantry. Bone Reeve: infantry, not mages. Ranger: infantry and mages, not cavalry. Navigator: ranged, not cavalry. Only his own blows; the owner has not judged it.
+- Both result panels show damage and kills under each card, heroes too; what called troops did counts for who called them. A calculated battle knows neither.
