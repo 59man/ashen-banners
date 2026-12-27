@@ -282,10 +282,10 @@ func test_a_captain_past_the_cap_cannot_start() -> void:
 	var b := ArmyBuilder.new()
 	b.set_faction(0, "beasts")
 	b.set_faction(1, "dead")
-	b.sides[1].units = { "swarm": GameData.MAX_BATTLE_UNITS - 1 } # as filled while side 0 had no Captain
+	b.sides[1].units = { "swarm": GameData.MAX_BATTLE_UNITS - 2 } # full with the two heroes
 	b.set_faction(0, "humans")
 	b.sides[0].units = { "recruit": 1 }
-	T.eq(b.men(), GameData.MAX_BATTLE_UNITS + 1, "one over, the Captain counted")
+	T.eq(b.men(), GameData.MAX_BATTLE_UNITS + 1, "one over, both heroes counted")
 	T.ok(b.start_problem().begins_with("A battle holds"), "over the cap: no start")
 	b.free()
 

@@ -314,7 +314,7 @@ func _place_update(a: Dictionary) -> void:
 	var on: bool = eco.get("converts", false) and a.faction == me and _c.own_town_near(a.cell, me) >= 0
 	var size: int = Regiments.size_of(String(eco.get("convert_unit", "")))
 	var converts: int = _c.converts_of(me)
-	var room: int = maxi(CampaignData.ARMY_LIMIT - a.regiments.size(), 0)
+	var room: int = maxi(CampaignData.ARMY_CAP - a.regiments.size(), 0)
 	_place.visible = on
 	if not on:
 		return

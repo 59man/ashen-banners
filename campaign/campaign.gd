@@ -504,7 +504,7 @@ func _burnt(faction: int) -> int:
 		return 0
 	var n := 0
 	for a: Dictionary in state.armies:
-		if a.faction == faction and a.points < army_points(a):
+		if a.faction == faction and a.points < float(a.get("fresh", army_points(a))): # not army_points now: coal spent since would halve it
 			n += _burn_of(a)
 	return n
 
@@ -792,7 +792,7 @@ func transfer(army: int, rid: int, to_army: bool) -> bool:
 		return false
 	var from: Array = state.cities[city].garrison_regiments if to_army else a.regiments
 	var i := _regiment_index(from, rid)
-	if i < 0:
+	if i < 0 or (to_army and a.regiments.size() >= CampaignData.ARMY_CAP):
 		return false
 	(a.regiments if to_army else state.cities[city].garrison_regiments).append(from.pop_at(i))
 	return true
@@ -1843,8 +1843,7 @@ func _walk(army: int, to: Vector2i, foe: int) -> Dictionary:
 				_sight_step(a.faction)
 				end = "siege"
 				break
-			if not foes.is_empty():
-				a.cell = cell
+			if not foes.is_empty(): # it fights from where it stands: inside the town the winner would stand among its garrison
 				a.points = budget
 				a.target = NO_CELL
 				a.target_army = -1
@@ -2635,7 +2634,7 @@ func apply_result(setup: BattleSetup, r: BattleResult) -> Dictionary:
 	if r.winner >= 0:
 		_take_people(parts[r.winner].faction, floori(convert_worth(lost[1 - r.winner]) * CampaignData.CONVERT_SHARE))
 	# The raised (phase 8 Part 2): the winner's still-living risen men fill the partial regiments of its faction's
-	# `raise_key` first, the rest join as new regiments (Regiments.split) while its first army has room (ARMY_LIMIT) and
+	# `raise_key` first, the rest join as new regiments (Regiments.split) while its first army has room (ARMY_CAP) and
 	# the faction's `binding` cap holds; with no army (a garrison's sally or defence) they join the town's garrison. A
 	# beaten side's raised are lost with the rest of it, and so are the men over a limit (BUG-21).
 	if r.winner >= 0 and r.winner < r.raised.size() and r.raised[r.winner] > 0:
@@ -2646,7 +2645,7 @@ func apply_result(setup: BattleSetup, r: BattleResult) -> Dictionary:
 		var has_pool := false
 		if not parts[r.winner].armies.is_empty():
 			pool = state.armies[army_index(parts[r.winner].armies[0])].regiments
-			limit = CampaignData.ARMY_LIMIT
+			limit = CampaignData.ARMY_CAP
 			has_pool = true
 		elif pb.get("city", -1) >= 0 and (pb.kind == "siege" and r.winner == 1 or pb.get("sally", false) and r.winner == 0):
 			pool = state.cities[pb.city].garrison_regiments
@@ -2761,7 +2760,7 @@ func _add_raised(pool: Array, key: String, n: int, limit: int) -> void:
 
 ## Phase D Part 2 Task 4: a won camp's loot. The camp is beaten; its rolled loot goes to the winning army: gold to its
 ## faction (times `1 + loot`), experience and the item to its hero (Heroes.wear), the recruits as new regiments while the
-## army has room (CampaignData.ARMY_LIMIT; the rest are lost). A camp that held keeps its loot (nothing happens).
+## army has room (CampaignData.ARMY_CAP; the rest are lost). A camp that held keeps its loot (nothing happens).
 func _camp_loot(parts: Array[Dictionary], camp: int, winner: int) -> Array[String]:
 	var lines: Array[String] = []
 	if winner != 0:
@@ -2807,7 +2806,7 @@ func _camp_loot(parts: Array[Dictionary], camp: int, winner: int) -> Array[Strin
 	return lines
 
 
-## The recruits a beaten camp yields as new regiments of the winning army, while it has room (CampaignData.ARMY_LIMIT):
+## The recruits a beaten camp yields as new regiments of the winning army, while it has room (CampaignData.ARMY_CAP):
 ## men over the room are lost, and the men actually taken are returned (the result panel's loot line). The recruits may be
 ## any faction's troop (a mixed army, phase D Part 2).
 func _camp_recruits(army: int, recruits: Dictionary) -> int:
@@ -2820,7 +2819,7 @@ func _camp_recruits(army: int, recruits: Dictionary) -> int:
 		return 0
 	var a: Dictionary = state.armies[at]
 	var parts := Regiments.split(key, men)
-	var room := maxi(CampaignData.ARMY_LIMIT - a.regiments.size(), 0)
+	var room := maxi(CampaignData.ARMY_CAP - a.regiments.size(), 0)
 	var got := 0
 	for i in mini(parts.size(), room):
 		var reg: Dictionary = parts[i]
@@ -3072,6 +3071,9 @@ func _retreat(ids: Array, foes: Array = []) -> void:
 		if city >= 0 and state.cities[city].owner == a.faction:
 			continue
 		var rally := _rally_node(a.faction)
+		if rally >= 0 and not state.cities[state.city_at(rally)].siege.is_empty(): # not through the besiegers' lines
+			rally = _nearest_own_town(a.faction, a.cell)
+			rally = state.cities[rally].node if rally >= 0 else -1
 		if rally >= 0:
 			a.cell = node_cell(rally)
 		else:
@@ -3406,6 +3408,15 @@ func store(faction: int) -> int:
 	return int(state.factions[faction].get(key, 0)) if key != "" else 0
 
 
+## What the next turn adds to its store: income less what is used and what the refilling takes (the figure of both bars).
+func store_change(faction: int) -> int:
+	var n := resource_income(faction) - resource_due(faction)
+	var plan := refill_forecast(faction)
+	for id: int in plan:
+		n -= plan[id].store
+	return n
+
+
 ## What it gains of it each round: every city's `city`, and what buildings with a `<key>_income` list give at their levels, a
 ## horde's camp buildings only while the army stays encamped.
 func resource_income(faction: int) -> int:
@@ -3476,7 +3487,7 @@ static func convert_worth(lost: Dictionary) -> int:
 
 ## Places up to `n` of the faction's converts as free full regiments of its `convert_unit` (one regiment of
 ## Regiments.size_of at a time; a remainder stays in the pool) in `where`: {army = id} or {city = i}. Refused (0) for an
-## army within LAND_REACH of a foe town or one with no room (CampaignData.ARMY_LIMIT regiments), a town under siege or not the
+## army within LAND_REACH of a foe town or one with no room (CampaignData.ARMY_CAP regiments), a town under siege or not the
 ## faction's own, and a faction whose economy does not convert. Returns the men placed (phase 8 Part 4 Task 1).
 func place_converts(where: Dictionary, n: int) -> int:
 	var regs: Array
@@ -3490,7 +3501,7 @@ func place_converts(where: Dictionary, n: int) -> int:
 		if own_town_near(state.armies[i].cell, faction) < 0:
 			return 0 # open country is no one's land: converts join an army near an own town
 		regs = state.armies[i].regiments
-		room = maxi(CampaignData.ARMY_LIMIT - regs.size(), 0)
+		room = maxi(CampaignData.ARMY_CAP - regs.size(), 0)
 	elif where.has("city"):
 		var ct: Dictionary = state.cities[int(where.city)]
 		if ct.owner < 0 or not ct.siege.is_empty():
@@ -3835,6 +3846,7 @@ func _new_round() -> void:
 	_siege_round()
 	for a: Dictionary in state.armies:
 		a.points = army_points(a)
+		a.fresh = a.points # what it set out with this turn (_burnt)
 	# a person confirms his own standing marches in his turn (march_on; owner 2026-12-22)
 	state.march_queue.assign(
 		state.armies.filter(func(a: Dictionary) -> bool: return not is_human(a.faction)).map(func(a: Dictionary) -> int: return a.id)

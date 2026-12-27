@@ -636,6 +636,7 @@ func _deploy_done() -> void:
 	_end_right()
 	view.hide_deploy_zone()
 	hud.hide_deploy()
+	hud.top_bar.set_speed(Engine.time_scale, tactical)
 	if human >= 0: # one tip at a time: the camera first, the orders in a later battle
 		for k: String in ["battle_camera", "battle_orders"]:
 			if not Settings.seen_tips.has(k):
@@ -983,7 +984,7 @@ func _point() -> void:
 	else:
 		view.light_block(sim.block_of(structure_at(_pointer)) if pointer == "siege" else Rect2())
 	view.renderer.set_pointed(key if not paused and not over else -1, human)
-	hud.show_pointed(key if on == null and not over else -1, _pointer) # a card has its own name panel
+	hud.show_pointed(key if on == null and not over and not paused else -1, _pointer) # a card has its own name panel
 
 
 ## Keeps `band_info` and the losses behind its `edge`: `dt` seconds since the last call.

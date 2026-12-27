@@ -160,7 +160,7 @@ func test_shooters_change_between_bow_and_blade() -> void:
 	var ids: Array[int] = b.sim.group_ids(0, "rng")
 	b.select_units(ids)
 	b.hud.refresh_bar()
-	T.ok(b.hud.bar.plate(&"blades").visible, "the plate shows for shooters")
+	T.ok(not b.hud.bar.plate(&"blades").disabled, "the plate works for shooters")
 	var u: SimUnit = b.sim.units[ids[0]]
 	var was := [u.dmg, u.reach, u.min_reach, u.attack_time]
 	press(KEY_R)
@@ -175,8 +175,9 @@ func test_shooters_change_between_bow_and_blade() -> void:
 	T.ok(u.ranged, "and he shoots")
 	b.select_units(b.sim.group_ids(0, "inf"))
 	b.hud.refresh_bar()
-	T.ok(not b.hud.bar.plate(&"blades").visible, "gone without shooters")
-	T.ok(not b.hud.bar.plate(&"free_fire").visible, "free fire too")
+	var plate := b.hud.bar.plate(&"blades")
+	T.ok(plate.visible and plate.disabled, "grey without shooters, in its place")
+	T.ok(b.hud.bar.plate(&"free_fire").visible and b.hud.bar.plate(&"free_fire").disabled, "free fire too")
 
 
 ## Note 127: the run plate is a switch: lit, they run on every order until it is put out.

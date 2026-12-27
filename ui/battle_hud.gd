@@ -183,6 +183,7 @@ func refresh(dt := 0.0) -> void:
 		_deploy.visible = not _battle.paused
 		if _deploy.visible:
 			_deploy_start.grab_focus()
+	top_bar.set_speed(0.0, false) # the clock has not begun: no speed is lit
 
 
 ## The command bar's cards and plates from the battle now; the Battle calls it on its slow tick and after each
@@ -515,7 +516,7 @@ func show_deploy() -> void:
 	p.theme = _theme
 	var v := VBoxContainer.new()
 	p.add_child(v)
-	_deploy_hint = UiTheme.label(v, "Drag to place a group; start when ready", FONT, UiTheme.INK)
+	_deploy_hint = UiTheme.label(v, "Right drag to place a group; start when ready", FONT, UiTheme.INK)
 	_deploy_start = UiTheme.button(v, "Start the battle") # not "Start": that is the pad button's name
 	_deploy_start.pressed.connect(deploy_done.emit)
 	add_child(p)
@@ -658,7 +659,7 @@ static func _rule_icon(title: String, icon: String) -> String:
 	return icon
 
 
-const TILES_OF_THREE := 18
+const TILES_OF_THREE := 17
 
 
 ## The page's tiles, three a row (four on a page of over TILES_OF_THREE, which would push the strip out of sight), and under them the strip that tells about the one under the mouse. The strip is as
@@ -739,6 +740,7 @@ func show_result(r: BattleResult) -> void:
 		t += "%s against %s\n" % [_faction_name(0), _faction_name(1)]
 	t += "Battle time %s\n" % _clock(r.duration)
 	_result_head.text = head
+	_result_head.add_theme_color_override("font_color", UiTheme.GOLD.darkened(0.35) if head == "VICTORY" else UiTheme.BLOOD)
 	_result_label.text = t
 	if not Battle.in_campaign(): # the campaign's own panel comes next, with the regiments, the plunder and the experience
 		_fill_result_cards(r)
@@ -811,7 +813,7 @@ func top_info() -> Dictionary:
 		if not u.dead and not u.structure:
 			counts[u.side] += 1
 	var d := {
-		names = names, counts = counts, time = "t %s" % _clock(sim.time), captain = "", cry = -1.0,
+		names = names, counts = counts, time = _clock(sim.time), captain = "", cry = -1.0,
 		selected = _battle.selection.size(), mode = "", fps = Engine.get_frames_per_second(), siege = siege_text(),
 		weather = "", weather_desc = "",
 	}
@@ -831,7 +833,7 @@ func top_info() -> Dictionary:
 		d.captain = "%s %d/%d" % [GameData.UNITS[s.hero.key].name, ceili(maxf(s.hero.hp, 0.0)), ceili(s.hero.max_hp)]
 		d.cry = maxf(_battle.sim.ability_wait(h, 0), 0.0)
 		d.ability = _ability(h)
-	d.mode = "%s mode" % _battle.mode.capitalize()
+	d.mode = "%s mode" % ("Hero" if _battle.mode == "captain" else _battle.mode.capitalize())
 	if _battle.paused:
 		d.mode += "    PAUSED"
 	return d
@@ -851,7 +853,7 @@ func siege_text() -> String:
 		return ""
 	var t := "Open town"
 	if sim.gates.size() == 1:
-		t = "Gate " + _gate_text(sim, 0, "%d/%d" % [ceili(sim.gate.hp / GameData.GATE_HP_SCALE), int(sim.gate.max_hp / GameData.GATE_HP_SCALE)]) # campaign units, as the help and the town
+		t = "Gate " + _gate_text(sim, 0, "%d %%" % ceili(100.0 * sim.gate.hp / sim.gate.max_hp))
 	elif not sim.gates.is_empty():
 		var each: Array[String] = []
 		for k in sim.gates.size():
@@ -944,7 +946,7 @@ static func help_tables() -> Array[Dictionary]:
 	)
 	var camera: Array = [
 		[
-			"Move the Captain (Captain mode)",
+			"Move the hero (Hero mode)",
 			"%s · arrows · %s" % [wasd, UiTheme.pad_name(&"move_left")],
 			[&"move_left", &"move_right", &"move_up", &"move_down"], "boots", "Move the hero", wasd.split(" ")],
 		[
@@ -987,7 +989,7 @@ static func help_tables() -> Array[Dictionary]:
 			"Ctrl + 1 to 9 (with nothing selected: empties it)",
 			Controls.GROUP_SET.duplicate(), "banner", "Save group", ["Ctrl", "1", "9"]],
 		["Camera over a group", "press its number twice quickly", [], "eye", "Look at group", ["1", "1"]],
-		["Camera over a regiment or the Captain", "double click it or its card, his portrait (the zoom stays)", [], "eye", "Look at troops", ["left_twice"]],
+		["Camera over a regiment or the hero", "double click it, its card or the hero's portrait (the zoom stays)", [], "eye", "Look at troops", ["left_twice"]],
 		[
 			"Clear the selection",
 			"click empty ground · %s" % UiTheme.pad_name(&"clear_pick"),
@@ -1009,10 +1011,10 @@ static func help_tables() -> Array[Dictionary]:
 	shape_note += "the plate of the shape they stand in is lit, a second press puts them back in a line; the field shows it as a sign at the banner.\n"
 	shape_note += "The numbers of each shape are on the field rules page."
 	var captain: Array = [
-		["Switch Captain mode and Command mode", h.call(&"mode"), [&"mode"], "crown", "Hero or command", [k.call(&"mode")]],
+		["Switch Hero mode and Command mode", h.call(&"mode"), [&"mode"], "crown", "Hero or command", [k.call(&"mode")]],
 		["Your hero's first ability", h.call(&"ability"), [&"ability"], "war_cry", "First ability", [k.call(&"ability")]],
-		["His other skills and spells. One with a place to aim at: point, then left click; right click puts it away", " · ".join(Controls.ABILITIES.slice(1).map(k)), Controls.ABILITIES.slice(1), "flame", "Skills and spells", [k.call(&"ability_2")]],
-		["The Captain fights by himself and uses his abilities, on and off; the move keys still steer him", "the button on his card · %s" % k.call(&"hero_auto"), [&"hero_auto"], "sword", "Hero fights alone", [k.call(&"hero_auto")]],
+		["The other skills and spells. One with a place to aim at: point, then left click; right click puts it away", " · ".join(Controls.ABILITIES.slice(1).map(k)), Controls.ABILITIES.slice(1), "flame", "Skills and spells", [k.call(&"ability_2")]],
+		["The hero fights alone and uses the abilities, on and off; the move keys still steer", "the button on the hero's card · %s" % k.call(&"hero_auto"), [&"hero_auto"], "sword", "Hero fights alone", [k.call(&"hero_auto")]],
 		["Stop the clock; orders, selection and the camera still work", "the Pause button · %s" % k.call(&"tactical_pause"), [&"tactical_pause"], "pause", "Stop the clock", [k.call(&"tactical_pause")]],
 		["Twice the speed, and back", "the Fast button · %s" % k.call(&"fast"), [&"fast"], "fast", "Double speed", [k.call(&"fast")]],
 		["This menu and its help", h.call(&"pause"), [&"pause"], "town", "This menu", [k.call(&"pause")]],
@@ -1038,7 +1040,7 @@ static func help_tables() -> Array[Dictionary]:
 		{
 			title = "Camera", icon = "eye",
 			rows = camera,
-			note = "In Captain mode the camera follows the Captain; in Command mode you move the camera yourself. Holding %s tints the\nground inside how far your shooters and towers reach (the selected troops, or all when none are) and rings its edge: orange for\nyours, dark red for the foe's. The blue ring is how far your hero's influence goes; a volley cart also shows the fan it fires now.\nIt also shows the stats of one troop type (under the pointer, else your most numerous selected) and of the Captain."
+			note = "In Hero mode the camera follows the hero; in Command mode you move the camera yourself. Holding %s tints the\nground inside how far your shooters and towers reach (the selected troops, or all when none are) and rings its edge: orange for\nyours, dark red for the foe's. The blue ring is how far your hero's influence goes; a volley cart also shows the fan it fires now.\nIt also shows the stats of one troop type (under the pointer, else your most numerous selected) and of the hero."
 			% k.call(&"show_range"),
 		},
 		{
@@ -1070,10 +1072,10 @@ static func help_tables() -> Array[Dictionary]:
 				["Charge", h.call(&"charge"), [&"charge"], "charge", "Charge", [k.call(&"charge")]],
 				["Halt where they stand", h.call(&"halt"), [&"halt"], "halt", "Halt", [k.call(&"halt")]],
 			],
-			note = "The oak plates above the group cards give the same orders (the Hold plate holds at the screen centre).\nAn order moves whole regiments. Hold: they walk there in ranks and wheel to face the nearest foe; a long line wheels slower. The pale arrow on the ground is the place they hold and the way they face.\nFollow: march in formation around the Captain (no Captain: stand still).\nCharge: run in ranks at the nearest foe regiment; where they meet, the front breaks into melee.",
+			note = "The oak plates above the group cards give the same orders (the Hold plate holds at the screen centre).\nAn order moves whole regiments. Hold: they walk there in ranks and wheel to face the nearest foe; a long line wheels slower. The pale arrow on the ground is the place they hold and the way they face.\nFollow: march in formation around the hero (no Captain: stand still).\nCharge: run in ranks at the nearest foe regiment; where they meet, the front breaks into melee.",
 		},
 		{ title = "Formations", icon = "shape_line", rows = shapes, note = shape_note },
-		{ title = "The Captain and the pause", icon = "crown", rows = captain, note = cry },
+		{ title = "The hero and the pause", icon = "crown", rows = captain, note = cry },
 	]
 
 
@@ -1112,6 +1114,7 @@ static func _counters_help() -> String:
 	o += "No bonus against spears hit from the front, or in forest or marsh. Pull back, then charge again.\n"
 	o += "Riders whose charge lands throw men back, break ranks and spread over the whole foe regiment.\n"
 	o += "Riders in a melee break off when you send them away (%d m or more) or at another regiment.\n" % roundi(GameData.BREAK_OFF_R)
+	o += "Foot in a melee pulls back too when you send it that far, except in a town: at a walk, and a foe that follows strikes it on the way.\n"
 	o += "BEFORE THE BATTLE: it starts paused, the zone where you may stand is outlined. Select troops, then right click to place\n"
 	o += "them at the point or right drag a line to place them along it (marks show each man's place); the formation keys and plates work too (with nothing\n"
 	o += "selected they shape the whole army). Start begins the battle. Defending a town: a line that starts on a wall or tower\n"
@@ -1158,7 +1161,7 @@ static func _mages_help() -> String:
 			% ", ".join(called)
 		)
 	o += _wrap(
-		"Against mages: cavalry (x%.2f, and they are soft; riders go for them as for shooters), forest against a blast, the Captain kept back from a curse."
+		"Against mages: cavalry (x%.2f, and they are soft; riders go for them as for shooters), forest against a blast, the hero kept back from a curse."
 		% GameData.ADV
 	)
 	return o.strip_edges()
@@ -1221,10 +1224,24 @@ static func _traits_help() -> String:
 		parts.append_array(UnitStats.special_words(d))
 		for p in parts:
 			who[p] = who.get(p, []) + [d.name]
-	var o := "TRAITS   "
+	var rules := { } # the rules by the name their tile bears: its groups of troops, each with what holds for them
 	for p: String in who:
-		o += _wrap("%s: %s." % [", ".join(who[p]), p])
+		var name: String = TRAIT_NAMES.filter(func(t: Array) -> bool: return p.contains(t[0]))[0][1]
+		rules[name] = rules.get(name, []) + ["%s: %s." % [", ".join(who[p]), p]]
+	var o := "TRAITS   what only some troops have\n"
+	for name: String in rules:
+		o += "%s: %s\n" % [name, " ".join(rules[name])]
 	return o
+
+
+## A word of a trait's text to the name of its tile, the first that fits.
+const TRAIT_NAMES := [
+	["braced against", "Brace"], ["arrows into its front", "Shield"], ["damage against", "Strong against"], ["each blow hits", "Wide blow"],
+	["mounted shooter", "Mounted shooters"], ["rides off", "Mounted shooters"], ["rank by rank", "Fire by ranks"], ["balls at once", "Many barrels"],
+	["Ember Mother", "Martyrs"], ["called by", "Called troops"], ["gives no protection", "Breaks formations"], ["poisons", "Poison"], ["alight", "Burning"],
+	["holds who", "Holds fast"], ["eats a body", "Feeding"], ["do not slow", "Sure of foot"], ["heroes and mages", "Sharpshooter"], ["never flees", "Never flees"],
+	["rise from it", "Rises again"], ["", "Other"],
+]
 
 
 static func _terrain_help() -> String:
@@ -1268,7 +1285,7 @@ static func _regiments_help() -> String:
 	t += "A walking regiment moves at x%.1f of its speed; double right click runs there. Only spears\n" % GameData.WALK_MULT
 	t += "stop a charge from the front; riders fall on the whole of any other regiment, out of ranks.\n"
 	t += "MORALE: a regiment that breaks runs, and every regiment of its side near it loses morale too (a rout spreads). It has %d s to rally\n" % roundi(GameData.MORALE.rout_time)
-	t += "(once a battle, with half its men left, away from the foe, sooner with the Captain near); after that it is broken and leaves the field.\n"
+	t += "(once a battle, with half its men left, away from the foe, sooner with the hero near); after that it is broken and leaves the field.\n"
 	return t.strip_edges()
 
 
@@ -1298,14 +1315,14 @@ static func _field_help() -> String:
 	t += "the sides count, no charge); farther off it shoots as usual.\n"
 	t += "Shooters with their blades ordered (%s) fight as weak infantry: a blow every %.1f s, no shots, until you order the bows again.\nMounted shooters then charge like cavalry. A regiment without shots draws its blades for good.\n" % [UiTheme.key_name(&"blades"), GameData.BLADE_TIME]
 	var m: Dictionary = GameData.MORALE
-	t += "MORALE: each regiment has one morale (the Captain has none and never routs). It falls as the regiment loses men, when its men are\n"
+	t += "MORALE: each regiment has one morale (the hero has none and never routs). It falls as the regiment loses men, when its men are\n"
 	t += "hit from the side or behind, when a charge lands on it, when %d or more foes stand round its men and outnumber their friends %s to 1,\n" % [
 		m.outnumber_min,
 		str(snappedf(m.outnumber_ratio, 0.1)),
 	]
-	t += "and when the Captain falls. It recovers with no foe within %d m of its men, and near the Captain. At zero the whole regiment routs\n" % roundi(m.calm_r)
+	t += "and when the hero falls. It recovers with no foe within %d m of its men, and near the hero. At zero the whole regiment routs\n" % roundi(m.calm_r)
 	t += "at once: it ignores orders, runs from the foe at x%.1f speed and is cut down from behind. A routing regiment can rally once a battle:\n" % m.rout_speed
-	t += "after %d s with no foe within %d m, or %d s with the Captain within %d m, if it still has half its men. After %d s of running, when it breaks\n" % [
+	t += "after %d s with no foe within %d m, or %d s with the hero within %d m, if it still has half its men. After %d s of running, when it breaks\n" % [
 		roundi(m.rally_time),
 		roundi(m.rally_safe),
 		roundi(m.rally_time / m.rally_hero),
@@ -1371,7 +1388,7 @@ static func _field_help2() -> String:
 	for key: String in CampaignData.buildings_of(""):
 		var b: Dictionary = CampaignData.buildings_of("")[key]
 		if b.has("armour"):
-			t += "%s adds %s armour at its levels to all its troops and its Captain." % [
+			t += "%s adds %s armour at its levels to all its troops and its hero." % [
 				String(b.name).to_lower(),
 				" / ".join(b.armour.slice(1).map(str)),
 			]
@@ -1490,7 +1507,7 @@ static func _siege_help2() -> String:
 		GameData.STAIR_TIME
 	)
 	t += "Follow, Charge or a Hold on the ground bring troops on the wall down by the nearest door; Halt keeps them up. Nobody passes a door with a foe standing on it.\n"
-	t += "The Captain uses the doors too: in Captain mode the same right click takes him up, and stopping him in a door's spot (on the wall-top, its top) for %s s climbs it.\n" % String.num(
+	t += "The hero uses the doors too: in Hero mode the same right click takes him up, and stopping him in a door's spot (on the wall-top, its top) for %s s climbs it.\n" % String.num(
 		GameData.STAIR_ENTER
 	)
 	var climbers: Array[String] = []

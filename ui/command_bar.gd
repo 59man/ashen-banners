@@ -280,7 +280,7 @@ func refresh(cards: Array[Dictionary], waiting: Array[Dictionary] = [], can_move
 		card.colour = colour
 		card.small = r.size.x < CARD_W
 		card.set_regiment(d.get("men", 0), d.get("full", 0), d.get("morale", 1.0), d.get("state", 0))
-		card.set_marks(d.get("marks", []))
+		card.set_marks(d.get("marks", []).filter(func(m: String) -> bool: return m != "hold")) # to hold is the rule: only the other orders show
 		card.set_doing(d.get("doing", ""), d.get("edge", 0))
 		card.set_ammo(d.get("shots", 0) / float(d.shots_full) if d.get("shots_full", 0) > 0 else -1.0)
 		card.selected = d.get("selected", false)
@@ -490,8 +490,6 @@ func set_orders(
 ) -> void:
 	for c in _plate_row.get_children(): # the gaps too: in deployment the formation plates stand as one group
 		# set once: a plate hidden and shown again on every tick never gets to show its tooltip
-		if c == _plates[&"blades"] or c == _plates[&"free_fire"]: # set_blades, set_free_fire
-			continue
 		c.visible = not deploying or c == _plate_pad or (c is Plate and c.kind.begins_with("shape_"))
 	for k in Controls.ABILITIES.size():
 		if k >= abilities.size():
@@ -513,11 +511,10 @@ func set_orders(
 		_set_ability(_plates[Controls.ABILITIES[k]], Controls.ABILITIES[k], abilities[k], waits[k], k == aiming)
 
 
-## The bow or blade plate: only while shooters are selected (`now` 0 bows, 1 blades in hand, -1 none), its picture what a press gives.
-## Grey once they have no shot left (`dry`): they fight hand to hand only.
+## The bow or blade plate: grey unless shooters are selected (`now` 0 bows, 1 blades in hand, -1 none), its picture what a press gives.
+## Grey too once they have no shot left (`dry`): they fight hand to hand only. It keeps its place, so no plate moves under the mouse.
 func set_blades(now: int, dry := false) -> void:
 	var p: Plate = _plates[&"blades"]
-	p.visible = now >= 0
 	if p.disabled != (now < 0 or dry):
 		p.disabled = now < 0 or dry
 		p.tooltip_text = String(p.get_meta(&"tip")) + ("\nNo shots left: they fight hand to hand" if dry else "")
@@ -545,10 +542,12 @@ func _light(p: Plate, on: bool) -> void:
 		p.queue_redraw()
 
 
-## The free fire plate: only while somebody who shoots is selected (`now` 1 fires by himself, 0 waits, -1 none).
+## The free fire plate: grey unless somebody who shoots is selected (`now` 1 fires by himself, 0 waits, -1 none).
 func set_free_fire(now: int) -> void:
 	var p: Plate = _plates[&"free_fire"]
-	p.visible = now >= 0
+	if p.disabled != (now < 0):
+		p.disabled = now < 0
+		p.queue_redraw()
 	_light(p, now == 1)
 
 

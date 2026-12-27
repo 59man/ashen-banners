@@ -359,7 +359,7 @@ func test_the_card_panel_is_icons() -> void:
 	var flat: Array = rows.map(func(r: Array) -> Array: return r.map(func(i: Array) -> Array: return [i[0], i[1]]))
 	T.eq(flat[0], [["shape_line", "41 / 60"], ["flame", "40% wavers"]], "men and morale")
 	T.eq(flat[1], [["sword", "fights"], ["up", "wins"], ["charge", "charges"]], "what it does")
-	T.eq(flat[2], [["helm", "Infantry"], ["up", "+65% on cavalry"], ["down", "weak to ranged"]], "its class")
+	T.eq(flat[2], [["helm", "Infantry"], ["up", "+65% on cavalry"], ["down", "+%d%% from ranged" % roundi((GameData.ADV - 1.0) * 100.0)]], "its class")
 	T.eq(flat[3], [["war_cry", "Steadfast 25"], ["armour", "+2"], ["flame", "-50% lost"]], "the spell on it")
 	T.eq(rows[3][2][2], UnitCard.GOOD, "less morale lost is good")
 	T.ok(UnitStats.effect_icons("rot").all(func(e: Array) -> bool: return not e[2]), "a rot is bad throughout")

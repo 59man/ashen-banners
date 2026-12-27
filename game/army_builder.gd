@@ -54,7 +54,7 @@ func _init() -> void:
 	sides[0].faction = keys[0]
 	sides[1].faction = keys[1 % keys.size()]
 	for d in sides: # each side starts with its faction's `hero` type (none for a faction without one, such as the Beasts)
-		d.hero = GameData.FACTIONS[d.faction].hero
+		d.hero = first_hero(d.faction)
 	for k: String in last: # back from a battle: the same armies and ground again
 		set(k, last[k].duplicate(true) if last[k] is Array else last[k])
 
@@ -129,6 +129,12 @@ static func siege_price(wall_level: int, tower_level: int, ladder_count: int, fa
 
 # ---- the state ----
 
+## The hero an army starts with here: the faction's own, else the first of its types (the Dead name none for the campaign).
+static func first_hero(faction: String) -> String:
+	var f: Dictionary = GameData.FACTIONS[faction]
+	return f.hero if f.hero != "" else String((f.heroes + [""])[0])
+
+
 ## Men in the battle, both sides, each side's hero counted.
 func men() -> int:
 	var n := 0
@@ -158,7 +164,7 @@ func left(side: int) -> int:
 func buy(side: int, key: String) -> String:
 	var cost := regiment_price(key)
 	if cost > left(side):
-		return "Not enough gold: %d g for a regiment of %s." % [cost, GameData.UNITS[key].name]
+		return "Not enough gold: %d gold for a regiment of %s." % [cost, GameData.UNITS[key].name]
 	if men() + Regiments.size_of(key) > GameData.MAX_BATTLE_UNITS:
 		return "A battle holds %d troops at most." % GameData.MAX_BATTLE_UNITS
 	var units: Dictionary = sides[side].units
@@ -221,7 +227,7 @@ func set_faction(side: int, key: String) -> void:
 	if sides[side].faction == key:
 		return
 	sides[side].faction = key
-	sides[side].hero = GameData.FACTIONS[key].hero
+	sides[side].hero = first_hero(key)
 	sides[side].units = { }
 	if _built:
 		_rebuild_cards(side)
@@ -548,7 +554,7 @@ func _describe(side: int, key: String) -> void:
 	for c in _info.get_children():
 		_info.remove_child(c)
 		c.queue_free()
-	var line := "Regiment of %d, %d g each\n%d bought" % [Regiments.size_of(key), Campaign.unit_value(key), sides[side].units.get(key, 0)]
+	var line := "Regiment of %d\n%d gold a man, %d bought" % [Regiments.size_of(key), Campaign.unit_value(key), sides[side].units.get(key, 0)]
 	var strip := UnitStats.strip(key, line, GameData.FACTIONS[sides[side].faction].colour)
 	_info.add_child(strip)
 	strip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -608,7 +614,7 @@ func _refresh() -> void:
 		var wall_cap: Array = CampaignData.building(sides[DEFENDER].faction, "towers").count
 		_wall_l.text = "Wall: " + (str("level ", wall) if wall > 0 else "none")
 		_towers_l.text = "Towers: %d" % wall_cap[towers]
-		_ladders_l.text = "Ladders: %d (%d g each)" % [ladders, CampaignData.QUICK_LADDER_PRICE]
+		_ladders_l.text = "Ladders: %d (%d gold each)" % [ladders, CampaignData.QUICK_LADDER_PRICE]
 	_ground_b.text = "Ground: " + ("Siege of a town" if siege else CampaignData.GROUND[ground].name)
 	_weather_b.text = "Weather: " + GameData.weather(weather).name
 	_weather_b.tooltip_text = GameData.weather(weather).desc

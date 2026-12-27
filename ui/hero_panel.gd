@@ -180,7 +180,7 @@ func card_text() -> String:
 	return " ".join([_name.text, _type.text, _level.text, _xp.text, _effect.text])
 
 
-## "Hero: +15% damage. All his troops: +1 armour" from Heroes.effect: the numbers only, no strong / weak words.
+## "Hero: +15% damage. All own troops: +1 armour" from Heroes.effect: the numbers only, no strong / weak words.
 func effect_text() -> String:
 	var rec := _rec()
 	if rec.is_empty():
@@ -188,7 +188,7 @@ func effect_text() -> String:
 	return effect_words(Heroes.effect(rec))
 
 
-## One line per trait the hero took in a story moment ("From a story. All his troops: +10% morale"), "" with none.
+## One line per trait the hero took in a story moment ("From a story. All own troops: +10% morale"), "" with none.
 func traits_text() -> String:
 	var lines: Array[String] = []
 	for t: Dictionary in _rec().get("traits", []):
@@ -210,14 +210,14 @@ static func start_text(type: String) -> String:
 ## less is better for him (the sign follows the value), "+" a plain number.
 const EFFECT_WHO := [
 	["Hero", { hero_dmg = "% damage", hero_hp = "% health" }],
-	["All his troops", { army_dmg = "% damage", army_armour = "+ armour", army_speed = "% speed", army_morale = "% morale" }],
-	["His mages", { spell_power = "% spell power" }],
-	["His summoners", { summon_max = "+ called troops alive each" }],
+	["All own troops", { army_dmg = "% damage", army_armour = "+ armour", army_speed = "% speed", army_morale = "% morale" }],
+	["Own mages", { spell_power = "% spell power" }],
+	["Own summoners", { summon_max = "+ called troops alive each" }],
 	["Army on the map", { points = "+ movement points", sight = "+ sight", upkeep = "-% upkeep", loot = "% gold from camps" }],
 ]
 
 
-## An effect Dictionary as plain numbers under whom they touch ("Hero: +15% damage. All his troops: +1 armour"); never strong / weak words.
+## An effect Dictionary as plain numbers under whom they touch ("Hero: +15% damage. All own troops: +1 armour"); never strong / weak words.
 static func effect_words(e: Dictionary) -> String:
 	var out: Array[String] = []
 	for who: Array in EFFECT_WHO:
@@ -231,7 +231,7 @@ static func effect_words(e: Dictionary) -> String:
 		if not parts.is_empty():
 			out.append("%s: %s" % [who[0], ", ".join(parts)])
 	if e.get("deathless", false):
-		out.append("Hero: never dies when beaten, he goes home wounded")
+		out.append("Hero: never dies when beaten, goes home wounded")
 	for k: String in e.get("ability", []):
 		out.append("Ability: %s" % GameData.ABILITIES[k].name)
 	return ". ".join(out)
@@ -396,7 +396,7 @@ func _refresh() -> void:
 	var top := CampaignData.HERO_XP.size()
 	var lo := int(CampaignData.HERO_XP[mini(lvl - 1, top - 1)])
 	var hi := int(CampaignData.HERO_XP[mini(lvl, top - 1)])
-	_xp.text = "Max level" if hi <= lo else "%d / %d xp" % [int(rec.get("xp", 0)), hi]
+	_xp.text = "Max level" if hi <= lo else "xp %d / %d" % [int(rec.get("xp", 0)), hi]
 	_bar.share = xp_share()
 	_bar.queue_redraw()
 	_effect.text = effect_text()

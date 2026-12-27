@@ -658,34 +658,50 @@ func _hold_spot(side: int, point: Vector2, facing: Vector2) -> Array[Vector2]:
 
 
 ## Owner 2026-12-24: a regiment of riders in a melee that is sent off (its new place `to` is BREAK_OFF_R or more from it) breaks off: its men let
-## go of the foe and ride out through him (`away`, _rank_target, _march, _update) until no foe is near them (_still_away).
+## go of the foe and ride out through him (`away`, _rank_target, _march, _update) until no foe is near them (_still_away). Foot told to hold
+## elsewhere pulls back too (owner 2026-12-27), at a walk and without a blow of its own while the foe who follows strikes; sent at another
+## regiment it fights on. Only men in ranks: in a town's streets nobody pulls back.
 func _break_off(side: int, b: int, to: Vector2) -> void:
 	var band: Dictionary = sides[side].bands[b]
-	if GameData.UNITS[band.key].cls != "cav":
+	var rides: bool = GameData.UNITS[band.key].cls == "cav"
+	if not rides and band.order != Order.HOLD:
 		return
 	var men: Array[SimUnit] = []
 	var mid := Vector2.ZERO
 	var fights := false
 	for id: int in band.ranks:
 		var u := units[id]
+		if not rides and u.ranged: # shooters get out by themselves
+			return
 		men.append(u)
 		mid += u.pos
 		fights = fights or (u.target != null and not u.target.dead and _in_contact(u, u.target))
 	if not fights or (mid / men.size()).distance_to(to) < GameData.BREAK_OFF_R:
 		return
-	band.away = _step_index + roundi(GameData.BREAK_OFF_TIME / STEP)
+	band.away = _step_index + roundi((GameData.BREAK_OFF_TIME if rides else GameData.PULL_BACK_TIME) / STEP)
 	for u in men:
 		u.target = null
 		u.brawl = false
 
 
-## True while the riders of `band` still ride out of a melee: a foe is near one of them, and BREAK_OFF_TIME is not over (riders shut in fight on).
+## True while `band` still gets out of a melee. Riders: a foe is near one of them, and BREAK_OFF_TIME is not over (riders shut in fight on).
+## Foot: until it is there; with a foe at its heels for PULL_BACK_TIME it halts where it is and fights.
 func _still_away(side: int, band: Dictionary) -> bool:
-	if _step_index >= band.away or (band.target >= 0 and band.burst == band.target): # or they have met the regiment they are sent at
+	var rides: bool = GameData.UNITS[band.key].cls == "cav"
+	if not rides and band.anchor == band.goal:
+		return false
+	if rides and (_step_index >= band.away or (band.target >= 0 and band.burst == band.target)): # or they have met the regiment they are sent at
 		return false
 	for id: int in band.ranks:
 		if not units[id].dead and _enemy_cell_within(side, units[id].pos, GameData.BREAK_OFF_CLEAR):
+			if not rides and _step_index >= band.away:
+				band.goal = band.anchor
+				band.route.clear()
+				return false
 			return true
+	if not rides and not band.ranks.is_empty(): # nobody at its heels now: the time counts anew when they catch up
+		band.away = _step_index + roundi(GameData.PULL_BACK_TIME / STEP)
+		return true
 	return false
 
 
@@ -1369,7 +1385,11 @@ func _new_band(side: int, key: String, rid: int, order: int, at: Vector2, facing
 		mark = -1,
 		burst = -1, # the target its cavalry charge has landed on: the riders break ranks (_brawl_target) ...
 		over = Vector2.ZERO, # ... and this moves their slots onto the foe's block (_aim)
-		away = 0, # the step until which its riders break off from a melee at most (_break_off); 0: they do not
+		away = 0, # the step until which it breaks off from a melee at most (_break_off); 0: it does not
+		spots_of = PackedVector2Array(), # the places in a town its men last asked for, and `spots`, those they got (Formations._off_houses)
+		spots = PackedVector2Array(),
+		shot = 0.0, # how far all its men can shoot now, found every think cycle under Charge (_shot_reach)
+		kiting = false, # mounted shooters under Charge who ride away from a foe too near (_kites)
 		melee = -1, # the step one of its men last stood in contact with a foe: then the men with no foe come up (_join_target)
 		near_at = -1, # _brawl_target: the step `near` was found at; near: a foe within reach of its block then
 		near = false,
@@ -1651,7 +1671,8 @@ func _aim() -> void:
 				_lay_over(band, own, tc)
 			if a != tc:
 				band.goal_facing = _square_to(band.target, a.direction_to(tc), band.goal_facing)
-			_close_in(band, a, _band_men[own])
+			band.shot = _shot_reach(band, _band_men[own])
+			_close_in(band, a)
 
 
 ## `over` of band `band` (band_key `own`): what moves the middle of its slots onto `at`, the middle of the foe's block.
@@ -1675,7 +1696,7 @@ func _march(side: int, b: int) -> void:
 	if r.is_empty():
 		return
 	if band.order == Order.CHARGE and band.target >= 0: # it follows the foe man it marked (_aim) step by step
-		_close_in(band, band.anchor, _band_men.get(side * BAND_KEY + b, r))
+		_close_in(band, band.anchor)
 	if not band.route.is_empty() and band.anchor == band.goal: # at a point of its route: on to the next
 		var next: Vector2 = band.route[0]
 		band.route.remove_at(0)
@@ -1687,6 +1708,7 @@ func _march(side: int, b: int) -> void:
 	if band.then > 0 and band.route.is_empty() and band.anchor.distance_to(band.goal) <= GameData.REFORM_R:
 		Formations.set_width(self, band, band.then)
 		band.then = 0
+	var rides: bool = GameData.UNITS[band.key].cls == "cav"
 	var turn: bool = band.facing != band.goal_facing
 	var walk: bool = band.anchor != band.goal
 	band.moves = turn or walk or band.ride > 0.0
@@ -1703,8 +1725,8 @@ func _march(side: int, b: int) -> void:
 		var on: Vector2 = band.anchor + band.facing * by
 		if nav_for(side) == null or not nav_for(side).is_blocked(on):
 			band.anchor = on
-	elif walk and (band.away > 0 or (not band.slack and (band.goal - band.anchor).dot(fight) <= 0.0)): # any order: never on through a foe it fights
-		var pace: float = band.pace if band.run or band.away > 0 else band.pace * GameData.WALK_MULT
+	elif walk and ((band.away > 0 and (rides or not band.slack)) or (not band.slack and (band.goal - band.anchor).dot(fight) <= 0.0)): # any order: never on through a foe it fights
+		var pace: float = band.pace if (rides if band.away > 0 else band.run) else band.pace * GameData.WALK_MULT # foot pulls back at a walk
 		var dest: Vector2 = band.goal
 		if band.via != Vector2.INF: # round blocked ground along the nav path; at a waypoint, the next one
 			if band.anchor.distance_squared_to(band.via) < 0.0001:
@@ -2014,7 +2036,7 @@ func _update(u: SimUnit) -> void:
 			if u.brawl and ((u.rank > 0 and u.cls != "cav") or not sides[u.side].bands[u.band].run):
 				vel *= GameData.WALK_MULT # only a running band's front rank closes at a run: the men who come up behind walk in, no charge impact (riders of every rank ride in)
 		if ( # a mounted shooter whose foe is inside half its reach rides away from him, shooting as it goes (PLAY-07)
-			u.kite > 0.0 and dist < rch * u.kite and u.mode != Mode.HERO and not u.routed
+			u.kite > 0.0 and u.rank < 0 and dist < rch * u.kite and u.mode != Mode.HERO and not u.routed # in ranks his band keeps away (_kites)
 			and sides[u.side].bands[u.band].order == Order.CHARGE
 		):
 			vel = u.pos.direction_to(t.pos) * -speed # ponytail: pinned at the arena edge it just stands; no flee-path search
@@ -2058,7 +2080,7 @@ func _update(u: SimUnit) -> void:
 		return
 	if u.turn > 0.0:
 		vel = _drive(u, t, vel)
-	elif t != null and u.rank >= 0 and t.pos != u.pos: # in ranks he turns to his foe while he keeps his slot
+	elif t != null and u.rank >= 0 and t.pos != u.pos and not (vel != Vector2.ZERO and _kiting(u)): # in ranks he turns to his foe while he keeps his slot (no horse gallops backwards)
 		u.facing = u.pos.direction_to(t.pos)
 	elif vel != Vector2.ZERO:
 		u.facing = vel.normalized()
@@ -3064,6 +3086,8 @@ func _rally_band(side: int, b: int) -> void:
 	for u in units:
 		if u.side == side and u.band == b and not u.dead and u.routed:
 			_rally(u)
+	if bd.order == Order.CHARGE: # it does not run straight back into the foe who broke it: it forms up where it is and waits for an order
+		halt_units(side, Formations._members(self, side, b))
 
 
 ## `u` stops running. It stays in its band (its regiment) and takes its place in its ranks again (Formations.sync).
@@ -4585,23 +4609,25 @@ func _in_contact(u: SimUnit, t: SimUnit) -> bool:
 
 
 ## A charging band's goal from the foe man it marked (_aim): `a` (its anchor, or its centre out of ranks) moved along its
-## goal_facing until it stands CONTACT_GAP (a shooting band: STOP_AT x its troop's reach) short of him (never back), and
+## goal_facing until it stands CONTACT_GAP (a shooting band: STOP_AT x the reach its men have now, `shot`) short of him (never back), and
 ## sideways only as far as keeps him in front of its front rank: bands side by side stay side by side, and a band at a corner
 ## of its target does not walk round it. A runner is chased, CONTACT_GAP beyond him. Every think cycle (_aim) and, in ranks,
 ## every step (_march), so two blocks that run at each other stop at contact, not a think's run past it.
-func _close_in(band: Dictionary, a: Vector2, men: Array) -> void:
+func _close_in(band: Dictionary, a: Vector2) -> void:
 	var m := units[band.mark]
 	if m.dead:
 		return
-	var reach: float = GameData.UNITS[band.key].reach
 	var contact := GameData.CAV_CONTACT_GAP if GameData.UNITS[band.key].cls == "cav" else GameData.CONTACT_GAP
-	var shoots := reach >= GameData.RANGED_REACH and _shoots(men) # a band out of arrows closes as melee (PLAY-07)
+	var reach: float = band.shot # 0.0 for a band out of arrows: it closes as melee (PLAY-07)
+	var shoots := reach > 0.0
 	var gap := reach * STOP_AT if shoots else contact
 	if m.routed and not shoots:
 		gap = -gap
 	var f: Vector2 = band.goal_facing
 	var across := f.orthogonal()
 	var d := m.pos - a
+	if shoots and GameData.UNITS[band.key].get("kite", 0.0) > 0.0 and _kites(band, a, m, reach):
+		return
 	var lat := d.dot(across)
 	var half: float = absf(band.offs[0].x) if not band.offs.is_empty() else 0.0 # half its front rank's width
 	band.goal = a + f * maxf(d.dot(f) - gap, 0.0) + across * signf(lat) * maxf(absf(lat) - half, 0.0)
@@ -4613,15 +4639,45 @@ func _waits_at(u: SimUnit) -> float:
 	if u.band < 0 or not u.ranged or u.target == null or (over_wall(u, u.target) and not u.arc): # his comrades walk on too
 		return 0.0
 	var band: Dictionary = sides[u.side].bands[u.band]
-	return 0.0 if is_dry(band) else u.reach * STOP_AT
+	return 0.0 if is_dry(band) else _true_reach(u) * STOP_AT
 
 
-## True while one of `men` (unit ids) has a shot left (ammo -1 is no limit) and his bow in hand: with blades drawn a band closes in.
-func _shoots(men: Array) -> bool:
+## `u`'s band of mounted shooters rides away from a foe (_kites).
+func _kiting(u: SimUnit) -> bool:
+	var band: Dictionary = sides[u.side].bands[u.band]
+	return band.kiting and band.order == Order.CHARGE
+
+
+## How far every man of `men` (unit ids) who has a shot left (ammo -1 is no limit) and his bow in hand can shoot now: weather, trees and
+## spells shorten it (_true_reach), high ground does not count, so a band never stops where only some can shoot. 0.0 when none of band
+## `band` can: with blades drawn or no arrows it closes in.
+func _shot_reach(band: Dictionary, men: Array) -> float:
+	if GameData.UNITS[band.key].reach < GameData.RANGED_REACH:
+		return 0.0
+	var out := INF
 	for id: int in men:
-		if units[id].ammo != 0 and units[id].ranged:
-			return true
-	return false
+		var u := units[id]
+		if u.ammo != 0 and u.ranged and not u.dead:
+			out = minf(out, _true_reach(u))
+	return out if out < INF else 0.0
+
+
+## The reach of shooter `u` under the weather, on his ground and under spells, whether he has a shot left or not.
+func _true_reach(u: SimUnit) -> float:
+	return u.reach * minf(u.mods.get("range", 1.0) * u.fx_reach, 1.0)
+
+
+## A band of mounted shooters under Charge keeps away as one (PLAY-07; it was each rider for himself, who trembled at the line while
+## the band's anchor stayed behind): with its mark `m` nearer than `kite` x `reach` it rides off from `a`, straight away from him, until he
+## is KITE_CLEAR x `reach` off. True while it rides off (its goal is set). ponytail: at the edge of the field it stands; no search for a way round.
+func _kites(band: Dictionary, a: Vector2, m: SimUnit, reach: float) -> bool:
+	var gap := a.distance_to(m.pos)
+	band.kiting = not m.routed and gap < reach * (GameData.KITE_CLEAR if band.kiting else GameData.UNITS[band.key].kite)
+	if not band.kiting:
+		return false
+	var to := (a + m.pos.direction_to(a) * (reach * GameData.KITE_CLEAR - gap)).clamp(arena.position + Vector2.ONE, arena.end - Vector2.ONE)
+	band.goal = to if nav == null or not nav.is_blocked(to) else a
+	return true
 
 
 ## The way to face band `key` (a band_key) for a band coming at it along `dir`: square to the side of its block it comes

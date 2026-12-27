@@ -130,12 +130,12 @@ static func rows(key: String, side: int, sim: BattleSim, selected := -1, hp := -
 		out.append(["Melee", _n(u.dmg), "sword"])
 	var casts: bool = GameData.UNITS[key].has("spell") # a spell passes armour and the class counters: those rows would only mislead, and its words need the room
 	if not casts:
-		out.append(["Pierce", "pierces %d" % u.pierce if u.pierce > 0 else "0", "pierce"])
+		out.append(["Pierce", "%d armour" % u.pierce if u.pierce > 0 else "none", "pierce"])
 	var armour := str(u.armour + smithy) + (" (smithy +%d)" % smithy if smithy > 0 else "")
 	out.append(["Armour", armour, "shield"])
 	out.append(["Range" if u.ranged else "Reach", metres(u.reach, u.min_reach), "reach"])
 	if u.ammo >= 0:
-		out.append(["Shots", str(u.ammo) + " in a battle", "reach"])
+		out.append(["Shots", str(u.ammo) + " in a battle", "arrows"])
 	out.append(["Speed", _n(u.speed) + " m/s", "boots"])
 	out.append(["Every", _n(u.attack_time) + " s", "clock"])
 	if u.max_morale > 0.0:
@@ -146,7 +146,7 @@ static func rows(key: String, side: int, sim: BattleSim, selected := -1, hp := -
 	var d: Dictionary = GameData.UNITS[key]
 	if d.has("tier"):
 		out.append(["Tier", "%d, %s" % [d.tier, "called" if d.get("summoned", false) else "hired" if d.tier == 1 else "promoted"], "banner"])
-		out.append(["Kind", String(d.get("sub", "")).capitalize(), "helm"])
+		out.append(["Kind", String(d.get("sub", "")).capitalize(), d.get("icon", "helm")])
 	var vs_rows: Array[String] = []
 	vs_rows.assign(GameData.BEATS.get(u.cls, [])) # classes it beats, then the ones that beat it, then the rest of its `vs`
 	for c: String in GameData.BEATS:
@@ -245,20 +245,18 @@ static func class_icons(key: String) -> Array:
 		return []
 	var group: String = GameData.GROUP_NAMES[d.cls]
 	var out: Array = [["helm", ("Giant, counts as " + group.to_lower()) if GameData.rig_of(key) == "giant" and not d.get("engine", false) else group, 0]]
-	var weak: Array[String] = []
+	var weak: Array = []
 	for c: String in GameData.BEATS:
 		var m: float = GameData.ADV if c in GameData.BEATS.get(d.cls, []) else (GameData.DISADV if d.cls in GameData.BEATS[c] else 1.0)
 		m *= d.get("vs", { }).get(c, 1.0)
 		if m > 1.0 and not d.has("spell") and not d.get("engine", false):
 			out.append(["up", "+%d%% on %s" % [roundi((m - 1.0) * 100.0), GameData.GROUP_NAMES[c].to_lower()], 1])
 		if d.cls in GameData.BEATS[c]:
-			weak.append(GameData.GROUP_NAMES[c].to_lower())
+			weak.append(["down", "+%d%% from %s" % [roundi((GameData.ADV - 1.0) * 100.0), GameData.GROUP_NAMES[c].to_lower()], -1])
 	for c in ["giant", "brace"]:
 		if d.get("vs", { }).has(c):
 			out.append(["up", "+%d%% on %s" % [roundi((d.vs[c] - 1.0) * 100.0), GameData.GROUP_NAMES[c].to_lower()], 1])
-	for w in weak:
-		out.append(["down", "weak to " + w, -1])
-	return out
+	return out + weak
 
 
 ## role_words for the icon panel: [icon, words] each.
@@ -306,7 +304,7 @@ static func special_words(d: Dictionary) -> Array[String]:
 			out.append("holds who it hits: hardly a step for %s s" % _n(e.time))
 	if d.has("feeds"):
 		out.append(
-			"hurt and out of the fight, it eats a body within %d m: %d %% of its health back, at most every %d s, and foes within %d m lose heart" % [
+			"when hurt and not fighting it eats a body within %d m: %d %% health back, at most every %d s; foes within %d m lose heart" % [
 				roundi(GameData.FEAST_REACH),
 				roundi(d.feeds * 100.0),
 				roundi(GameData.FEAST_WAIT),

@@ -233,7 +233,7 @@ func row_text(key: String) -> String:
 		return head + "\nHighest level"
 	var step: Dictionary = info.levels[level]
 	var reason := _can_build(key)
-	return head + "\nNext: %d g, %s - %s" % [
+	return head + "\nNext: %d gold, %s - %s" % [
 		step.cost,
 		_turns(step.turns),
 		"can be built" if reason == "" else reason,
@@ -756,12 +756,12 @@ func _refresh_camp() -> void:
 				var up: int = GameData.UNITS[r.key].up * r.men
 				var plate := UiTheme.button(cell, GameData.UNITS[to].name, Vector2(CELL_W, 40))
 				plate.disabled = _gold() < up or not ct.get("encamped", false)
-				plate.tooltip_text = "Promote these %d men to %s: %d g" % [r.men, GameData.UNITS[to].name, up]
+				plate.tooltip_text = "Promote these %d men to %s: %d gold" % [r.men, GameData.UNITS[to].name, up]
 				plate.pressed.connect(_promote_pressed.bind(r.id, to))
 		_camp_flow.add_child(cell)
 	var why := c.can_split_horde(camp_army)
 	_split.disabled = why != ""
-	_split.tooltip_text = "Half of these regiments leave under a new hero, with a camp of their own, for %d g. The den allows one horde for each of its levels.%s" % [CampaignData.CAPTAIN_COST, "" if why == "" else "\n%s." % why]
+	_split.tooltip_text = "Half of these regiments leave under a new hero, with a camp of their own, for %d gold. The den allows one horde for each of its levels.%s" % [CampaignData.CAPTAIN_COST, "" if why == "" else "\n%s." % why]
 	for key: String in _recruit:
 		var card: UnitCard = _recruit[key]
 		var reason := _can_recruit(key)
@@ -771,7 +771,7 @@ func _refresh_camp() -> void:
 		card.set_price(price, _gold() >= price)
 		card.disabled = reason != ""
 		card.modulate = DIM if reason != "" else Color.WHITE
-		card.tooltip_text = "%s: %s" % [GameData.UNITS[key].name, reason if reason != "" else "hire %s" % _hired_words(key, men, "%d g" % price)]
+		card.tooltip_text = "%s: %s" % [GameData.UNITS[key].name, reason if reason != "" else "hire %s" % _hired_words(key, men, "%d gold" % price)]
 		card.stats = UnitStats.card_rows(key, c.keep_rows(_owner(), key, Regiments.size_of(key)))
 
 
@@ -1098,7 +1098,7 @@ func _strip_column(parent: Control, title: String) -> HFlowContainer:
 		_picker.custom_minimum_size = Vector2(0, 40)
 		_picker.item_selected.connect(_army_picked)
 		row.add_child(_picker)
-		_raise = UiTheme.button(row, "Raise an army  %d g" % CampaignData.CAPTAIN_COST, Vector2(0, 40))
+		_raise = UiTheme.button(row, "Raise an army  %d gold" % CampaignData.CAPTAIN_COST, Vector2(0, 40))
 		_raise.pressed.connect(_raise_pressed)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1168,10 +1168,8 @@ func _sync_strip(strip: HFlowContainer, cards: Dictionary, regs: Array, garrison
 			merge.pressed.connect(_merge_pressed.bind(r.id))
 			_merge[r.id] = merge
 			if promotion:
-				var choices: Array = GameData.UNITS[r.key].get("next", [])
-				for to: String in choices:
-					var label: String = "Promote" if choices.size() == 1 else GameData.UNITS[to].name
-					var plate := UiTheme.button(cell, label, Vector2(CELL_W, 40))
+				for to: String in GameData.UNITS[r.key].get("next", []):
+					var plate := UiTheme.button(cell, GameData.UNITS[to].name, Vector2(CELL_W, 40))
 					plate.pressed.connect(_promote_pressed.bind(r.id, to))
 					_promote["%d>%s" % [r.id, to]] = plate
 			strip.add_child(cell)
@@ -1217,11 +1215,11 @@ func _update_panel() -> void:
 		if reason != "":
 			card.tooltip_text = "%s: %s" % [nm, reason]
 		elif bones >= 0:
-			card.tooltip_text = "%s: hire %s" % [nm, _hired_words(key, batch, "%d bones and %d g" % [bones, price])]
+			card.tooltip_text = "%s: hire %s" % [nm, _hired_words(key, batch, "%d bones and %d gold" % [bones, price])]
 		else:
 			card.tooltip_text = (
 				"%s: hire %s"
-				% [nm, _hired_words(key, batch, "%d g" % price if own <= 0 else "%d g and %d %s" % [price, own, c.resource_key(_owner())])]
+				% [nm, _hired_words(key, batch, "%d gold" % price if own <= 0 else "%d gold and %d %s" % [price, own, c.resource_key(_owner())])]
 			)
 		card.stats = UnitStats.card_rows(key, c.keep_rows(_owner(), key, Regiments.size_of(key)))
 	var army_regs: Array = [] if army < 0 else c.state.armies[c.army_index(army)].regiments
@@ -1229,12 +1227,12 @@ func _update_panel() -> void:
 	var reason := c.can_raise_army(city)
 	_raise.disabled = reason != ""
 	_raise.tooltip_text = (
-		"Raise an army here for %d g: a captain leads it, move troops into it below. It disbands at the end of the "
+		"Raise an army here for %d gold: a hero leads it, move troops into it below. It disbands at the end of the "
 		% CampaignData.CAPTAIN_COST
 		+ "turn if it has nobody in it."
 	)
 	if reason != "":
-		_raise.tooltip_text = "Raise an army (%d g): %s" % [CampaignData.CAPTAIN_COST, reason]
+		_raise.tooltip_text = "Raise an army (%d gold): %s" % [CampaignData.CAPTAIN_COST, reason]
 	var here := _armies_here()
 	_picker.visible = here.size() > 1
 	_picker.clear()
@@ -1271,7 +1269,7 @@ func _update_panel() -> void:
 		var promoter := CampaignData.promotes_key(_kind())
 		var low: bool = ct.buildings.get(promoter, 0) < tier # tier t needs that building at level t
 		plate.disabled = n <= 0 or _gold() < price or low
-		plate.tooltip_text = "Promote a regiment of %d %s to %s: %d g" % [n, GameData.UNITS[key].name, GameData.UNITS[to].name, price]
+		plate.tooltip_text = "Promote a regiment of %d %s to %s: %d gold" % [n, GameData.UNITS[key].name, GameData.UNITS[to].name, price]
 		if low:
 			plate.tooltip_text += " (needs %s level %d)" % [String(CampaignData.building(_kind(), promoter).get("name", "barracks")).to_lower(), tier]
 		elif n > 0 and _gold() < price:
@@ -1385,6 +1383,10 @@ func _card_pressed(rid: int, garrison: bool, card: UnitCard) -> void:
 	for g: Dictionary in regs.filter(func(r: Dictionary) -> bool: return r.id == rid or (all and r.key == first.key)):
 		if c.transfer(_army_here(), g.id, garrison):
 			n += g.men
+	if n == 0 and garrison and c.state.armies[c.army_index(_army_here())].regiments.size() >= CampaignData.ARMY_CAP:
+		say("The army is full: %d regiments." % CampaignData.ARMY_CAP)
+		refresh()
+		return
 	say(
 		"Moved %d %s %s."
 		% [n, GameData.UNITS[first.key].name, "to the army" if garrison else "to the garrison"]
@@ -1469,10 +1471,15 @@ func _fill_hire() -> void:
 		var card := VBoxContainer.new()
 		card.add_theme_constant_override("separation", 4)
 		_hire_row.add_child(card)
-		var sym := Ink.Symbol.new(String(GameData.UNITS[type].get("icon", "banner")), Ink.INK, 48.0)
-		sym.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		card.add_child(sym)
+		var face := TextureRect.new()
+		face.texture = UnitCard.portrait_of(type)
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.custom_minimum_size = Vector2(120, 120)
+		card.add_child(face)
 		var words: String = HeroPanel.start_text(type)
+		for k: String in GameData.UNITS[type].get("abilities", []):
+			words += "\n%s: %s" % [GameData.ABILITIES[k].name, GameData.ABILITIES[k].desc]
 		var b := UiTheme.button(card, "%s\n%s" % [GameData.UNITS[type].name, words], Vector2(300, 150))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1559,7 +1566,7 @@ func _show_store() -> void:
 		return
 	_bar_store_icon.kind = MapScreen.RES_SYMBOL[key]
 	_bar_store_icon.queue_redraw()
-	_bar_store.text = "%s %d (%+d)" % [key.capitalize(), c.store(_owner()), c.resource_income(_owner()) - c.resource_due(_owner())]
+	_bar_store.text = "%s %d (%+d)" % [key.capitalize(), c.store(_owner()), c.store_change(_owner())]
 
 
 ## The bones the place's owner holds; -1 when its economy has none (its bar shows gold and upkeep alone). Phase 8 Part 2.

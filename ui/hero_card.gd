@@ -132,7 +132,7 @@ func _init() -> void:
 	_ability_row = HBoxContainer.new()
 	_ability_row.add_theme_constant_override("separation", 5)
 	col.add_child(_ability_row)
-	_auto = UiTheme.button(col, "Fights by himself", Vector2(0, 34), "The Captain fights and uses his abilities by himself, on and off")
+	_auto = UiTheme.button(col, "Fights alone", Vector2(0, 34), "The hero fights and uses the abilities alone, on and off")
 	_auto.name = "Auto"
 	_auto.toggle_mode = true
 	_auto.focus_mode = Control.FOCUS_NONE
@@ -152,8 +152,8 @@ func show_hero(camp: Campaign, id: int) -> void:
 	_set_mode(false)
 	var type_key := String(rec.get("type", ""))
 	_name.text = String(rec.get("name", ""))
-	_type.text = "%s, level %d" % [String(GameData.UNITS[type_key].get("name", "")), int(rec.get("level", 1))]
-	_xp.text = _xp_text(rec)
+	_type.text = String(GameData.UNITS[type_key].get("name", ""))
+	_xp.text = "Level %d, %s" % [int(rec.get("level", 1)), _xp_text(rec)]
 	var tex: Texture2D = UnitCard.portrait_of(type_key)
 	_face.texture = tex
 	_face_icon.visible = tex == null
@@ -196,7 +196,7 @@ func _xp_text(rec: Dictionary) -> String:
 	var lo := int(CampaignData.HERO_XP[mini(lvl - 1, top - 1)])
 	var hi := int(CampaignData.HERO_XP[mini(lvl, top - 1)])
 	if hi <= lo:
-		return "Max level"
+		return "the highest"
 	return "xp %d / %d" % [int(rec.get("xp", 0)), hi]
 
 

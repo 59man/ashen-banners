@@ -663,7 +663,7 @@ func test_two_promote_plates_and_the_tier_rule() -> void:
 	T.eq(sword.text, "Swordsman", "both")
 	var price: int = 20 * GameData.UNITS.recruit.up
 	T.ok("Swordsman" in sword.tooltip_text and "%d g" % price in sword.tooltip_text, "price and target in the tooltip: " + sword.tooltip_text)
-	T.eq(s.promote_plate("spearman").text, "Promote", "one choice: the plain word")
+	T.eq(s.promote_plate("spearman").text, GameData.UNITS[GameData.UNITS.spearman.next[0]].name, "the plate names the troop")
 	T.ok(s.promote_plate("spearman").disabled, "a tier 3 target needs barracks 3 at barracks 2")
 	T.ok("barracks level 3" in s.promote_plate("spearman").tooltip_text, "and says so: " + s.promote_plate("spearman").tooltip_text)
 	_click(sword)
