@@ -1,10 +1,22 @@
 # Suggestions to choose from
 
-Nothing on this page is built yet. Everything except 75 is answered and waits its turn. Answer in the chat with the codes, for example "75 B". What you choose moves to `docs/notes.md`, and its part here is deleted once it is built.
+One choice is open: 75. Answer in the chat, for example "75 horse B, snake A".
 
-## 75. How animals move: stiff parts or a skeleton (still open, pictures follow)
+## 75. How animals move: stiff parts or a skeleton
 
-One horse and one giant snake, each made both ways, 300 of each on the battlefield, with moving pictures side by side and the frame rate.
+The test is made: a knight's horse at the gallop and the Great Serpent, each both ways. In each picture **left is A (stiff parts, in the game now), right is B (skeleton)**.
 
-- **75 A** stiff parts, as today: the back and neck do not bend, a leg has one joint below the hip.
-- **75 B** a real skeleton: back, neck, legs and the body of the snake bend. If you choose it, horses, hounds, the Charger and the centaurs are rebuilt with it, and the snakes and spiders of the new faction use it.
+![horse](75-horse.gif)
+
+- **Horse A** stiff parts: the back never bends, all of the horse rocks as one block, the hind legs stay nearly straight.
+- **Horse B** skeleton: the back rounds and stretches, the legs fold at knee, hock and hoof, neck and tail follow late, the rider keeps his seat. Suggested. It would then also be done for the hounds, the Charger, the centaurs, the cat and the boars: every animal needs its own
+  standing, walk, trot, gallop, blow, hit and fall, so this is a big piece of work, best a round of its own.
+
+![snake](75-snake.gif)
+
+- **Snake A** the wave in the shader, in the game now.
+- **Snake B** skeleton: the body turns along its track and the head stays steadier. The difference is small, so A is suggested.
+
+The frame rate could not be measured on the hidden screen, which does not use the graphics card. This command opens a window for a few seconds and prints `gpu_ms` for 300 horses, stiff and with bones:
+
+`godot --path . --disable-vsync -s tests/render_bones_test.gd -- --of=horse --speed=300`
