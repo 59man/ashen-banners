@@ -159,3 +159,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 169 (built 2026-12-27). The options recommend a graphics preset and a battle size, from the graphics chip and a short test of the processor. With 168.
 - [ ] 170. The siege menu can be seen and clicked: rebuild his situation at 2560x1440 first. After the laptop test of 168.
 - [ ] 171. The tooltips of gold and the other resources list every income and every cost. After 170.
+- [ ] 172. Hiring cards show the price of a full regiment also when the gold pays for a part only. After 171; his meaning to be confirmed.
