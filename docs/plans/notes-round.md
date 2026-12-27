@@ -155,3 +155,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 165 (built 2026-12-27). Damage and kills of every unit on the result panels. After 163 and 164.
 - [x] 166 (built 2026-12-27). A town without a garrison is taken after the battle for it; with the 33 findings.
 - [x] 167 (built 2026-12-27). Speed: measure first (sim step, view, campaign, loading), then the biggest costs, with identical battle results. After 166.
+- [ ] 168. Low settings for a laptop: a coarser 3D picture, cheaper ground and men, measured on the small graphics chip. After 167.

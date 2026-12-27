@@ -32,3 +32,4 @@ Added 2026-12-24 ("do every note, in order"):
 
 - [ ] **78, 143 to 162. Music and sounds: he has to listen.** Everything made on 2026-12-27 (`docs/decisions.md`, "Music by faction" and "Sounds of their own") is unheard: `tools/hear_new.sh`. What he does not like is remade.
   Still open in them: battle music for the Throne that is mysterious (156: the new take was no better than the old), and a second organ piece for the Dead (143).
+- [ ] **168. Playable on the owner's laptop at low settings** ("i want so even my lapton could run on low setting on managle fps count"; he means a manageable frame rate; the desktop barely holds 60). Look-up: HP EliteBook 845 G8, Ryzen 5 PRO 5650U with its built-in graphics. The desktop's Radeon 610M (weaker graphics) is the stand-in: 1000 men, 1920x1080, Low 45, Medium 22, High 20 frames a second.
