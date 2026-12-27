@@ -151,3 +151,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 151 to 156. The campaign music: no painful high tones (151, 152, 155), the starts of Throne 2 and Dead 3 (153, 154), a sound of its own for each faction (156), to be settled first because 143 to 150 follow from it. `campaign_music_2`, `_3`, `_throne` and `_dead_2` stay.
 - [ ] 157 to 162. Sound effects: `wind_loop`, `arrow_rain_1`, `whirl_1`, `frost_1`, `tentacles_1` anew (157 to 161); a sound of its own for every creature and machine: moving, blow or shot, voice, death or breaking (162).
 - [ ] 163. The Ranger fights with the bow: range, shots, shooting animation, a blade up close. After the 33 findings, before the music.
+- [ ] 164. Every hero type gets bonuses and weaknesses against troop classes, shown in the panels as for troops; measured with `tests/hero_check.gd`. With 163.

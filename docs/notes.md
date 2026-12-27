@@ -81,3 +81,4 @@ Added 2026-12-27, the owner on the sound effects:
 Added 2026-12-27, evening:
 
 - [ ] **163. The Ranger does not shoot** ("note ranger is not ranged doens not have shooting bow"). Look-up: the hero `ranger` (Humans, `GameData.UNITS`) is a melee hero, `reach` 6 m and no shots; its model carries a tall bow and two quivers (`units.py`), and only the skill `aimed_shot` shoots. It needs a real bow attack with a range, shots and the shooting animation, and a blade for close fights.
+- [ ] **164. Heroes too have bonuses and weaknesses in attack** ("hroes should have alos bonuses and devif s for attacks"). Look-up: `GameData.BEATS` (x1.65 against the class one beats, less the other way) has no entry for the class `hero`, so a hero's panel shows no "Dmg vs" rows, unlike the troops'. Read as: each hero type strong against some classes and weak against others by its weapon and mount, shown with the same signs and numbers. With 163.
