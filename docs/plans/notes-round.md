@@ -170,3 +170,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 180. A siege seen on the map and its countdown in the list at the top left. Now: it completes 170.
 - [ ] 181. The computer factions take empty towns and fight one another more. After 180.
 - 182. The rewrite in Rust: not in this round, a later session.
+- [ ] 183. Test the computer on every difficulty, campaign and battle, with numbers. Straight after 181 (he calls it a pretty big problem).
