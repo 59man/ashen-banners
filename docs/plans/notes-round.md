@@ -143,3 +143,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 134. The result of a battle lists every regiment with its men left and lost, not sums by troop type; quick battle and campaign. After 133.
 - [ ] 135. The Crown stronger, its guns first: measure in full battles what each gun really does for its price, then raise the numbers and the effect of a volley. After 134.
 - [ ] 136. Prices of the higher tiers down and by one rule for all factions (`cost`, `up`, `upkeep`), measured by worth in a fight for the gold. With 135.
+- [ ] 137, 138, 139. Three independent Claude agents search the finished game, changing nothing: 137 bugs in general, 138 inconsistencies in the UI, 139 playability, movement and mechanics. After 136, when the known faults are gone; findings checked, then one list for the owner.

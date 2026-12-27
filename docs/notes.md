@@ -70,3 +70,12 @@ Added 2026-12-24 ("do every note, in order"):
 
   A tier 3 man costs 4 to 6 times his tier 1 (the Host up to 25 times); the same tier 3 costs up to 2.2 times as much in another faction (Wight Archer 82, Longbowman 103, Longshot 180), and the Crown, which feels weak (135), is dearest at tier 3 in every class. Way: measure what a man of each tier is worth in a fight for his gold, then set `cost`, `up` and `upkeep` by one common rule
   (tier 3 clearly cheaper than now), with differences between factions only where they are meant (the Host cheap and many). Then fit the campaign's income and the computer's buying again. Together with 135.
+- [ ] **137. General bug hunt** (owner, 2026-12-27: "make three notes one note would frog eranl bug hunt ... for each you would craten an inpendent agent of cluede modeels who would serach the germa for possiblbe issues"). One independent Claude agent goes through the whole game for faults: code that can go wrong, wrong results,
+  errors in the log, saves, sieges, campaign turns with every faction. It reads the code and also plays on a hidden screen (`tools/playtest.sh`).
+- [ ] **138. Hunt for inconsistencies in the UI** (owner, same message: "second note for incostinceis in ui"). A second independent Claude agent looks at every screen (menu, campaign, town, battle, help, results) for the same thing shown or named in different ways, missing information, signs without meaning, text that is cut off or
+  does not match the numbers. By the owner's rules: icons and numbers, no key names beside buttons, Total War habits.
+- [ ] **139. Hunt for faults in playability, movement and mechanics** (owner, same message: "third in playabilty movements and mechanics"). A third independent Claude agent fights battles of whole army against whole army, sieges and campaign turns with a mouse on a hidden screen: orders that do not do what one expects, odd walking and turning,
+  men who get stuck, rules that cannot be seen or do not pay.
+
+  For 137 to 139: the three agents work independently of each other and only search, they change nothing. Each brief carries the list of open notes, so that known faults do not come back as new. Every finding comes with how to see it again (a picture, a seed or the place in the code) and how bad it is; the main session tries each one before
+  it counts. Then the owner gets one list, the worst first, and what he wants done becomes notes of its own. No more than two Godot runs at once (memory).
