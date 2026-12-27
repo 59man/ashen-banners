@@ -32,3 +32,4 @@ Added 2026-12-24 ("do every note, in order"):
 
 - [ ] **78, 143 to 162. Music and sounds: he has to listen.** Everything made on 2026-12-27 (`docs/decisions.md`, "Music by faction" and "Sounds of their own") is unheard: `tools/hear_new.sh`. What he does not like is remade.
   Still open in them: battle music for the Throne that is mysterious (156: the new take was no better than the old), and a second organ piece for the Dead (143).
+- [ ] **167. Check the game's speed and try to optimize it** ("agter thjis cpuld checkand try optimize the game"). Look-up: a step of a 3000-man field battle takes about 21.5 ms of the 33 it may; OPT-03 and OPT-08 of the audit of 2026-12-20 are open; the frame rate on his graphics card was never measured. Same battle results before and after (the state hashes of `test_classes`).

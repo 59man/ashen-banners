@@ -154,3 +154,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 164 (built 2026-12-27). Every hero type gets bonuses and weaknesses against troop classes, shown in the panels as for troops; measured with `tests/hero_check.gd`. With 163.
 - [x] 165 (built 2026-12-27). Damage and kills of every unit on the result panels. After 163 and 164.
 - [x] 166 (built 2026-12-27). A town without a garrison is taken after the battle for it; with the 33 findings.
+- [ ] 167. Speed: measure first (sim step, view, campaign, loading), then the biggest costs, with identical battle results. After 166.
