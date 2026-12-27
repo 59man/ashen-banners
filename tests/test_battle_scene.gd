@@ -1649,7 +1649,7 @@ func test_help_tabs_open_their_page_with_the_mouse() -> void:
 	b.hud.show_help_page(-1)
 	T.eq(b.hud.help_page(), tabs.size() - 1, "going back from the first page wraps to the last")
 	var p := BattleHud.help_pages()[4]
-	T.ok(p.contains("His other skills and spells"), "the hero's page names the other skills too")
+	T.ok(p.contains("The other skills and spells"), "the hero's page names the other skills too")
 	b.free()
 
 

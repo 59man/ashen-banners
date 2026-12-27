@@ -342,13 +342,13 @@ func build_ui() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for m in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + m, 10)
+		margin.add_theme_constant_override("margin_" + m, 6)
 	add_child(margin)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 4)
 	margin.add_child(col)
 	var scroll := FitScroll.new() # the two sides scroll when a big interface size makes them taller than the screen
-	scroll.max_share = 0.73
+	scroll.beside = 12.0 + INFO_H + 90.0 # the margins, the stat strip, the message and the buttons under it
 	col.add_child(scroll)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -401,10 +401,22 @@ func _build_side(parent: Control, side: int) -> void:
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	parent.add_child(panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 2)
 	panel.add_child(box)
 	var ui: Dictionary = _ui[side]
-	ui.head = UiTheme.heading(box, "")
+	var top := HBoxContainer.new() # what a siege adds stands beside the title: a row of its own was out of sight
+	box.add_child(top)
+	ui.head = UiTheme.heading(top, "")
+	ui.head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var siege := HBoxContainer.new()
+	siege.add_theme_constant_override("separation", 4)
+	top.add_child(siege)
+	if side == DEFENDER:
+		_wall_l = _stepper(siege, step_wall, 100)
+		_towers_l = _stepper(siege, step_towers, 100)
+	else:
+		_ladders_l = _stepper(siege, step_ladders, 200)
+	_siege_rows.append(siege)
 	var pick := HBoxContainer.new()
 	pick.add_theme_constant_override("separation", 8)
 	box.add_child(pick)
@@ -430,27 +442,18 @@ func _build_side(parent: Control, side: int) -> void:
 	ui.clear.tooltip_text = "Take every regiment out of this army. The hero stays."
 	ui.clear.pressed.connect(clear_army.bind(side))
 	ui.hero_row = HFlowContainer.new() # long names take a second line instead of widening the panel
-	ui.hero_row.add_theme_constant_override("h_separation", 6)
+	ui.hero_row.add_theme_constant_override("h_separation", 2)
 	box.add_child(ui.hero_row)
 	ui.hero_buttons = { }
 	_rebuild_heroes(side)
 	ui.gold = UiTheme.label(box, "", UiTheme.FONT, UiTheme.INK)
 	ui.flow = HFlowContainer.new()
 	ui.flow.add_theme_constant_override("h_separation", 6)
-	ui.flow.add_theme_constant_override("v_separation", 6)
-	ui.flow.custom_minimum_size.y = 3 * (UnitCard.SIZE.y + UnitCard.LOSS_H + 6)
+	ui.flow.add_theme_constant_override("v_separation", 4)
+	ui.flow.custom_minimum_size.y = 3 * (UnitCard.SIZE.y + UnitCard.LOSS_H + 4) - 4
 	box.add_child(ui.flow)
 	ui.cards = { }
 	_rebuild_cards(side)
-	var siege := HBoxContainer.new()
-	siege.add_theme_constant_override("separation", 6)
-	box.add_child(siege)
-	if side == DEFENDER:
-		_wall_l = _stepper(siege, step_wall, 150)
-		_towers_l = _stepper(siege, step_towers, 150)
-	else:
-		_ladders_l = _stepper(siege, step_ladders, 280)
-	_siege_rows.append(siege)
 
 
 ## [-] text [+] in `row`: the buttons call `step` with -1 and 1 and show what it refuses; returns the text.

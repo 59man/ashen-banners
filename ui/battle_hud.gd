@@ -183,7 +183,6 @@ func refresh(dt := 0.0) -> void:
 		_deploy.visible = not _battle.paused
 		if _deploy.visible:
 			_deploy_start.grab_focus()
-	top_bar.set_speed(0.0, false) # the clock has not begun: no speed is lit
 
 
 ## The command bar's cards and plates from the battle now; the Battle calls it on its slow tick and after each
@@ -528,6 +527,7 @@ func show_deploy() -> void:
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_deploy_start.grab_focus()
+	top_bar.set_speed(0.0, false) # the clock has not begun: no speed is lit
 	call_deferred("_deploy_tip") # a frame later: the button has no place before the panel has been laid out
 
 

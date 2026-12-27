@@ -280,7 +280,9 @@ func army_index(id: int) -> int:
 func add_army(faction: int, node: int, units: Dictionary, type := "", name := "") -> int:
 	var id := state.next_army_id
 	state.add_army({ faction = faction, cell = node_cell(node), units = units, hero = type, name = name })
-	state.armies[army_index(id)].points = army_points(state.armies[army_index(id)])
+	var a: Dictionary = state.armies[army_index(id)]
+	a.points = army_points(a)
+	a.fresh = a.points
 	return id
 
 
