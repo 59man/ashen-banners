@@ -160,3 +160,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 170. The siege menu can be seen and clicked: rebuild his situation at 2560x1440 first. After the laptop test of 168.
 - [ ] 171. The tooltips of gold and the other resources list every income and every cost. After 170.
 - [ ] 172. Hiring cards show the price of a full regiment also when the gold pays for a part only. After 171; his meaning to be confirmed.
+- [ ] 173. A right click forms the regiments up properly: rebuild the picture first. After 172.
+- [ ] 174. Leaving a campaign battle calculates the rest from the men still standing. After 173.
