@@ -122,7 +122,7 @@ func test_bonus_rows_from_the_counter_table() -> void:
 	T.eq(sym["Dmg vs Ranged"], "down", "the malus the down symbol")
 	var arch := UnitStats.rows("archer", 0, sim) # ranged units use the shot
 	T.eq(_row(arch, "Dmg vs Infantry"), "+" + String.num(GameData.dmg_of(GameData.UNITS.archer) * (GameData.ADV - 1.0), 1), "an archer's bonus is on the shot")
-	T.ok(not _labels(UnitStats.rows("hero", 0, sim)).any(func(l: String) -> bool: return l.begins_with("Dmg vs")), "no counter for a Captain")
+	T.ok(_row(UnitStats.rows("hero", 0, sim), "Dmg vs Infantry").begins_with("+") and _row(UnitStats.rows("hero", 0, sim), "Dmg vs Cavalry").begins_with("-"), "a hero has his own (note 164)")
 
 
 func test_smithy_armour_shows() -> void:
@@ -458,7 +458,7 @@ func test_trait_rows_where_the_block_has_the_trait() -> void:
 		T.eq(_labels(rows).has("Ladders"), d.get("ladder_work", 1.0) != 1.0, "%s: Ladders row iff ladder_work" % k)
 		for c: String in d.get("vs", { }):
 			var v := _row(rows, "Dmg vs " + GameData.GROUP_NAMES[c])
-			T.ok(v.begins_with("+") and v.substr(1).is_valid_float(), "%s: a vs row reads +N (%s)" % [k, v])
+			T.ok(v.begins_with("+" if d.vs[c] > 1.0 else "-") and v.substr(1).is_valid_float(), "%s: a vs row reads +N or -N (%s)" % [k, v])
 	T.eq(_row(UnitStats.rows("halberdier", 0, sim), "Brace"), "also while walking", "plain words for brace")
 	T.eq(_row(UnitStats.rows("swordsman", 0, sim), "Shield"), "arrows from the front x%s" % String.num(GameData.SHIELD_RANGED_IN, 1), "plain words for shield")
 	T.eq(_row(UnitStats.rows("ram", 0, sim), "Engine"), "hits gates only", "the ram")

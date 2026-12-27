@@ -777,7 +777,8 @@ func _fill_result_cards(r: BattleResult) -> void:
 		var regs: Array = r.regiments[i]
 		var men: int = regs.reduce(func(n: int, g: Dictionary) -> int: return n + g.men, 0)
 		var lost: int = regs.reduce(func(n: int, g: Dictionary) -> int: return n + g.lost, 0)
-		UiTheme.label(_result_rows, "%s: lost %d of %d" % [_faction_name(i), lost, men], FONT)
+		var kills: int = regs.reduce(func(n: int, g: Dictionary) -> int: return n + g.kills, 0)
+		UiTheme.label(_result_rows, "%s: lost %d of %d, killed %d" % [_faction_name(i), lost, men, kills], FONT)
 		var flow := HFlowContainer.new()
 		flow.custom_minimum_size.x = RESULT_W
 		flow.add_theme_constant_override("h_separation", 6)

@@ -2597,7 +2597,15 @@ func apply_result(setup: BattleSetup, r: BattleResult) -> Dictionary:
 	var taken: bool = pb.kind == "siege" and r.winner == 0 and not r.survivors[0].is_empty()
 	# what the beaten side was worth, at campaign scale and before the losses land (phase D Part 2 Task 3)
 	var lost: Array[Dictionary] = [{ }, { }]
-	var rows: Array = [[], []] # per side the regiments that went in, {id, key, men, lost} (phase E Task 16: the result cards)
+	var rows: Array = [[], []] # per side the regiments that went in, {id, key, men, lost} (phase E Task 16: the result cards), after a fought battle with {damage, kills}
+	var heroes: Array = [[], []] # per side the heroes of a fought battle, {key, men, lost, damage, kills} (note 165)
+	var did: Array = [{ }, { }] # per side regiment id to what it did
+	for i in mini(r.regiments.size(), 2):
+		for g: Dictionary in r.regiments[i]:
+			if GameData.UNITS[g.key].cls == "hero":
+				heroes[i].append(g)
+			elif g.get("rid", -1) >= 0:
+				did[i][g.rid] = { damage = g.damage, kills = g.kills }
 	for i in 2:
 		var p: Dictionary = parts[i]
 		var shown := { } # regiment id to its men in the setup
@@ -2619,7 +2627,7 @@ func apply_result(setup: BattleSetup, r: BattleResult) -> Dictionary:
 					push_error("apply_result: regiment %d (%s) is not in the battle setup; its losses are lost" % [g.id, g.key])
 				if back < g.men:
 					lost[i][g.key] = lost[i].get(g.key, 0) + g.men - back
-				rows[i].append({ id = g.id, key = g.key, men = g.men, lost = g.men - back })
+				rows[i].append({ id = g.id, key = g.key, men = g.men, lost = g.men - back }.merged(did[i].get(g.id, { })))
 				g.men = back
 				if back > 0:
 					kept.append(g)
@@ -2740,6 +2748,7 @@ func apply_result(setup: BattleSetup, r: BattleResult) -> Dictionary:
 		winner_side = r.winner,
 		lost = lost,
 		regiments = rows,
+		heroes = heroes,
 		city_taken = taken,
 		loot = loot,
 		gains = gains,

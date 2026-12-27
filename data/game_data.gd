@@ -31,6 +31,7 @@ const UNITS := {
 		icon = "crown",
 		faction = "humans",
 		cls = "hero",
+		vs = { inf = 1.25, cav = 0.8 },
 		abilities = ["war_cry"],
 		start = { hero_dmg = 0.15 },
 		skill_weights = { whirling_blow = 3, challenge = 3, blade_master = 3, iron_swing = 3, hardened = 2, banner_of_war = 2, forced_march = 1, hard_to_kill = 1 },
@@ -46,6 +47,7 @@ const UNITS := {
 		icon = "helm",
 		faction = "humans",
 		cls = "hero",
+		vs = { cav = 1.25, rng = 0.8 },
 		abilities = ["hold_the_line"],
 		start = { army_morale = 0.15 },
 		skill_weights = { shield_bash = 3, challenge = 3, shield_drill = 3, iron_resolve = 2, banner_of_war = 3, hardened = 2, field_rations = 2, hard_to_kill = 1 },
@@ -61,6 +63,7 @@ const UNITS := {
 		icon = "eye",
 		faction = "humans",
 		cls = "hero",
+		vs = { inf = 1.25, mage = 1.25, cav = 0.8 },
 		abilities = ["aimed_shot"],
 		start = { sight = 2, points = 2 },
 		skill_weights = { rain_of_arrows = 3, forced_march = 3, scout_eyes = 3, plunderer = 2, field_rations = 2, swift_march = 2, hard_to_kill = 1 },
@@ -86,6 +89,7 @@ const UNITS := {
 		icon = "town",
 		faction = "humans",
 		cls = "hero",
+		vs = { inf = 1.2, giant = 1.25, cav = 0.8 },
 		abilities = ["man_the_walls"],
 		start = { army_armour = 1 },
 		skill_weights = { shield_bash = 3, challenge = 3, shield_drill = 3, iron_resolve = 3, hardened = 2, field_rations = 2, banner_of_war = 1, hard_to_kill = 1 },
@@ -102,6 +106,7 @@ const UNITS := {
 		icon = "helm_lamp",
 		faction = "humans",
 		cls = "hero",
+		vs = { mage = 1.4, cav = 0.8 },
 		abilities = ["healing_light"],
 		start = { army_morale = 0.1 },
 		skill_weights = { blinding_light = 3, ward_of_lamps = 3, banner_of_war = 2, field_rations = 2, hardened = 1, hard_to_kill = 1 },
@@ -119,6 +124,7 @@ const UNITS := {
 		icon = "skull",
 		faction = "dead",
 		cls = "hero",
+		vs = { inf = 1.25, cav = 0.8 },
 		undead = true, # immune to fear (phase 8 Part 2)
 		fear = 0.25, # a Dead hero's aura: morale a second off each foe band near him
 		raise = { radius = 15.0, max = 30 }, # the fallen near him rise as his side's raise_key
@@ -138,6 +144,7 @@ const UNITS := {
 		icon = "lantern",
 		faction = "dead",
 		cls = "hero",
+		vs = { mage = 1.4, cav = 0.8 },
 		undead = true, # immune to fear (phase 8 Part 2)
 		fear = 0.25, # a Dead hero's aura: morale a second off each foe band near him
 		raise = { radius = 15.0, max = 30 }, # the fallen near him rise as his side's raise_key
@@ -157,6 +164,7 @@ const UNITS := {
 		icon = "sword",
 		faction = "dead",
 		cls = "hero",
+		vs = { cav = 1.25, mage = 0.8 },
 		undead = true, # immune to fear (phase 8 Part 2)
 		fear = 0.25, # a Dead hero's aura: morale a second off each foe band near him
 		raise = { radius = 15.0, max = 30 }, # the fallen near him rise as his side's raise_key
@@ -176,6 +184,7 @@ const UNITS := {
 		icon = "bone",
 		faction = "dead",
 		cls = "hero",
+		vs = { inf = 1.2, mage = 0.8 },
 		undead = true, # immune to fear (phase 8 Part 2)
 		fear = 0.25, # a Dead hero's aura: morale a second off each foe band near him
 		raise = { radius = 22.0, max = 60 }, # his trade: a wider reach and twice the men of the other Dead heroes
@@ -197,6 +206,7 @@ const UNITS := {
 		icon = "boar_chief",
 		faction = "beasts",
 		cls = "hero",
+		vs = { rng = 1.3, mage = 1.3, inf = 0.85 },
 		abilities = ["war_horn"],
 		start = { army_dmg = 0.1 },
 		skill_weights = { thrown_spear = 3, challenge = 3, blade_master = 3, iron_swing = 2, hardened = 2, banner_of_war = 2, forced_march = 1, hard_to_kill = 1 },
@@ -213,6 +223,7 @@ const UNITS := {
 		icon = "giant_seer",
 		faction = "beasts",
 		cls = "hero",
+		vs = { mage = 1.4, cav = 0.8 },
 		abilities = ["hold_the_line"],
 		start = { army_armour = 1 },
 		skill_weights = { thorn_wall = 3, lightning_strike = 3, gale = 3, shield_drill = 3, iron_resolve = 2, hardened = 2, field_rations = 2, hard_to_kill = 1 },
@@ -229,6 +240,7 @@ const UNITS := {
 		icon = "horn_mother",
 		faction = "beasts",
 		cls = "hero",
+		vs = { cav = 1.25, mage = 0.8 },
 		abilities = ["war_cry"],
 		start = { army_morale = 0.15 },
 		skill_weights = { challenge = 3, banner_of_war = 3, iron_resolve = 2, hardened = 2, swift_march = 2, hard_to_kill = 1 },
@@ -245,6 +257,7 @@ const UNITS := {
 		icon = "storm",
 		faction = "beasts",
 		cls = "hero",
+		vs = { mage = 1.4, cav = 0.8 },
 		abilities = ["tail_wind"],
 		start = { points = 2, army_speed = 0.05 },
 		skill_weights = { lightning_strike = 3, thorn_wall = 3, gale = 3, forced_march = 3, swift_march = 3, plunderer = 2, banner_of_war = 1, hard_to_kill = 1 },
@@ -261,6 +274,7 @@ const UNITS := {
 		icon = "staff_prophet",
 		faction = "cult",
 		cls = "hero",
+		vs = { mage = 1.4, cav = 0.8 },
 		abilities = ["fireball"],
 		start = { spell_power = 0.2 }, # every mage of his army casts 20 % stronger (BattleSim.spawn; first guess)
 		skill_weights = { rain_of_embers = 3, call_from_below = 3, banner_of_war = 2, hardened = 2, swift_march = 2, scout_eyes = 2, field_rations = 1, hard_to_kill = 1 },
@@ -277,6 +291,7 @@ const UNITS := {
 		icon = "cowl_marshal",
 		faction = "cult",
 		cls = "hero",
+		vs = { cav = 1.25, mage = 0.8 },
 		abilities = ["war_cry"],
 		start = { army_morale = 0.2 }, # the zealots' fervour: a fifth less morale lost (first guess; the zealots are the Cult's mass)
 		skill_weights = { whirling_blow = 3, challenge = 3, banner_of_war = 3, iron_resolve = 2, hardened = 2, blade_master = 2, forced_march = 1, hard_to_kill = 1 },
@@ -293,6 +308,7 @@ const UNITS := {
 		icon = "cowl_mother",
 		faction = "cult",
 		cls = "hero",
+		vs = { mage = 1.4, cav = 0.8 },
 		abilities = ["call_from_below"],
 		start = { summon_max = 1 }, # each summoner of her army keeps one more called troop alive at a time (BattleSim._cast_summon)
 		skill_weights = { fireball = 3, rain_of_embers = 3, iron_resolve = 2, hardened = 2, swift_march = 2, field_rations = 2, plunderer = 1, hard_to_kill = 1 },
@@ -309,6 +325,7 @@ const UNITS := {
 		icon = "cowl_chain",
 		faction = "cult",
 		cls = "hero",
+		vs = { inf = 1.2, giant = 1.25, cav = 0.8 },
 		abilities = ["tighten_the_chains"],
 		start = { army_morale = 0.1 },
 		skill_weights = { challenge = 3, iron_resolve = 3, shield_drill = 2, hardened = 2, banner_of_war = 2, hard_to_kill = 1 },
@@ -1303,6 +1320,7 @@ const UNITS := {
 		icon = "hat_plume",
 		faction = "crown",
 		cls = "hero",
+		vs = { inf = 1.25, cav = 0.8 },
 		abilities = ["pike_and_shot"],
 		start = { army_dmg = 0.05, army_morale = 0.05 },
 		skill_weights = { challenge = 3, banner_of_war = 3, shield_drill = 2, iron_resolve = 2, blade_master = 2, field_rations = 1, hard_to_kill = 1 },
@@ -1320,6 +1338,7 @@ const UNITS := {
 		icon = "hat_goggles",
 		faction = "crown",
 		cls = "hero",
+		vs = { inf = 1.2, giant = 1.25, cav = 0.8 },
 		abilities = ["full_steam"],
 		start = { upkeep = 0.1 },
 		skill_weights = { thrown_bomb = 3, field_rations = 3, hardened = 2, iron_swing = 2, iron_resolve = 1, shield_drill = 1, hard_to_kill = 1 },
@@ -1337,6 +1356,7 @@ const UNITS := {
 		icon = "horse_pennon",
 		faction = "crown",
 		cls = "hero",
+		vs = { rng = 1.3, mage = 1.3, inf = 0.85 },
 		abilities = ["sound_the_charge"],
 		charge = 1.8, # he is cavalry: his own charge lands too (owner note 110)
 		impact = 1.0,
@@ -1354,6 +1374,7 @@ const UNITS := {
 		icon = "hat_ring",
 		faction = "crown",
 		cls = "hero",
+		vs = { rng = 1.25, cav = 0.8 },
 		abilities = ["aimed_shot"],
 		start = { sight = 2, points = 2 },
 		skill_weights = { scout_eyes = 3, forced_march = 3, swift_march = 2, plunderer = 2, field_rations = 1, hard_to_kill = 1 },
@@ -2536,6 +2557,7 @@ const UNITS := {
 		icon = "hood_queen",
 		faction = "throne",
 		cls = "hero",
+		vs = { inf = 1.25, cav = 0.8 },
 		attack_clip = "cleave",
 		skeleton = "snake",
 		feeds = 0.06,
@@ -2554,6 +2576,7 @@ const UNITS := {
 		icon = "spider_matron",
 		faction = "throne",
 		cls = "hero",
+		vs = { rng = 1.3, mage = 1.3, inf = 0.85 },
 		rig = "rider",
 		attack_clip = "thrust",
 		skeleton = "spider",
@@ -2574,6 +2597,7 @@ const UNITS := {
 		icon = "staff_first",
 		faction = "throne",
 		cls = "hero",
+		vs = { mage = 1.4, cav = 0.8 },
 		blow = "club",
 		skeleton = "snake",
 		feeds = 0.06,
@@ -2592,6 +2616,7 @@ const UNITS := {
 		icon = "hood_caller",
 		faction = "throne",
 		cls = "hero",
+		vs = { giant = 1.5, cav = 1.2, inf = 0.85 },
 		blow = "axe",
 		attack_clip = "chop",
 		skeleton = "snake",
@@ -3239,6 +3264,7 @@ const BEATS := {
 	"mage": [],
 	"siege": [],
 }
+## A hero is in no such class: his own `vs` says what his weapon is good and bad against (note 164), a bonus of a fifth to a half and a weakness.
 ## Morale (phase 3, field battles without waves only; BattleSim.morale_on). Phase E Task 5: morale belongs to the band
 ## (the regiment): it starts at its troop's `morale` (MORALE.default if the block has none); the hero, structures and
 ## engines have none and never rout. A band loses casualty x its max over all the men it started with (each death its

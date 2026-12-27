@@ -241,6 +241,8 @@ static func effect_icons(key: String) -> Array:
 ## tell for a giant): [icon, words, 1 good / -1 bad / 0] each. A mage's spell and an engine's blow know no classes.
 static func class_icons(key: String) -> Array:
 	var d: Dictionary = GameData.UNITS[key]
+	if d.cls == "hero":
+		return [["crown", "Hero", 0]] + vs_icons(d.get("vs", { }))
 	if not GameData.GROUP_NAMES.has(d.cls):
 		return []
 	var group: String = GameData.GROUP_NAMES[d.cls]
@@ -257,6 +259,16 @@ static func class_icons(key: String) -> Array:
 		if d.get("vs", { }).has(c):
 			out.append(["up", "+%d%% on %s" % [roundi((d.vs[c] - 1.0) * 100.0), GameData.GROUP_NAMES[c].to_lower()], 1])
 	return out + weak
+
+
+## A block's own `vs` as [icon, words, 1 good / -1 bad], what it is good against first.
+static func vs_icons(vs: Dictionary) -> Array:
+	var good: Array = []
+	var bad: Array = []
+	for c: String in vs:
+		var by := roundi((float(vs[c]) - 1.0) * 100.0)
+		(good if by > 0 else bad).append(["up" if by > 0 else "down", "%+d%% on %s" % [by, GameData.GROUP_NAMES[c].to_lower()], signi(by)])
+	return good + bad
 
 
 ## role_words for the icon panel: [icon, words] each.

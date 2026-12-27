@@ -51,3 +51,35 @@ func test_his_blade_keeps_the_heros_bonus() -> void:
 	var h: SimUnit = sim.sides[0].hero
 	sim._take_arms(h, true)
 	T.near(h.dmg, h.melee_dmg, 0.001, "the blow of his own, scaled as he is")
+
+
+## Owner note 164: every hero is good against something and bad against something, and the words say it.
+func test_every_hero_has_a_bonus_and_a_weakness() -> void:
+	for k: String in GameData.UNITS:
+		if GameData.UNITS[k].cls != "hero":
+			continue
+		var vs: Dictionary = GameData.UNITS[k].get("vs", { })
+		T.ok(vs.values().any(func(m: float) -> bool: return m > 1.0) and vs.values().any(func(m: float) -> bool: return m < 1.0), k + " has both")
+		for c: String in vs:
+			T.ok(HeroPanel.start_text(k).contains("on " + GameData.GROUP_NAMES[c].to_lower()), "%s: the card names %s" % [k, c])
+	var sim := led({ swordsman = 60 }, "human")
+	var h: SimUnit = sim.sides[0].hero
+	T.near(Combat.hit_multiplier(h, sim.units[sim.group_ids(1, "all")[0]]), GameData.UNITS.ranger.vs.inf, 0.001, "and it counts in the blow")
+
+
+## Owner note 165: the result tells what every unit did, the hero too.
+func test_the_result_tells_damage_and_kills() -> void:
+	var sim := led({ swordsman = 60 })
+	sim.sides[0].hero.ammo = 60
+	F.run(sim, 40.0)
+	var r := sim.result()
+	var hero: Dictionary = r.regiments[0].filter(func(g: Dictionary) -> bool: return g.key == "ranger")[0]
+	T.ok(hero.damage > 0.0 and hero.kills > 0, "the Ranger: %d damage, %d killed" % [hero.damage, hero.kills])
+	var killed := 0
+	for g: Dictionary in r.regiments[0]:
+		killed += g.kills
+	var fell: int = r.regiments[1].reduce(func(n: int, g: Dictionary) -> int: return n + g.lost, 0)
+	T.ok(killed > 0 and killed <= fell, "no more killed (%d) than fell (%d)" % [killed, fell])
+	var c := UnitCard.of_result(hero, Color.BLUE, 3)
+	T.eq(c.tally_text(), "%s %d" % [UnitCard.short_number(hero.damage), hero.kills], "and the card shows both")
+	c.free()

@@ -1945,7 +1945,10 @@ func result() -> BattleResult:
 		var d: Dictionary = r.losses[u.side] if lost else r.survivors[u.side]
 		d[u.key] = d.get(u.key, 0) + 1
 		var of: Variant = u.band if u.band >= 0 else u.key
-		var g: Dictionary = regs[u.side].get_or_add(of, { key = u.key, men = 0, lost = 0 })
+		var g: Dictionary = regs[u.side].get_or_add(of, { key = u.key, men = 0, lost = 0, rid = sides[u.side].bands[u.band].rid if u.band >= 0 else -1, damage = 0.0, kills = 0 })
+		if g.men == 0:
+			g.damage = tally.get(band_key(u), Vector2.ZERO).x
+			g.kills = int(tally.get(band_key(u), Vector2.ZERO).y)
 		g.men += 1
 		g.lost += int(lost)
 		var rid: int = sides[u.side].bands[u.band].rid if lost and u.band >= 0 else -1
@@ -1953,12 +1956,22 @@ func result() -> BattleResult:
 			r.regiment_losses[u.side][rid] = r.regiment_losses[u.side].get(rid, 0) + 1
 		if u.raised and not lost: # phase 8 Part 2: the raised still living (a fled one survived too)
 			r.raised[u.side] += 1
+	var told := { } # what called troops did counts for the regiment that called them (note 165)
+	for u in units:
+		var k := band_key(u)
+		if u.summoned and u.summoner >= 0 and tally.has(k) and not told.has(k):
+			told[k] = true
+			var by := units[u.summoner]
+			var g: Dictionary = regs[by.side].get(by.band if by.band >= 0 else by.key, { })
+			if not g.is_empty():
+				g.damage += tally[k].x
+				g.kills += int(tally[k].y)
 	for s in sides: # regiments that never marched in are untouched survivors (a beaten side's engines are lost as above)
 		for w in s.waiting:
 			var lost: bool = GameData.UNITS[w.key].get("engine", false) and r.winner != s.index
 			var d: Dictionary = r.losses[s.index] if lost else r.survivors[s.index]
 			d[w.key] = d.get(w.key, 0) + w.men
-			regs[s.index]["waiting %d" % regs[s.index].size()] = { key = w.key, men = w.men, lost = w.men if lost else 0 }
+			regs[s.index]["waiting %d" % regs[s.index].size()] = { key = w.key, men = w.men, lost = w.men if lost else 0, rid = w.id, damage = 0.0, kills = 0 }
 			if lost and w.id >= 0:
 				r.regiment_losses[s.index][w.id] = r.regiment_losses[s.index].get(w.id, 0) + w.men
 	for g in regs:
