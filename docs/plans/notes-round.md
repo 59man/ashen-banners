@@ -167,8 +167,8 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 177 (checked 2026-12-27). His save in slot 2: what the computer factions do and if they fight one another. After 174, a check only.
 - [ ] 178. The lessons button as a painted sign of its own in every main menu picture. After 176.
 - [ ] 179. Better walkers in the town, soldiers from the troop models. After 178.
-- [ ] 180. A siege seen on the map and its countdown in the list at the top left. Now: it completes 170.
-- [ ] 181. The computer factions take empty towns and fight one another more. After 180.
+- [x] 180 (built 2026-12-27). A siege seen on the map and its countdown in the list at the top left. Now: it completes 170.
+- [x] 181 (built 2026-12-27). The computer factions take empty towns and fight one another more. After 180.
 - 182. The rewrite in Rust: not in this round, a later session.
 - [ ] 183. Test the computer on every difficulty, campaign and battle, with numbers. Straight after 181 (he calls it a pretty big problem).
 - [ ] 184. Riders of the Coiled Throne with a serpent body instead of legs. After 178, with the Blender work of 179.
