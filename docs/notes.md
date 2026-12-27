@@ -77,3 +77,7 @@ Added 2026-12-27, the owner on the sound effects:
   on their carriages, spiders (many quick hard legs), snakes (scales sliding over earth and grass, a hiss). His answer: "shots too there should be soun for every creature machoine": the shots of the guns anew as well, and a sound of its own for every creature
   and every machine. Look-up: men, spiders, snakes, apes, giants and machines share the weapon sounds (`BattleAudio.CLIPS`), one death groan (`death`) and one shot pool per kind of gun (`musket`, `volley`, `blast`, `catapult`); no creature has a voice. First a list
   from `GameData.UNITS`: for each creature a voice, a blow, a death and its movement; for each machine its movement, its shot or blow and its breaking.
+
+Added 2026-12-27, evening:
+
+- [ ] **163. The Ranger does not shoot** ("note ranger is not ranged doens not have shooting bow"). Look-up: the hero `ranger` (Humans, `GameData.UNITS`) is a melee hero, `reach` 6 m and no shots; its model carries a tall bow and two quivers (`units.py`), and only the skill `aimed_shot` shoots. It needs a real bow attack with a range, shots and the shooting animation, and a blade for close fights.
