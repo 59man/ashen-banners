@@ -44,11 +44,12 @@ func _initialize() -> void:
 			mm.set_instance_transform(i, Transform3D(Basis(), view * Vector3((i - (COLS - 1) / 2.0) * step, -at, 0)))
 			mm.set_instance_color(i, Color.WHITE)
 			var t: float = a.length * i / (COLS if a.loop else COLS - 1.0)
-			var roll := 16 * (i * UnitRenderer.ROLL_STEPS / COLS) if GameData.UNITS.get(key, { }).has("creep") else 0 # one turn of a snake or spider
+			var roll := 16 * (i * UnitRenderer.ROLL_STEPS / COLS) if GameData.CREEP.has(GameData.bones_of(key)) else 0 # one turn of a snake or spider
 			mm.set_instance_custom_data(i, Color(0, 2 + roll, -a.id if rows[r].get_slice(":", 2) == "armed" else a.id, t))
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
-		node.material_override = mat
+		node.material_override = mat.duplicate()
+		UnitRenderer.dress_bones(node.material_override, key)
 		node.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)
 		world.add_child(node)
 		top = at

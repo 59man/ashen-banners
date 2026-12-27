@@ -28,11 +28,6 @@ Added 2026-12-24 ("do every note, in order"):
 
 ## Notes
 
-- [ ] **75. Skeleton animation for animals: snakes and spiders, and the mounts and beasts there are now** **Tested 2026-12-27; his choice the same day: B, real skeletons, for all of them ("do b real skeleteons"). Being built on the branch `bones-75`.** (owner, 2026-12-25: "for the beast ones also, probably for Briarhorn Kin and horses"). Looked up: every unit is moved as stiff parts by the
-  vertex shader (`GameData.ANIM`, `view/unit_anim.gdshaderinc`); a horse's leg has one joint below the hip, its back and neck do not bend. Four-legged today: horses of the riders (Squire, Rider, Outrider, Knight, Barrow Rider, Doom Rider),
-  the beasts (Charger, Ghoul Hound, War Hound) and the centaurs of the Kin with the Brood Chief. The Kin on two legs (Brute, Gorehorn, Bramblehide, Horn Caller) and the men stay with stiff parts; the giants (Colossus,
-  Rock Thrower, Bound Horror) only if the test is good. Way: bones in Blender, their positions baked into a texture, still one MultiMesh per look; no `Skeleton3D` per unit. **Test before anything is rebuilt:** one horse and one giant
-  snake, each with stiff parts (the snake as a wave in the shader) and with baked bones, 300 of them on the field; frame rate and pictures, then he chooses. **Do it as the last one (owner, 2026-12-26), after 71.** The rider on a horse and armour on the horse must follow its back.
 - [ ] **78. Music: he has to listen.** 21 weak tracks were made anew and five for the Coiled Throne added (2026-12-27); every line in `assets/sounds/SOURCES.txt` says "not yet heard by the owner". What he does not like is remade with the skill `game-music`.
 - [ ] **127. A button for running** (owner, 2026-12-27: "notes button for running"). Read as: a plate on the battle screen that lets the selected regiments run or walk. Looked up: today they run by a double right click, and F12 switches between running and walking
   (action `run`, `game/battle.gd`, `game/controls.gd`); the oak plates above the group cards (`ui/battle_hud.gd`) have none for it.
@@ -82,3 +77,5 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **140. Higher-tier troops give less strength for their gold than lower-tier ones** (owner, 2026-12-27: "aslo note the highertier troops feel weaker compared gold / strenght comperea to lowe riter units htey are tot exponsieve"). Belongs to 136. Looked up, on paper only (men squared x health x damage a second for the same gold, without armour, reach,
   charges and morale; tier 1 of the line = 100 %): tier 2 mostly 30 to 65 %, tier 3 mostly 8 to 33 %. Examples: Halberdier 19 %, Longbowman 24 %, Knight 33 %, Sun Guard 8 %, Longshot 9 %, Coil Guard 13 %, Deathless Guard 6 %. Exceptions: Cuirassier 124 %, Centaur Lancer 178 %, Stampede Lord 109 %. Two promotions make a man
   weaker by these numbers: Grenadier (0.4 of a Musketeer, his blast not counted) and Brood Rider (0.2 of a Spider Rider). Way: the target of 136 is that the same gold in a higher tier wins about evenly in a fought battle, and better where fewer men are an advantage (upkeep, places in the army); proved by battles, not by this sum.
+
+  Seen while building 75, for 138 to judge: a dark round patch on the ground under very big single troops (Great Serpent, Temple Ape), harder than any shadow; `main` had it before.

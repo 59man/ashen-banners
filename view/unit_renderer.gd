@@ -86,8 +86,9 @@ class Slot extends RefCounted:
 	var last_u := 0.0
 	var under := 0 # the gait that moves the legs under a one-shot (0 = none), at under_u
 	var under_u := 0.0
-	var creep := "" # a GameData.CREEP key: its body or legs move by `roll`
-	var roll := 0.0 # turns a wheel has made (an engine rig) or a snake, tail or spider (`creep`), packed into the clip time for the shader
+	var bones := "" # the skeleton of its animal half (GameData.bones_of); one with a GameData.CREEP moves by `roll`
+	var pace := 1.0 # the ground its loops cover beside a horse's (UnitBones.pace)
+	var roll := 0.0 # turns a wheel has made (an engine rig) or a snake, tail or spider (GameData.CREEP), packed into the clip time for the shader
 	var attack := "" # the clip its blow plays (GameData.attack_clip_of)
 	var aim := "" # a shooter's clip up to the moment of the shot (the ANIM `aim` of his attack clip): draws the bow, whirls the sling
 	var speed := 0.0 # metres per second it moved over the last sim step
@@ -390,6 +391,7 @@ func cheering() -> int:
 func _dress(g: Group) -> void:
 	if g.side == _cheer_side:
 		g.node.material_override.set_shader_parameter("clip_tex", cheer_texture(g.arm))
+		g.node.material_override.set_shader_parameter("bone_idle", UnitBones.CHEER)
 
 
 ## The clip texture of a winner whose weapon is held by the ARMS block `arm` ("" for a plain arm).
@@ -576,7 +578,7 @@ func _pose(s: Slot, id: int, blend: float, dt: float) -> bool:
 
 ## Which way a dead man falls, in radians from straight back: men any way, a mount or beast on its side, an engine back.
 func _fall_of(s: Slot) -> float:
-	if s.creep in ["snake", "serpent"]: # a long body rolls on its side
+	if s.bones in ["snake", "serpent"]: # a long body rolls on its side
 		return PI * 0.5 if s.phase > PI else -PI * 0.5
 	match s.rig:
 		"man", "giant":
@@ -605,9 +607,9 @@ func _advance(s: Slot, dt: float) -> void:
 			s.once_t = 0.0
 	if s.rig == "engine" and _since_step <= STALL: # wheels roll with the ground covered, and only then
 		s.roll = fposmod(s.roll + s.speed * dt / GameData.WHEEL_CIRCUMFERENCE, 1.0)
-	elif s.creep != "" and _since_step <= STALL and s.dying < 0.0:
-		s.roll = fposmod(s.roll + s.speed * dt / GameData.CREEP[s.creep], 1.0)
-		if s.creep == "spider" and s.speed <= 0.05 * s.base_speed: # it stands with all eight feet on the ground
+	elif GameData.CREEP.has(s.bones) and _since_step <= STALL and s.dying < 0.0:
+		s.roll = fposmod(s.roll + s.speed * dt / (GameData.CREEP[s.bones] * s.pace), 1.0)
+		if s.bones == "spider" and s.speed <= 0.05 * s.base_speed: # it stands with all eight feet on the ground
 			s.roll = fposmod(move_toward(s.roll, roundf(s.roll * 2.0) * 0.5, dt), 1.0)
 	var c := clip_of(s)
 	s.fade = maxf(s.fade - dt / FADE_TIME, 0.0)
@@ -629,7 +631,7 @@ func _advance(s: Slot, dt: float) -> void:
 		s.under = _gait_of(s) # it strikes on the move: the legs go on
 		var g: Dictionary = _tables.clips[s.under]
 		if g.get("stride", 0.0) > 0.0:
-			s.under_u = fposmod(s.under_u + dt * minf(s.speed / g.stride, MAX_RATE / g.length), 1.0)
+			s.under_u = fposmod(s.under_u + dt * minf(s.speed / (g.stride * s.pace), MAX_RATE / g.length), 1.0)
 	var a: Dictionary = _tables.clips[c] if c > 0 else { }
 	if a.is_empty():
 		return
@@ -637,7 +639,7 @@ func _advance(s: Slot, dt: float) -> void:
 		s.clip_t = s.once_t
 	elif a.get("stride", 0.0) > 0.0:
 		s.clip_t = fposmod(
-			s.clip_t + dt * minf(s.speed / a.stride, MAX_RATE / a.length) * a.length,
+			s.clip_t + dt * minf(s.speed / (a.stride * s.pace), MAX_RATE / a.length) * a.length,
 			a.length,
 		)
 	else:
@@ -720,7 +722,8 @@ func _new_slot(u: SimUnit) -> Slot:
 		s.tint = mini(int(_noise(u.id, 2) * TINTS), TINTS - 1)
 	s.phase = fmod(u.id * 0.7, TAU)
 	s.rig = GameData.rig_of(u.key)
-	s.creep = GameData.UNITS[u.key].get("creep", "")
+	s.bones = GameData.bones_of(u.key)
+	s.pace = UnitBones.pace(s.bones, _meshes_of(u.key)[0])
 	s.attack = GameData.attack_clip_of(u.key)
 	var shot := GameData.clip_for(s.rig, s.attack)
 	s.aim = GameData.ANIM[shot].get("aim", "") if u.ranged and shot != "" else ""
@@ -779,6 +782,7 @@ func _group_of(key: String, side: int, look: int, mesh: Mesh) -> Group:
 		m.shader = _mm_shader
 		m.set_shader_parameter("clip_tex", anim_tables().texture)
 		m.set_shader_parameter("clip_page", GameData.clip_page(GameData.rig_of(key)))
+		dress_bones(m, key)
 		m.set_shader_parameter("side_color", _colour_of(side))
 		m.set_shader_parameter("tint_jitter", TINT_JITTER)
 		m.set_shader_parameter("point_color", _point_colour(side))
@@ -786,6 +790,14 @@ func _group_of(key: String, side: int, look: int, mesh: Mesh) -> Group:
 		g.node.material_override = m
 		_groups[gk] = g
 	return g
+
+
+## Gives the material of a model of `key` the poses of its animal (view/unit_bones.gd).
+static func dress_bones(m: ShaderMaterial, key: String) -> void:
+	var bones := GameData.bones_of(key)
+	if bones != "":
+		m.set_shader_parameter("has_bones", true)
+		m.set_shader_parameter("bone_tex", UnitBones.texture(bones))
 
 
 func _make_mesh(g: Group, mesh: Mesh) -> void:

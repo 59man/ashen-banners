@@ -27,6 +27,9 @@ fist (`with m.swing(hand):`, a sling, a javelin) keeps its own direction whateve
 `elbow=True` has the elbow for its grip. A weapon in both hands, a spear and a flail are built in `with wield(m, hold, ...)`: weapon
 and arms are kinds of their own on the BODY part, and the arms follow the weapon. The grip and the depth of a centaur's trunk go to UV2 and UV3 (x, height; depth, 2 + trunk
 depth, -1 for its horse half, 10 + the shoulder's x for an arm with an elbow), written only for the models that have them.
+Animals have a skeleton (note 75): a builder sets `m.skeleton` (a key of SKELETONS, joints written to data/skeletons.json by `-- --skeletons`; run that after a
+change of a joint, then rebuild its models). `to_bones` cuts the body where it bends and gives every point two bones by its place; legs come from `quad_legs`, a tail
+is built in `with m.tail():`, a snake's body in `with m.creep(path):`, who rides in `with m.at(seat):`. The export writes them to UV4 and UV5 (CUSTOM1 in the game).
 Flames (`with m.flame(base_z):`, used by cult_flame and the candles) also write UV0.y = 1 + the flame's base height in
 metres (0 = not a flame): the shader flickers and lights them whatever part they belong to (they keep their arm).
 
@@ -34,6 +37,7 @@ Adding a troop type: write a short function with the @unit decorator at the bott
 (legs, torso, arm, head, kettle, shield_heater, polearm, bow, horse ...). Add its key to the game's data table.
 """
 import argparse
+import json
 import math
 import os
 import re
@@ -216,18 +220,33 @@ class Model:
         self.trunk = 0.0  # depth of the axis the upper body turns about (y; a centaur's is in front of the horse)
         self.shoulder = 0.0  # x of the shoulder of an arm with an elbow
         self.gl = tuple(self.bm.verts.layers.float.new("grip_" + c) for c in "xyzts")
+        self.skeleton = ""  # a SKELETONS key: an animal's body moves by baked bones (note 75)
+        self.role = AUTO  # what the points made now belong to: the animal's body, who rides it, its tail
+        self.bl = self.bm.verts.layers.int.new("role"), self.bm.verts.layers.float.new("run")
+        self.tl = tuple(self.bm.verts.layers.float.new("bone_" + c) for c in "abuw")
 
     @contextmanager
     def at(self, offset, trunk=False):
         """trunk: what is built inside is an upper body of its own that turns about the vertical through offset (a centaur)."""
-        old = self.off, self.trunk
+        old = self.off, self.trunk, self.role
         self.off = self.off + V(offset)
+        if self.off.z > .4:
+            self.role = MAN
         if trunk:
             self.trunk = self.off.y
         try:
             yield
         finally:
-            self.off, self.trunk = old
+            self.off, self.trunk, self.role = old
+
+    @contextmanager
+    def tail(self):
+        """What is built inside is the tail of a four-legged animal: it goes with the tail bones of its skeleton."""
+        old, self.role = self.role, TAILS
+        try:
+            yield
+        finally:
+            self.role = old
 
     @contextmanager
     def loose(self, kind):
@@ -266,33 +285,14 @@ class Model:
             self.part_id, self.pivot = old
 
     @contextmanager
-    def creep(self, path, turn, sway, ease=.5):
-        """What is built inside is a snake's body along `path` (points from the trunk to the tip): a wave of `turn` metres runs down it with the ground
-        covered (GameData.CREEP) and swings it `sway` metres to each side, from 0 at the trunk to all of it after `ease` metres. Set m.scale first."""
+    def creep(self, path):
+        """What is built inside is a snake's body along `path` (points from the trunk to the tip): the bones of its skeleton lie along it."""
         n0 = len(self.bm.verts)
         with self.part(TAIL, (0, 0, 0)):
             yield
         pts = [V(p) + self.off for p in path]
         for v in list(self.bm.verts)[n0:]:
-            best, run = (1e9, 0.0), 0.0
-            for a, b in zip(pts, pts[1:]):
-                d = b - a
-                t = max(0.0, min(1.0, (v.co - a).dot(d) / d.length_squared))
-                best = min(best, ((a + d * t - v.co).length, run + t * d.length))
-                run += d.length
-            v[self.pl[2]], v[self.pl[1]] = best[1] * self.scale / turn, -sway * min(1.0, best[1] / ease)
-
-    @contextmanager
-    def stride(self, group, hip, foot, step, lift):
-        """What is built inside is one spider's leg from hip to foot: its foot goes `step` metres forward and back and `lift` metres up, the hip stays."""
-        n0 = len(self.bm.verts)
-        with self.part(group, (0, 0, 0)):
-            yield
-        h, d = V(hip) + self.off, V(foot) - V(hip)
-        d.z = 0
-        for v in list(self.bm.verts)[n0:]:
-            w = max(0.0, min(1.0, (v.co - h).dot(d) / d.length_squared))
-            v[self.pl[2]], v[self.pl[1]] = step * w, -lift * w
+            v[self.bl[1]] = run_of(pts, v.co)
 
     @contextmanager
     def hold(self, grip, reach=.2):
@@ -360,6 +360,7 @@ class Model:
         v[self.gl[0]], v[self.gl[1]], v[self.gl[2]] = self.grip or (0, 0, 0)
         v[self.gl[3]], v[self.gl[4]] = self.trunk, self.shoulder
         v[self.pl[3]] = self.gear_tag if self.flame_base is None else 1.0 + self.flame_base
+        v[self.bl[0]] = self.role
         return v
 
     def _mi(self, name):
@@ -450,6 +451,8 @@ class Model:
         bm = self.bm
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         _outward(bm)
+        if self.skeleton:
+            to_bones(self)
         if self.scale != 1.0:
             bmesh.ops.scale(bm, vec=(self.scale,) * 3, verts=bm.verts[:], space=Matrix.Identity(4))
         zmin = min(v.co.z for v in bm.verts)
@@ -472,6 +475,216 @@ class Model:
         ob = bpy.data.objects.new(self.name, me)
         bpy.context.scene.collection.objects.link(ob)
         return ob
+
+
+# ---------------------------------------------------------------- the skeletons of the animals (note 75)
+SNAKE_TURN, TAIL_TURN, SPIDER_STEP = 1.7, 1.8, .40  # GameData.CREEP: snake, tail, a quarter of spider
+AUTO, MAN, TAILS = 0, 1, 2  # Model.role
+SKELETON_FILE = os.path.join(ROOT, "data", "skeletons.json")  # `units.py -- --skeletons` writes it from SKELETONS; view/unit_bones.gd poses them
+SOFT = .05  # metres round a joint in which the skin goes over from one bone to the next
+
+
+def quad(half, fore, hind, spine, neck, seat, tail, up="back"):
+    """A four-legged skeleton; every joint (height, metres forward). fore: hip, knee, fetlock, toe; hind: hip, stifle, hock, fetlock, toe; half: half the
+    width between the legs; spine: back, pelvis, chest; neck: neck, crest, head; seat: where the rider (or a centaur's man half) sits, on the bone `up`."""
+    bones, at, parent = [], [], []
+
+    def add(name, j, x=0.0, on=""):
+        bones.append(name)
+        at.append([x, j[0], j[1]])
+        parent.append(bones.index(on) if on else -1)
+    for name, j, on in zip(("back", "pelvis", "chest", "neck", "crest", "head"), tuple(spine) + tuple(neck), ("", "back", "back", "chest", "neck", "crest")):
+        add(name, j, on=on)
+    add("seat", seat, on=up)
+    for sx, n in ((1, "l"), (-1, "r")):
+        for name, js, on in (("f", fore, "chest"), ("h", hind, "pelvis")):
+            for k, j in enumerate(js):
+                add(name + "abcde"[k] + n, j, sx * half, on if k == 0 else name + "abcde"[k - 1] + n)
+    for k, j in enumerate(tail):
+        add("tail%d" % k, j, on="pelvis" if k == 0 else "tail%d" % (k - 1))
+    return {"kind": "quad", "bones": bones, "at": at, "parent": parent}
+
+
+def chain(path, n, turn, sway, ease, neck=()):
+    """A snake's skeleton: n joints evenly along `path` (points of units.py), a wave of `turn` metres that swings it `sway` metres, all of it after `ease` metres;
+    neck: the joints of a raised neck, from its foot up."""
+    pts = [V(q) for q in path]
+    total = sum((b - a).length for a, b in zip(pts, pts[1:]))
+    at = []
+    for i in range(n):
+        left = total * i / (n - 1)
+        for a, b in zip(pts, pts[1:]):
+            d = (b - a).length
+            if left <= d + 1e-6:
+                break
+            left -= d
+        q = a + (b - a) * min(1.0, left / d)
+        at.append([q.x, q.z, -q.y])
+    out = {"kind": "chain", "bones": ["s%d" % i for i in range(n)], "at": at, "step": total / (n - 1), "turn": turn, "sway": sway, "ease": ease}
+    for k, j in enumerate(neck):
+        out["bones"].append("n%d" % k)
+        out["at"].append([0.0, j[0], j[1]])
+    return out
+
+
+HORSE = dict(half=.17, fore=((1.02, .45), (.57, .50), (.17, .46), (.01, .53)), hind=((1.10, -.72), (.80, -.58), (.53, -.93), (.17, -.84), (.01, -.78)),
+             spine=((1.25, -.10), (1.25, -.42), (1.22, .20)), tail=((1.36, -.95), (1.02, -1.08), (.72, -1.11)))
+
+
+def skeletons():
+    neck_ = ((1.36, .60), (1.66, .84), (1.90, 1.02))
+    return {
+        "horse": quad(neck=neck_, seat=(1.45, 0.0), **HORSE),
+        "centaur": quad(neck=neck_, seat=(1.36, .60), up="chest", **HORSE),
+        "hound": quad(.11, ((.56, .36), (.27, .38), (.08, .36), (.01, .43)), ((.56, -.58), (.40, -.47), (.22, -.76), (.07, -.69), (.01, -.61)),
+                      ((.72, 0), (.72, -.28), (.72, .20)), ((.80, .42), (.90, .60), (.98, .74)), (.90, 0), ((.74, -.66), (.78, -.88), (.86, -1.05))),
+        "cat": quad(.13, ((.64, .38), (.30, .41), (.08, .39), (.02, .48)), ((.64, -.60), (.42, -.45), (.24, -.77), (.07, -.70), (.02, -.60)),
+                    ((.72, 0), (.72, -.30), (.72, .20)), ((.80, .46), (.88, .62), (.95, .76)), (.92, 0), ((.76, -.78), (.68, -.98), (.50, -1.22), (.44, -1.48))),
+        "boar": quad(.15, ((.56, .40), (.29, .42), (.10, .39), (0, .43)), ((.52, -.40), (.37, -.32), (.23, -.52), (.09, -.45), (0, -.41)),
+                     ((.64, 0), (.60, -.25), (.68, .20)), ((.72, .48), (.70, .62), (.66, .78)), (.95, 0), ((.66, -.54), (.64, -.68))),
+        "snake": chain(NAGA, 12, SNAKE_TURN, .22, .5),
+        "tail": chain(TAIL_PATH, 6, TAIL_TURN, .15, .5),
+        "serpent": chain(SERPENT[3:], 15, 2 * SNAKE_TURN, .46, 1.1, neck=((.36, .20), (.66, .40), (.98, .44), (1.24, .58))),
+        "spider": spider_bones(),
+    }
+
+
+def spider_legs():
+    """(side, number, group of the two that take turns, hip, knee, shin, foot) of each leg."""
+    for sx in (L, R):
+        for i, (turn, reach, hy) in enumerate(((-56, 1.42, -.42), (-20, 1.34, -.22), (16, 1.36, -.02), (54, 1.62, .16))):
+            out = V((sx * cos(rad(turn)), sin(rad(turn)), 0))
+            hip = V((sx * .24, hy, 1.06))
+            foot = hip + out * reach
+            foot.z = 0
+            yield sx, i, (i + (sx == R)) % 2, hip, hip + out * reach * .40 + V((0, 0, .50)), hip + out * reach * .80 + V((0, 0, -.12)), foot
+
+
+def spider_bones():
+    bones, at, group = ["chest", "belly", "jaws", "seat"], [[0, 1.11, 0], [0, 1.12, -.29], [0, 1.05, .56], [0, 1.40, .10]], []
+    for sx, i, g, *joints in spider_legs():
+        group.append(g)
+        for k, q in enumerate(joints[:3]):
+            bones.append("leg%d%s%s" % (i, "l" if sx == L else "r", "abc"[k]))
+            at.append([q.x, q.z, -q.y])
+    feet = [[f.x, f.z, -f.y] for *_, f in spider_legs()]
+    return {"kind": "spider", "bones": bones, "at": at, "group": group, "feet": feet, "step": SPIDER_STEP, "lift": .30}
+
+
+def run_of(pts, q):
+    """Metres along the polyline pts to the place nearest to q."""
+    best, run = (1e9, 0.0), 0.0
+    for a, b in zip(pts, pts[1:]):
+        d = b - a
+        t = max(0.0, min(1.0, (q - a).dot(d) / d.length_squared))
+        best = min(best, ((a + d * t - q).length, run + t * d.length))
+        run += d.length
+    return best[1]
+
+
+def smooth(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def cut(bm, faces, co, no):
+    """New edges where the plane goes through `faces`: the skin can only bend where it has points."""
+    faces = [f for f in faces if f.is_valid]
+    geom = {e for f in faces for e in f.edges} | {v for f in faces for v in f.verts} | set(faces)
+    return [g for g in bmesh.ops.bisect_plane(bm, geom=list(geom), dist=1e-4, plane_co=co, plane_no=no)["geom"] if isinstance(g, bmesh.types.BMFace)]
+
+
+def to_bones(m):
+    """Gives every point of an animal its two bones, the share of the second and the share of a blow it takes part in while the legs go on
+    (CUSTOM1 of the game: bone a + 64 x bone b, share, that share or minus 1 minus it for who rides, the model's scale)."""
+    bm, sk = m.bm, SKELETONS[m.skeleton]
+    part, role, run = m.pl[0], m.bl[0], m.bl[1]
+    B = {b: i for i, b in enumerate(sk["bones"])}
+    J = {b: V((a[0], -a[2], a[1])) for b, a in zip(sk["bones"], sk["at"])}  # Blender's axes
+    pid = lambda f: f.verts[0][part] & 15
+    rol = lambda f: f.verts[0][role]
+    if sk["kind"] == "quad":
+        lo, hi = J["pelvis"].y + .25, J["chest"].y - .25
+        body = [f for f in bm.faces if pid(f) == BODY and rol(f) == AUTO]
+        for k in range(7):
+            body = cut(bm, body, (0, lo + (hi - lo) * k / 6, 0), (0, 1, 0))
+        ax = (J["head"] - J["neck"]).normalized()
+        nk = [f for f in bm.faces if pid(f) == MOUNT_NECK]
+        if m.skeleton != "boar":
+            for k in range(6):
+                nk = cut(bm, nk, J["neck"].lerp(J["head"], k / 5.5), ax)
+        tl = [f for f in bm.faces if rol(f) == TAILS]
+        tails = [b for b in sk["bones"] if b.startswith("tail")]
+        for a, b in zip(tails, tails[1:]):
+            for t in (.5, .85, 1.0):
+                tl = cut(bm, tl, J[a].lerp(J[b], t), (J[b] - J[a]).normalized())
+        for first, joints in ((MOUNT_FL, "bc"), (MOUNT_BL, "bcd")):
+            lg = [f for f in bm.faces if pid(f) in (first, first + 1)]
+            for j in joints:
+                z = J["fh"[first == MOUNT_BL] + j + "l"].z
+                for dz in (-SOFT, 0, SOFT):
+                    lg = cut(bm, lg, (0, 0, z + dz), (0, 0, 1))
+        pel, nek = -J["pelvis"].y, -J["neck"].y
+    bm.verts.ensure_lookup_table()
+
+    def between(names, joints, x, soft):
+        """The bone names[i] takes over from the one before it at joints[i]."""
+        for i in range(len(names) - 1, 0, -1):
+            if x > joints[i] - soft:
+                return B[names[i - 1]], B[names[i]], smooth(joints[i] - soft, joints[i] + soft, x)
+        return B[names[0]], B[names[0]], 0.0
+
+    for v in bm.verts:
+        q, p, w, up = v.co, v[part] & 15, None, 0.0
+        fwd = -q.y
+        if sk["kind"] == "quad":
+            up = smooth(pel, nek, fwd)
+            if v[role] == MAN:
+                w, up = (B["seat"], B["seat"], 0.0), -1.0 - smooth(pel, nek, -J["seat"].y)
+            elif MOUNT_FL <= p <= MOUNT_BR:
+                hind = p >= MOUNT_BL
+                n = "l" if p in (MOUNT_FL, MOUNT_BL) else "r"
+                names = [("h" if hind else "f") + c + n for c in ("abcd" if hind else "abc")]
+                w = between(names, [0.0] + [-J[b].z for b in names[1:]], -q.z, SOFT if J[names[0]].z > .8 else SOFT * .6)
+                up = 0.0 if hind else up * max(0.0, min(1.0, q.z / J[names[0]].z))
+            elif v[role] == TAILS:
+                run_ = run_of([J[b] for b in tails], q)
+                at, joints = 0.0, []
+                for a, b in zip(tails, tails[1:]):
+                    joints.append(at)
+                    at += (J[b] - J[a]).length
+                w, up = between(tails, joints + [at], run_, .08), 0.0
+            elif p == MOUNT_NECK:
+                up = 1.0
+                if m.skeleton == "boar":  # one hard lump: skull, jaws and what is lashed to them
+                    w = B["neck"], B["neck"], 0.0
+                else:
+                    h = smooth(-J["head"].y - .22, -J["head"].y - .07, fwd)  # the skull does not bend, whatever hangs on it
+                    t = (q - J["neck"]).dot(ax)
+                    c = smooth(-.12, .12, t - (J["crest"] - J["neck"]).dot(ax))
+                    w = (B["crest"], B["head"], h) if h > 0 and c > .5 or h > .5 else (B["neck"], B["crest"], c)
+                    c0 = smooth(-.14, .10, t)
+                    if h == 0 and c == 0 and c0 < 1:
+                        w = B["chest"], B["neck"], c0
+            else:
+                w = between(["pelvis", "back", "chest"], [-9.0, -J["pelvis"].y + .10, -J["chest"].y - .05], fwd, .20)
+        elif sk["kind"] == "chain":
+            if p == TAIL:
+                f = max(0.0, min(v[run] / sk["step"], sum(b[0] == "s" for b in sk["bones"]) - 1.001))
+                w = int(f), int(f) + 1, f - int(f)
+            elif p == MOUNT_NECK:
+                names = [b for b in sk["bones"] if b[0] == "n"]
+                w = between(["s0"] + names, [-9.0] + [J[b].z for b in names], q.z, .12)
+                up = 1.0
+        elif v[role] == MAN:
+            w, up = (B["seat"], B["seat"], 0.0), -2.0
+        elif p in (SPIDER_A, SPIDER_B):
+            w = int(v[run]), int(v[run]), 0.0
+        else:
+            up = 1.0
+            w = (B["jaws"], B["jaws"], 0.0) if fwd > .56 and q.z < 1.10 else (B["chest"], B["belly"], smooth(.26, .34, -fwd))
+        if w:
+            v[m.tl[0]], v[m.tl[1]], v[m.tl[2]], v[m.tl[3]] = w[0] + 64 * w[1], w[2], up, m.scale
 
 
 # ---------------------------------------------------------------- shared sub-builders: the human body
@@ -900,10 +1113,6 @@ def short_axe(m, g, drawn):
 # ---------------------------------------------------------------- shared sub-builders: horse and rider seat
 BARREL = [  # y, centre z, half width, half height; negative y is the chest (the horse faces -Y)
     (-.72, 1.20, .18, .26), (-.40, 1.15, .27, .33), (0.0, 1.13, .27, .32), (.55, 1.16, .27, .31), (.98, 1.19, .22, .27)]
-# hoof tops: front L/R, hind L/R. Every horse, centaur and hound is modelled standing: a clip adds its swing to the pose, so one modelled
-# in mid-gallop never stands and walks with two legs always stretched out
-STAND = [(.17, -.50, .12), (-.17, -.50, .12), (.17, .88, .12), (-.17, .82, .12)]
-HOUND_STAND = [(.11, -.42, .06), (-.11, -.42, .06), (.11, .70, .06), (-.11, .66, .06)]
 
 HOUND_BODY = [(-.50, .72, .10, .17), (-.30, .72, .16, .25), (.05, .68, .14, .19), (.30, .68, .13, .16), (.55, .70, .14, .21), (.70, .68, .09, .15)]
 HOUND_SPINE = (-.38, -.24, -.10, .04, .18, .32, .46)  # y of the spikes along a hound's back
@@ -935,6 +1144,33 @@ def neck(m):
     return m.part(MOUNT_NECK, NECK_BASE)
 
 
+def quad_legs(m, name, fore, hind, upper, lower, foot, n=6):
+    """The four legs of the skeleton `name`, drawn along its bones: radii at the hip, knee and fetlock, and at the hip, stifle, hock and fetlock;
+    foot(fetlock, toe, front) draws the hoof or paw."""
+    m.skeleton = name
+    sk = SKELETONS[name]
+    at = {b: V((a[0], -a[2], a[1])) for b, a in zip(sk["bones"], sk["at"])}
+    for i in range(4):
+        front, side = i < 2, "lr"[i % 2]
+        js = [at[("f" if front else "h") + c + side] for c in ("abcd" if front else "abcde")]
+        rr = fore if front else hind
+        with m.part(MOUNT_FL + i, js[0]):
+            for k in range(len(js) - 2):
+                m.limb(js[k], js[k + 1], rr[k], rr[k + 1] * (.96 if k else 1.0), lower if k == len(js) - 3 else upper, n=n)
+            foot(js[-2], js[-1], front)
+
+
+def hoof(m, fetlock, toe, mat_):
+    m.limb(fetlock, toe + V((0, .02, .07)), .046, .054, mat_, n=6)
+    m.limb(toe + V((0, .02, .075)), toe + V((0, 0, -.01)), .056, .070, mat_, n=6)
+
+
+def paw(m, fetlock, toe, mat_, claw="bone", r=.04):
+    m.limb(fetlock, toe + V((0, .02, .02)), r, r * 1.05, mat_, n=5)
+    for k in (-1, 0, 1):
+        m.limb(toe + V((k * r * .6, .03, .012)), toe + V((k * r * .8, -.05, -.005)), r * .42, 0, claw, n=3)
+
+
 def horse(m, hide="hide", mane="cloth_dark", poll=(-1.05, 1.88), muzzle=(-1.40, 1.45), barrel_mats=None):
     """Horse body facing -Y, hooves at z = 0."""
     m.loft([ring_xz(y, zc, rx, rz, 6) for y, zc, rx, rz in BARREL], barrel_mats or [hide] * 4)
@@ -958,19 +1194,10 @@ def horse(m, hide="hide", mane="cloth_dark", poll=(-1.05, 1.88), muzzle=(-1.40, 
             return ((nb.y + dn.x * ln * t + up.x * h), (nb.z + dn.y * ln * t + up.y * h))
         poly = [pt(0, .0), pt(.0, .16), pt(.2, .30), pt(.32, .15), pt(.5, .32), pt(.66, .14), pt(.85, .27), pt(.97, .12), pt(.97, .0)]
         m.plate(poly, .06, mane, RZ)
-    # legs: front legs bend forward at the knee, hind legs bend backward at the hock
-    for i, (fx, fy, fz) in enumerate(STAND):
-        front = i < 2
-        hip = V((fx * 1.15, -.45 if front else .78, 1.02 if front else 1.10))
-        foot = V((fx, fy, fz))
-        kn, foot = ik(hip, foot, .47, .47, (0, -1 if front else 1, 0))
-        with m.part(MOUNT_FL + i, hip):
-            m.limb(hip, kn, .105 if front else .12, .065, hide)
-            m.limb(kn, foot, .062, .046, hide)
-            m.limb(foot, foot - V((0, 0, .11)), .05, .06, "mud")
-    # tail
-    m.limb((0, .96, 1.36), (0, 1.10, .90), .05, .09, mane, n=4)
-    m.limb((0, 1.10, .90), (.02, 1.16, .45), .09, 0, mane, n=4)
+    quad_legs(m, "horse", (.105, .064, .046), (.150, .100, .056, .046), hide, hide, lambda f, t, front: hoof(m, f, t, "mud"))
+    with m.tail():
+        m.limb((0, .93, 1.37), (0, 1.09, .92), .05, .09, mane, n=5)
+        m.limb((0, 1.09, .92), (.02, 1.14, .45), .09, 0, mane, n=5)
     return 1.47
 
 
@@ -1714,7 +1941,8 @@ def export_single_surface(ob):
             uv0.data[li].uv = (at["part"].data[vi].value, 1.0 - {FAR: .25, NEAR: .4}.get(fl, fl))
             uv1.data[li].uv = (at["piv_z"].data[vi].value, 1.0 + at["piv_y"].data[vi].value)
     grip = [[d.value for d in at["grip_" + c].data] for c in "xyzts"]
-    if any(any(g) for g in grip):  # only the few models with a sling, a javelin or a centaur's trunk carry these two layers
+    bones = [[d.value for d in at["bone_" + c].data] for c in "abuw"]
+    if any(any(g) for g in grip) or any(bones[3]):  # only the few models with a sling, a javelin, a centaur's trunk or bones carry these two layers
         uv2, uv3 = me.uv_layers.new(name="grip"), me.uv_layers.new(name="trunk")
         half = any(grip[3])  # a centaur: what is not of the man's half must not turn with it
         for q in me.polygons:
@@ -1722,6 +1950,13 @@ def export_single_surface(ob):
                 x, y, z, t, sh = (g[vi] for g in grip)
                 uv2.data[li].uv = (x, 1.0 - z)
                 uv3.data[li].uv = (-y, 1.0 - (10.0 + sh if sh else 2.0 - t if t or not half else -1.0))
+    if any(bones[3]):  # an animal: CUSTOM1 of the game, see to_bones
+        uv4, uv5 = me.uv_layers.new(name="bones"), me.uv_layers.new(name="shares")
+        for q in me.polygons:
+            for li, vi in zip(q.loop_indices, q.vertices):
+                a, b, u, w = (g[vi] for g in bones)
+                uv4.data[li].uv = (a, 1.0 - b)
+                uv5.data[li].uv = (u, 1.0 - w)
     me.materials.clear()
     flat = bpy.data.materials.new("surface")
     me.materials.append(flat)
@@ -2140,26 +2375,21 @@ def ghoul_hound(m):
     m.loft([ring_xz(y, zc, rx, rz, 6) for y, zc, rx, rz in B], ["flesh_dead", "bone", "flesh_dead", "rot", "flesh_dead"])
     rings = [ring_xz(y, zc + .03, rx * 1.16, rz * .95, 8) for y, zc, rx, rz in B[1:5]]
     m.loft(rings, ["team"] * 3)  # the war-coat, over the back and flanks
-    m.limb((0, -.42, .80), (0, -.74, .98), .13, .09, "flesh_dead", n=6, wide=(.9, 1.1))  # neck
-    m.blob((0, -.78, .99), (.085, .11, .09), "bone", n=6)  # skull
-    m.limb((0, -.82, .98), (0, -1.06, .90), .06, .042, "bone", n=4)  # snout
-    m.limb((0, -.86, .90), (0, -1.04, .84), .04, .03, "rot", n=4, wide=(1, .8))  # lower jaw, hanging open
-    for sx in (L, R):
-        m.limb((sx * .035, -1.00, .91), (sx * .035, -1.02, .86), .012, 0, "bone", n=3)  # fangs
-        m.limb((sx * .07, -.76, 1.04), (sx * .12, -.72, 1.19), .035, 0, "flesh_dead", n=3)  # ears
+    with m.part(MOUNT_NECK, (0, -.42, .80)):
+        m.limb((0, -.42, .80), (0, -.74, .98), .13, .09, "flesh_dead", n=6, wide=(.9, 1.1))  # neck
+        m.blob((0, -.78, .99), (.085, .11, .09), "bone", n=6)  # skull
+        m.limb((0, -.82, .98), (0, -1.06, .90), .06, .042, "bone", n=4)  # snout
+        m.limb((0, -.86, .90), (0, -1.04, .84), .04, .03, "rot", n=4, wide=(1, .8))  # lower jaw, hanging open
+        for sx in (L, R):
+            m.limb((sx * .035, -1.00, .91), (sx * .035, -1.02, .86), .012, 0, "bone", n=3)  # fangs
+            m.limb((sx * .07, -.76, 1.04), (sx * .12, -.72, 1.19), .035, 0, "flesh_dead", n=3)  # ears
     for i, y in enumerate(HOUND_SPINE):  # a bone-ribbed spine
         z = hound_back(y)
         m.limb((0, y, z - .03), (0, y + .06, z + .11 + (i % 2) * .06), .03, 0, "bone", n=3)
-    for i, (fx, fy, fz) in enumerate(HOUND_STAND):
-        front = i < 2
-        hip = V((fx * 1.1, -.36 if front else .60, .56))
-        kn, ft = ik(hip, V((fx, fy, fz)), .30, .32, (0, -.6 if front else 1, 0))
-        with m.part(MOUNT_FL + i, hip):
-            m.limb(hip, kn, .065 if front else .075, .042, "flesh_dead")
-            m.limb(kn, ft, .04, .03, "rot")
-            m.limb(ft, ft + V((0, -.07, -.05)), .035, 0, "bone", n=3)  # paw and claws
-    m.limb((0, .66, .74), (0, .98, .80), .04, .025, "bone", n=4)  # bare tail bones
-    m.limb((0, .98, .80), (0, 1.18, .98), .025, 0, "bone", n=4)
+    quad_legs(m, "hound", (.068, .042, .030), (.088, .062, .034, .030), "flesh_dead", "rot", lambda f, t, front: paw(m, f, t, "rot"), n=5)
+    with m.tail():
+        m.limb((0, .66, .74), (0, .92, .79), .04, .028, "bone", n=4)
+        m.limb((0, .92, .79), (0, 1.18, .98), .028, 0, "bone", n=4)
 
 
 @unit("doom_rider", "Doom Rider", "enemy")
@@ -2809,7 +3039,12 @@ def main():
     ap.add_argument("--single-surface", action="store_true")
     ap.add_argument("--variants", type=int, default=1, help="also write variants 1..N-1 as <key>_v<i>_ss.glb (see the docstring)")
     ap.add_argument("--extra-views", action="store_true", help="also render _side and _top pictures per model")
+    ap.add_argument("--skeletons", action="store_true", help="write data/skeletons.json from SKELETONS and stop")
     args = ap.parse_args(argv)
+    if args.skeletons:
+        with open(SKELETON_FILE, "w") as f:
+            f.write("{\n" + ",\n".join('"%s": %s' % (k, json.dumps(json.loads(json.dumps(v), parse_float=lambda x: round(float(x), 4)))) for k, v in SKELETONS.items()) + "\n}\n")
+        return
     keys = [k for k in UNITS if not args.only or k in args.only.split(",")]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _mats.clear()
@@ -2954,16 +3189,10 @@ def centaur_body(m, hide="hide", tail="pelt", barrel_mats=None, ridge=True):
     """Horse body facing -Y without neck or head; a chest blob where the horned man-half grows out (use m.at((0, -.64, .56)))."""
     m.loft([ring_xz(y, zc, rx, rz, 6) for y, zc, rx, rz in BARREL], barrel_mats or [hide] * 4)
     m.blob((0, -.68, 1.25), (.25, .25, .30), hide, n=6)
-    for i, (fx, fy, fz) in enumerate(STAND):
-        front = i < 2
-        hip = V((fx * 1.15, -.45 if front else .78, 1.02 if front else 1.10))
-        kn, foot = ik(hip, V((fx, fy, fz)), .47, .47, (0, -1 if front else 1, 0))
-        with m.part(MOUNT_FL + i, hip):
-            m.limb(hip, kn, .105 if front else .12, .065, hide)
-            m.limb(kn, foot, .062, .046, hide)
-            m.limb(foot, foot - V((0, 0, .11)), .05, .06, "horn")  # hoof
-    m.limb((0, .96, 1.36), (0, 1.12, .92), .05, .09, tail, n=4)
-    m.limb((0, 1.12, .92), (.02, 1.20, .42), .09, 0, tail, n=4)
+    quad_legs(m, "centaur", (.105, .064, .046), (.150, .100, .056, .046), hide, hide, lambda f, t, front: hoof(m, f, t, "horn"))
+    with m.tail():
+        m.limb((0, .93, 1.37), (0, 1.10, .93), .05, .09, tail, n=5)
+        m.limb((0, 1.10, .93), (.02, 1.18, .42), .09, 0, tail, n=5)
     if ridge:  # ragged dorsal ridge of the fur along the back
         m.plate([(-.50, 1.38), (-.42, 1.52), (-.25, 1.44), (-.05, 1.57), (.15, 1.45), (.35, 1.55), (.55, 1.44), (.75, 1.52), (.92, 1.38)],
                 .05, tail, RZ)
@@ -3222,24 +3451,19 @@ def war_hound(m):
     m.loft([ring_xz(y, zc, rx, rz, 6) for y, zc, rx, rz in B], ["pelt", "fur_pale", "fur_pale", "pelt", "pelt"])
     rings = [ring_xz(y, zc + .03, rx * 1.16, rz * .95, 8) for y, zc, rx, rz in B[1:5]]
     m.loft(rings, ["team"] * 3)  # the coat, over the back and flanks
-    m.limb((0, -.42, .80), (0, -.74, .98), .13, .09, "pelt", n=6, wide=(.9, 1.1))  # neck
-    m.blob((0, -.78, .99), (.085, .11, .09), "pelt", n=6)  # skull
-    m.limb((0, -.82, .98), (0, -1.06, .90), .06, .042, "fur_pale", n=4)  # snout
-    m.limb((0, -.86, .90), (0, -1.04, .84), .04, .03, "mud", n=4, wide=(1, .8))  # lower jaw, hanging open
-    for sx in (L, R):
-        m.limb((sx * .035, -1.00, .91), (sx * .035, -1.02, .86), .012, 0, "bone", n=3)  # fangs
-        m.limb((sx * .07, -.76, 1.04), (sx * .12, -.72, 1.19), .035, 0, "pelt", n=3)  # ears
+    with m.part(MOUNT_NECK, (0, -.42, .80)):
+        m.limb((0, -.42, .80), (0, -.74, .98), .13, .09, "pelt", n=6, wide=(.9, 1.1))  # neck
+        m.blob((0, -.78, .99), (.085, .11, .09), "pelt", n=6)  # skull
+        m.limb((0, -.82, .98), (0, -1.06, .90), .06, .042, "fur_pale", n=4)  # snout
+        m.limb((0, -.86, .90), (0, -1.04, .84), .04, .03, "mud", n=4, wide=(1, .8))  # lower jaw, hanging open
+        for sx in (L, R):
+            m.limb((sx * .035, -1.00, .91), (sx * .035, -1.02, .86), .012, 0, "bone", n=3)  # fangs
+            m.limb((sx * .07, -.76, 1.04), (sx * .12, -.72, 1.19), .035, 0, "pelt", n=3)  # ears
     thorns(m, [(0, y, hound_back(y) - .025) for y in HOUND_SPINE], (0, .35, 1), .13, .026, "pelt")  # bristles, rooted in the coat, leaning back
-    for i, (fx, fy, fz) in enumerate(HOUND_STAND):
-        front = i < 2
-        hip = V((fx * 1.1, -.36 if front else .60, .56))
-        kn, ft = ik(hip, V((fx, fy, fz)), .30, .32, (0, -.6 if front else 1, 0))
-        with m.part(MOUNT_FL + i, hip):
-            m.limb(hip, kn, .065 if front else .075, .042, "pelt")
-            m.limb(kn, ft, .04, .03, "pelt")
-            m.limb(ft, ft + V((0, -.07, -.05)), .035, 0, "bone", n=3)  # paw and claws
-    m.limb((0, .66, .74), (0, .98, .80), .04, .025, "pelt", n=4)  # tail
-    m.limb((0, .98, .80), (0, 1.18, .98), .025, 0, "pelt", n=4)
+    quad_legs(m, "hound", (.068, .042, .030), (.088, .062, .034, .030), "pelt", "pelt", lambda f, t, front: paw(m, f, t, "pelt"), n=5)
+    with m.tail():
+        m.limb((0, .66, .74), (0, .92, .79), .04, .028, "pelt", n=4)
+        m.limb((0, .92, .79), (0, 1.18, .98), .028, 0, "pelt", n=4)
 
 
 # ---------------------------------------------------------------- the mangonel (phase 7 Task 14)
@@ -4494,16 +4718,9 @@ def boar(m, neck_y=-.52):
             m.limb((sx * .088, -.86, .735), (sx * .118, -.93, .715), .022, .016, "boar", n=4)  # brow
             m.limb((sx * .10, -.70, .82), (sx * .19, -.64, .98), .058, 0, "boar", n=4, wide=(.5, 1))  # ear
         thorns(m, [(0, y, z) for y, z in ((-.56, .97), (-.66, .92), (-.76, .85))], (0, .5, 1), .16, .028, "boar")
-    for i, (sx, y) in enumerate(((L, -.40), (R, -.40), (L, .40), (R, .40))):
-        front = i < 2
-        hip = V((sx * .15, y, .56 if front else .52))
-        ft = V((sx * .15, y - .02, .07))
-        kn, ft = ik(hip, ft, .27, .26, (0, -.6 if front else 1, 0))
-        with m.part(MOUNT_FL + i, hip):
-            m.limb(hip, kn, .115 if front else .125, .062, "boar", n=6)
-            m.limb(kn, ft, .055, .036, "pelt", n=5)
-            m.limb(ft, ft + V((0, -.035, -.07)), .040, .046, "horn", n=5)  # hoof
-    tube(m, [V((0, .54, .66)), V((0, .68, .64)), V((.02, .74, .48))], .022, .012, "pelt", n=4)
+    quad_legs(m, "boar", (.115, .060, .040), (.130, .085, .048, .040), "boar", "pelt", lambda f, t, front: hoof(m, f, t, "horn"))
+    with m.tail():
+        tube(m, [V((0, .54, .66)), V((0, .68, .64)), V((.02, .74, .48))], .022, .012, "pelt", n=4)
 
 
 @unit("boar_pack", "Boar Pack", "enemy")
@@ -5270,7 +5487,6 @@ PALETTE.update({
     "ape": ("#38332f", 1.0, 0.0),
     "cat": ("#8a6a3a", 0.95, 0.0),
 })
-SNAKE_TURN, TAIL_TURN, SPIDER_STEP = 1.7, 1.8, .40  # GameData.CREEP: snake, tail, a quarter of spider
 
 
 def fine(path, radii, step):
@@ -5324,7 +5540,8 @@ NAGA_R = [.165, .170, .178, .182, .165, .140, .115, .086, .054, .014]
 def naga(m, big=1.0, mats=("scale", "scale", "scale_dark"), ridge="bone", belly="belly", ring_mat=None):
     """From the hips down a snake: it stands on the bend and trails the rest. big: how thick."""
     radii = [r * big for r in NAGA_R]
-    with m.creep(NAGA, SNAKE_TURN, .20):
+    m.skeleton = "snake"
+    with m.creep(NAGA):
         snake_body(m, NAGA, radii, mats, step=.15)
         for (a, ra), (b, rb) in zip(zip(NAGA[:4], radii), zip(NAGA[1:5], radii[1:])):  # the broad plates of the belly, on the front of the bend
             for t in (.0, .34, .67):
@@ -5336,11 +5553,15 @@ def naga(m, big=1.0, mats=("scale", "scale", "scale_dark"), ridge="bone", belly=
                 m.lathe([(radii[i] * 1.16, -.028), (radii[i] * 1.16, .028)], 8, ring_mat, X(NAGA[i], (pi / 2 - .05, 0, 0)))
 
 
+TAIL_PATH = [(0, .06, .90), (0, .20, .80), (0, .40, .56), (0, .62, .36), (0, .88, .28), (0, 1.14, .32)]
+SERPENT = [(0, -.62, 1.30), (0, -.44, .98), (0, -.40, .66), (0, -.26, .38), (0, .10, .27), (0, .70, .27), (0, 1.35, .27), (0, 2.05, .25), (0, 2.75, .21), (0, 3.45, .155), (0, 4.10, .10), (0, 4.70, .05)]
+
+
 def scale_tail(m, z=.90, s=1.0, mats=("scale", "scale_dark")):
     """The tail of those who walk on legs, free of the ground."""
-    path = [(0, .06, z), (0, .20, z - .10), (0, .40, z - .34), (0, .62, z - .54), (0, .88, z - .62), (0, 1.14, z - .58)]
-    path = [(x, .06 + (y - .06) * s, z + (zz - z) * s) for x, y, zz in path]
-    with m.creep(path, TAIL_TURN, .13):
+    path = [(x, .06 + (y - .06) * s, z + (zz - .90) * s) for x, y, zz in TAIL_PATH]
+    m.skeleton = "tail"
+    with m.creep(path):
         snake_body(m, path, [.095 * s, .100 * s, .082 * s, .060 * s, .036 * s, .008], mats, n=6)
         back_ridge(m, path, [.095 * s, .100 * s, .082 * s, .060 * s, .036 * s, .008], .05, "bone", every=.13, start=.12)
 
@@ -5468,19 +5689,21 @@ def spider(m, size=1.0, shell="chitin", mark="team", hair="chitin_red"):
         for x, z, r in ((.045, 1.150, .030), (.105, 1.165, .022), (.060, 1.205, .017), (.135, 1.120, .015)):
             m.blob((sx * x, -.615 + abs(x) * .35, z), r, "venom", n=6)
         tube(m, [V((sx * .15, -.54, 1.02)), V((sx * .24, -.80, 1.08)), V((sx * .20, -.98, .84))], .034, .016, hair, n=5)  # feelers
-        for i, (turn, reach, hy) in enumerate(((-56, 1.42, -.42), (-20, 1.34, -.22), (16, 1.36, -.02), (54, 1.62, .16))):
-            a = rad(turn)
-            out = V((sx * cos(a), sin(a), 0))
-            hip = V((sx * .24, hy, 1.06))
-            knee, shin, foot = hip + out * reach * .40 + V((0, 0, .50)), hip + out * reach * .80 + V((0, 0, -.12)), hip + out * reach
-            foot.z = 0
-            with m.stride(SPIDER_A if (i + (sx == R)) % 2 == 0 else SPIDER_B, hip, foot, SPIDER_STEP, .30):
-                m.blob(hip, (.085, .085, .075), shell, n=6)
-                m.limb(hip, knee, .070, .056, shell, n=6)
-                m.blob(knee, .064, hair, n=6)
-                m.limb(knee, shin, .056, .036, shell, n=6)
-                m.limb(knee.lerp(shin, .30), knee.lerp(shin, .42), .060, .056, hair, n=6)
-                m.limb(shin, foot, .036, .010, hair, n=5)
+    m.skeleton = "spider"
+    for k, (sx, i, group, hip, knee, shin, foot) in enumerate(spider_legs()):
+        for j, (a, b, r0, r1, mat_) in enumerate(((hip, knee, .070, .056, shell), (knee, shin, .056, .036, shell), (shin, foot, .036, .010, hair))):
+            n0 = len(m.bm.verts)
+            with m.part(SPIDER_A + group, hip):
+                m.limb(a, b, r0, r1, mat_, n=6)
+                if j == 0:
+                    m.blob(hip, (.085, .085, .075), shell, n=6)
+                if j == 1:
+                    m.blob(knee, .064, hair, n=6)
+                    m.limb(knee.lerp(shin, .30), knee.lerp(shin, .42), .060, .056, hair, n=6)
+                if j == 2:
+                    m.blob(shin, .037, hair, n=5)
+            for v in list(m.bm.verts)[n0:]:
+                v[m.bl[1]] = 4 + 3 * k + j  # its bone, see spider_bones
 
 
 @unit("spider_rider", "Spider Rider", "player")
@@ -5507,7 +5730,8 @@ def spider_rider(m):
 @unit("great_serpent", "Great Serpent", "player")
 def great_serpent(m):
     # a snake as long as four men: it carries its head man-high on a raised neck, the rest runs in waves behind it
-    path = [(0, -.62, 1.30), (0, -.44, .98), (0, -.40, .66), (0, -.26, .38), (0, .10, .27), (0, .70, .27), (0, 1.35, .27), (0, 2.05, .25), (0, 2.75, .21), (0, 3.45, .155), (0, 4.10, .10), (0, 4.70, .05)]
+    path = SERPENT
+    m.skeleton = "serpent"
     radii = [.150, .185, .225, .265, .290, .300, .295, .270, .225, .165, .100, .018]
     mats = ("scale", "scale", "scale_dark", "chitin_red", "scale_dark")
     neck_, rn = path[:4], radii[:4]
@@ -5521,7 +5745,7 @@ def great_serpent(m):
         with m.at((0, -.70, 0)):
             snake_head(m, 1.42, 2.15, hood_=.92, crest="bone")
         m.lathe([(.205, -.05), (.215, .05)], 9, "team", X((0, -.435, .92), (.35, 0, 0)))  # the band of its keepers
-    with m.creep(path[3:], 2 * SNAKE_TURN, .42, ease=1.1):
+    with m.creep(path[3:]):
         snake_body(m, path[2:], radii[2:], mats, n=9, step=.27)
         back_ridge(m, path[3:], radii[3:], .17, "bone", every=.24, start=.15, until=4.4)
 
@@ -5716,29 +5940,20 @@ def hunting_cat(m):
                 y, t = y0 + (y1 - y0) * (k + .5) / 4, .35 + .42 * (k % 2) + .1 * i
                 rx, rz, zc = .172, .195, .71
                 m.blob((sx * cos(t) * rx * .80, y, zc + sin(t) * rz * .80), (.036, .044, .036), "ape", n=6)
-    m.limb((0, -.46, .80), (0, -.72, .93), .135, .110, "cat", n=7)
-    m.lathe([(.142, -.035), (.138, .035)], 8, "team", X((0, -.60, .865), (1.12, 0, 0)))
-    m.blob((0, -.82, .97), (.115, .130, .110), "cat", n=7)  # skull
-    m.limb((0, -.88, .945), (0, -1.02, .915), .078, .056, "belly", n=6)  # muzzle
-    m.limb((0, -.86, .885), (0, -1.00, .840), .050, .036, "blood", n=5, wide=(1.2, .7))  # jaw, open
-    m.blob((0, -1.025, .940), (.024, .016, .016), "hair", n=5)
-    for sx in (L, R):
-        m.limb((sx * .034, -1.00, .895), (sx * .032, -1.00, .815), .013, 0, "bone", n=4)
-        m.limb((sx * .070, -.80, 1.045), (sx * .100, -.78, 1.125), .038, .012, "cat", n=5)
-        m.blob((sx * .052, -.925, .995), (.018, .014, .015), "venom", n=5)
-    stand = [(.13, -.42, .06), (-.13, -.42, .06), (.13, .72, .06), (-.13, .68, .06)]
-    for i, (fx, fy, fz) in enumerate(stand):
-        front = i < 2
-        hip = V((fx * 1.05, -.38 if front else .60, .64))
-        kn, ft = ik(hip, V((fx, fy, fz)), .31, .32, (0, -.5 if front else -1, 0))
-        with m.part(MOUNT_FL + i, hip):
-            m.limb(hip, kn, .088 if front else .105, .058, "cat", n=6)
-            m.limb(kn, ft, .056, .044, "cat", n=6)
-            m.blob(ft + V((0, -.035, -.015)), (.058, .078, .042), "belly", n=6)
-            for k in (-1, 0, 1):
-                m.limb(ft + V((k * .028, -.095, -.015)), ft + V((k * .032, -.145, -.045)), .010, 0, "bone", n=3)
+    with m.part(MOUNT_NECK, (0, -.46, .80)):
+        m.limb((0, -.46, .80), (0, -.72, .93), .135, .110, "cat", n=7)
+        m.lathe([(.142, -.035), (.138, .035)], 8, "team", X((0, -.60, .865), (1.12, 0, 0)))
+        m.blob((0, -.82, .97), (.115, .130, .110), "cat", n=7)  # skull
+        m.limb((0, -.88, .945), (0, -1.02, .915), .078, .056, "belly", n=6)  # muzzle
+        m.limb((0, -.86, .885), (0, -1.00, .840), .050, .036, "blood", n=5, wide=(1.2, .7))  # jaw, open
+        m.blob((0, -1.025, .940), (.024, .016, .016), "hair", n=5)
+        for sx in (L, R):
+            m.limb((sx * .034, -1.00, .895), (sx * .032, -1.00, .815), .013, 0, "bone", n=4)
+            m.limb((sx * .070, -.80, 1.045), (sx * .100, -.78, 1.125), .038, .012, "cat", n=5)
+            m.blob((sx * .052, -.925, .995), (.018, .014, .015), "venom", n=5)
+    quad_legs(m, "cat", (.090, .058, .044), (.115, .080, .048, .044), "cat", "cat", lambda f, t, front: paw(m, f, t, "belly", r=.050))
     tail = [(0, .78, .76), (0, .98, .68), (0, 1.22, .50), (0, 1.48, .44), (0, 1.72, .56), (0, 1.84, .70)]
-    with m.creep(tail, TAIL_TURN, .14):
+    with m.tail():
         snake_body(m, tail, [.050, .046, .040, .036, .034, .026], ("cat", "cat", "ape"), n=6, step=.10)
 
 
@@ -6004,6 +6219,8 @@ def beast_caller(m):
         m.limb((sx * .080, .04, 1.77), (sx * .115, .05, 1.88), .040, .010, "cat", n=5)
         m.limb((sx * .055, -.065, 1.745), (sx * .058, -.095, 1.685), .012, 0, "bone", n=4)
 
+
+SKELETONS = skeletons()
 
 if __name__ == "__main__":
     main()

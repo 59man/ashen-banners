@@ -132,7 +132,7 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 73. More varied land on the generated map: jungle, deep forest, mountains, plains. Together with 68 and 70: built 2026-12-26, numbers in `docs/decisions.md`, "The land".
 - [x] 74 (built 2026-12-26). Dead bodies stay on the battlefield. Before 71, whose people eat them.
 - [x] 71 (built 2026-12-26). New faction: the cannibal snake people of the jungle, with spider riders. `docs/decisions.md` "The Coiled Throne".
-- [ ] 75 (his choice 2026-12-27: B, real skeletons for all animals; branch `bones-75`). Baked skeletons for animals: first a test with one horse and one snake, he chooses from the result. **Last of all, after 71 (owner, 2026-12-26).** The snakes and spiders of 71 are built with stiff parts and a wave in the shader until then.
+- [x] 75 (built 2026-12-27; his choice B). Real skeletons for all animals: horses, centaurs, hounds, the cat, boars, spiders, snakes and tails. Numbers in `docs/decisions.md`, how it works in `docs/code-map.md`.
 - [ ] 127. A plate for running beside the order plates: the selected regiments run or walk (today only F12 and a double right click). After 75.
 - [ ] 128. The sword pointer over an enemy hero, and the click on him orders the attack (a hero has no regiment, so both skip him). After 127.
 - [ ] 129. The range in metres in every description of a unit that shoots, casts or throws, under the name "Range". After 128.

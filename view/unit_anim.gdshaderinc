@@ -17,8 +17,17 @@
 // whole numbers up to there. code = clip + 64 x the other clip's time in 32nds; blend = other clip + 64 x k. k 0 to 14: the
 // other clip fades out (k / 14 is its share); k 15: the other clip is a gait and moves the legs, while the first moves the
 // rest. roll = a wheel's turn, 0 to 1: the WHEEL part turns by it about its hub. The same number, the ground covered, moves what creeps
-// (note 71, GameData.CREEP), so it never skates and no clip is needed: a snake's body (part 12, UV2 = turns of the wave from the trunk to
-// here, metres it swings to the side) and a spider's legs (13 and 14, two groups of four; UV2 = metres forward and up at this point).
+// (note 71, GameData.CREEP): a snake's body and tail (part 12) and a spider's legs (13 and 14).
+// An animal's body moves by baked bones (note 75, view/unit_bones.gd). CUSTOM1, only its models have it: x = bone + 64 x the next bone, y = the share of
+// the next one, z = how much a point takes part in a blow while the legs go on (minus 1 minus it: who rides, moved by his own clip first and then with
+// the seat, bone x), w = the model's scale (0 = no bones). bone_tex: 3 texels a frame, BONES rows a clip.
+uniform sampler2D bone_tex : filter_nearest, repeat_disable;
+uniform bool has_bones = false; // a mesh without CUSTOM1 reads (0, 0, 0, 1) there, so w alone does not tell
+uniform int bone_idle = 11; // the row of the mounts' idle clip; the winners' mounts have another (UnitBones.CHEER)
+const int BONES = 32;
+const int IDLE_CLIP = 11;
+const int CREEP_CLIP = 0;
+const int LIMP_CLIP = 1;
 uniform sampler2D clip_tex : filter_nearest, repeat_disable;
 uniform int clip_page = 0; // GameData.clip_page: added to the 6-bit clip ids of this model's rig
 const int CLIP_ROWS = 25;
@@ -39,7 +48,6 @@ const int SPARE_ROW = 22;
 const float CLIP_FRAMES = 32.0;
 const int WHEEL_PART = 11;
 const int TAIL_PART = 12;
-const int SPIDER_PART = 13;
 
 // Turns p (and its normal n) about the X axis through (y = py, z = pz) by a radians; a > 0 tips the top towards +Z.
 void turn_x(inout vec3 p, inout vec3 n, float py, float pz, float a) {
@@ -96,20 +104,35 @@ vec4 clip_at(int id, int row, float u) {
 	return mix(texelFetch(clip_tex, ivec2(k, y), 0), texelFetch(clip_tex, ivec2(k + 1, y), 0), f - float(k));
 }
 
-// upright: 1 for who stands, 0 for who lies on his side: a dead snake's body lies flat, a dead spider draws its legs in.
-void creep(inout vec3 p, int part, vec2 pivot, float roll, float upright) {
-	if (part == TAIL_PART) {
-		p.x += pivot.y * upright * sin(6.2831853 * (pivot.x - roll));
+// Adds the move of `bone` at u = 0 to 1 along clip `id`, by `share`, to the rows m of a 3 x 4 matrix.
+void add_bone(inout mat4 m, int bone, int id, float u, float share) {
+	if (share <= 0.0) {
 		return;
 	}
-	float q = fract(roll + (part == SPIDER_PART ? 0.0 : 0.5));
-	bool air = q < 0.5;
-	p.z += pivot.x * upright * (air ? smoothstep(0.0, 0.5, q) * 2.0 - 1.0 : 3.0 - 4.0 * q); // on the ground it goes back as fast as the body goes on
-	p.y += pivot.y * upright * (air ? sin(6.2831853 * q) : 0.0);
-	p.x *= mix(0.45, 1.0, upright);
+	float f = u * CLIP_FRAMES;
+	int k = min(int(f), int(CLIP_FRAMES) - 1);
+	int y = (id == IDLE_CLIP ? bone_idle : id) * BONES + bone;
+	float t = f - float(k);
+	for (int i = 0; i < 3; i++) {
+		m[i] += mix(texelFetch(bone_tex, ivec2(k * 3 + i, y), 0), texelFetch(bone_tex, ivec2(k * 3 + 3 + i, y), 0), t) * share;
+	}
 }
 
-void unit_anim(inout vec3 p, inout vec3 n, vec2 part_tag, vec2 pivot, vec4 grip, float code, float blend, float t, float roll, float upright) {
+// Moves p and n with the bones of `tag` (CUSTOM1) in clip `id` at u, mixed by `share` with clip `other` at other_u.
+void skin(inout vec3 p, inout vec3 n, vec4 tag, int id, float u, int other, float other_u, float share) {
+	int two = int(tag.x + 0.5);
+	mat4 m = mat4(0.0);
+	add_bone(m, two & 63, id, u, (1.0 - tag.y) * (1.0 - share));
+	add_bone(m, two >> 6, id, u, tag.y * (1.0 - share));
+	add_bone(m, two & 63, other, other_u, (1.0 - tag.y) * share);
+	add_bone(m, two >> 6, other, other_u, tag.y * share);
+	vec4 q = vec4(p / tag.w, 1.0);
+	p = vec3(dot(m[0], q), dot(m[1], q), dot(m[2], q)) * tag.w;
+	n = normalize(vec3(dot(m[0].xyz, n), dot(m[1].xyz, n), dot(m[2].xyz, n)));
+}
+
+void unit_anim(inout vec3 p, inout vec3 n, vec2 part_tag, vec2 pivot, vec4 grip, vec4 tag, float code, float blend, float t, float roll, float upright) {
+	tag.w = has_bones ? tag.w : 0.0;
 	int c = int(code + 0.5);
 	int id = c & 63;
 	if (id == 0) {
@@ -125,14 +148,22 @@ void unit_anim(inout vec3 p, inout vec3 n, vec2 part_tag, vec2 pivot, vec4 grip,
 	int kind = part >> 4;
 	part &= 15;
 	bool creeps = part >= TAIL_PART;
-	if (creeps) {
-		creep(p, part, pivot, roll, upright);
+	if (creeps && tag.w > 0.0) { // upright: 1 for who stands, 0 for who lies on his side, slack, a spider's legs drawn in
+		skin(p, n, tag, CREEP_CLIP, fract(roll), LIMP_CLIP, 0.0, 1.0 - upright);
 	}
 	if (part == WHEEL_PART) {
 		turn_x(p, n, pivot.x, pivot.y, 6.2831853 * roll);
 	}
 	vec4 info = texelFetch(clip_tex, ivec2(0, id * CLIP_ROWS), 0);
 	float u = info.y > 0.5 ? fract(t / info.x) : clamp(t / info.x, 0.0, 1.0);
+	bool boned = tag.w > 0.0 && !creeps;
+	bool rides = boned && tag.z < -0.5;
+	// under a blow on the move (k 15) the gait has the legs, the blow the head, and the trunk goes over from one to the other
+	float old = other > 0 && k > 0 ? (k == 15 ? 1.0 - (rides ? -1.0 - tag.z : tag.z) : float(k) / 14.0) : 0.0;
+	if (boned && !rides) {
+		skin(p, n, tag, id, u, other, other_u, old);
+		return;
+	}
 	bool leg = creeps || part == 1 || part == 2 || (part >= 5 && part <= 8);
 	bool limb = part > 0 && part < WHEEL_PART;
 	vec4 w = limb ? clip_at(id, part, u) : vec4(0.0);
@@ -234,6 +265,10 @@ void unit_anim(inout vec3 p, inout vec3 n, vec2 part_tag, vec2 pivot, vec4 grip,
 	if (hung) {
 		p += away;
 		n = away_n;
+	}
+	if (rides) { // the back under him carries, tips and lifts him
+		skin(p, n, tag, id, u, other, other_u, old);
+		return;
 	}
 	turn_x(p, n, 0.0, 0.0, radians(body.x) * (creeps ? clamp(p.y / max(info.z, 0.1), 0.0, 1.0) : 1.0)); // the trunk leans, what lies on the ground stays there
 	p.y += part == TAIL_PART ? body.w * clamp(p.y / max(info.z, 0.1), 0.0, 1.0) : part > TAIL_PART ? 0.0 : body.w;

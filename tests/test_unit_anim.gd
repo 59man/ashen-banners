@@ -240,8 +240,8 @@ func test_mounts_have_mount_legs_and_a_rig_with_gaits() -> void:
 		var ids: Dictionary = parts \
 				._parts_of(GameData.model_path(GameData.model_of(k) + "_ss")) \
 				.ids
-		var creep: String = GameData.UNITS[k].get("creep", "")
-		for p: int in { spider = [13, 14], serpent = [12] }.get(creep, [5, 6, 7, 8]): # a spider steps, a snake winds (note 71)
+		var bones := GameData.bones_of(k)
+		for p: int in { spider = [13, 14], serpent = [12] }.get(bones, [5, 6, 7, 8]): # a spider steps, a snake winds (note 71)
 			T.ok(ids.has(p), "%s (%s) has the mount leg %d" % [k, rig, p])
 		if rig == "beast":
 			T.ok(not ids.has(3) and not ids.has(4), k + " has no rider's arms")

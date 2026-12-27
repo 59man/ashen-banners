@@ -37,8 +37,8 @@ const EXACT := {
 	"brood_chief": [3, 4, 5, 6, 7, 8],
 	"grand_lancer": [1, 2, 3, 4, 5, 6, 7, 8, 9], # a hero on a horse with a neck
 	# riderless beasts: four legs only (the charger is a horse with a neck and no rider)
-	"ghoul_hound": [5, 6, 7, 8],
-	"war_hound": [5, 6, 7, 8],
+	"ghoul_hound": [5, 6, 7, 8, 9],
+	"war_hound": [5, 6, 7, 8, 9],
 	"boar_pack": [5, 6, 7, 8, 9], # a boar gores with its head
 	"tusk_ram": [5, 6, 7, 8, 9], # the log hangs from the head
 	"charger": [5, 6, 7, 8, 9],
@@ -72,7 +72,7 @@ const EXACT := {
 	"brood_matron": [1, 2, 3, 13, 14],
 	"spider_rider": [1, 2, 3, 13, 14],
 	"brood_rider": [1, 2, 3, 4, 13, 14],
-	"hunting_cat": [5, 6, 7, 8, 12],
+	"hunting_cat": [5, 6, 7, 8, 9],
 	"great_serpent": [9, 12],
 	"ape_ram": [1, 2, 3, 4],
 	"idol_thrower": [1, 2, 3, 10],

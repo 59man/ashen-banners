@@ -7,6 +7,7 @@ extends SceneTree
 ## the camera looks at its ring (a spell's ring shows 0.6 s, BattleView._show_spell).
 ## --live=S: after the rest, S more seconds with the view drawing a frame every step (missiles fly, dust and blood play; phase 10).
 ## --bodies: with --live=S, the camera goes where most men have fallen (owner note 74).
+## --troop=<key>: at the end the camera looks at the living man of that type with the most of them round him.
 ## --raise: the same for the first raise event (phase 8 Part 2; BattleView._show_raise draws a short green-grey ring there).
 ## --ground (field preset): the terrain a campaign field battle on that ground gets (CampaignData.GROUND); use --distance=140 for the widest view.
 ## --all-buildings (a siege preset, after --size and --style): every building that holds a place stands, one on each place.
@@ -52,6 +53,7 @@ func _initialize() -> void:
 	var mangonels := 0
 	var rocks := 0
 	var bodies := false # --bodies: the whole of --live is played but only its end drawn, and the camera looks where most fell
+	var troop := ""
 	var volley_wait := false # --volley: step on until the first Ribauldequin fires, --live=S later is the picture
 	var volley_by := "" # --volley=musketeer: until the first shot of this troop
 	var rock_wait := false # phase 8 Part 3: step on until the first rock event and look at its dust burst
@@ -72,6 +74,8 @@ func _initialize() -> void:
 			raise_wait = true
 		elif a.begins_with("--weather="):
 			weather = a.get_slice("=", 1)
+		elif a.begins_with("--troop="):
+			troop = a.get_slice("=", 1)
 		elif a == "--bodies":
 			bodies = true
 		elif a.begins_with("--live="):
@@ -300,6 +304,16 @@ func _initialize() -> void:
 				focus = u.pos
 		rig.focus = focus
 		print("BODIES ", view.renderer.body_count(), " fallen=", fell.size(), " here=", most)
+	if troop != "":
+		var men := sim.units.filter(func(u: SimUnit) -> bool: return u.key == troop and not u.dead)
+		var near := 0
+		for u: SimUnit in men:
+			var round_him := men.filter(func(o: SimUnit) -> bool: return o.pos.distance_to(u.pos) < 6.0).size()
+			if round_him > near:
+				near = round_him
+				focus = u.pos
+		rig.focus = focus
+		print("TROOP ", troop, " alive=", men.size(), " speed=", men.map(func(u: SimUnit) -> float: return u.speed).max())
 	if live > 0.0 and focus == Vector2.INF: # look where the newest arrows came down
 		for m in view.missiles._queue:
 			if m.stuck:

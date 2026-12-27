@@ -17,7 +17,7 @@ class_name GameData
 ## missile = a MISSILES key: what the troop shoots, drawn flying from the shooter to the target (view/missiles.gd; every rng troop, the centaurs, the shooting engines and the tower have one; mages, heroes and rams none).
 ## ammo = a shooter's shots in a battle (absent = no limit; a siege's defenders have none); at 0 its reach is min_reach and it fights as a melee man (audit PLAY-07).
 ## feeds = the share of its full health a body gives it back when it eats one (FEAST_*, BattleSim._feast); sure_foot = no ground slows it; inflicts = the EFFECTS key its hit leaves; hunts = the classes it shoots first;
-## remains = { key, count }: what rises where it falls. creep = how its body moves in the picture ("snake", "tail", "serpent", "spider"; view/unit_renderer.gd). captives (cost) = captives a man costs its faction (Campaign.store_price).
+## remains = { key, count }: what rises where it falls. skeleton = the one of its animal half (data/skeletons.json, view/unit_bones.gd; a rider's is a horse unless it says otherwise). captives (cost) = captives a man costs its faction (Campaign.store_price).
 ## kite = a mounted shooter rides away from a foe closer than this x its reach while its band has Charge (BattleSim._update).
 ## Hero types (cls "hero", phase D Part 2): a faction's `heroes` list names them, the first its `hero`. Each adds `start`
 ## (an effect, the type's own strength: the same kinds the skills and items use, `Heroes.effect`) and `skill_weights`
@@ -181,6 +181,7 @@ const UNITS := {
 		radius = 0.65,
 	},
 	"brood_chief": {
+		skeleton = "centaur",
 		attack_clip = "thrust", # a long spear
 		name = "Brood Chief",
 		rig = "rider", # a centaur model: mount legs, no human legs
@@ -608,6 +609,7 @@ const UNITS := {
 		breaks = "crumble", # the Dead do not run (MORALE.crumble_rate)
 	},
 	"charger": {
+		skeleton = "horse",
 		name = "Charger",
 		rig = "beast",
 		icon = "bonehorse_bare",
@@ -855,6 +857,7 @@ const UNITS := {
 		breaks = "crumble", # the Dead do not run (MORALE.crumble_rate)
 	},
 	"ghoul_hound": { # the cav line's fast choice: a Dead hound (no tier above it)
+		skeleton = "hound",
 		name = "Ghoul Hound",
 		rig = "beast",
 		icon = "bonehorse_hound",
@@ -1783,6 +1786,7 @@ const UNITS := {
 		batch = 1,
 	},
 	"centaur": {
+		skeleton = "centaur",
 		blow = "axe",
 		side_arm = true,
 		name = "Centaur Skirmisher",
@@ -1812,6 +1816,7 @@ const UNITS := {
 		morale = 40.0,
 	},
 	"centaur_lancer": {
+		skeleton = "centaur",
 		name = "Centaur Lancer",
 		attack_clip = "thrust",
 		icon = "centaur_lance",
@@ -1834,6 +1839,7 @@ const UNITS := {
 		next = ["stampede_lord"],
 	},
 	"centaur_bow": {
+		skeleton = "centaur",
 		blow = "axe",
 		side_arm = true,
 		name = "Centaur Bowman",
@@ -1859,6 +1865,7 @@ const UNITS := {
 		morale = 45.0,
 	},
 	"stampede_lord": {
+		skeleton = "centaur",
 		blow = "club",
 		name = "Stampede Lord",
 		icon = "centaur_banner",
@@ -1880,6 +1887,7 @@ const UNITS := {
 		morale = 60.0,
 	},
 	"war_hound": {
+		skeleton = "hound",
 		name = "War-Hound",
 		rig = "beast",
 		icon = "hound_war",
@@ -1997,6 +2005,7 @@ const UNITS := {
 		morale = 42.0,
 	},
 	"boar_pack": { # owner note 69: a charge like a rider's, weak blows after it
+		skeleton = "boar",
 		blow = "claw",
 		name = "Boar Pack",
 		rig = "beast",
@@ -2019,6 +2028,7 @@ const UNITS := {
 		morale = 42.0,
 	},
 	"tusk_ram": { # owner note 69: a huge boar with a beam on its tusks; an engine to every rule, a beast to look at
+		skeleton = "boar",
 		name = "Tusk Ram",
 		rig = "beast",
 		icon = "engine_tusk",
@@ -2508,7 +2518,7 @@ const UNITS := {
 		faction = "throne",
 		cls = "hero",
 		attack_clip = "cleave",
-		creep = "snake",
+		skeleton = "snake",
 		feeds = 0.06,
 		abilities = ["blood_frenzy"],
 		start = { hero_dmg = 0.15 },
@@ -2527,7 +2537,7 @@ const UNITS := {
 		cls = "hero",
 		rig = "rider",
 		attack_clip = "thrust",
-		creep = "spider",
+		skeleton = "spider",
 		sure_foot = true,
 		feeds = 0.06,
 		abilities = ["great_web"],
@@ -2546,7 +2556,7 @@ const UNITS := {
 		faction = "throne",
 		cls = "hero",
 		blow = "club",
-		creep = "snake",
+		skeleton = "snake",
 		feeds = 0.06,
 		abilities = ["venom_cloud"],
 		start = { spell_power = 0.2 },
@@ -2565,7 +2575,7 @@ const UNITS := {
 		cls = "hero",
 		blow = "axe",
 		attack_clip = "chop",
-		creep = "tail",
+		skeleton = "tail",
 		feeds = 0.06,
 		abilities = ["call_the_hunt"],
 		start = { army_speed = 0.08 },
@@ -2585,7 +2595,7 @@ const UNITS := {
 		cls = "inf",
 		sub = "levy",
 		tier = 1,
-		creep = "tail",
+		skeleton = "tail",
 		feeds = 0.25,
 		hp = 72.0,
 		dmg = 11.0,
@@ -2609,7 +2619,7 @@ const UNITS := {
 		forms = ["wall", "spears"],
 		sub = "spear",
 		tier = 2,
-		creep = "tail",
+		skeleton = "tail",
 		brace = true,
 		shield = true,
 		vs = { cav = 1.35 },
@@ -2635,7 +2645,7 @@ const UNITS := {
 		cls = "inf",
 		sub = "shock",
 		tier = 2,
-		creep = "tail",
+		skeleton = "tail",
 		vs = { inf = 1.2 },
 		feeds = 0.45,
 		hp = 92.0,
@@ -2658,7 +2668,7 @@ const UNITS := {
 		cls = "inf",
 		sub = "heavy",
 		tier = 3,
-		creep = "snake",
+		skeleton = "snake",
 		regiment = 40,
 		vs = { inf = 1.2 },
 		cleave = 2,
@@ -2686,7 +2696,7 @@ const UNITS := {
 		cls = "rng",
 		sub = "javelin",
 		tier = 1,
-		creep = "tail",
+		skeleton = "tail",
 		inflicts = "poisoned",
 		feeds = 0.3,
 		hp = 42.0,
@@ -2715,7 +2725,7 @@ const UNITS := {
 		cls = "rng",
 		sub = "bow",
 		tier = 2,
-		creep = "tail",
+		skeleton = "tail",
 		inflicts = "poisoned",
 		feeds = 0.3,
 		hp = 82.0,
@@ -2743,7 +2753,7 @@ const UNITS := {
 		cls = "rng",
 		sub = "bow",
 		tier = 3,
-		creep = "snake",
+		skeleton = "snake",
 		regiment = 40,
 		arc = true,
 		feeds = 0.25,
@@ -2767,7 +2777,7 @@ const UNITS := {
 		cls = "cav",
 		sub = "spider",
 		tier = 1,
-		creep = "spider",
+		skeleton = "spider",
 		attack_clip = "thrust",
 		sure_foot = true,
 		inflicts = "poisoned",
@@ -2795,7 +2805,7 @@ const UNITS := {
 		cls = "cav",
 		sub = "spider",
 		tier = 2,
-		creep = "spider",
+		skeleton = "spider",
 		sure_foot = true,
 		missile = "web",
 		inflicts = "webbed",
@@ -2823,7 +2833,7 @@ const UNITS := {
 		cls = "cav",
 		sub = "pack",
 		tier = 1,
-		creep = "tail",
+		skeleton = "cat",
 		vs = { rng = 1.52, mage = 1.52 },
 		feeds = 0.3,
 		hp = 55.0,
@@ -2848,7 +2858,7 @@ const UNITS := {
 		giant = true,
 		cls = "inf",
 		sub = "monster",
-		creep = "serpent",
+		skeleton = "serpent",
 		no_climb = true,
 		sure_foot = true,
 		inflicts = "poisoned",
@@ -2909,7 +2919,7 @@ const UNITS := {
 		cls = "mage",
 		sub = "healer",
 		tier = 1,
-		creep = "tail",
+		skeleton = "tail",
 		spell = "blood_gift",
 		hp = 40.0,
 		dmg = 36.0,
@@ -2932,7 +2942,7 @@ const UNITS := {
 		cls = "mage",
 		sub = "curse",
 		tier = 1,
-		creep = "snake",
+		skeleton = "snake",
 		spell = "evil_dream",
 		hp = 42.0,
 		dmg = 200.0,
@@ -3777,7 +3787,7 @@ const ANIM := {
 		},
 	},
 	mount_walk = {
-		id = 12, rig = "mount", length = 1.0, loop = true, stride = 3.2, lean = 1.0, bob = [0.03, 2.0, 0.0],
+		id = 12, rig = "mount", length = 1.0, loop = true, stride = 1.9, lean = 1.0, bob = [0.03, 2.0, 0.0],
 		swings = { mount_fl = [24.0, 0.0], mount_bl = [24.0, 0.25], mount_fr = [24.0, 0.5], mount_br = [24.0, 0.75], neck = [5.0, 0.1, 2.0] },
 		keys = {
 			mount_fl = [[0.6], [0.88, 0, 0, 0, 50]], mount_bl = [[0.35], [0.63, 0, 0, 0, 36], [0.8]], mount_fr = [[0.1], [0.38, 0, 0, 0, 50], [0.55]],
@@ -3785,7 +3795,7 @@ const ANIM := {
 		},
 	},
 	trot = {
-		id = 13, rig = "mount", length = 0.6, loop = true, stride = 5.0, lean = 2.0, bob = [0.09, 2.0, 0.25],
+		id = 13, rig = "mount", length = 0.6, loop = true, stride = 3.6, lean = 2.0, bob = [0.09, 2.0, 0.25],
 		swings = { mount_fl = [34.0, 0.0], mount_br = [34.0, 0.0], mount_fr = [34.0, 0.5], mount_bl = [34.0, 0.5], neck = [4.0, 0.0, 2.0], arm_r = [3.0, 0.5, 2.0] },
 		keys = {
 			mount_fl = [[0.6], [0.88, 0, 0, 0, 80]], mount_br = [[0.6], [0.88, 0, 0, 0, 55]], mount_fr = [[0.1], [0.38, 0, 0, 0, 80], [0.55]],
@@ -3793,7 +3803,7 @@ const ANIM := {
 		},
 	},
 	gallop = { # gathered under the belly, then stretched out; the rider leans over the neck
-		id = 14, rig = "mount", length = 0.55, loop = true, stride = 8.0, bob = [0.2, 1.0, 0.25],
+		id = 14, rig = "mount", length = 0.55, loop = true, stride = 5.8, bob = [0.2, 1.0, 0.25],
 		swings = { mount_fl = [52.0, 0.0], mount_fr = [52.0, 0.08], mount_bl = [50.0, 0.4], mount_br = [50.0, 0.48], neck = [13.0, 0.1], arm_r = [5.0, 0.5] },
 		keys = {
 			mount_fl = [[0.0, 0, 0, 0, 30], [0.12], [0.55], [0.82, 0, 0, 0, 95], [1.0, 0, 0, 0, 30]], mount_fr = [[0.0, 0, 0, 0, 50], [0.12], [0.47], [0.74, 0, 0, 0, 95], [1.0, 0, 0, 0, 50]],
@@ -4003,8 +4013,8 @@ const GAITS := {
 }
 ## Wheel turn: metres of ground per turn of a wheel (2 pi x the wheel's radius, tools/blender/units.py `wheel`).
 const WHEEL_CIRCUMFERENCE := 2.9
-## What moves by a wave or in steps and not by a clip (`creep` in a troop's block, owner note 71): metres of ground for one turn of it. A snake's body and a tail run
-## a wave from head to tip, a spider's eight legs go in two groups (tools/blender/units.py creep, stride; view/unit_anim.gdshaderinc).
+## What moves by a wave or in steps and not by a clip (`skeleton` in a troop's block, owner notes 71 and 75): metres of ground for one turn of it. A snake's body and a tail run
+## a wave from head to tip, a spider's eight legs go in two groups (view/unit_bones.gd). Times the model's scale.
 const CREEP := { snake = 1.7, serpent = 3.4, tail = 1.8, spider = 1.6 }
 
 ## A ranged shot may not cross a wall unless the shooter or its target stands on a wall-top, or the shooter has `arc`
@@ -6211,6 +6221,11 @@ static func model_path(file: String) -> String:
 ## What the shader adds to the 6-bit clip ids of a model of `rig` (CLIP_PAGE).
 static func clip_page(rig: String) -> int:
 	return CLIP_PAGE if rig == "engine" else 0
+
+
+## The skeleton (data/skeletons.json) of the animal in the model of `key`, "" for none.
+static func bones_of(key: String) -> String:
+	return UNITS[key].get("skeleton", "horse" if rig_of(key) == "rider" else "")
 
 
 ## The rig a troop's model is drawn with (phase 10 Part 2): its block's `rig`, else man (infantry, shooters, mages, heroes),

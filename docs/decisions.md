@@ -1750,3 +1750,11 @@ Every line troop met seven common foes at equal whole price from both sides (`te
 - The Longshot reaches 90 m (95 before): no shooter outranges a tower (owner, 2026-11-28); the Mortar may, it throws over walls. The Binder costs 4 gold a turn per ten (6 before), since its price was halved.
 - Speed: a step of a 3000-man field battle takes 23.1 ms, 24.5 on `main` the same hour.
 - A beaten army keeps half its men after a calculated field battle (`AUTO_ROUT_KEEP` 0.5, owner).
+
+## Skeletons for the animals (note 75), 2026-12-27
+
+- The owner chose real skeletons for every animal, snakes too, after a test with one horse and one snake (stiff parts against bones).
+- Nine skeletons: horse, centaur, hound, cat, boar (27 to 29 bones), spider (28), great serpent (19), naga (12), tail (6). Men, giants and engines keep the stiff parts.
+- Still one MultiMesh per look and no node per animal: the poses are baked once a run into one texture per skeleton, 33 frames a clip, read by the vertex shader.
+- Ground of one loop, horse: walk 1.9 m, trot 3.6 m, gallop 5.8 m (3.2, 5.0 and 8.0 with stiff legs that slid); hound 0.62, cat 0.72, boar 0.55 of that, times the model's scale. A standing hoof strays less than 6 cm (`tests/test_unit_bones.gd`).
+- Price: an animal has about 450 to 2000 more vertices (a Knight 4812, before 2858), because skin bends only where it has edges. Frame rate on the owner's card not measured.

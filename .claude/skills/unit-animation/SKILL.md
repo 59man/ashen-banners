@@ -7,7 +7,7 @@ description: Use when making, changing or judging how a troop, mount, monster or
 
 **First read [mistakes.md](mistakes.md), all of it.** It lists what went wrong before. Go through it again at the end.
 
-Units have no Godot skeleton. A model's vertices carry a part id and a joint, and the vertex shader turns each stiff part round its joint, from clips
+Units have no Godot skeleton node. Men, giants and engines: a model's vertices carry a part id and a joint, and the vertex shader turns each stiff part round its joint, from clips
 in `GameData.ANIM`. That is what lets one MultiMesh draw a whole troop type.
 
 | What | Where |
@@ -65,8 +65,8 @@ frozen in battle while every posed picture was right.
 ## New bodies
 
 - **Parts first.** Can it be done with stiff parts and the present clips? Men, conquistadors and engines: yes.
-- **Baked bones** (bones in Blender, their positions saved in a texture, read by the shader, still one MultiMesh) are an idea for animals and snakes, not built and not
-  measured: note 75 in `docs/notes.md`. Do not start them for one troop alone. No `Skeleton3D` per unit: battles have 500 to 3000 men.
+- **Animals have baked bones** (note 75): skeletons in `tools/blender/units.py`, poses in `view/unit_bones.gd`. A new animal: use the nearest skeleton, or add one there plus a line in `BUILD`; its gaits come by themselves,
+  only its blow (`strike_<skeleton>` in `KEYS`) wants poses. After a change of a pose run `--only=unit_bones`: feet that stand must not slide. No `Skeleton3D` per unit: battles have 500 to 3000 men.
 - **Spider:** eight legs in two groups of four that take turns, neighbours on a side never in the same group; the body stays level. A planted foot stays on its spot until its next step.
 - **Snake:** a wave that runs from head to tail and grows towards the tail; the body follows the path of the head.
 - **Volley by ranks:** the front rank shoots, crouches and reloads low; the rank behind shoots over it.

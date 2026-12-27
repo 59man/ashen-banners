@@ -153,7 +153,8 @@ func _run() -> void:
 		mm.set_instance_color(0, Color.WHITE)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
-		node.material_override = mat
+		node.material_override = mat.duplicate()
+		UnitRenderer.dress_bones(node.material_override, key)
 		node.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)
 		root.add_child(node)
 		shown.append(mm)
