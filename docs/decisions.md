@@ -1784,7 +1784,7 @@ Every line troop met seven common foes at equal whole price from both sides (`te
 ## Snakes, not lizards, and a sabre-toothed cat (notes 141, 142), 2026-12-27
 
 - Nobody of the Coiled Throne has legs any more: all are snakes from the hips down, on the one skeleton `snake` (the skeleton `tail` is gone), without spines on back and head, with a flat broad
-  viper's head on a thin neck. Built without waiting for the owner's choice: he has the picture with the colour sets and may still choose otherwise.
+  viper's head on a thin neck. The owner chose the mix of three colour sets (2026-12-27).
 - Colours by kind, `Model.skin` in `tools/blender/units.py`: sand and brown bands for the common ones, black with red rings (`coral_`) for who spits, flays or kills with blood, bone white with
   black and rust (`ivory_`) for the elite. The town's walkers and the regiment signs follow; the painted town itself is unchanged.
 - The Hunting Cat has its own build (`SKELETONS.cat`) and its own blow (`strike_cat`): it rears, bears its prey down with the forelegs and bites from above. Its numbers are unchanged.
