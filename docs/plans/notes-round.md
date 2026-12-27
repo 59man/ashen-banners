@@ -137,3 +137,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 128. The sword pointer over an enemy hero, and the click on him orders the attack (a hero has no regiment, so both skip him). After 127.
 - [ ] 129. The range in metres in every description of a unit that shoots, casts or throws, under the name "Range". After 128.
 - [ ] 130. A pistol in the empty left hand of the Powder Master (model only). After 129.
+- [ ] 131. The paths in the town of the Kin go round the bonfire, not through it; a check of all four towns. After 130.
