@@ -140,3 +140,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 131. The paths in the town of the Kin go round the bonfire, not through it; a check of all four towns. After 130.
 - [ ] 132. Bracing in the spear wall gets its own motions: take the stance, hold, thrust out of it, stand up; front rank low, the ranks behind over it. After 131.
 - [ ] 133. The plate of the formation in force is lit, a second press ends it, and the regiment on the field shows it. With 132.
+- [ ] 134. The result of a battle lists every regiment with its men left and lost, not sums by troop type; quick battle and campaign. After 133.
