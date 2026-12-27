@@ -5,7 +5,7 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 
 ## Handoff (updated after every task; owner says just "continue" in a new session)
 
-- **2026-12-27: every note up to 126 is built** (`docs/plans/notes-round.md`, numbers in `docs/decisions.md`). He playtests next and does not play before. Nothing since the Sun-Forged Crown is on GitHub: that push waits for his yes.
+- **2026-12-27: every note up to 126 is built and on `main`** (full self-check: 2107 passed, 0 failed) (`docs/plans/notes-round.md`, numbers in `docs/decisions.md`). He playtests next and does not play before. Nothing since the Sun-Forged Crown is on GitHub: that push waits for his yes.
 - **His to decide or judge:** 75 (stiff parts or skeleton for animals, pictures in `docs/suggestions/README.md`); the music (78, 26 new tracks nobody has listened to); the open mages (rot too strong, ember mend too weak) and the Hollow Host's strength (`docs/decisions.md`, prices).
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.
 - **The desktop crashed at 01:43 on 2026-12-26** because the music tool filled the graphics card (no restart of the computer). Such jobs run through `tools/gpu_guard.sh` now (`docs/tools.md`).
