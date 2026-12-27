@@ -9,6 +9,10 @@ extends RefCounted
 ## from its ladder's foot. assign runs once per think cycle, not per unit.
 
 
+const TURN_ABOUT := 1.75 # rad (100 degrees): a turn over this is no wheel, the regiment forms up anew (turn_to); under it wheeling is as quick
+const TURN_SKEW := 0.25
+
+
 ## Units per rank for a block of `n`: about sqrt(n x aspect) wide, never narrower than a phase 0 rank (12).
 static func rank_width(n: int) -> int:
 	return clampi(
@@ -165,7 +169,9 @@ static func via(sim: BattleSim, side: int, band: Dictionary) -> Vector2:
 
 ## `new` (a band forming afresh) sorted front rank first by where its men stand, each rank by its place across; the
 ## band's anchor goes to the middle of that front, so nobody crosses the block to his place.
-static func _line_up(band: Dictionary, new: Array[SimUnit]) -> void:
+##
+## `skew` (turn_to): of men equally far across, as in a line that turns by a right angle, the one farther ahead stands farther out: nobody crosses.
+static func _line_up(band: Dictionary, new: Array[SimUnit], skew := 0.0) -> void:
 	var f: Vector2 = band.facing
 	var across := f.orthogonal()
 	new.sort_custom(
@@ -180,8 +186,8 @@ static func _line_up(band: Dictionary, new: Array[SimUnit]) -> void:
 		var row := new.slice(k, mini(k + w, new.size()))
 		row.sort_custom(
 			func(a: SimUnit, c: SimUnit) -> bool:
-				var da := a.pos.dot(across)
-				var dc := c.pos.dot(across)
+				var da := a.pos.dot(across) + a.pos.dot(f) * skew
+				var dc := c.pos.dot(across) + c.pos.dot(f) * skew
 				return da < dc or (da == dc and a.id < c.id),
 		)
 		for j in row.size():
@@ -190,6 +196,28 @@ static func _line_up(band: Dictionary, new: Array[SimUnit]) -> void:
 		centre += u.pos / new.size()
 	var depth := ceili(new.size() / float(w))
 	band.anchor = centre + f * (depth - 1) * 0.5 * _spacing(band).row
+
+
+## A regiment told to face another way takes its new front at once, each man the nearest place in it, where it would else swing round its middle like
+## a gate: a line of 60 took 17 s to turn about, its last man walked 160 m (owner note 173). Only for a turn over TURN_ABOUT.
+static func turn_to(sim: BattleSim, band: Dictionary, facing: Vector2) -> void:
+	var r: Array[int] = band.ranks
+	if r.is_empty() or _spacing(band).get("figure", "") != "":
+		return
+	if absf(band.facing.angle_to(facing)) <= TURN_ABOUT:
+		return
+	var men: Array[SimUnit] = []
+	for id in r:
+		var u := sim.units[id]
+		if u.target != null and not u.target.dead and sim._in_contact(u, u.target): # in a melee nobody runs about
+			return
+		men.append(u)
+	band.facing = facing
+	_line_up(band, men, TURN_SKEW)
+	for i in men.size():
+		r[i] = men[i].id
+		_set_index(men[i], i, band.width)
+	band.dirty = true
 
 
 ## The man at index `i` of `band`'s ranks leaves them: the men behind him in his file each step up a rank, and the last

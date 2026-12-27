@@ -242,10 +242,16 @@ func _siege(city: int, v: int) -> void:
 	_sally.visible = ct.owner == me
 	if _assault.visible:
 		_assault.disabled = not _c.can_assault(city)
+		_assault.text = "Assault"
+		if _assault.disabled: # it says when: a dead button told it only to who pointed at it (owner note 170)
+			var wait: int = _c.ladder_eta(city, CampaignData.LADDERS_TO_ASSAULT).turns
+			_assault.text = "Assault in %s" % UiTheme.turns(wait) if wait > 0 else "No assault"
 		_assault.tooltip_text = (
 			"Storm the walls"
 			if not _assault.disabled
-			else "Build %d ladders first (or bring an army that breaks walls)" % CampaignData.LADDERS_TO_ASSAULT
+			else "%d of %d ladders are built%s. An army that breaks walls needs none." % [
+				built, CampaignData.LADDERS_TO_ASSAULT, ", the last one in %s" % UiTheme.turns(_c.ladder_eta(city, CampaignData.LADDERS_TO_ASSAULT).turns) if _c.ladder_eta(city, CampaignData.LADDERS_TO_ASSAULT).turns > 0 else "",
+			]
 		)
 	if _sally.visible:
 		_sally.disabled = not _c.can_sally(city)

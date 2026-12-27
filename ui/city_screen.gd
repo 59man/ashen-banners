@@ -72,6 +72,8 @@ var _panel_box: VBoxContainer
 var _panel_gold: Label
 var _panel_msg: Label
 var _recruit := { } # unit key to its UnitCard (the price line shows the cost of a regiment)
+var _recruit_buttons := { } # unit key to its two hiring buttons
+const RECRUIT_W := 116.0
 var _gar_cards := { } # regiment id to its UnitCard in the garrison strip
 var _army_cards := { } # the same in the army strip
 var _promote := { } # "id>target" to the small Promote plate under the garrison card of regiment `id`, one per choice
@@ -172,15 +174,18 @@ func _do_build(key: String) -> bool:
 
 
 ## "" when the place may hire at least some men of `key`, else the reason: a town or a camp (Campaign.can_recruit_camp).
-func _can_recruit(key: String) -> String:
-	var men := _hire_men(key)
+func _can_recruit(key: String, men: int) -> String:
 	return c.can_recruit_camp(camp_army, key, men) if is_camp() else c.can_recruit(city, key, men)
 
 
-## The men a click on `key` hires here (Campaign.hire_men); the full regiment when it can hire none, for the price shown.
-func _hire_men(key: String) -> int:
-	var n := c.hire_men_camp(camp_army, key) if is_camp() else c.hire_men(city, key)
-	return n if n > 0 else Regiments.size_of(key)
+
+## The men the second button under a hiring card buys: a part of the regiment (Campaign.part_men), or fewer when the gold ends before; 0: none.
+func _part_men(key: String) -> int:
+	var part := Campaign.part_men(key)
+	if part == 0 or _can_recruit(key, part) == "":
+		return part
+	var most := c.hire_men_camp(camp_army, key) if is_camp() else c.hire_men(city, key)
+	return most if most > 0 and most < part else part
 
 
 ## Hires `men` of `key` as one regiment (a town or a camp, Campaign.recruit_camp).
@@ -665,11 +670,7 @@ func _add_camp_recruits() -> void:
 	var fac: Color = c.faction_colour(_owner())
 	for tier: Array in GameData.FACTIONS[_kind()].recruits:
 		for key: String in tier:
-			var card := _card(key, fac)
-			card.count_label().text = "+%d" % Regiments.size_of(key)
-			card.pressed.connect(_recruit_pressed.bind(key))
-			flow.add_child(card)
-			_recruit[key] = card
+			_add_recruit(flow, key, fac)
 	var own := HBoxContainer.new()
 	box.add_child(own)
 	UiTheme.heading(own, "Its regiments").size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -763,16 +764,7 @@ func _refresh_camp() -> void:
 	_split.disabled = why != ""
 	_split.tooltip_text = "Half of these regiments leave under a new hero, with a camp of their own, for %d gold. The den allows one horde for each of its levels.%s" % [CampaignData.CAPTAIN_COST, "" if why == "" else "\n%s." % why]
 	for key: String in _recruit:
-		var card: UnitCard = _recruit[key]
-		var reason := _can_recruit(key)
-		var men := _hire_men(key)
-		var price: int = GameData.UNITS[key].cost * men
-		card.set_hire(men)
-		card.set_price(price, _gold() >= price)
-		card.disabled = reason != ""
-		card.modulate = DIM if reason != "" else Color.WHITE
-		card.tooltip_text = "%s: %s" % [GameData.UNITS[key].name, reason if reason != "" else "hire %s" % _hired_words(key, men, "%d gold" % price)]
-		card.stats = UnitStats.card_rows(key, c.keep_rows(_owner(), key, Regiments.size_of(key)))
+		_show_recruit(key)
 
 
 func _build_side() -> void:
@@ -1041,7 +1033,7 @@ func _build_panel_body() -> void:
 	_add_refill_button(head)
 	UiTheme.label(
 		_panel_box,
-		"Recruit (a regiment, or as many of it as your gold pays for)",
+		"Recruit a whole regiment, or a part that fills up turn by turn",
 		UiTheme.FONT,
 		UiTheme.INK_DIM,
 	)
@@ -1052,11 +1044,7 @@ func _build_panel_body() -> void:
 		var fac: Dictionary = GameData.FACTIONS[c.state.factions[ct.owner].key]
 		for tier: Array in fac.recruits:
 			for key: String in tier:
-				var card := _card(key, c.faction_colour(ct.owner))
-				card.count_label().text = "+%d" % Regiments.size_of(key)
-				card.pressed.connect(_recruit_pressed.bind(key))
-				recruits.add_child(card)
-				_recruit[key] = card
+				_add_recruit(recruits, key, c.faction_colour(ct.owner))
 	var strips := HBoxContainer.new()
 	strips.name = "Strips"
 	strips.add_theme_constant_override("separation", 24)
@@ -1196,32 +1184,7 @@ func _update_panel() -> void:
 	var refills := c.refill_forecast(ct.owner) if ct.owner >= 0 else { }
 	var army := _army_here()
 	for key: String in _recruit:
-		var card: UnitCard = _recruit[key]
-		var reason := _can_recruit(key)
-		var batch := _hire_men(key)
-		card.set_hire(batch)
-		var price: int = GameData.UNITS[key].cost * batch
-		var bones: int = c.bone_price(key, batch) if _bones() >= 0 else -1 # the bones a regiment of it costs a bones faction
-		if bones <= 0:
-			bones = -1
-		var nm: String = GameData.UNITS[key].name
-		var own: int = c.store_price(_owner(), key, batch) if _owner() >= 0 else 0
-		if own > 0:
-			card.set_price(price, _gold() >= price and c.store(_owner()) >= own, own, "captive" if c.resource_key(_owner()) == "captives" else "coal")
-		else:
-			card.set_price(price, _gold() >= price, bones)
-		card.disabled = reason != ""
-		card.modulate = DIM if reason != "" else Color.WHITE
-		if reason != "":
-			card.tooltip_text = "%s: %s" % [nm, reason]
-		elif bones >= 0:
-			card.tooltip_text = "%s: hire %s" % [nm, _hired_words(key, batch, "%d bones and %d gold" % [bones, price])]
-		else:
-			card.tooltip_text = (
-				"%s: hire %s"
-				% [nm, _hired_words(key, batch, "%d gold" % price if own <= 0 else "%d gold and %d %s" % [price, own, c.resource_key(_owner())])]
-			)
-		card.stats = UnitStats.card_rows(key, c.keep_rows(_owner(), key, Regiments.size_of(key)))
+		_show_recruit(key)
 	var army_regs: Array = [] if army < 0 else c.state.armies[c.army_index(army)].regiments
 	_army_head.text = "Army here" if army >= 0 else "Army: none of yours stands here"
 	var reason := c.can_raise_army(city)
@@ -1360,14 +1323,75 @@ func _hired_words(key: String, men: int, price: String) -> String:
 	return "%d men of a regiment of %d for %s, the rest join turn by turn for gold" % [men, full, price]
 
 
-func _recruit_pressed(key: String) -> void:
+## Hires `men` of `key` (0: a whole regiment).
+func _recruit_pressed(key: String, men := 0) -> void:
 	var name: String = GameData.UNITS[key].name
-	var men := _hire_men(key)
-	if _do_recruit(key, men):
-		say("Hired %d %s." % [men, name])
+	var n := men if men > 0 else Regiments.size_of(key)
+	if _do_recruit(key, n):
+		say("Hired %d %s.%s" % [n, name, " The rest of the regiment joins turn by turn." if n < Regiments.size_of(key) else ""])
 	else:
-		say("%s: %s" % [name, _can_recruit(key)])
+		say("%s: %s" % [name, _can_recruit(key, n)])
 	refresh()
+
+
+## A hiring card with its two buttons (owner note 172): the whole regiment for its full price, or a part that fills up turn by turn.
+func _add_recruit(parent: Control, key: String, colour: Color) -> void:
+	var cell := VBoxContainer.new()
+	cell.add_theme_constant_override("separation", 2)
+	parent.add_child(cell)
+	var card := _card(key, colour)
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.pressed.connect(_recruit_pressed.bind(key))
+	cell.add_child(card)
+	_recruit[key] = card
+	var whole := UiTheme.button(cell, "", Vector2(RECRUIT_W, 34))
+	whole.pressed.connect(_recruit_pressed.bind(key))
+	var part := UiTheme.button(cell, "", Vector2(RECRUIT_W, 34))
+	part.pressed.connect(func() -> void: _recruit_pressed(key, _part_men(key)))
+	_recruit_buttons[key] = [whole, part]
+
+
+## The figures and words of one hiring card and its buttons, from the gold and the store of this moment.
+func _show_recruit(key: String) -> void:
+	var card: UnitCard = _recruit[key]
+	var full := Regiments.size_of(key)
+	var part := _part_men(key)
+	var why := _can_recruit(key, full)
+	var why_part := _can_recruit(key, part) if part > 0 else "comes whole"
+	var own: int = c.store_price(_owner(), key, full) if _owner() >= 0 and not is_camp() else 0
+	var bones: int = c.bone_price(key, full) if _bones() >= 0 else -1
+	card.set_hire(full)
+	if own > 0:
+		card.set_price(GameData.UNITS[key].cost * full, why == "", own, "captive" if c.resource_key(_owner()) == "captives" else "coal")
+	else:
+		card.set_price(GameData.UNITS[key].cost * full, why == "", bones if bones > 0 else -1)
+	card.disabled = why != ""
+	card.modulate = DIM if why != "" and why_part != "" else Color.WHITE
+	card.tooltip_text = "%s: %s" % [GameData.UNITS[key].name, why if why != "" else "hire %s" % _hired_words(key, full, _price_words(key, full))]
+	card.stats = UnitStats.card_rows(key, c.keep_rows(_owner(), key, full))
+	var whole: Button = _recruit_buttons[key][0]
+	whole.text = "All %d" % full if full > 1 else "Hire"
+	whole.disabled = why != ""
+	whole.tooltip_text = card.tooltip_text
+	var some: Button = _recruit_buttons[key][1]
+	some.visible = part > 0
+	some.text = "%d for %d" % [part, GameData.UNITS[key].cost * part]
+	some.disabled = why_part != ""
+	some.tooltip_text = "%s: %s" % [GameData.UNITS[key].name, why_part if why_part != "" else "hire %s" % _hired_words(key, part, _price_words(key, part))]
+
+
+## "360 gold", with the bones, the coal or the captives they cost besides.
+func _price_words(key: String, men: int) -> String:
+	var gold := "%d gold" % (GameData.UNITS[key].cost * men)
+	if _bones() >= 0 and c.bone_price(key, men) > 0:
+		return "%d bones and %s" % [c.bone_price(key, men), gold]
+	var own: int = c.store_price(_owner(), key, men) if _owner() >= 0 and not is_camp() else 0
+	return "%s and %d %s" % [gold, own, c.resource_key(_owner())] if own > 0 else gold
+
+
+## The two buttons under a hiring card, [the whole regiment, a part of it], for tests.
+func recruit_buttons(key: String) -> Array:
+	return _recruit_buttons[key]
 
 
 ## A click on a strip card moves its regiment to the other side, a Shift-click every regiment of its type from that
@@ -1541,6 +1565,9 @@ func _upkeep_text() -> String:
 	if owner < 0:
 		return ""
 	_bar_upkeep.tooltip_text = UiTheme.upkeep_tip(c, owner)
+	for l: Label in [_bar_gold, _bar_upkeep]:
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		LedgerTip.over(l, "Gold", _bar_upkeep.tooltip_text, func() -> Dictionary: return Ledger.gold(c, owner))
 	if _bones() >= 0:
 		_bar_upkeep.add_theme_color_override(
 			"font_color",
@@ -1567,6 +1594,8 @@ func _show_store() -> void:
 	_bar_store_icon.kind = MapScreen.RES_SYMBOL[key]
 	_bar_store_icon.queue_redraw()
 	_bar_store.text = "%s %d (%+d)" % [key.capitalize(), c.store(_owner()), c.store_change(_owner())]
+	_bar_store.mouse_filter = Control.MOUSE_FILTER_PASS
+	LedgerTip.over(_bar_store, key.capitalize(), "", func() -> Dictionary: return Ledger.store(c, _owner()))
 
 
 ## The bones the place's owner holds; -1 when its economy has none (its bar shows gold and upkeep alone). Phase 8 Part 2.

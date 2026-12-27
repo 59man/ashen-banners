@@ -4501,6 +4501,7 @@ const CLASSES := {
 }
 ## Phase E (Rulings 4 to 7): regiments in the sim. Starting values, tuned by measure.
 const WHEEL_RATE := 1.2 # rad/s a band's facing turns
+const WHEEL_PACE := 0.8 # of their pace is what the outer men of a wide line may have to run while it wheels
 const WHEEL_WIDTH := 12 # men wide that turn at WHEEL_RATE; wider turns slower
 const REFORM_R := 12.0 # m before its goal a marching regiment takes the new width of its order (BattleSim._march); a shorter way: at once
 const RANK_SLACK_MAX := 4.0 # m a man may fall behind his slot before the anchor slows

@@ -243,3 +243,34 @@ func test_an_army_attacked_in_its_own_town_is_fought_for_the_town() -> void:
 		c.auto_resolve()
 		T.eq(town.owner, 0, "the winner holds it")
 		T.eq(c.state.armies[c.army_index(id)].cell, town.cell, "and stands in it")
+
+
+## Owner note 173: a wide line sent somewhere with its front the other way does not swing round its middle like a gate.
+func test_a_wide_line_turns_about_without_a_long_way_round() -> void:
+	for deg: float in [90.0, 180.0]:
+		var sim := duel({ zealot = 60 }, { spearman = 20 }, "cult", "humans")
+		var ids := sim.group_ids(0, "all")
+		for u in sim.units:
+			u.dead = u.side == 1 and u.id != sim.group_ids(1, "all")[0]
+		var c: Vector2 = sim.arena.get_center()
+		sim.order_units(0, ids, HOLD, c, Vector2.RIGHT, 60)
+		run(sim, 30.0)
+		var was := { }
+		var way := { }
+		for id in ids:
+			was[id] = sim.units[id].pos
+			way[id] = 0.0
+		var f := Vector2.RIGHT.rotated(deg_to_rad(deg))
+		sim.order_units(0, ids, HOLD, c + f * 25.0, f)
+		var bent := 0.0
+		for i in 30 * 14:
+			sim.step()
+			for id in ids:
+				var u := sim.units[id]
+				way[id] += u.pos.distance_to(was[id])
+				was[id] = u.pos
+				bent = maxf(bent, u.pos.distance_to(u.slot)) if i > 30 else bent
+		var most: float = way.values().max()
+		T.ok(most < (100.0 if deg < 100.0 else 45.0), "turned by %d: the longest way is %.0f m" % [deg, most])
+		T.ok(bent < 6.0, "and the line stays a line: at most %.1f m out of it" % bent)
+		T.ok(ids.all(func(id: int) -> bool: return sim.units[id].pos.distance_to(sim.units[id].slot) < 1.5), "all have arrived")
