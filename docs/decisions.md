@@ -1801,3 +1801,6 @@ Three agents searched the game for faults, for the UI at odds with itself and fo
 - Hero bonuses: the Master of Engines makes his army 10 % cheaper (it was dearer by mistake), the Bone Reeve has 1 more point of movement and 15 % more loot (the Dead pay no upkeep).
 - The Crown's march burns its coal by what the army set out with this turn (`fresh`).
 - Card pictures are framed by the head and body (`tools/make_portraits.gd`); the few models where that fails stand in its `BY_HAND`.
+- An army attacked in its own town is fought for the town (or besieged, behind a wall), not in the field: the won town had stayed with the foe (note 166).
+- Measured, the Hollow Host against the Humans' passive bot, four medium campaigns before and after armies of 20 from the raised: 3685 and 3684, 3165 and 3174, 2507 and 2303 men on turn 40, the same winner each time (one was over by turn 38). No stronger for it.
+- Speed, 3000 men, three runs in turns with `main`: 21.7 ms a step, `main` 21.5.

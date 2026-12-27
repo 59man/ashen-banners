@@ -146,11 +146,11 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 140. The same gold in a higher tier is worth about as much in a fight as in tier 1; today 8 to 33 % on paper at tier 3. One work with 136.
 - [x] 141. The Coiled Throne in the colours and patterns of snakes, less green, heads and necks of snakes instead of lizards; colour sets to choose from first. After 140.
 - [x] 142. The Hunting Cat rebuilt as a sabre-toothed cat (Smilodon fatalis): teeth, heavy forequarters, short tail, its own bite. With 141.
-- [x] 137, 138, 139. Three independent Claude agents search the finished game, changing nothing: 137 bugs in general, 138 inconsistencies in the UI, 139 playability, movement and mechanics. After 136, when the known faults are gone; findings checked: `docs/hunt-2026-12-27.md`; the owner picks what is built.
+- [x] 137, 138, 139. Three independent Claude agents search the finished game, changing nothing: 137 bugs in general, 138 inconsistencies in the UI, 139 playability, movement and mechanics. After 136, when the known faults are gone; all 33 findings corrected, `docs/decisions.md`; the owner picked what is built.
 - [ ] 143 to 150. The owner's judgement of the battle music: pipe organs (143), Humans 2 and 3 anew (144, 145), the starts of Beasts 2 and 3 (146, 147), Beasts 1 anew, less shrill (148), the Crown with choir and slow march (149), the Dead 1 anew with an organ (150). After the 33 findings of 137 to 139, one track at a time through `tools/gpu_guard.sh`.
 - [ ] 151 to 156. The campaign music: no painful high tones (151, 152, 155), the starts of Throne 2 and Dead 3 (153, 154), a sound of its own for each faction (156), to be settled first because 143 to 150 follow from it. `campaign_music_2`, `_3`, `_throne` and `_dead_2` stay.
 - [ ] 157 to 162. Sound effects: `wind_loop`, `arrow_rain_1`, `whirl_1`, `frost_1`, `tentacles_1` anew (157 to 161); a sound of its own for every creature and machine: moving, blow or shot, voice, death or breaking (162).
 - [ ] 163. The Ranger fights with the bow: range, shots, shooting animation, a blade up close. After the 33 findings, before the music.
 - [ ] 164. Every hero type gets bonuses and weaknesses against troop classes, shown in the panels as for troops; measured with `tests/hero_check.gd`. With 163.
 - [ ] 165. Damage and kills of every unit on the result panels. After 163 and 164.
-- [ ] 166. A town without troops is taken after the battle for it. Now, with finding 2 of the 33 (the same lines of code).
+- [x] 166 (built 2026-12-27). A town without a garrison is taken after the battle for it; with the 33 findings.
