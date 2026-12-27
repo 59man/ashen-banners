@@ -6469,7 +6469,7 @@ static func _voice_key(key: String) -> String:
 	if d.has("voice"):
 		return d.voice
 	var dead: bool = d.get("undead", false)
-	var mount: String = d.get("mount", "")
+	var mount: String = d.get("skeleton", "")
 	if mount == "centaur" or VOICES.has(mount) and mount != "horse":
 		return mount
 	match rig_of(key):

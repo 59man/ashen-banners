@@ -1,7 +1,7 @@
 [
 {"key": "wind_loop", "secs": 14, "loop": true, "lufs": -20, "prompt": "strong wind gusts howling across an open field, deep airy wind rising and falling, outdoors, no rain, no music"},
 {"key": "arrow_rain", "n": 1, "secs": 3.0, "prompt": "many arrows falling and hitting the ground and wood, rapid thuds and swishes, no music", "ask": "many arrows hitting wood and earth"},
-{"key": "whirl", "n": 1, "secs": 1.6, "prompt": "heavy two handed greatsword swung in a wide circle, deep fast air whoosh, blade cutting the air, no music"},
+{"key": "whirl", "n": 1, "secs": 1.4, "prompt": "fast sword swing whoosh, several quick sharp swishes of a blade through the air, no music", "ask": "a sword swishing through the air"},
 {"key": "frost", "n": 1, "secs": 2.0, "prompt": "thick ice cracking and splitting sharply, frozen lake ice breaking, brittle shattering ice shards, no music"},
 {"key": "tentacles", "n": 1, "secs": 1.8, "prompt": "heavy wet slaps of raw meat on stone, several hard wet smacks, squelching, no music", "ask": "wet slimy slapping and squelching"},
 {"key": "wheels_loop", "secs": 6, "loop": true, "lufs": -20, "prompt": "heavy wooden wagon with iron rimmed wheels rolling over rough ground, creaking axle, rattling cart, continuous, no voices, no music"},
