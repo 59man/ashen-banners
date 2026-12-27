@@ -40,3 +40,14 @@ Added 2026-12-24 ("do every note, in order"):
   it counts. Then the owner gets one list, the worst first, and what he wants done becomes notes of its own. No more than two Godot runs at once (memory).
   **All three have searched (2026-12-27); the checked list is `docs/hunt-2026-12-27.md`. Waiting for the owner to pick.**
   Seen while building 75, for 138 to judge: a dark round patch on the ground under very big single troops (Great Serpent, Temple Ape), harder than any shadow; `main` had it before.
+
+Added 2026-12-27, the owner has listened to the battle music (all of it work for the skill `game-music`; what he did not name stays):
+
+- [ ] **143. Pipe organs in the music** ("genral - try implemeting Pipe organs into the music"). Look-up: only `battle_music_dead_2`, `campaign_music_dead_2`, `campaign_music_cult_3` and `battle_music_cult_2` ask for an organ today.
+- [ ] **144. Battle music 2: "weird osund sometines like electric flute".** Look-up: `battle_music_2` (the Humans' set, scored 0.75), ordered with trumpets, horns and strings, no flute: the generator added it.
+- [ ] **145. Battle music 3: "weird backround music sound weird change it".** Look-up: `battle_music_3` (0.80), make it anew.
+- [ ] **146. Battle music Beasts 2: "change weird start expoecialy for beast - just 30 strat".** Look-up: `battle_music_beasts_2` (0.84); taken as: the first 30 s are wrong, the rest is good. Cut or replace the start only.
+- [ ] **147. Battle music Beasts 3: "weird 40 seonds start thne its better".** Look-up: `battle_music_beasts_3` (0.85); the same for its first 40 s.
+- [ ] **148. Battle music Beasts: "uncofotomaberle music like high deciabl or the osund does not osund righ t".** Look-up: `battle_music_beasts` (0.87); ordered with "violins swirl furiously high above" and bellowing brass. Measure loudness, clipping and shrill highs, then make it anew without them.
+- [ ] **149. Music for the Crown in the manner of Vangelis** ("for music crow could try simmilar to vangelis", https://www.youtube.com/watch?v=WYeDsa4Tw0c, "Conquest of Paradise"). Look-up: "crow" taken as the Crown (conquistadors, which fits that piece). The manner only: slow marching pulse,
+  men's choir in unison, broad simple melody that grows; our own melody, no name of a composer or work in the order.

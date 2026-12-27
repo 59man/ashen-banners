@@ -48,4 +48,9 @@ Tried on 2026-12-25 with 24 takes of 30 s for the same battle (`fits`, mean of t
 
 ## The owner's corrections: ask each one
 
-None yet. Each one becomes a line here at once, in the commit that queues his note.
+Each one becomes a line here at once, in the commit that queues his note.
+
+- No sound of an electric flute or any other instrument that was not ordered (note 144).
+- Listen to the start by itself: the first 30 to 40 s must be as good as the rest (notes 146, 147). Score the opening apart with `tools/listen_music.py`.
+- Nothing shrill or harsh: no high, furious violins over loud brass; measure loudness, clipping and the share of high tones (note 148). A good score said nothing about it: that track had 0.87.
+- He likes pipe organs (note 143), and for the Crown a slow march with a men's choir and a broad melody (note 149).
