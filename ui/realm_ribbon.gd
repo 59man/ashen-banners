@@ -35,6 +35,10 @@ func show_realm(c: Campaign, selected: int) -> void:
 		var state := "%d v ~%d, win %d%%" % [o.men[0], ArmyPanel.rough(o.men[1]), roundi(o.forecast.win * 100.0)] # the question's own number
 		var b := _row("Battle%d" % i, null, "sword", c.option_name(o), state, false, UiTheme.DIM if o.forecast.win >= 0.5 else UiTheme.BAR_WARN)
 		b.pressed.connect(func() -> void: battle_picked.emit(o))
+	for i in c.state.cities.size(): # his sieges before they can be stormed: when that will be (owner note 180); after that they are among the battles
+		if int(c.siege_of(i).get("faction", -1)) == me and not c.can_assault(i):
+			var b := _row("Siege%d" % i, null, "ladder", "Siege of %s" % c.map().nodes[c.state.cities[i].node].city, ArmyPanel.assault_text(c, i), false)
+			b.pressed.connect(func() -> void: city_picked.emit(i, false))
 	for a: Dictionary in c.state.armies:
 		if a.faction != me:
 			continue
@@ -45,6 +49,8 @@ func show_realm(c: Campaign, selected: int) -> void:
 		var state := "%d moves" % moves if moves > 0 else "no moves left"
 		if hurt > 0:
 			state = "wounded %d" % hurt
+		elif c.besieged_city(id) >= 0:
+			state = "at the siege"
 		elif c.can_march_on(id):
 			state = "waits to march on"
 		elif (a.get("camp", { }) as Dictionary).get("encamped", false):

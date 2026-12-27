@@ -73,6 +73,8 @@ const TOTEM_WOOD := Color("#5a4326") # an encamped horde's totem pole (phase 8 P
 const TOTEM_BONE := Color("#cfc6a8") # the skull on a totem (phase 8 Part 3 Task 4)
 const RUIN_CHAR := Color("#221d18") # a burned town's charred timbers (phase 8 Part 3 Task 4)
 const LABEL_HEIGHT := 16.0
+const SIEGE_CANVAS := Color("#8d8169") # the besiegers' tents, mixed with their colour
+const SIEGE_GAP := 0.42 # rad to each side of the besieging hero's place that stays free of tents
 const TOWN_HOUSES := { village = 5, town = 9, city = 16 } # small houses round the keep
 const HOUSE_HEIGHT := 4.5
 const TOWN_HEIGHT := { village = 11.0, town = 17.0, city = 23.0 } # metres a town model is scaled to
@@ -171,7 +173,7 @@ func set_fog(seen: PackedByteArray, in_sight: PackedByteArray) -> void:
 
 
 ## Places the towns: {city: int, cell: Vector2i, size: String, colour: Color, name: String, style: String (the owner's
-## town kit, GameData.town_style; "" or absent the Humans'; a neutral town and a ruin use the base kit)}. A city-kit piece scaled to
+## town kit, GameData.town_style; "" or absent the Humans'; a neutral town and a ruin use the base kit), siege: Color (the besieger's; absent = none)}. A city-kit piece scaled to
 ## the size, and a banner in the owner's colour. Replaces the earlier towns.
 func set_towns(towns: Array[Dictionary]) -> void:
 	_town_cells.clear()
@@ -220,7 +222,62 @@ func _build_town(t: Dictionary) -> Node3D:
 	var colour: Color = t.get("colour", Color.GRAY)
 	root.add_child(_banner(colour, float(BANNER_HEIGHT.get(size, 22.0)), float(BANNER_SIZE.get(size, 8.0))))
 	_add_houses(root, cell, size, String(t.get("style", "")))
+	if t.has("siege"):
+		_add_siege(root, size, t.siege)
 	return root
+
+
+## How far from a town's middle its besiegers camp, outside the last houses (_add_houses).
+static func siege_ring(size: String) -> float:
+	return float(TOWN_HEIGHT.get(size, 17.0)) * 0.75 + 14.0
+
+
+## The siege round a town (owner note 180): a ring of stakes against the town, the besiegers' tents behind it and their banners.
+## The side to the viewer stays open for the besieging hero (_build_army).
+func _add_siege(root: Node3D, size: String, colour: Color) -> void:
+	var works := Node3D.new()
+	works.name = "Siege"
+	root.add_child(works)
+	var middle := Vector2(root.position.x, root.position.z)
+	var ring := siege_ring(size)
+	var rng := _cell_rng(Vector2i(middle))
+	var stake := CylinderMesh.new()
+	stake.top_radius = 0.0
+	stake.bottom_radius = 0.45
+	stake.height = 5.0
+	stake.radial_segments = 4
+	stake.rings = 1
+	var tent := CylinderMesh.new()
+	tent.top_radius = 0.0
+	tent.bottom_radius = 2.9
+	tent.height = 4.8
+	tent.radial_segments = 6
+	tent.rings = 1
+	for kind: Array in [[stake, ring - 4.0, 1.5, BANNER_POLE.lightened(0.12), 0.5], [tent, ring + 2.0, 8.5, colour.lerp(SIEGE_CANVAS, 0.45).darkened(0.45), 0.0]]:
+		var n := int(TAU * kind[1] / kind[2])
+		var at: Array[Transform3D] = []
+		for i in n:
+			var a := TAU * i / n
+			if absf(angle_difference(a, PI * 0.5)) < SIEGE_GAP: # towards the viewer: the hero's place
+				continue
+			var off := Vector2.from_angle(a) * (float(kind[1]) + rng.randf_range(-0.6, 0.6))
+			var lean := Basis(Vector3(sin(a), 0.0, -cos(a)), float(kind[4])) # the stakes point at the town
+			at.append(Transform3D(lean * Basis(Vector3.UP, rng.randf() * TAU), Vector3(off.x, ground_height_at(middle + off) - root.position.y + kind[0].height * 0.42, off.y)))
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = kind[0]
+		mm.instance_count = at.size()
+		for i in at.size():
+			mm.set_instance_transform(i, at[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = _matte(kind[3], false)
+		works.add_child(mi)
+	for a: float in [0.0, PI, PI * 1.5]:
+		var off := Vector2.from_angle(a + 0.12) * (ring + 2.0)
+		var b := _banner(colour, 13.0, 6.5)
+		b.position = Vector3(off.x, ground_height_at(middle + off) - root.position.y, off.y)
+		works.add_child(b)
 
 
 ## The town around its keep: a loose ring of small houses, more for a bigger town, on the ground under each.
@@ -302,7 +359,8 @@ func _add_ruin(root: Node3D, cell: Vector2i, size: String) -> void:
 
 ## Places the armies: {id: int, cell: Vector2i, model: String, colour: Color, count: int, selected: bool, men: int
 ## (0 = no shield), men_text: String (the shield's text, default the number), wounded: int (turns the hero is hurt, 0 = not;
-## a red mark above the shield)}. One figure (the hero's model) with a banner
+## a red mark above the shield), siege: String (the size of the town it besieges, absent = none: it stands before the town, not on its cell),
+## siege_place: int (which of the besiegers it is)}. One figure (the hero's model) with a banner
 ## pin and a men shield, the count as a label when it is more than one. Replaces the earlier armies.
 func set_armies(armies: Array[Dictionary]) -> void:
 	_army_cells.clear()
@@ -334,6 +392,8 @@ func _build_army(a: Dictionary) -> Node3D:
 	var cell: Vector2i = a.cell
 	var id := int(a.get("id", -1))
 	var centre := spot(cell) # on a river cell: the deck of its bridge
+	if a.has("siege"): # on the town's own cell it stood inside the keep and nobody saw it (owner note 180)
+		centre += Vector2.from_angle(PI * 0.5 + [0.0, -0.3, 0.3][int(a.get("siege_place", 0)) % 3]) * siege_ring(a.siege)
 	var root := Node3D.new()
 	root.position = Vector3(centre.x, ground_height_at(centre), centre.y)
 	var fig := Node3D.new() # figure, pin and shield: scaled up together when the camera is far

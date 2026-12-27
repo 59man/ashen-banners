@@ -15,6 +15,8 @@ var _garrison: Label
 var _wall: Control
 var _towers_icon: Control
 var _towers: Label
+var _siege: HBoxContainer
+var _siege_text: Label
 var _hint: HBoxContainer
 var _hint_text: Label
 
@@ -23,6 +25,7 @@ var garrison_text := ""
 var has_wall := false
 var tower_count := 0
 var hint_kind := ""
+var siege_text := ""
 
 
 func _init() -> void:
@@ -56,6 +59,17 @@ func _init() -> void:
 	_towers_icon = Glyph.new("tower")
 	_garrison_row.add_child(_towers_icon)
 	_towers = UiTheme.label(_garrison_row, "", 18, UiTheme.TEXT)
+	_siege = HBoxContainer.new()
+	_siege.add_theme_constant_override("separation", 6)
+	_siege.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var flag := ColorRect.new()
+	flag.custom_minimum_size = Vector2(14, 18)
+	flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_siege.add_child(flag)
+	_siege.add_child(Ink.Symbol.new("ladder", UiTheme.BAR_WARN, GLYPH))
+	_siege_text = UiTheme.label(_siege, "", 18, UiTheme.BAR_WARN)
+	col.add_child(_siege)
+	_siege.visible = false
 	_hint = HBoxContainer.new()
 	_hint.add_theme_constant_override("separation", 6)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -81,6 +95,15 @@ func show_town(town_name: String, colour: Color, garrison: String, wall: bool, t
 	_towers.visible = towers > 0
 	_towers.text = str(towers)
 	_garrison_row.visible = garrison != "" or wall or towers > 0
+	_fit()
+
+
+## The siege of the town: `text` ("Assault in 4 turns", "Besieged"; "" = none) beside the besieger's colour (owner note 180).
+func show_siege(text: String, colour: Color) -> void:
+	siege_text = text
+	_siege.visible = text != ""
+	(_siege.get_child(0) as ColorRect).color = colour
+	_siege_text.text = text
 	_fit()
 
 

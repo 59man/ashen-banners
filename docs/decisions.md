@@ -1887,3 +1887,5 @@ Ryzen 5 PRO 5650U, graphics in the processor, 1920x1080, on the charger in perfo
   wheels no faster than its outer men run (`WHEEL_PACE`), so it stays straight: up to 10 m out of line before, 4 now, and no slower (90 degrees 9.8 to 8.8 s).
 - 174: leaving a campaign battle no longer leaves it unfought: the fallen stay fallen, who fled lives, the men still standing are calculated to the end (`AutoResolve.finish`). Left at 20 to 150 s in 17 battles, field and siege, the calculation named the winner of the fight every time; its losses are mostly higher than those of
   the battle fought out, as in every calculated battle. A wounded man counts as a whole one.
+- 180: a siege is seen on the campaign map by the besieger, the town's owner and who sees the town: a ring of stakes and tents in the besieger's colour (`MapView._add_siege`), the besieging hero before the town and not inside its keep, "Assault in 5 turns", "Assault ready" or "Besieged" on the town's plate, and "Siege of ..." with the same words
+  in the list at the top left from the first turn. The mark of the old flat map had been drawn by nobody since the 3D map came.
