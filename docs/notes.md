@@ -52,3 +52,15 @@ Added 2026-12-27, the owner has listened to the battle music (all of it work for
 - [ ] **149. Music for the Crown in the manner of Vangelis** ("for music crow could try simmilar to vangelis", https://www.youtube.com/watch?v=WYeDsa4Tw0c, "Conquest of Paradise"). Look-up: "crow" taken as the Crown (conquistadors, which fits that piece). The manner only: slow marching pulse,
   men's choir in unison, broad simple melody that grows; our own melody, no name of a composer or work in the order.
 - [ ] **150. Battle music of the Dead: "battle music dead aslo wierd / wrong".** Look-up: taken as `battle_music_dead`, the first of the three (0.73, the lowest score of the Dead's battle set; tubas and trombones over low strings). Make it anew, with a pipe organ (143); check Dead 2 and 3 for the same fault.
+
+Added 2026-12-27, the owner on the campaign music:
+
+- **Keep, he calls them great:** `campaign_music_2`, `campaign_music_3`, `campaign_music_throne`, `campaign_music_dead_2`.
+- [ ] **151. High sounds that hurt the ears in the campaign music** ("capain music expect beast and crown cult  high pitches soundds whic are uncoiftiabmle"). Taken as: all campaign music except that of the Beasts and the Crown is to be checked for it, the Cult included (he names a fault there in 155). To be measured track by track; the four
+  great ones stay as they are.
+- [ ] **152. `campaign_music`: "some weird high pithcing or simmilar uncoftomable for ears".** Make it anew without shrill tones.
+- [ ] **153. `campaign_music_throne_2`: "first 20 weird loud flute or similalr remove that ap[rt".** Cut the first 20 s off, with a soft new start; the rest stays.
+- [ ] **154. `campaign_music_dead_3`: "at start almost cut off taht it not to hear it the music should be constatn in here - first 20 second proble".** The first 20 s are nearly silent: cut them or bring them to the loudness of the rest, and keep the whole track even.
+- [ ] **155. `campaign_music_cult`: "at 20 s mark it has some high pitch sound".** Look at the spectrogram round 0:20 and remove the sound, or make the track anew.
+- [ ] **156. The factions must sound different from one another** ("generaly the music all sound to simmilart faction to faction", "make the music generaly more diverese between factions"). For campaign and battle: the Beasts "something more tribal like drums"; the Crown like "Conquest of Paradise" (149); the Dead pipe organs (143, 150). For the Humans, the Cult and
+  the Throne he named nothing: a sound of its own for each is to be proposed before anything is made. Likely cause: nearly every order says "played by a live symphony orchestra" with horns, trombones and timpani. The rule in the skill against drum words has to be tried again for the Beasts: hand drums, frame drums and log drums, no modern drum kit.
