@@ -1375,7 +1375,7 @@ const UNITS := {
 	},
 	"navigator": {
 		name = "Sharpshooter",
-		icon = "hat_musket",
+		icon = "hat_sight",
 		faction = "crown",
 		cls = "hero",
 		vs = { rng = 1.25, cav = 0.8 },
@@ -1390,7 +1390,7 @@ const UNITS := {
 		side_arm = true,
 		muzzle = { ahead = 1.1, height = 1.4, wide = 0.1 },
 		dmg = 560.0,
-		reach = 95.0,
+		reach = 90.0, # as far as a tower, no farther (owner 2026-11-28)
 		min_reach = 4.0,
 		ammo = 40,
 		melee_dmg = 25.0,
