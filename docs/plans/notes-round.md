@@ -166,3 +166,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 176. Side roads to neutral camps and into the wild on the generated map. After 177.
 - [ ] 177. His save in slot 2: what the computer factions do and if they fight one another. After 174, a check only.
 - [ ] 178. The lessons button as a painted sign of its own in every main menu picture. After 176.
+- [ ] 179. Better walkers in the town, soldiers from the troop models. After 178.
