@@ -138,3 +138,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 129. The range in metres in every description of a unit that shoots, casts or throws, under the name "Range". After 128.
 - [ ] 130. A pistol in the empty left hand of the Powder Master (model only). After 129.
 - [ ] 131. The paths in the town of the Kin go round the bonfire, not through it; a check of all four towns. After 130.
+- [ ] 132. Bracing in the spear wall gets its own motions: take the stance, hold, thrust out of it, stand up; front rank low, the ranks behind over it. After 131.

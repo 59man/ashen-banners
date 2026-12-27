@@ -27,6 +27,7 @@ If the same fault comes back, do not add a second line: the old one was not chec
 |---|---|---|
 | 2026-12-22 | Archers stood frozen in battle although every test and picture passed: the view held the hit back until the arrow landed, so the clip never started. The tests had posed the clip directly | One test sends the event through `view.sync`; then look at a battle, frame by frame |
 | 2026-12-22 | Whole numbers per man over 2048 are not exact: the Compatibility renderer keeps them in half precision | Keep every packed number under 2048, or make it a value of the material |
+| 2026-12-27 | The spear wall gave its bonuses, but the men stood as always: nothing in the renderer knew the formation (owner, note 132) | A rule the player orders (a formation, bracing, a stance) needs its own visible pose; check that the renderer gets to know it |
 
 ## Known traps, not yet met here
 
