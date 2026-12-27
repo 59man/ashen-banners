@@ -709,7 +709,7 @@ func _new_slot(u: SimUnit) -> Slot:
 	s.id = u.id
 	s.side_arm = GameData.UNITS[u.key].get("side_arm", false)
 	s.side = u.side
-	s.band = BattleSim.band_key(u) if u.band != -1 else -2
+	s.band = BattleSim.band_key(u) if u.band != -1 or u.cls == "hero" else -2
 	s.prev_pos = u.pos
 	s.cur_pos = u.pos
 	s.on_wall = u.on_wall

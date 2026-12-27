@@ -179,6 +179,26 @@ func test_shooters_change_between_bow_and_blade() -> void:
 	T.ok(not b.hud.bar.plate(&"free_fire").visible, "free fire too")
 
 
+## Note 127: the run plate is a switch: lit, they run on every order until it is put out.
+func test_run_plate() -> void:
+	var b := start({ spearman = 20 })
+	b.select_units(b.sim.group_ids(0, "inf"))
+	var band: Dictionary = b.sim.sides[0].bands[b.sim.units[b.selection[0]].band]
+	b.sim.order_units(0, b.selection, BattleSim.Order.HOLD, Vector2(10, 0))
+	b.hud.refresh_bar()
+	T.ok(not b.hud.bar.plate(&"run").lit, "they walk")
+	b.hud.bar.plate(&"run").pressed.emit()
+	b.hud.refresh_bar()
+	T.ok(band.run and b.hud.bar.plate(&"run").lit, "lit: they run")
+	b.sim.order_units(0, b.selection, BattleSim.Order.HOLD, Vector2(20, 0))
+	T.ok(band.run, "on the next order too")
+	b.hud.bar.plate(&"run").pressed.emit()
+	b.hud.refresh_bar()
+	T.ok(not band.run and not b.hud.bar.plate(&"run").lit, "out: they walk")
+	b.sim.order_units(0, b.selection, BattleSim.Order.HOLD, Vector2(30, 0))
+	T.ok(not band.run, "and keep walking")
+
+
 func test_blades_close_in_and_the_computer_draws_them() -> void:
 	var b := start({ archer = 20 })
 	var s: BattleSim = b.sim

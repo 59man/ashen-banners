@@ -68,3 +68,22 @@ func test_every_building_of_a_town_has_a_model_in_a_battle() -> void:
 			T.near(foot.x, place.x, 0.01, "%s fills its place, x" % key)
 			T.near(foot.z, place.y, 0.01, "%s fills its place, z" % key)
 			view.free()
+
+
+## Note 131: nobody's way leads through a great fire on the ground (`net` of places.json, written by town_net.py).
+func test_no_way_through_a_fire() -> void:
+	for f: String in GameData.FACTIONS:
+		var path := "res://assets/ui/town/%s/places.json" % f
+		if not FileAccess.file_exists(path):
+			continue
+		var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		for fire: Array in places.layers.base.get("fire", []):
+			if fire[2] < 30.0: # a brazier on its stand, not a bonfire
+				continue
+			var wide := Vector2(1.0, 0.5) # a circle on the ground as the picture shows it, from above and in front
+			var c := Vector2(fire[0], fire[1]) / wide
+			for l: Array in places.net.links:
+				var a := Vector2(places.net.at[l[0]][0], places.net.at[l[0]][1]) / wide
+				var b := Vector2(places.net.at[l[1]][0], places.net.at[l[1]][1]) / wide
+				var d := Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c)
+				T.ok(d > fire[2], "%s: way %s passes %d px from a fire" % [f, l, d])

@@ -211,6 +211,7 @@ func refresh_bar() -> void:
 	)
 	bar.set_blades(_battle.blades_of(_battle.selection), _battle.dry_of(_battle.selection))
 	bar.set_free_fire(_battle.free_fire_of(_battle.selection))
+	bar.set_run(_battle.runs_of(_battle.selection))
 
 
 ## Ability `k` of side `h`'s Captain (a GameData.ABILITIES block; empty with no Captain or no such ability). The side's
@@ -242,11 +243,14 @@ func cards() -> Array[Dictionary]:
 	var bands := { } # band id to {key, cls, men, sel}
 	for u in sim.units:
 		if u.side == h and u.band >= 0 and not u.dead:
-			var d: Dictionary = bands.get(u.band, { key = u.key, cls = u.cls, men = 0, sel = 0, hp = 0.0, max_hp = 0.0, fx = { }, shots = 0, shots_full = 0 })
+			var d: Dictionary = bands.get(u.band, { key = u.key, cls = u.cls, men = 0, sel = 0, hp = 0.0, max_hp = 0.0, fx = { }, shots = 0, shots_full = 0, reach = 0.0, min_reach = 0.0 })
 			d.men += 1
 			if u.ammo >= 0: # -1: a town's defender, he never runs out
 				d.shots += u.ammo
 				d.shots_full = int(GameData.UNITS[u.key].ammo)
+			if u.ranged and u.reach > d.reach: # as he stands: none with the blade in his hand
+				d.reach = u.reach
+				d.min_reach = u.min_reach
 			d.hp += u.hp
 			d.max_hp += u.max_hp
 			for k: String in u.fx:
@@ -268,7 +272,7 @@ func cards() -> Array[Dictionary]:
 	for b: int in sim.sides[h].bands: # a regiment with nobody left keeps its place, so the cards beside it never move under the pointer
 		var bd: Dictionary = sim.sides[h].bands[b]
 		if not bands.has(b) and not bd.men.is_empty() and not GameData.UNITS[bd.key].get("summoned", false): # called troops come and go
-			bands[b] = { key = bd.key, cls = GameData.UNITS[bd.key].cls, men = 0, sel = 0, hp = 0.0, max_hp = 0.0, fx = { }, shots = 0, shots_full = 0 }
+			bands[b] = { key = bd.key, cls = GameData.UNITS[bd.key].cls, men = 0, sel = 0, hp = 0.0, max_hp = 0.0, fx = { }, shots = 0, shots_full = 0, reach = 0.0, min_reach = 0.0 }
 	var ids: Array = bands.keys()
 	ids.sort()
 	for b: int in ids:
@@ -292,6 +296,8 @@ func cards() -> Array[Dictionary]:
 				tally = sim.tally.get(h * BattleSim.BAND_KEY + b, Vector2.ZERO),
 				shots = ceili(d.shots / float(maxi(d.men, 1))), # a man
 				shots_full = d.shots_full,
+				reach = d.reach,
+				min_reach = d.min_reach,
 				spell_sum = _battle.spell_sums.get(h * BattleSim.BAND_KEY + b, []),
 				marks = _order_marks(bd) if d.men > 0 else [] as Array[String],
 				doing = info.get("doing", ""),
@@ -312,7 +318,7 @@ func _order_marks(bd: Dictionary) -> Array[String]:
 	var out: Array[String] = ["charge" if bd.order == BattleSim.Order.CHARGE else ("follow" if bd.order == BattleSim.Order.FOLLOW and led else "hold")]
 	if bd.shape != "line":
 		out.append("shape_" + bd.shape)
-	if bd.run and bd.order == BattleSim.Order.HOLD:
+	if (bd.run or bd.jog) and bd.order == BattleSim.Order.HOLD:
 		out.append("march")
 	if bd.men.any(func(u: SimUnit) -> bool: return not u.bow.is_empty()): # shooters told to use their blades
 		out.append("sword")
@@ -356,11 +362,21 @@ func show_stats(troop: String, side: int, picked: int, captain_side: int, hp := 
 ## The name panel beside the pointer at screen point `at`: the troop of the regiment with band_key `key` and its men left
 ## (-1: none). A strange foe's flag and shape say little by themselves.
 func show_pointed(key: int, at: Vector2) -> void:
+	if key >= 0 and key % BattleSim.BAND_KEY == BattleSim.HERO_BAND: # the foe's hero (note 128)
+		@warning_ignore("integer_division")
+		var hero: SimUnit = _battle.sim.sides[key / BattleSim.BAND_KEY].hero
+		_pointed.visible = true
+		UnitCard.write_plate(_pointed, GameData.UNITS[hero.key].name, [[["heart", "%d / %d" % [ceili(hero.hp), roundi(hero.max_hp)], UiTheme.INK]]])
+		_place_pointed(at)
+		return
 	var info: Dictionary = _battle.band_info.get(key, { })
 	_pointed.visible = not info.is_empty()
 	if info.is_empty():
 		return
 	var rows: Array = [[["shape_line", "%d men" % info.count, UiTheme.INK]], CommandBar.class_row(info.troop)]
+	var d: Dictionary = GameData.UNITS[info.troop]
+	if d.reach >= GameData.RANGED_REACH:
+		rows.append(CommandBar.range_row(d.reach, d.get("min_reach", 0.0)))
 	if _battle.sim.tally.has(key):
 		rows.append(CommandBar.tally_row(_battle.sim.tally[key]))
 	UnitCard.write_plate(_pointed, "%s: %d men" % [GameData.UNITS[info.troop].name, info.count], rows)
@@ -1046,7 +1062,7 @@ static func help_tables() -> Array[Dictionary]:
 					"Hold position at the pointer",
 					"%s · right click on the ground" % k.call(&"hold"),
 					[&"hold"], "hold", "Go and hold", ["right"]],
-				["Run there", "right click twice quickly · %s walks or runs" % k.call(&"run"), [&"run"], "boots", "Run there", ["right_twice"]],
+				["Run there", "right click twice quickly · the boot plate or %s: they run on every order until you press it again" % k.call(&"run"), [&"run"], "boots", "Run there", ["right_twice"]],
 				["Bows or blades", "%s · the plate beside the orders (shooters selected)" % k.call(&"blades"), [&"blades"], "sword", "Bow or blade", [k.call(&"blades")]],
 				["Free fire", "%s · lit: shooters and engines fire by themselves; dark: only at what you send them at" % k.call(&"free_fire"), [&"free_fire"], "free_fire", "Free fire", [k.call(&"free_fire")]],
 				["Keep the formation", "Alt + right click (the regiments keep their places to each other and move together)", [], "shape_line", "Keep formation", ["Alt", "right"]],

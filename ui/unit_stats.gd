@@ -133,7 +133,7 @@ static func rows(key: String, side: int, sim: BattleSim, selected := -1, hp := -
 		out.append(["Pierce", "pierces %d" % u.pierce if u.pierce > 0 else "0", "pierce"])
 	var armour := str(u.armour + smithy) + (" (smithy +%d)" % smithy if smithy > 0 else "")
 	out.append(["Armour", armour, "shield"])
-	out.append(["Reach", _n(u.reach) + " m" + (", min " + _n(u.min_reach) if u.min_reach > 0.0 else ""), "reach"])
+	out.append(["Range" if u.ranged else "Reach", metres(u.reach, u.min_reach), "reach"])
 	if u.ammo >= 0:
 		out.append(["Shots", str(u.ammo) + " in a battle", "reach"])
 	out.append(["Speed", _n(u.speed) + " m/s", "boots"])
@@ -433,6 +433,10 @@ func captain_side() -> int:
 
 
 ## "75.0 m, min 4.0" as "75 m, min 4": the cards are narrow.
+static func metres(reach: float, min_reach: float) -> String:
+	return _short(_n(reach) + " m" + (", min " + _n(min_reach) if min_reach > 0.0 else ""))
+
+
 static func _short(v: String) -> String:
 	if _short_re == null:
 		_short_re = RegEx.create_from_string("(\\d)\\.0(?!\\d)")

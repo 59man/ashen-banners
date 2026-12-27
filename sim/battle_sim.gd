@@ -31,6 +31,7 @@ const AURA_EVERY := 15 # steps between two calls of _auras (half a second)
 const ROUT_AHEAD := 30.0 # metres ahead a routed runner looks for blocked ground (nav waypoint)
 const MARCH_SPEED := 0.4 # m/s: a man faster than this is on the move (band_banners)
 const BAND_KEY := 100000 # BUG-56: a band key is side * BAND_KEY + band (more bands than this on one side never happen)
+const HERO_BAND := BAND_KEY - 1 # the band part of a hero's key (note 128): he is in no band, but a regiment can be sent at him
 const THINK_EVERY := 6 # steps between re-thinks (0.2 s), staggered by unit id
 const STILL_MOVE := 0.05 # hero_move at most this long, or a Captain moving at most this share of his speed, counts as standing still (_enter_door, set_hero_move)
 const CELL := 2.4 # crowd grid cell, >= 2 x biggest unit radius
@@ -616,7 +617,7 @@ func order_units(
 			band.target = -1
 			band.burst = -1
 		band.order = order
-		band.run = order != Order.HOLD
+		band.run = order != Order.HOLD or band.jog
 		if order != Order.HOLD and not (order == Order.CHARGE and GameData.SHAPES[band.shape].get("in_charge", false)):
 			band.shape = "line"
 	if order == Order.HOLD:
@@ -714,7 +715,7 @@ func attack(side: int, ids: Array[int], foe_band_key: int) -> bool:
 	@warning_ignore("integer_division")
 	var fs := foe_band_key / BAND_KEY
 	var fb := foe_band_key % BAND_KEY
-	if foe_band_key < 0 or fs == side or fs >= sides.size() or not sides[fs].bands.has(fb):
+	if foe_band_key < 0 or fs == side or fs >= sides.size():
 		return false
 	var own := _band_members(side, _own_ids(side, ids))
 	if not _band_stands(fs, fb) or own.is_empty():
@@ -866,7 +867,7 @@ func face(side: int, ids: Array[int], foe_band_key: int) -> bool:
 	@warning_ignore("integer_division")
 	var fs := foe_band_key / BAND_KEY
 	var fb := foe_band_key % BAND_KEY
-	if foe_band_key < 0 or fs == side or fs >= sides.size() or not sides[fs].bands.has(fb) or not _band_stands(fs, fb):
+	if foe_band_key < 0 or fs == side or fs >= sides.size() or not _band_stands(fs, fb):
 		return false
 	var own := _band_members(side, _own_ids(side, ids))
 	if own.is_empty():
@@ -877,7 +878,7 @@ func face(side: int, ids: Array[int], foe_band_key: int) -> bool:
 	var foes: Array[SimUnit] = []
 	var centre := Vector2.ZERO
 	for u in units:
-		if u.side == fs and u.band == fb and not u.dead and not u.routed:
+		if not u.dead and not u.routed and band_key(u) == foe_band_key:
 			foes.append(u)
 			centre += u.pos
 	centre /= foes.size()
@@ -924,10 +925,13 @@ func _class_ids(side: int, gs: Array, with_wall: bool) -> Array[int]:
 
 
 ## The whole bands of the units `ids` (filtered as in order_units) march running (`on`: at their slowest man's full
-## speed) or walking (x GameData.WALK_MULT) to their goals from now on.
-func set_run(side: int, ids: Array[int], on: bool) -> void:
+## speed) or walking (x GameData.WALK_MULT) to their goals. `keep`: on all later orders too, until set again (note 127).
+func set_run(side: int, ids: Array[int], on: bool, keep := false) -> void:
 	for id in _own_ids(side, ids):
-		sides[side].bands[units[id].band].run = on
+		var band: Dictionary = sides[side].bands[units[id].band]
+		band.run = on
+		if keep:
+			band.jog = on
 
 
 ## True if `u` can change between bow and blade (set_blades): a shooter on foot or mounted, no mage, machine or hero.
@@ -1212,9 +1216,9 @@ func morale_marks(viewer: int) -> Array[Dictionary]:
 	return out
 
 
-## The key of a band across both sides (band ids repeat from 0 on each side).
+## The key of a band across both sides (band ids repeat from 0 on each side); a hero, who is in none, has one of his own.
 static func band_key(u: SimUnit) -> int:
-	return u.side * BAND_KEY + u.band
+	return u.side * BAND_KEY + (HERO_BAND if u.band == -1 and u.cls == "hero" else u.band)
 
 
 ## One banner per band with a living unit, both sides, for the view: {key (band_key), side, pos (centre of its living
@@ -1345,6 +1349,7 @@ func _new_band(side: int, key: String, rid: int, order: int, at: Vector2, facing
 		goal_facing = facing,
 		point = at,
 		run = order != Order.HOLD,
+		jog = false, # told to run on every order until told to walk (set_run)
 		width = maxi(width, 1),
 		then = 0, # the files it will stand in where it was sent, taken on arrival (GameData.REFORM_R); 0: it has them
 		shape = "line",
@@ -1585,7 +1590,7 @@ func _aim() -> void:
 	var sum := { }
 	var stand := { } # band_key to its living, unrouted men
 	for u in units:
-		if u.dead or u.band == -1:
+		if u.dead or (u.band == -1 and u.cls != "hero"):
 			continue
 		var k := band_key(u)
 		if not _band_men.has(k):
@@ -4535,6 +4540,8 @@ func _shoots(men: Array) -> bool:
 ## would spin round each other; facing each other along `dir` they meet parallel anyway). `cur` (its goal_facing) is kept
 ## while it is a face nearly as good, so a band at a corner does not swing between two faces.
 func _square_to(key: int, dir: Vector2, cur: Vector2) -> Vector2:
+	if key % BAND_KEY == HERO_BAND: # one man has no block to be square to
+		return dir
 	@warning_ignore("integer_division")
 	var tb: Dictionary = sides[key / BAND_KEY].bands[key % BAND_KEY]
 	if tb.ranks.is_empty() or tb.order == Order.CHARGE:
@@ -5164,10 +5171,10 @@ func _spawn_raised(r: Dictionary) -> void:
 	events.append({ kind = "raise", id = u.id, at = r.pos })
 
 
-## True while a man of band `b` of `side` lives and does not run.
+## True while a man of band `b` of `side` lives and does not run (HERO_BAND: its hero).
 func _band_stands(side: int, b: int) -> bool:
 	for u in units:
-		if u.side == side and u.band == b and not u.dead and not u.routed:
+		if u.side == side and not u.dead and not u.routed and band_key(u) == side * BAND_KEY + b:
 			return true
 	return false
 

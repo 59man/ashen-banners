@@ -133,11 +133,11 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 74 (built 2026-12-26). Dead bodies stay on the battlefield. Before 71, whose people eat them.
 - [x] 71 (built 2026-12-26). New faction: the cannibal snake people of the jungle, with spider riders. `docs/decisions.md` "The Coiled Throne".
 - [x] 75 (built 2026-12-27; his choice B). Real skeletons for all animals: horses, centaurs, hounds, the cat, boars, spiders, snakes and tails. Numbers in `docs/decisions.md`, how it works in `docs/code-map.md`.
-- [ ] 127. A plate for running beside the order plates: the selected regiments run or walk (today only F12 and a double right click). After 75.
-- [ ] 128. The sword pointer over an enemy hero, and the click on him orders the attack (a hero has no regiment, so both skip him). After 127.
-- [ ] 129. The range in metres in every description of a unit that shoots, casts or throws, under the name "Range". After 128.
-- [ ] 130. A pistol in the empty left hand of the Powder Master (model only). After 129.
-- [ ] 131. The paths in the town of the Kin go round the bonfire, not through it; a check of all four towns. After 130.
+- [x] 127. A plate for running beside the order plates: the selected regiments run or walk (today only F12 and a double right click). After 75.
+- [x] 128. The sword pointer over an enemy hero, and the click on him orders the attack (a hero has no regiment, so both skip him). After 127.
+- [x] 129. The range in metres in every description of a unit that shoots, casts or throws, under the name "Range". After 128.
+- [x] 130. A pistol in the empty left hand of the Powder Master (model only). After 129.
+- [x] 131. The paths in the town of the Kin go round the bonfire, not through it; a check of all four towns. After 130.
 - [ ] 132. Bracing in the spear wall gets its own motions: take the stance, hold, thrust out of it, stand up; front rank low, the ranks behind over it. After 131.
 - [ ] 133. The plate of the formation in force is lit, a second press ends it, and the regiment on the field shows it. With 132.
 - [ ] 134. The result of a battle lists every regiment with its men left and lost, not sums by troop type; quick battle and campaign. After 133.

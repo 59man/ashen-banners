@@ -1690,6 +1690,40 @@ func test_the_pointer_follows_what_it_is_on() -> void:
 	T.eq(b.cursor_at(b._screen_of(own)), "point", "paused: the plain pointer")
 
 
+## Note 128: the enemy hero, who is in no regiment, is a target like any other: a sword, and a right click sends the men at him.
+func test_the_enemy_hero_can_be_attacked() -> void:
+	var b := start("throne")
+	for i in 5:
+		b.sim.step()
+	var hero: SimUnit = b.sim.sides[1].hero
+	for u in b.sim.units:
+		if u.side == 1 and u != hero and u.pos.distance_to(hero.pos) < 15.0:
+			u.dead = true # he stands alone under the pointer
+	b.camera.focus = hero.pos
+	b._process(0.0)
+	var at := b._screen_of(hero)
+	press(KEY_1)
+	T.eq(b.cursor_at(at), "attack", "a sword on him")
+	b.hud.show_pointed(b.band_at(at), at)
+	T.ok(b.hud._pointed.visible, "his name and health beside the pointer")
+	T.ok(b.right_click_target(at), "the click is an attack")
+	var band: Dictionary = b.sim.sides[0].bands[b.sim.units[b.selection[0]].band]
+	T.eq(band.target, BattleSim.band_key(hero), "at him")
+	b._slow_tick()
+	var far: float = band.anchor.distance_to(hero.pos)
+	for i in 90:
+		hero.hp = hero.max_hp
+		b.sim.step()
+	T.eq(band.target, BattleSim.band_key(hero), "and they stay on him")
+	T.ok(band.anchor.distance_to(hero.pos) < far, "they close in on him")
+	hero.dead = true
+	b.sim._orders_dirty = true
+	b.sim.step()
+	T.ok(band.target != BattleSim.band_key(hero), "he is dead: another target")
+	b._slow_tick()
+	b.free()
+
+
 ## Owner 2026-12-22 (as in Total War): the regiment under the pointer lights up, a red line runs to the foe it was sent at.
 func test_the_regiment_under_the_pointer_lights_up_and_an_attack_shows_its_line() -> void:
 	var b := start("field")

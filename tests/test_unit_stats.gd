@@ -63,7 +63,7 @@ func test_rows_for_every_unit_key_have_every_field() -> void:
 				continue
 			if GameData.UNITS[k].has("spell") and l in ["Pierce", "Charge"]:
 				continue # a spell passes armour and the class counters
-			T.ok(_labels(rows).has(l), "%s has the row %s" % [k, l])
+			T.ok(_labels(rows).has(l) or (l == "Reach" and _labels(rows).has("Range")), "%s has the row %s" % [k, l])
 		T.ok(_labels(rows).has("Melee") or _labels(rows).has("Ranged"), "%s has a damage row" % k)
 
 
@@ -89,10 +89,10 @@ func test_values_are_what_applies_in_battle() -> void:
 	var extra := Combat.damage(man, foe, Combat.FRONT) + Combat.impact(man, foe, Combat.FRONT) - plain
 	T.eq(_row(rows, "Charge"), "+%d on the first hit" % roundi(extra), "what a charge really adds (note 65)")
 	var arch := UnitStats.rows("archer", 0, _sim())
-	T.ok(_row(arch, "Reach").contains(String.num(GameData.UNITS.archer.reach, 0)), "an archer's reach")
+	T.ok(_row(arch, "Range").contains(String.num(GameData.UNITS.archer.reach, 0)), "an archer's reach")
 	T.eq(_row(arch, "Ranged"), String.num(GameData.dmg_of(GameData.UNITS.archer), 1), "an archer's shot is the Ranged row")
 	var hex := UnitStats.rows("shooter", 1, sim)
-	T.ok(_row(hex, "Reach").contains("min 4"), "min reach shown: %s" % _row(hex, "Reach"))
+	T.ok(_row(hex, "Range").contains("min 4"), "min reach shown: %s" % _row(hex, "Range"))
 	T.ok(_labels(hex).has("Ranged") and _labels(hex).has("Melee"), "a shooter with a melee damage has both rows")
 	T.eq(_row(hex, "Melee"), String.num(GameData.dmg_of(GameData.UNITS.shooter, "melee_dmg"), 1), "its melee damage")
 

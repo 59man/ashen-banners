@@ -3988,7 +3988,8 @@ def powder_master(m):
         m.limb(top + V((-.11, 0, .11)), top + V((-.13, 0, .17)), .010, .010, "bone", n=5)
         m.blob(top + V((-.13, 0, .19)), .022, "lamp", n=5)
         m.limb(top - V((0, 0, .32)), top - V((0, 0, .12)), .027, .027, "bone", n=6)
-    arm(m, L, (.24, -.30, 1.08), "cloth_dark", "cloth_dark", "leather", r=.054)
+    hand = arm(m, L, (.25, -.36, 1.14), "cloth_dark", "cloth_dark", "leather", r=.054)
+    pistol(m, hand, V((-.12, -1, .06)), length=.46)  # a loaded pistol in the other hand (owner note 130)
 
 
 @unit("great_cannon", "Great Cannon", "player")
