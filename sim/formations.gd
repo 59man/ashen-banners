@@ -136,6 +136,7 @@ static func sync(sim: BattleSim, side: SimSide, b: int, list: Array) -> void:
 	if not loose.is_empty():
 		_block(loose, band.goal, band.goal_facing, band.width)
 		_keep_inside(sim, loose, band.goal)
+		_off_houses(sim, side.index, band, loose)
 
 
 ## Band `b` forms afresh from its men of `list` who stand in ranks, in id order (deployment: they are put on their slots).
@@ -453,6 +454,25 @@ static func _keep_inside(sim: BattleSim, list: Array, c: Vector2) -> void:
 	var room := sim.inner.grow(-BattleSim.PLACE_EDGE)
 	for u: SimUnit in list:
 		u.slot = u.slot.clamp(room.position, room.end)
+
+
+## The slots of the loose men `list` of `band` that lie in a house or a wall go to the nearest free spots, as at deployment
+## (BattleSim._deploy_spots): their men stood pressed against the wall. Found once for a block (its goal, facing, width and number of
+## men), kept in `band.spots`.
+static func _off_houses(sim: BattleSim, side: int, band: Dictionary, list: Array) -> void:
+	var g := sim.nav_for(side)
+	if g == null:
+		return
+	var want := PackedVector2Array()
+	for u: SimUnit in list:
+		want.append(u.slot)
+	if band.spots_of != want:
+		band.spots_of = want
+		band.spots = want
+		if Array(want).any(func(p: Vector2) -> bool: return g.is_blocked(p)):
+			band.spots = sim._deploy_spots(want, sim.inner.grow(-BattleSim.PLACE_EDGE) if sim.inner.has_point(band.goal) else sim.arena, Rect2(), { })
+	for i in list.size():
+		list[i].slot = band.spots[i]
 
 
 ## Living units of `side` in band `b`, in id order.

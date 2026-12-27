@@ -235,12 +235,12 @@ func test_loot_overflow_drops() -> void:
 	c.state.camps[camp].loot = { gold = 0, xp = 0, item = "", recruits = { key = "spearman", men = 120 } }
 	var id: int = c.state.armies[0].id
 	var a: Dictionary = c.state.armies[c.army_index(id)]
-	a.regiments = c.state.new_regiments({ recruit = CampaignData.ARMY_LIMIT * 60 }) # exactly the limit in regiments
-	T.eq(a.regiments.size(), CampaignData.ARMY_LIMIT, "setup: the army is at its regiment limit")
+	a.regiments = c.state.new_regiments({ recruit = CampaignData.ARMY_CAP * 60 }) # exactly the limit in regiments
+	T.eq(a.regiments.size(), CampaignData.ARMY_CAP, "setup: the army is at its regiment limit")
 	_stand_beside(c, id, camp)
 	c.move_army(id, c.state.camps[camp].cell)
 	c.auto_resolve()
-	T.eq(a.regiments.size(), CampaignData.ARMY_LIMIT, "no room: the recruits are dropped")
+	T.eq(a.regiments.size(), CampaignData.ARMY_CAP, "no room: the recruits are dropped")
 	T.eq(Regiments.counts(a.regiments).get("spearman", 0), 0, "... and nothing of them is added")
 	var ids := { }
 	for r: Dictionary in a.regiments:

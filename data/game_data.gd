@@ -171,7 +171,7 @@ const UNITS := {
 		fear = 0.25, # a Dead hero's aura: morale a second off each foe band near him
 		raise = { radius = 22.0, max = 60 }, # his trade: a wider reach and twice the men of the other Dead heroes
 		abilities = ["bone_call"],
-		start = { upkeep = -0.1 },
+		start = { points = 1, loot = 0.15 }, # no upkeep bonus: the Dead pay none
 		skill_weights = { raise_dead = 3, grave_lightning = 3, cold_hand = 3, field_rations = 3, iron_resolve = 2, swift_march = 2, hardened = 1, hard_to_kill = 1 },
 		hp = 760.0,
 		dmg = 18.0,
@@ -1312,7 +1312,7 @@ const UNITS := {
 		faction = "crown",
 		cls = "hero",
 		abilities = ["full_steam"],
-		start = { upkeep = -0.1 },
+		start = { upkeep = 0.1 },
 		skill_weights = { thrown_bomb = 3, field_rations = 3, hardened = 2, iron_swing = 2, iron_resolve = 1, shield_drill = 1, hard_to_kill = 1 },
 		hp = 780.0,
 		dmg = 24.0,
@@ -4555,6 +4555,8 @@ const CAV_BURST_R := 40.0 # m: once a cavalry charge has landed, its riders leav
 const BREAK_OFF_R := 12.0 # m: riders in a melee sent this far or farther let go of the foe and ride out (owner 2026-12-24)
 const BREAK_OFF_CLEAR := 4.0 # m to the nearest foe at which they are out
 const BREAK_OFF_TIME := 8.0 # s they try at most: shut in, they fight on
+const PULL_BACK_TIME := 12.0 # s foot told to hold elsewhere walks back with a foe at its heels; then it halts and fights (owner 2026-12-27)
+const KITE_CLEAR := 0.8 # x reach: mounted shooters who ride away from a foe too near (`kite`) turn again with this much between them
 const HOLD_ENGAGE := 8.0 # in formation a unit fights enemies within max(reach, this) of its slot
 const HOLD_MARGIN := 9.0 # a hold point is kept this far inside the arena edge (half a full rank)
 ## Timed effects (phase 7 Ruling 11). A unit carries its live effects, one entry per kind; applying one again refreshes its time, different kinds multiply (armour adds).
@@ -4654,7 +4656,7 @@ const ABILITIES := {
 		radius = 20.0,
 		wait = 20.0,
 		effect = "war_cry",
-		desc = "troops within 20 m of the Captain attack twice as fast for 5 s (ready again after 20 s).",
+		desc = "troops within 20 m of the hero attack twice as fast for 5 s (ready again after 20 s).",
 	},
 	"hold_the_line": {
 		name = "Hold the line",
@@ -4792,7 +4794,7 @@ const ABILITIES := {
 		power = 30.0,
 		knock = 9.0,
 		look = "bash",
-		desc = "throws back the foes in front of him within 5 m (ready again after 20 s).",
+		desc = "throws back the foes in front of the hero within 5 m (ready again after 20 s).",
 	},
 	"whirling_blow": {
 		sound = "whirl",
@@ -4804,7 +4806,7 @@ const ABILITIES := {
 		power = 60.0,
 		knock = 3.0,
 		look = "whirl",
-		desc = "strikes every foe within 4.5 m of him (ready again after 20 s).",
+		desc = "strikes every foe within 4.5 m of the hero (ready again after 20 s).",
 	},
 	"challenge": {
 		sound = "challenge",
@@ -4816,7 +4818,7 @@ const ABILITIES := {
 		time = 15.0,
 		look = "pulse",
 		colour = Color("#e0b050"),
-		desc = "the enemy hero within 35 m leaves all else and fights him for 15 s (ready again after 45 s).",
+		desc = "the enemy hero within 35 m leaves all else and fights yours for 15 s (ready again after 45 s).",
 	},
 	"supercharge": {
 		sound = "charge_hit",
@@ -4828,7 +4830,7 @@ const ABILITIES := {
 		cavalry = true,
 		look = "pulse",
 		colour = Color("#ffd060"),
-		desc = "he and the cavalry within 25 m ride 30 % faster and charge 60 % harder for 10 s (ready again after 45 s).",
+		desc = "the hero and the cavalry within 25 m ride 30 % faster and charge 60 % harder for 10 s (ready again after 45 s).",
 	},
 	"raise_dead": {
 		sound = "raise",
@@ -5043,7 +5045,7 @@ const HERO_SKILLS := {
 		icon = "sword",
 		max = 3,
 		effect = { hero_dmg = 0.1, army_dmg = 0.03 },
-		desc = "the hero's blows deal 10 % more and his troops 3 % more damage.",
+		desc = "the hero's blows deal 10 % more and the troops 3 % more damage.",
 	},
 	"hardened": {
 		name = "Hardened",
@@ -5057,7 +5059,7 @@ const HERO_SKILLS := {
 		icon = "shield",
 		max = 2,
 		effect = { army_armour = 1 },
-		desc = "his troops wear 1 more armour in battle.",
+		desc = "the troops wear 1 more armour in battle.",
 	},
 	"iron_resolve": {
 		name = "Iron resolve",
@@ -5071,28 +5073,28 @@ const HERO_SKILLS := {
 		icon = "banner",
 		max = 3,
 		effect = { army_morale = 0.15 },
-		desc = "his troops lose 15 % less morale.",
+		desc = "the troops lose 15 % less morale.",
 	},
 	"forced_march": {
 		name = "Forced march",
 		icon = "boots",
 		max = 3,
 		effect = { points = 2 },
-		desc = "his army gains 2 movement points a turn.",
+		desc = "the army gains 2 movement points a turn.",
 	},
 	"scout_eyes": {
 		name = "Scout's eyes",
 		icon = "eye",
 		max = 2,
 		effect = { sight = 2 },
-		desc = "his army sees 2 cells farther.",
+		desc = "the army sees 2 cells farther.",
 	},
 	"field_rations": {
 		name = "Field rations",
 		icon = "food",
 		max = 3,
 		effect = { upkeep = 0.1 },
-		desc = "his army costs 10 % less upkeep.",
+		desc = "the army costs 10 % less upkeep.",
 	},
 	"plunderer": {
 		name = "Plunderer",
@@ -5106,7 +5108,7 @@ const HERO_SKILLS := {
 		icon = "skull",
 		max = 3,
 		effect = { army_dmg = 0.1, army_speed = 0.05 },
-		desc = "his troops deal 10 % more damage and march 5 % faster.",
+		desc = "the troops deal 10 % more damage and march 5 % faster.",
 	},
 	"horn_blast": {
 		name = "Horn blast",
@@ -5120,14 +5122,14 @@ const HERO_SKILLS := {
 		icon = "boots",
 		max = 3,
 		effect = { army_speed = 0.1 },
-		desc = "his troops march 10 % faster in battle.",
+		desc = "the troops march 10 % faster in battle.",
 	},
 	"hard_to_kill": {
 		name = "Hard to kill",
 		icon = "heart",
 		max = 1,
 		effect = { deathless = 1 },
-		desc = "he never dies in defeat, only wounds.",
+		desc = "the hero never dies in defeat, only wounds.",
 	},
 	"aimed_shot": {
 		name = "Aimed shot",
@@ -5162,28 +5164,28 @@ const HERO_SKILLS := {
 		icon = "shield",
 		max = 1,
 		effect = { ability = "shield_bash" },
-		desc = "throws back the foes in front of him within 5 m (ready again after 20 s).",
+		desc = "throws back the foes in front of the hero within 5 m (ready again after 20 s).",
 	},
 	"whirling_blow": {
 		name = "Whirling blow",
 		icon = "sword",
 		max = 1,
 		effect = { ability = "whirling_blow" },
-		desc = "strikes every foe within 4.5 m of him (ready again after 20 s).",
+		desc = "strikes every foe within 4.5 m of the hero (ready again after 20 s).",
 	},
 	"challenge": {
 		name = "Challenge",
 		icon = "crown",
 		max = 1,
 		effect = { ability = "challenge" },
-		desc = "the enemy hero within 35 m leaves all else and fights him for 15 s (ready again after 45 s).",
+		desc = "the enemy hero within 35 m leaves all else and fights yours for 15 s (ready again after 45 s).",
 	},
 	"supercharge": {
 		name = "Supercharge",
 		icon = "lance",
 		max = 1,
 		effect = { ability = "supercharge" },
-		desc = "he and the cavalry within 25 m ride 30 % faster and charge 60 % harder for 10 s (ready again after 45 s).",
+		desc = "the hero and the cavalry within 25 m ride 30 % faster and charge 60 % harder for 10 s (ready again after 45 s).",
 	},
 	"raise_dead": {
 		name = "Raise the dead",
@@ -5287,7 +5289,7 @@ const ITEMS := {
 		slot = "weapon",
 		value = 220,
 		effect = { hero_dmg = 0.2, army_dmg = 0.05 },
-		desc = "the hero's blows deal 20 % more and his troops 5 % more damage.",
+		desc = "the hero's blows deal 20 % more and the troops 5 % more damage.",
 	},
 	"oathbreaker_axe": {
 		name = "Oathbreaker Axe",
@@ -5303,7 +5305,7 @@ const ITEMS := {
 		slot = "armour",
 		value = 120,
 		effect = { army_armour = 1 },
-		desc = "his troops wear 1 more armour in battle.",
+		desc = "the troops wear 1 more armour in battle.",
 	},
 	"mail_brigandine": {
 		name = "Mail Brigandine",
@@ -5311,7 +5313,7 @@ const ITEMS := {
 		slot = "armour",
 		value = 260,
 		effect = { army_armour = 1, hero_hp = 0.1 },
-		desc = "his troops wear 1 more armour and the hero has 10 % more health.",
+		desc = "the troops wear 1 more armour and the hero has 10 % more health.",
 	},
 	"grave_plate": {
 		name = "Grave Plate",
@@ -5319,7 +5321,7 @@ const ITEMS := {
 		slot = "armour",
 		value = 400,
 		effect = { army_armour = 2 },
-		desc = "his troops wear 2 more armour in battle.",
+		desc = "the troops wear 2 more armour in battle.",
 	},
 	"iron_helm": {
 		name = "Iron Helm",
@@ -5335,7 +5337,7 @@ const ITEMS := {
 		slot = "helmet",
 		value = 240,
 		effect = { hero_hp = 0.15, army_morale = 0.05 },
-		desc = "the hero has 15 % more health and his troops lose 5 % less morale.",
+		desc = "the hero has 15 % more health and the troops lose 5 % less morale.",
 	},
 	"death_mask": {
 		name = "Death Mask",
@@ -5351,7 +5353,7 @@ const ITEMS := {
 		slot = "shield",
 		value = 100,
 		effect = { army_armour = 1 },
-		desc = "his troops wear 1 more armour in battle.",
+		desc = "the troops wear 1 more armour in battle.",
 	},
 	"iron_wall": {
 		name = "Iron Wall",
@@ -5359,7 +5361,7 @@ const ITEMS := {
 		slot = "shield",
 		value = 230,
 		effect = { army_armour = 1, army_morale = 0.1 },
-		desc = "his troops wear 1 more armour and lose 10 % less morale.",
+		desc = "the troops wear 1 more armour and lose 10 % less morale.",
 	},
 	"tower_shield": {
 		name = "Tower Shield",
@@ -5367,7 +5369,7 @@ const ITEMS := {
 		slot = "shield",
 		value = 320,
 		effect = { army_armour = 2 },
-		desc = "his troops wear 2 more armour in battle.",
+		desc = "the troops wear 2 more armour in battle.",
 	},
 	"torn_standard": {
 		name = "Torn Standard",
@@ -5375,7 +5377,7 @@ const ITEMS := {
 		slot = "banner",
 		value = 110,
 		effect = { army_morale = 0.1 },
-		desc = "his troops lose 10 % less morale.",
+		desc = "the troops lose 10 % less morale.",
 	},
 	"blood_banner": {
 		name = "Blood Banner",
@@ -5383,7 +5385,7 @@ const ITEMS := {
 		slot = "banner",
 		value = 250,
 		effect = { army_morale = 0.15, army_dmg = 0.05 },
-		desc = "his troops lose 15 % less morale and deal 5 % more damage.",
+		desc = "the troops lose 15 % less morale and deal 5 % more damage.",
 	},
 	"ashen_banner": {
 		name = "Ashen Banner",
@@ -5391,7 +5393,7 @@ const ITEMS := {
 		slot = "banner",
 		value = 360,
 		effect = { army_morale = 0.2, hero_dmg = 0.1 },
-		desc = "his troops lose 20 % less morale and the hero's blows deal 10 % more damage.",
+		desc = "the troops lose 20 % less morale and the hero's blows deal 10 % more damage.",
 	},
 	"bone_charm": {
 		name = "Bone Charm",
@@ -5399,7 +5401,7 @@ const ITEMS := {
 		slot = "trinket",
 		value = 80,
 		effect = { upkeep = 0.1 },
-		desc = "his army costs 10 % less upkeep.",
+		desc = "the army costs 10 % less upkeep.",
 	},
 	"lodestone": {
 		name = "Lodestone",
@@ -5407,7 +5409,7 @@ const ITEMS := {
 		slot = "trinket",
 		value = 200,
 		effect = { points = 1 },
-		desc = "his army gains 1 movement point a turn.",
+		desc = "the army gains 1 movement point a turn.",
 	},
 	"raven_eye": {
 		name = "Raven Eye",
@@ -5415,7 +5417,7 @@ const ITEMS := {
 		slot = "trinket",
 		value = 300,
 		effect = { sight = 2, loot = 0.2 },
-		desc = "his army sees 2 cells farther and camps give 20 % more gold.",
+		desc = "the army sees 2 cells farther and camps give 20 % more gold.",
 	},
 }
 
@@ -5663,7 +5665,7 @@ const HERO_STORIES := {
 			title = "A tally that is off by one",
 			text = "The Bone Reeve counts the ranks at midnight and finds one more than the ledger allows. The spare one stands in the third row and will not give its name.",
 			choices = [
-				{ label = "Enter it in the ledger", effect = { "trait": { upkeep = -0.08, army_morale = -0.05 } } },
+				{ label = "Enter it in the ledger", effect = { "trait": { loot = 0.15, army_morale = -0.05 } } },
 				{ label = "Send it back to its grave", effect = { "trait": { army_morale = 0.1, hero_hp = -0.05 } } },
 			],
 		},
@@ -5672,7 +5674,7 @@ const HERO_STORIES := {
 			title = "The widow at the cart",
 			text = "A woman follows the bone cart for two days and asks for one arm, which she would know by the ring. The Reeve has the ring in his pocket.",
 			choices = [
-				{ label = "Give her the arm", effect = { "xp": 70, "trait": { army_morale = 0.05, upkeep = 0.04 } } },
+				{ label = "Give her the arm", effect = { "xp": 70, "trait": { army_morale = 0.05 } } },
 				{ label = "Sell her the ring", effect = { "gold": 150, "trait": { army_morale = -0.05 } } },
 			],
 		},
@@ -5682,7 +5684,7 @@ const HERO_STORIES := {
 			text = "Under the chapel of the taken town lie nine generations, sorted by trade. The bakers have been put to the left of the thieves.",
 			choices = [
 				{ label = "Raise the soldiers alone", effect = { "trait": { army_dmg = 0.08, loot = -0.1 } } },
-				{ label = "Raise them all and sort them later", effect = { "trait": { upkeep = -0.1, army_speed = -0.05 } } },
+				{ label = "Raise them all and sort them later", effect = { "trait": { army_armour = 1, army_speed = -0.05 } } },
 			],
 		},
 	],
@@ -5914,7 +5916,7 @@ const HERO_STORIES := {
 			title = "Keys on a cushion",
 			text = "The town's elders bring the keys on a cushion and do not look up. Behind them the street is silent, every shutter closed.",
 			choices = [
-				{ label = "Give the keys back", effect = { "trait": { upkeep = -0.08 } } },
+				{ label = "Give the keys back", effect = { "trait": { upkeep = 0.08 } } },
 				{ label = "Hang them at the belt", effect = { "gold": 200, "trait": { army_morale = -0.03 } } },
 			],
 		},
@@ -5925,7 +5927,7 @@ const HERO_STORIES := {
 			title = "The boiler that sang",
 			text = "One cart hums at night with its fire out. The stokers say it is the men who burst with the last one. The Master of Engines lays an ear to the iron and says nothing.",
 			choices = [
-				{ label = "Take it apart to the last rivet", effect = { "trait": { upkeep = -0.08 } } },
+				{ label = "Take it apart to the last rivet", effect = { "trait": { upkeep = 0.08 } } },
 				{ label = "Let it sing", effect = { "trait": { army_dmg = 0.08, army_morale = -0.05 } } },
 			],
 		},
@@ -6083,7 +6085,7 @@ const HERO_STORIES := {
 			title = "The full cells",
 			text = "The gaol of the taken town is crowded and the gaoler has run off with the bread. The prisoners look at the hooks on the wagon and grow quiet.",
 			choices = [
-				{ label = "Open the doors to whoever kneels", effect = { "trait": { upkeep = -0.08, army_morale = -0.04 } } },
+				{ label = "Open the doors to whoever kneels", effect = { "trait": { upkeep = 0.08, army_morale = -0.04 } } },
 				{ label = "Sell them back to their kin", effect = { "gold": 200, "trait": { army_morale = -0.03 } } },
 			],
 		},
@@ -6125,7 +6127,7 @@ const SPELLS := {
 		fx = { look = "wisps" },
 		ai_dps = 2.0, # a guess
 		short = "slows and dulls the strongest foe in reach",
-		desc = "strikes the foe in reach with the most health (the hero first, one not dreaming yet) for its power; for 16 s he walks and attacks about half as fast and reaches x0.7 as far.",
+		desc = "strikes the foe in reach with the most health (the hero first, one not dreaming yet) for its power; for 16 s it walks and attacks about half as fast and reaches x0.7 as far.",
 	},
 	"repair": {
 		name = "Repair",
@@ -6143,7 +6145,7 @@ const SPELLS := {
 		fx = { look = "motes" },
 		ai_dps = 2.0, # a guess
 		short = "mends machines, else throws grenades",
-		desc = "mends the most damaged own machine in reach by his power; with none to mend he throws a grenade that hurts everyone within 2.4 m for his power, and he waits while as many own troops stand there as foes.",
+		desc = "mends the most damaged own machine in reach by its power; with none to mend it throws a grenade that hurts everyone within 2.4 m for its power, and it waits while as many own troops stand there as foes.",
 	},
 	"hand_grenade": {
 		name = "Grenade",
@@ -6159,7 +6161,7 @@ const SPELLS := {
 		fx = { look = "burst", missile = { speed = 22.0, arc = 0.3, size = 0.2 } },
 		ai_dps = 2.0, # a guess
 		short = "bursts among the foes in front of him",
-		desc = "hurts everyone within 2.4 m of a point just beyond the nearest foe in reach for his power, own troops as hard.",
+		desc = "hurts everyone within 2.4 m of a point just beyond the nearest foe in reach for its power, own troops as hard.",
 	},
 	"quick_match": {
 		name = "Quick match",
@@ -6191,7 +6193,7 @@ const SPELLS := {
 		fx = { look = "motes" },
 		ai_dps = 3.0, # measured 5.84 health/s at the Lamp Sister's 20 a target (mage_check 4/5)
 		short = "heals the worst wounded near it",
-		desc = "heals the 3 most wounded own troops in reach (the Captain too, below 95 % health) by its power each, never above full health.",
+		desc = "heals the 3 most wounded own troops in reach (the hero too, below 95 % health) by its power each, never above full health.",
 	},
 	"steadfast": {
 		name = "Steadfast",
@@ -6251,7 +6253,7 @@ const SPELLS := {
 		fx = { look = "wisps" },
 		ai_dps = 1.75,
 		short = "weakens the strongest foe in reach",
-		desc = "strikes the foe in reach with the most health (the Captain first, one not rotting yet) for its power; it then deals x0.6 and takes x1.3 damage for 12 s.",
+		desc = "strikes the foe in reach with the most health (the hero first, one not rotting yet) for its power; it then deals x0.6 and takes x1.3 damage for 12 s.",
 	},
 	"ash_storm": {
 		name = "Ash storm",

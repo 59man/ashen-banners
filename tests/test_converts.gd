@@ -192,7 +192,7 @@ func test_place_fills_full_regiments_rest_stays() -> void:
 	# an army with one place left
 	var id := c.add_army(cult, 0, { })
 	var a: Dictionary = c.state.armies[c.army_index(id)]
-	while a.regiments.size() < CampaignData.ARMY_LIMIT - 1:
+	while a.regiments.size() < CampaignData.ARMY_CAP - 1:
 		a.regiments.append({ id = c.state.next_regiment, key = unit, men = size })
 		c.state.next_regiment += 1
 	c.state.cities[home].garrison_regiments = []
@@ -204,6 +204,6 @@ func test_place_fills_full_regiments_rest_stays() -> void:
 		size,
 		"an army with one place left takes one regiment",
 	)
-	T.eq(a.regiments.size(), CampaignData.ARMY_LIMIT, "now full")
+	T.eq(a.regiments.size(), CampaignData.ARMY_CAP, "now full")
 	T.eq(c.converts_of(cult), size * 4, "the rest stays in the pool")
 	T.eq(c.place_converts({ army = id }, size), 0, "a full army takes none")

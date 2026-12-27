@@ -1,5 +1,5 @@
 extends RefCounted
-## Audit BUG-21: the winner's raised men fill partial regiments, respect ARMY_LIMIT and the binding cap, and a garrison
+## Audit BUG-21: the winner's raised men fill partial regiments, respect ARMY_CAP and the binding cap, and a garrison
 ## with no army keeps them. BUG-20 sits in test_dead_battle.
 
 const DEAD := 1
@@ -34,7 +34,7 @@ func test_raised_men_respect_the_army_limit() -> void:
 	var real := T.wide_binding()
 	var a := _field(c, 100000)
 	T.restore_binding("dead", real)
-	T.ok(a.regiments.size() <= CampaignData.ARMY_LIMIT, "never more than ARMY_LIMIT regiments")
+	T.ok(a.regiments.size() <= CampaignData.ARMY_CAP, "never more than ARMY_CAP regiments")
 
 
 func test_raised_men_respect_the_binding_cap() -> void:
@@ -42,4 +42,4 @@ func test_raised_men_respect_the_binding_cap() -> void:
 	var room := c.binding(DEAD) - c.bound(DEAD)
 	var a := _field(c, 100000)
 	T.ok(c.bound(DEAD) <= c.binding(DEAD) or room < 0, "the raised never push the Dead past the binding cap")
-	T.ok(a.regiments.size() <= CampaignData.ARMY_LIMIT, "and the army limit holds")
+	T.ok(a.regiments.size() <= CampaignData.ARMY_CAP, "and the army limit holds")

@@ -99,7 +99,7 @@ var _title: Label # a priced card has the troop's name where the others have the
 var _boned := false
 var _store := "bone" # the icon of the second price: "bone", "coal" or "captive"
 var _tab: Label
-var _refill: Label # "+30": the men it gains next turn (set_refill)
+var _refill: Label # "fill 30": the men it gains next turn (set_refill)
 
 
 func _init() -> void:
@@ -401,7 +401,7 @@ func set_refill(row: Dictionary) -> void:
 	_refill.visible = not row.is_empty()
 	if row.is_empty():
 		return
-	_refill.text = "+%d" % row.men
+	_refill.text = ("+%d" if compact else "fill %d") % row.men # a small card has no room for the word, and no hiring cards beside it
 	var box := StyleBoxFlat.new()
 	box.bg_color = GOOD if row.men > 0 else STEADY
 	box.set_corner_radius_all(3)
@@ -616,10 +616,12 @@ func _draw_regiment() -> void:
 		if sign in ["rout", "broken"]:
 			draw_rect(Rect2(2.0, 5.0, size.x - 4.0, side + 5.0), Color(RED if sign == "rout" else Ink.INK, 0.55))
 		InkIcons.draw(self, Rect2((size.x - side) / 2.0, 8.0, side, side), sign)
-	var mark := minf(side * 0.3, 18.0) # the order icons stand on the picture's lower left, on a paper chip
+	var mark := minf(side * 0.3, 18.0)
+	var told := minf(side * 0.42, (size.x - 4.0) / maxi(marks.size(), 1)) # the order icons stand along the picture's foot, each on a paper chip
 	for i in marks.size():
-		var m := Rect2((size.x - side) / 2.0 + i * mark, 8.0 + side - mark, mark, mark)
-		draw_rect(m, Color(Ink.PAPER, 0.85))
+		var m := Rect2(2.0 + i * told, 8.0 + side - told, told, told)
+		draw_rect(m, Ink.PAPER)
+		draw_rect(m, Ink.INK, false, 1.0)
 		InkIcons.draw(self, m.grow(-1.0), marks[i], Ink.INK)
 	if doing != "":
 		var c := Rect2((size.x + side) / 2.0 - mark - 4.0, 8.0, mark + 4.0, mark + 4.0)

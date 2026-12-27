@@ -224,10 +224,10 @@ func test_the_deploy_hint_shows_and_goes_after_the_first_placement() -> void:
 	T.ok(b.hud.deploy_visible() and b.hud.deploy_hint_visible(), "the hint shows in deployment")
 	var l := _labels(b.hud._deploy).filter(
 		func(x: Label) -> bool:
-			return x.text.begins_with("Drag"),
+			return x.text.begins_with("Right drag"),
 	)
 	T.eq(l.size(), 1, "one hint line")
-	T.eq((l[0] as Label).text, "Drag to place a group; start when ready", "the line")
+	T.eq((l[0] as Label).text, "Right drag to place a group; start when ready", "the line")
 	await tree.process_frame
 	var tall: float = b.hud._deploy.size.y
 	b.select_group("all")

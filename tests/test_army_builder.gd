@@ -98,12 +98,12 @@ func test_a_buy_past_the_unit_cap_is_refused() -> void:
 
 
 func test_the_captain_counts_against_the_cap() -> void:
-	var b := ArmyBuilder.new() # the Humans (side 0) bring a Captain
+	var b := ArmyBuilder.new() # both sides bring a hero
 	b.set_budget(CampaignData.QUICK_BUDGETS[-1])
 	b.set_faction(1, "dead")
 	while b.buy(1, "swarm") == "":
 		pass
-	T.eq(b.men(), b.sides[1].units.swarm + 1, "the Captain is one of the men")
+	T.eq(b.men(), b.sides[1].units.swarm + 2, "the two heroes are among the men")
 	T.ok(b.men() + Regiments.size_of("swarm") > GameData.MAX_BATTLE_UNITS, "full with him counted")
 	b.free()
 
@@ -282,10 +282,10 @@ func test_a_captain_past_the_cap_cannot_start() -> void:
 	var b := ArmyBuilder.new()
 	b.set_faction(0, "beasts")
 	b.set_faction(1, "dead")
-	b.sides[1].units = { "swarm": GameData.MAX_BATTLE_UNITS - 1 } # as filled while side 0 had no Captain
+	b.sides[1].units = { "swarm": GameData.MAX_BATTLE_UNITS - 2 } # full with the two heroes
 	b.set_faction(0, "humans")
 	b.sides[0].units = { "recruit": 1 }
-	T.eq(b.men(), GameData.MAX_BATTLE_UNITS + 1, "one over, the Captain counted")
+	T.eq(b.men(), GameData.MAX_BATTLE_UNITS + 1, "one over, both heroes counted")
 	T.ok(b.start_problem().begins_with("A battle holds"), "over the cap: no start")
 	b.free()
 

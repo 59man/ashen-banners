@@ -165,10 +165,10 @@ static func _put(l: Label, t: String) -> void:
 		l.text = t
 
 
-## Lights the button of the running speed: Pause while the clock is stopped, else Play (1x) or Fast (2x).
+## Lights the button of the running speed: Pause while the clock is stopped, else Play (1x) or Fast (2x); none at 0 (before the battle).
 func set_speed(scale: float, stopped: bool) -> void:
 	_speed_pause.modulate = ACTIVE if stopped else Color.WHITE
-	_speed_play.modulate = ACTIVE if not stopped and scale <= 1.0 else Color.WHITE
+	_speed_play.modulate = ACTIVE if not stopped and scale > 0.0 and scale <= 1.0 else Color.WHITE
 	_speed_fast.modulate = ACTIVE if not stopped and scale > 1.0 else Color.WHITE
 
 

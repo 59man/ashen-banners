@@ -1788,3 +1788,19 @@ Every line troop met seven common foes at equal whole price from both sides (`te
 - Colours by kind, `Model.skin` in `tools/blender/units.py`: sand and brown bands for the common ones, black with red rings (`coral_`) for who spits, flays or kills with blood, bone white with
   black and rust (`ivory_`) for the elite. The town's walkers and the regiment signs follow; the painted town itself is unchanged.
 - The Hunting Cat has its own build (`SKELETONS.cat`) and its own blow (`strike_cat`): it rears, bears its prey down with the forelegs and bites from above. Its numbers are unchanged.
+
+## The 33 findings of the three searches (notes 137 to 139), 2026-12-27
+
+Three agents searched the game for faults, for the UI at odds with itself and for orders that do not do what one expects; all 33 findings are corrected (`git show 54f0e23c:docs/hunt-2026-12-27.md`). New rules in them:
+
+- Foot in ranks sent 12 m or more away (`BREAK_OFF_R`) pulls back out of a melee at a walk, without a blow of its own while the foe strikes; with a foe at its heels for 12 s (`PULL_BACK_TIME`) it halts and fights. Not in a town's streets (owner).
+- Raised dead, converts and a beaten camp's recruits fill an army up to 20 regiments (`ARMY_CAP`); a horde's camp still hires up to 8 (`ARMY_LIMIT`). No army takes more than 20 from a garrison (owner).
+- Shooters on an attack order walk up to the reach their men have in this weather, on this ground and under spells (`BattleSim._shot_reach`). Before, in rain or fog, they stopped too far off and never shot.
+- A regiment that rallies halts and waits for an order. Mounted shooters keep away from a foe as one regiment (`_kites`), not each man for himself.
+- A field battle won on a town's square leaves the winner before the town. The beaten do not flee into a besieged town.
+- Hero bonuses: the Master of Engines makes his army 10 % cheaper (it was dearer by mistake), the Bone Reeve has 1 more point of movement and 15 % more loot (the Dead pay no upkeep).
+- The Crown's march burns its coal by what the army set out with this turn (`fresh`).
+- Card pictures are framed by the head and body (`tools/make_portraits.gd`); the few models where that fails stand in its `BY_HAND`.
+- An army attacked in its own town is fought for the town (or besieged, behind a wall), not in the field: the won town had stayed with the foe (note 166).
+- Measured, the Hollow Host against the Humans' passive bot, four medium campaigns before and after armies of 20 from the raised: 3685 and 3684, 3165 and 3174, 2507 and 2303 men on turn 40, the same winner each time (one was over by turn 38). No stronger for it.
+- Speed, 3000 men, three runs in turns with `main`: 21.7 ms a step, `main` 21.5.

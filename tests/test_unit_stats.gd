@@ -74,7 +74,7 @@ func test_values_are_what_applies_in_battle() -> void:
 	T.eq(_row(rows, "Health"), str(roundi(GameData.hp_of(d))), "health is the battle one, scaled")
 	T.eq(_row(rows, "Melee"), String.num(GameData.dmg_of(d), 1), "damage per hit is the battle one, scaled")
 	T.ok(not _labels(rows).has("Ranged"), "a melee unit has no ranged row")
-	T.eq(_row(rows, "Pierce"), "0", "no armour piercing")
+	T.eq(_row(rows, "Pierce"), "none", "no armour piercing")
 	T.ok(_row(rows, "Alive / start").begins_with("160 / 160"), "men alive over men at the start (field preset)")
 	T.eq(_row(rows, "Class"), "Infantry", "the class by its group name")
 	var man: SimUnit = sim.units.filter(func(u: SimUnit) -> bool: return u.key == "spearman")[0]

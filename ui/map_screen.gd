@@ -214,11 +214,8 @@ func refresh() -> void:
 			continue
 		label.text = str(c.store(cur))
 		var due := c.resource_due(cur)
-		var plan := c.refill_forecast(cur)
-		var refill := 0
-		for id: int in plan:
-			refill += plan[id].store
-		var gain := c.resource_income(cur) - due - refill
+		var gain := c.store_change(cur)
+		var refill := c.resource_income(cur) - due - gain
 		var change := _stat_slot[key].get_node("Row/Income") as Label
 		change.visible = true
 		change.text = "%+d" % gain

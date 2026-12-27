@@ -98,8 +98,13 @@ func _build() -> void:
 	_desc = UiTheme.label(sv, "", FONT, UiTheme.INK)
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc.custom_minimum_size = Vector2(380, 0)
+	var grid := GridContainer.new() # two columns: one below the other they ran past the screen's foot
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	box.add_child(grid)
 	for n in Presets.names():
-		var b := UiTheme.button(box, _title(n), Vector2(440, 44))
+		var b := UiTheme.button(grid, _title(n), Vector2(215, 44))
 		b.pressed.connect(_start.bind(n))
 		b.focus_entered.connect(_describe.bind(n))
 		b.mouse_entered.connect(_describe.bind(n))
