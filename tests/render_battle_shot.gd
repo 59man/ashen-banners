@@ -46,6 +46,7 @@ func _initialize() -> void:
 	var ground := ""
 	var shape := ""
 	var foe := ""
+	var hero := ""
 	var river := false
 	var select := false
 	var captain_wall := false
@@ -106,6 +107,8 @@ func _initialize() -> void:
 			cap = int(a.get_slice("=", 1))
 		elif a.begins_with("--ground="):
 			ground = a.get_slice("=", 1)
+		elif a.begins_with("--hero="): # the hero of side 0; with --volley=<key> the camera waits for his first shot
+			hero = a.get_slice("=", 1)
 		elif a.begins_with("--foe="):
 			foe = a.get_slice("=", 1)
 		elif a.begins_with("--shape="):
@@ -182,6 +185,8 @@ func _initialize() -> void:
 		st.sides[1].hero = ""
 		if foe != "":
 			st.sides[1].at = st.sides[0].at + Vector2(45, 0)
+	if hero != "":
+		st.sides[0].hero = hero
 	if rams > 0 and st.defender >= 0:
 		st.sides[1 - st.defender].units["ram"] = rams
 	if mangonels > 0 and st.defender >= 0:

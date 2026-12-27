@@ -65,9 +65,18 @@ const UNITS := {
 		start = { sight = 2, points = 2 },
 		skill_weights = { rain_of_arrows = 3, forced_march = 3, scout_eyes = 3, plunderer = 2, field_rations = 2, swift_march = 2, hard_to_kill = 1 },
 		hp = 600.0,
-		dmg = 18.0,
-		reach = 6.0,
-		attack_time = 0.42,
+		missile = "arrow", # shoots, better than any archer (note 163); the blade when a foe is near (BattleSim._hero_arms)
+		side_arm = true,
+		sub = "bow",
+		dmg = 36.0,
+		reach = 85.0,
+		min_reach = 4.0,
+		ammo = 60,
+		melee_dmg = 18.0,
+		blade = { time = 0.42, reach = 6.0 },
+		arc = true,
+		pierce = 1,
+		attack_time = 1.2,
 		speed = 10.5,
 		radius = 0.6,
 	},
@@ -4542,6 +4551,7 @@ const SHOOTER_MELEE_REACH := 1.5 # m: a shooter who fights a foe inside his min_
 ## Bow or blade (owner note 22, BattleSim.set_blades): a shooter's regiment ordered to its blades fights as melee men with melee_dmg every
 ## BLADE_TIME seconds, about half a Recruit's blows for an Archer. The computer draws them when a regiment has no shot left or half
 ## its men fight hand to hand (BLADES_CLOSE), and takes the bows again with no foe within BLADES_FAR metres.
+const HERO_BLADE_R := 9.0 # m: a hero with a bow takes the blade when a foe is this near
 const BLADE_TIME := 1.0
 const BLADES_CLOSE := 0.5
 const BLADES_FAR := 20.0

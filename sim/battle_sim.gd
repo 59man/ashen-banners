@@ -997,29 +997,45 @@ func set_blades(side: int, ids: Array[int], on: bool) -> void:
 		var u := units[id]
 		if not has_blade(u) or on != u.bow.is_empty() or (not on and is_dry(sides[side].bands[u.band])):
 			continue
-		if on:
-			u.bow = { dmg = u.dmg, reach = u.reach, min_reach = u.min_reach, attack_time = u.attack_time, kite = u.kite, charge = u.charge }
-			var blade: Dictionary = GameData.UNITS[u.key].get("blade", { })
-			u.dmg = GameData.dmg_of(blade) if blade.has("dmg") else u.melee_dmg
-			u.charge = blade.get("charge", u.charge)
-			u.reach = GameData.SHOOTER_MELEE_REACH
-			u.min_reach = 0.0
-			u.attack_time = blade.get("time", GameData.BLADE_TIME)
-			u.kite = 0.0
-		else:
-			u.dmg = u.bow.dmg
-			u.reach = u.bow.reach
-			u.min_reach = u.bow.min_reach
-			u.attack_time = u.bow.attack_time
-			u.kite = u.bow.kite
-			u.charge = u.bow.charge
-			u.bow = { }
-		u.ranged = not on
-		u.brawl = false
-		u.target = null
-		u.cooldown = minf(u.cooldown, u.attack_time)
-		_set_mods(u)
+		_take_arms(u, on)
 		_orders_dirty = true
+
+
+## `u` puts the bow away and takes the blade (`on`), or the other way round.
+func _take_arms(u: SimUnit, on: bool) -> void:
+	if on:
+		u.bow = { dmg = u.dmg, reach = u.reach, min_reach = u.min_reach, attack_time = u.attack_time, kite = u.kite, charge = u.charge }
+		var blade: Dictionary = GameData.UNITS[u.key].get("blade", { })
+		u.dmg = GameData.dmg_of(blade) if blade.has("dmg") else u.melee_dmg
+		u.charge = blade.get("charge", u.charge)
+		u.reach = blade.get("reach", GameData.SHOOTER_MELEE_REACH)
+		u.min_reach = 0.0
+		u.attack_time = blade.get("time", GameData.BLADE_TIME)
+		u.kite = 0.0
+	else:
+		u.dmg = u.bow.dmg
+		u.reach = u.bow.reach
+		u.min_reach = u.bow.min_reach
+		u.attack_time = u.bow.attack_time
+		u.kite = u.bow.kite
+		u.charge = u.bow.charge
+		u.bow = { }
+	u.ranged = not on
+	u.brawl = false
+	u.target = null
+	u.cooldown = minf(u.cooldown, u.attack_time)
+	_set_mods(u)
+
+
+## A hero with a bow (note 163) changes arms by himself, whoever steers him: the blade when a foe is within HERO_BLADE_R or no shot is
+## left, the bow again when none is within half as far again.
+func _hero_arms(u: SimUnit) -> void:
+	var r := GameData.HERO_BLADE_R * (1.0 if u.ranged else 1.5)
+	var foe := _nearest(u, u.pos, r + CELL)
+	var near := foe != null and not foe.structure and _wall[foe.id] == _wall[u.id] and foe.pos.distance_squared_to(u.pos) <= r * r
+	var on := near or u.ammo == 0
+	if on == u.ranged:
+		_take_arms(u, on)
 
 
 ## The whole bands of `ids` (filtered as in order_units) each hold where they stand, in a line: each forms up afresh round
@@ -4298,6 +4314,8 @@ func _think(u: SimUnit) -> void:
 		return
 	if u == sides[u.side].hero and (_step_index + u.id) % THINK_EVERY == 0:
 		_captain_wall_duty(u)
+		if GameData.UNITS[u.key].has("missile"):
+			_hero_arms(u)
 	if _wall[u.id]: # keeps its WALL_TOP mods
 		if not breaches.is_empty() and _in_breach(u.pos): # walked onto the rubble of a breach
 			_fall(u)
