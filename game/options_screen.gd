@@ -50,6 +50,9 @@ var _size: OptionButton
 var _apply: Button
 var _back: Button
 var _quality: OptionButton
+var _recommend: PanelContainer
+var _recommend_text: Label
+var _recommend_use: Button
 var _shadows: OptionButton
 var _msaa: OptionButton
 var _detail: OptionButton
@@ -103,6 +106,7 @@ func _ready() -> void:
 	var pages := VBoxContainer.new()
 	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(pages)
+	pages.add_child(_recommend_row())
 	var body := HFlowContainer.new() # the text sample goes below the rows when both do not fit side by side
 	body.add_theme_constant_override("h_separation", 24)
 	pages.add_child(body)
@@ -127,7 +131,6 @@ func _ready() -> void:
 	_detail = _dropdown(gfx, "Grass and dust", "detail")
 	_sharp = _slider(gfx, "3D sharpness", 0.5, 1.0, 0.05, "sharp")
 	_sharp_text = _sharp.get_meta("text")
-	_sharp.get_parent().visible = RenderingServer.get_current_rendering_method() != "gl_compatibility" # it ignores the scale
 	_vsync = _check(gfx, "V-sync", "vsync")
 	_tips = _check(rows, "Show first-time tips", "tips")
 	_names = _check(rows, "Hover names on buttons", "names")
@@ -198,7 +201,7 @@ func _ready() -> void:
 	_apply.grab_focus()
 
 
-## A preset sets the three rows under it; "Custom" leaves them.
+## A preset sets the three rows under it and the 3D sharpness; "Custom" leaves them.
 func _on_quality(i: int) -> void:
 	var q: Dictionary = Settings.QUALITY.get(_quality.get_item_text(i), { })
 	if q.is_empty():
@@ -206,6 +209,7 @@ func _on_quality(i: int) -> void:
 	_shadows.select(q.shadows)
 	_msaa.select(q.msaa)
 	_detail.select(q.detail)
+	_sharp.value = Settings.sharp_of(_quality.get_item_text(i))
 
 
 func _show_quality() -> void:
@@ -216,10 +220,42 @@ func _show_quality() -> void:
 ## Shows the rows of tab `name` (a key of _pages); the other tab's button stays plain.
 func show_tab(name: String) -> void:
 	_await_key(&"")
+	_recommend.visible = name in ["Display", "Graphics"] # the pages it speaks of
 	for n: String in _pages:
 		_pages[n].visible = n == name
 		_tab_buttons[n].modulate = Color.WHITE if n == name else Color(1, 1, 1, 0.6)
 	_heading.text = name
+
+
+## What suits this computer (Settings.recommended_here, owner note 169), above the Display and the Graphics page: the graphics preset and the battle
+## size, and a button that sets them (Apply keeps them, as every row).
+func _recommend_row() -> Control:
+	_recommend = PanelContainer.new()
+	_recommend.add_theme_stylebox_override("panel", UiTheme.box(Color("#e6d6ae"), UiTheme.GOLD, 2))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_recommend.add_child(row)
+	var fit := Settings.recommended_here()
+	_recommend_text = UiTheme.label(row, "For this computer: %s graphics, battle size x%s" % [fit.quality, str(fit.battle_size)], UiTheme.FONT, UiTheme.INK)
+	_recommend_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var chip := RenderingServer.get_video_adapter_name().get_slice(" (", 0)
+	_recommend_text.tooltip_text = "%s, %s: measured %.1f times the time of a Ryzen 5 7600X. The processor decides how many men run smoothly, the graphics chip how fine they look." % [
+		chip if chip != "" else "no graphics chip", OS.get_processor_name(), Settings.processor_factor(),
+	]
+	_recommend_text.mouse_filter = Control.MOUSE_FILTER_PASS
+	_recommend_use = UiTheme.button(row, "Use", Vector2(90, 40), "Sets the rows below; Apply keeps them")
+	_recommend_use.pressed.connect(use_recommended)
+	return _recommend
+
+
+## Puts the recommended preset and battle size into their rows.
+func use_recommended() -> void:
+	var fit := Settings.recommended_here()
+	_quality.select(Settings.QUALITY.keys().find(fit.quality))
+	_on_quality(_quality.selected)
+	for i in _size.item_count:
+		if is_equal_approx(_size.get_item_metadata(i), fit.battle_size):
+			_size.select(i)
 
 
 ## The Controls tab: Controls.bindable() in columns, as many side by side as the panel is wide (note 104), a button with its key for every action.

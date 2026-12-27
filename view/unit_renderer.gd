@@ -68,6 +68,8 @@ const OFF_EVERY := 4 # frames: how often a man out of the picture is worked out 
 const OFF_MARGIN := 15.0 # m beyond its edge, for his shadow and for a camera that turns
 const FAR := 70.0 # m the camera is up, and FAR_MEN on the field: then a regiment moves in every second frame
 const FAR_MEN := 800
+const LOW_FAR := 25.0 # the same two at the lowest detail (Settings.detail), for a slow processor (note 168)
+const LOW_MEN := 300
 const MM_STRIDE := 20 # 12 floats of transform, 4 of colour (always white: the model's vertex colour must pass unchanged) and 4 of INSTANCE_CUSTOM
 
 
@@ -272,7 +274,8 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 ## Tells the renderer what the camera sees, before each sync (note 167). Never called (tests, pictures): every man is worked out in every frame.
 func look(camera: Camera3D, distance: float) -> void:
 	_planes = camera.get_frustum().slice(2) # without near and far
-	_far = distance >= FAR and _slots.size() >= FAR_MEN
+	var low := Settings.detail == 0
+	_far = distance >= (LOW_FAR if low else FAR) and _slots.size() >= (LOW_MEN if low else FAR_MEN)
 
 
 ## True when `s` keeps the pose of his last frame in this one: from far up, in a big battle, his whole regiment moves every second frame. Only while his
@@ -284,7 +287,6 @@ func _waits(s: Slot) -> bool:
 			if p.distance_to(s.pos) > OFF_MARGIN:
 				s.off = true
 				break
-		return false
 	return _far and (_stamp + s.band) % 2 != 0 and s.group == s.at_group and s.at == s.group.n
 
 
