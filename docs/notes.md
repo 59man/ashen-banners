@@ -29,20 +29,6 @@ Added 2026-12-24 ("do every note, in order"):
 ## Notes
 
 - [x] **78. Music: he has listened (2026-12-27); his judgement is 143 to 156.** 21 weak tracks were made anew and five for the Coiled Throne added (2026-12-27); every line in `assets/sounds/SOURCES.txt` says "not yet heard by the owner". What he does not like is remade with the skill `game-music`.
-- [ ] **137. General bug hunt** (owner, 2026-12-27: "make three notes one note would frog eranl bug hunt ... for each you would craten an inpendent agent of cluede modeels who would serach the germa for possiblbe issues"). One independent Claude agent goes through the whole game for faults: code that can go wrong, wrong results,
-  errors in the log, saves, sieges, campaign turns with every faction. It reads the code and also plays on a hidden screen (`tools/playtest.sh`).
-- [ ] **138. Hunt for inconsistencies in the UI** (owner, same message: "second note for incostinceis in ui"). A second independent Claude agent looks at every screen (menu, campaign, town, battle, help, results) for the same thing shown or named in different ways, missing information, signs without meaning, text that is cut off or
-  does not match the numbers. By the owner's rules: icons and numbers, no key names beside buttons, Total War habits.
-- [ ] **139. Hunt for faults in playability, movement and mechanics** (owner, same message: "third in playabilty movements and mechanics"). A third independent Claude agent fights battles of whole army against whole army, sieges and campaign turns with a mouse on a hidden screen: orders that do not do what one expects, odd walking and turning,
-  men who get stuck, rules that cannot be seen or do not pay.
-
-  For 137 to 139: the three agents work independently of each other and only search, they change nothing. Each brief carries the list of open notes, so that known faults do not come back as new. Every finding comes with how to see it again (a picture, a seed or the place in the code) and how bad it is; the main session tries each one before
-  it counts. Then the owner gets one list, the worst first, and what he wants done becomes notes of its own. No more than two Godot runs at once (memory).
-  **All three have searched (2026-12-27); the checked list is `docs/hunt-2026-12-27.md`. The owner wants all 33 corrected; begun on branch `hunt-33`, see the handoff in `tasks/todo.md`.**
-  Seen while building 75, for 138 to judge: a dark round patch on the ground under very big single troops (Great Serpent, Temple Ape), harder than any shadow; `main` had it before.
-
-Added 2026-12-27, the owner has listened to the battle music (all of it work for the skill `game-music`; what he did not name stays):
-
 - [ ] **143. Pipe organs in the music** ("genral - try implemeting Pipe organs into the music"). Look-up: only `battle_music_dead_2`, `campaign_music_dead_2`, `campaign_music_cult_3` and `battle_music_cult_2` ask for an organ today.
 - [ ] **144. Battle music 2: "weird osund sometines like electric flute".** Look-up: `battle_music_2` (the Humans' set, scored 0.75), ordered with trumpets, horns and strings, no flute: the generator added it.
 - [ ] **145. Battle music 3: "weird backround music sound weird change it".** Look-up: `battle_music_3` (0.80), make it anew.

@@ -401,7 +401,7 @@ func set_refill(row: Dictionary) -> void:
 	_refill.visible = not row.is_empty()
 	if row.is_empty():
 		return
-	_refill.text = "fill %d" % row.men
+	_refill.text = ("+%d" if compact else "fill %d") % row.men # a small card has no room for the word, and no hiring cards beside it
 	var box := StyleBoxFlat.new()
 	box.bg_color = GOOD if row.men > 0 else STEADY
 	box.set_corner_radius_all(3)

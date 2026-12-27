@@ -31,6 +31,8 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 
 - Calculated battles: the losses they predict are further off since heroes count (`docs/decisions.md`, "Heroes and camps"); cause not found.
 - From the audit of 2026-12-20, not done: OPT-03 (changes results), OPT-08 (a snapshot for `SideAI`, big rebuild), a click on a foe's banner.
+- A dark round patch on the ground under very big single troops (Great Serpent, Temple Ape), harder than any shadow (seen 2026-12-27; `main` had it before).
+- Not covered by the searches of 2026-12-27: sieges fought by mouse, the siege screen, most options, the tutorial, saving and loading through the screens, spear and shield wall by mouse, high ground, many campaign turns by hand.
 - Seen in November, not checked since: Hexers and other flat shooters can stand in the gate's cells.
 
 ## Not judged by anyone yet

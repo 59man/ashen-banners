@@ -239,7 +239,7 @@ func test_a_third_faction_fights_the_besieger_first() -> void:
 	var r := _go(c, id, TOWN)
 	T.eq(r.get("kind"), "field", "a field battle on the node")
 	T.eq(r.get("defender_armies"), [0], "against the besieger")
-	T.eq(c.state.armies[c.army_index(id)].cell, c.node_cell(3), "it stands on the node")
+	T.ok(c.state.armies[c.army_index(id)].cell != c.node_cell(3), "from beside the town, not inside it")
 	T.ok(not c.siege_of(TOWN).is_empty(), "the siege waits for the result")
 
 
