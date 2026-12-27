@@ -173,12 +173,13 @@ func _init() -> void:
 		[&"follow", "follow", "Follow the hero", ""],
 		[&"charge", "charge", "Charge", ""],
 		[&"halt", "halt", "Halt where they stand", ""],
+		[&"run", "run", "Run", "", "Lit: they run, on this order and every later one, until you press it again."],
 		[&"blades", "sword", "Blades or bows for the selected shooters", ""],
 		[&"free_fire", "free_fire", "Free fire", "", "Lit: shooters and siege engines fire by themselves at what comes in range. Dark: only at what you send them at."],
 		[], # a gap: the shapes and the war cry each stand in their own group
 	]
 	for k: String in GameData.SHAPES:
-		orders.append([Controls.shape_action(k), "shape_" + k, GameData.SHAPES[k].name, "", shape_effect(k)])
+		orders.append([Controls.shape_action(k), "shape_" + k, GameData.SHAPES[k].name, "", shape_effect(k) + ("" if k == "line" else "\nLit: they stand in it. Press again: back to the line.")])
 	var first := GameData.hero_abilities()[0] # until a Captain's own is known (set_orders)
 	orders.append_array([
 		[],
@@ -391,6 +392,11 @@ static func tally_row(sum: Vector2) -> Array:
 	return [["sword", "%d damage" % roundi(sum.x), UiTheme.INK], ["skull", "%d killed" % int(sum.y), UiTheme.INK]]
 
 
+## A row of write_plate: how far a shooter, mage or engine reaches (note 129).
+static func range_row(reach: float, min_reach: float) -> Array:
+	return [["reach", "range " + UnitStats.metres(reach, min_reach), UiTheme.INK]]
+
+
 ## A row of write_plate: the class of troop `key`, what it is strong and weak against.
 static func class_row(key: String) -> Array:
 	return UnitStats.class_icons(key).map(func(r: Array) -> Array: return [r[0], r[1], [UiTheme.INK, UnitCard.GOOD, UnitCard.RED][r[2]]])
@@ -421,6 +427,8 @@ static func panel_rows(d: Dictionary) -> Array:
 		now.append([m, String(GameData.SHAPES[m.trim_prefix("shape_")].name).to_lower() if m.begins_with("shape_") else { hold = "holds", charge = "charges", follow = "follows", march = "runs", sword = "blades", hold_fire = "holds fire" }[m], pen])
 	if not now.is_empty():
 		rows.append(now)
+	if d.get("reach", 0.0) > 0.0:
+		rows.append(range_row(d.reach, d.min_reach))
 	var full: int = d.get("shots_full", 0)
 	if full > 0:
 		var left: int = d.get("shots", 0)
@@ -520,13 +528,28 @@ func set_blades(now: int, dry := false) -> void:
 		p.queue_redraw()
 
 
+## The run plate is lit while the selection runs (`now` 1 runs, 0 walks, -1 nobody).
+func set_run(now: int) -> void:
+	_light(_plates[&"run"], now == 1)
+
+
+## The plates of the shapes the selection stands in are lit.
+func set_shapes_on(on: Array) -> void:
+	for k: String in GameData.SHAPES:
+		_light(_plates[Controls.shape_action(k)], k in on)
+
+
+func _light(p: Plate, on: bool) -> void:
+	if p.lit != on:
+		p.lit = on
+		p.queue_redraw()
+
+
 ## The free fire plate: only while somebody who shoots is selected (`now` 1 fires by himself, 0 waits, -1 none).
 func set_free_fire(now: int) -> void:
 	var p: Plate = _plates[&"free_fire"]
 	p.visible = now >= 0
-	if p.lit != (now == 1):
-		p.lit = now == 1
-		p.queue_redraw()
+	_light(p, now == 1)
 
 
 ## The look and wait bar of one ability plate: its block's icon, name and key in the tooltip, and `cry` seconds left.
@@ -537,9 +560,7 @@ func _set_ability(cp: Plate, action: StringName, ability: Dictionary, cry: float
 		if cp.kind != ability.icon:
 			cp.kind = ability.icon
 			cp.queue_redraw()
-	if cp.lit != lit:
-		cp.lit = lit
-		cp.queue_redraw()
+	_light(cp, lit)
 	var w := clampf(cry / ability.get("wait", 1.0), 0.0, 1.0)
 	var t := str(ceili(cry)) if cry > 0.0 else ""
 	if not is_equal_approx(w, cp.wait) or cp.seconds.text != t:

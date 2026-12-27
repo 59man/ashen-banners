@@ -76,9 +76,8 @@ func test_recruit_takes_bones_and_the_reduced_gold() -> void:
 	T.eq(c.state.factions[1].bones, 1000 - c.bone_price("swarm", n), "the bones a man x the regiment")
 	T.eq(c.state.factions[1].gold, gold_before - GameData.UNITS.swarm.cost * n, "and the reduced gold price")
 	T.eq(_counts(c.state.cities[CITY].garrison_regiments), { swarm = n }, "the regiment stands in the town")
-	T.eq(GameData.UNITS.swarm.cost, 3, "the Ghoul's gold (was 8: about a third)")
-	T.eq(GameData.UNITS.charger.cost, 10, "the Charger's gold (was 30)")
-	T.eq(GameData.UNITS.shooter.cost, 7, "the Hexer's gold (was 20)")
+	for pair: Array in [["swarm", "recruit"], ["charger", "squire"], ["shooter", "hunter"]]:
+		T.ok(GameData.UNITS[pair[0]].cost < GameData.UNITS[pair[1]].cost * 0.5, "%s: less than half the gold of the %s, the rest is bones" % pair)
 
 
 ## 0 bones refuses with the bone reason (not the gold), and one bone short is short.

@@ -20,8 +20,7 @@ const BATTLE_SCENE := "res://game/battle.tscn"
 const SHOT_SAVES := "user://shot_saves"
 const SLOT_ROWS: Array[String] = ["slot1", "slot2", "slot3"]
 
-const ROW_CARDS := 10 # regiments a side shows as full cards (one row); more shrink to compact cards
-const MAX_CARDS := 28 # regiments a side shows as cards (two rows of compact ones); more share a card per type
+const MAX_CARDS := 200 # regiments a side lists one by one (12 000 men); past it they share a card per type: thousands of cards flood the engine
 const CARDS_WIDTH := 800.0 # a row of cards wraps at this width
 const PERF_FILE := "res://build/perf/game.txt" # same file the battle's --measure appends to
 const MAP_PERF_WARMUP := 2.0 # seconds of panning skipped before --map-perf records
@@ -455,32 +454,17 @@ func _fill_sides(info: Dictionary, res: Variant) -> void:
 		for c in row.get_children():
 			row.remove_child(c)
 			c.queue_free()
-		# phase E Task 16: one card per regiment (a result has them from apply_result, with the men lost). Past ROW_CARDS
-		# they shrink to the compact card; past MAX_CARDS the regiments of one type share a card (a roster of tens of
-		# thousands of men would not fit the panel).
+		# phase E Task 16: one card per regiment (a result has them from apply_result, with the men lost); a long list scrolls (note 134)
 		var regs: Array = res.regiments[i] if res != null else info.regiments[i]
-		var merged := regs.size() > MAX_CARDS
-		if merged:
+		if regs.size() > MAX_CARDS:
 			regs = _by_type(regs)
 		for g: Dictionary in regs:
 			var gone: int = g.get("lost", 0) if res != null else 0
 			lost += gone
-			var card := UnitCard.new()
-			card.compact = not merged and regs.size() > ROW_CARDS
-			card.mouse_filter = Control.MOUSE_FILTER_PASS
-			card.set_troop(
-				g.key,
-				g.men - gone,
-				(g.men - gone) / float(g.men),
-				0,
-				_colour(info.factions[i]),
-			)
-			var nm: String = GameData.UNITS[g.key].name
-			if res != null:
-				card.set_loss(gone)
-				card.tooltip_text = "%s: %d of %d left, %d lost" % [nm, g.men - gone, g.men, gone]
-			else:
-				card.tooltip_text = "%s: %d" % [nm, g.men]
+			var card := UnitCard.of_result({ key = g.key, men = g.men, lost = gone }, _colour(info.factions[i]), regs.size())
+			if res == null:
+				card.set_loss(-1)
+				card.tooltip_text = "%s: %d" % [GameData.UNITS[g.key].name, g.men]
 			row.add_child(card)
 		var head := "%s: %s, " % [info.roles[i], _faction_name(info.factions[i])]
 		if res == null:
@@ -738,8 +722,12 @@ func _build_flow() -> void:
 	centre.add_child(_flow_panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
-	var flow_scroll := FitScroll.new() # up to 28 cards a side: the panel scrolls instead of leaving the screen
-	_flow_panel.add_child(flow_scroll)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 12)
+	_flow_panel.add_child(outer)
+	var flow_scroll := FitScroll.new() # a card for every regiment: the panel scrolls instead of leaving the screen, its buttons stay in sight
+	flow_scroll.max_share = 0.78
+	outer.add_child(flow_scroll)
 	flow_scroll.add_child(box)
 	_flow_plate = PanelContainer.new()
 	box.add_child(_flow_plate)
@@ -798,7 +786,7 @@ func _build_flow() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(row)
+	outer.add_child(row)
 	flow_a = UiTheme.button(row, "", Vector2(240, 52))
 	flow_a.pressed.connect(_flow_a_pressed)
 	flow_x = UiTheme.button(row, "", Vector2(240, 52))

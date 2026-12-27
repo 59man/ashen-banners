@@ -68,6 +68,7 @@ const KINDS: Array[String] = [
 	"heart",
 	"shield",
 	"boots",
+	"run",
 	"reach",
 	"clock",
 	"flame",
@@ -578,6 +579,10 @@ static func draw(ci: CanvasItem, rect: Rect2, kind: String, colour := Ink.INK, s
 				],
 				colour,
 			)
+		"run": # a boot in one colour, with the wind behind it: it stands on dark oak (note 127)
+			poly.call([p.call(0.4, 0.1), p.call(0.68, 0.1), p.call(0.68, 0.5), p.call(0.96, 0.66), p.call(0.96, 0.88), p.call(0.4, 0.88)], pen)
+			for y: float in [0.24, 0.5, 0.76]:
+				ln.call([p.call(0.04 + absf(y - 0.5) * 0.4, y), p.call(0.3, y)], pen, W)
 		"march":
 			ln.call([p.call(0.08, 0.5), p.call(0.72, 0.5)], Ink.INK, W + 0.6)
 			poly.call([p.call(0.96, 0.5), p.call(0.66, 0.26), p.call(0.66, 0.74)], Ink.INK)

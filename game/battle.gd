@@ -450,8 +450,9 @@ func run_order(action: StringName, at_centre := false) -> void:
 		&"run": # phase E Task 8: the selected regiments walk if the first one runs, else they run
 			var bs := _selected_bands()
 			if not deploying and not bs.is_empty():
-				sim.set_run(human, selection, not sim.sides[human].bands[sim.units[bs[0][0]].band].run)
+				sim.set_run(human, selection, runs_of(selection) == 0, true)
 				_ordered("run")
+				_slow_tick()
 		&"blades": # all the selected shooters change as the first one does
 			var on := blades_of(selection)
 			if on >= 0:
@@ -552,6 +553,16 @@ func free_fire_of(ids: Array[int]) -> int:
 		var u := sim.units[id]
 		if not u.dead and u.band >= 0 and (u.ranged or not u.bow.is_empty()) and not u.mage:
 			return 1 if sim.sides[human].bands[u.band].free else 0
+	return -1
+
+
+## -1 with no regiment among `ids`, else 1 when the first one runs (or will, on its next order), 0 when it walks.
+func runs_of(ids: Array[int]) -> int:
+	for id in ids:
+		var u := sim.units[id]
+		if not u.dead and u.band >= 0:
+			var band: Dictionary = sim.sides[human].bands[u.band]
+			return 1 if band.run or band.jog else 0
 	return -1
 
 
@@ -907,13 +918,13 @@ func _strikes_at(px: Vector2) -> bool:
 	return st != null and selection.any(func(id: int) -> bool: return sim.can_strike(sim.units[id], st))
 
 
-## The band_key of the foe regiment whose man stands nearest screen point `px`, within `radius_px`; -1 when none.
+## The band_key of the foe regiment (or hero) whose man stands nearest screen point `px`, within `radius_px`; -1 when none.
 func foe_band_at(px: Vector2, radius_px: float) -> int:
 	var best := -1
 	var best_d := radius_px
 	for u in sim.units:
-		if u.side != human and not u.dead and u.band != -1:
-			var d := _screen_of(u).distance_to(px)
+		if u.side != human and not u.dead and (u.band != -1 or u.cls == "hero"):
+			var d := _screen_of(u).distance_to(px) * (0.5 if u.cls == "hero" else 1.0) # one man in a crowd: easier to hit
 			if d <= best_d:
 				best = BattleSim.band_key(u)
 				best_d = d
@@ -1130,11 +1141,38 @@ func order(kind: int, point := Vector2.ZERO, facing := Vector2.ZERO, width := 0)
 		_slow_tick()
 
 
+## Whom a formation order is for: the selection, or the whole army while placing it with nothing selected.
+func _shape_ids() -> Array[int]:
+	return selection if not selection.is_empty() or not deploying else sim.group_ids(human, "all")
+
+
+func _band_shape(id: int) -> String:
+	var u := sim.units[id]
+	return "" if u.dead or u.band < 0 else String(sim.sides[human].bands[u.band].get("shape", "line"))
+
+
+## The shapes that are on (their plates are lit, owner note 133): every selected regiment that can take the shape stands in it.
+func shapes_on() -> Array:
+	var able := { }
+	var off := { }
+	var seen := { }
+	for id in _shape_ids():
+		var now := "" if seen.has(sim.units[id].band) else _band_shape(id)
+		if now == "":
+			continue
+		seen[sim.units[id].band] = true
+		for k: String in GameData.SHAPES:
+			if k == now:
+				able[k] = true
+			elif GameData.takes_shape(sim.units[id].key, k):
+				off[k] = true
+	return able.keys().filter(func(k: String) -> bool: return not off.has(k))
+
+
 ## The formation shapes that some regiment of the selection can take (of the whole army while placing it with nothing selected).
 func shapes_open() -> Array:
-	var ids := selection if not selection.is_empty() or not deploying else sim.group_ids(human, "all")
 	var kinds := { }
-	for id in ids:
+	for id in _shape_ids():
 		kinds[sim.units[id].key] = true
 	return GameData.SHAPES.keys().filter(func(k: String) -> bool: return kinds.keys().any(func(u: String) -> bool: return GameData.takes_shape(u, k)))
 
@@ -1145,13 +1183,16 @@ func shapes_open() -> Array:
 func set_shape(shape: String) -> void:
 	if human < 0:
 		return
+	var ids := _shape_ids()
+	if shape != "line" and shape in shapes_on(): # the second press: these go back to the line, the others stay as they are
+		ids = ids.filter(func(id: int) -> bool: return _band_shape(id) == shape)
+		shape = "line"
 	if deploying:
-		var ids := selection if not selection.is_empty() else sim.group_ids(human, "all")
 		if not sim.deploy_shape(human, ids, shape):
 			return
 		view.snap_units()
 	else:
-		sim.set_shape(human, selection, shape)
+		sim.set_shape(human, ids, shape)
 	_ordered()
 	_slow_tick()
 
@@ -1644,7 +1685,10 @@ func _show_route() -> void:
 				line.append_array(way)
 				lines.append(line)
 			elif u.band >= 0:
-				var foe: Dictionary = band_info.get(sim.sides[human].bands[u.band].target, { })
+				var key: int = sim.sides[human].bands[u.band].target
+				var foe: Dictionary = band_info.get(key, { })
+				if key >= 0 and key % BattleSim.BAND_KEY == BattleSim.HERO_BAND: # at the foe's hero
+					foe = { pos = sim.sides[_side_of(key)].hero.pos }
 				if not foe.is_empty():
 					attacks.append(PackedVector2Array([sim.sides[human].bands[u.band].anchor, foe.pos]))
 	view.set_route_lines(lines, attacks)

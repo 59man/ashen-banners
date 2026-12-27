@@ -179,6 +179,52 @@ func test_shooters_change_between_bow_and_blade() -> void:
 	T.ok(not b.hud.bar.plate(&"free_fire").visible, "free fire too")
 
 
+## Note 127: the run plate is a switch: lit, they run on every order until it is put out.
+func test_run_plate() -> void:
+	var b := start({ spearman = 20 })
+	b.select_units(b.sim.group_ids(0, "inf"))
+	var band: Dictionary = b.sim.sides[0].bands[b.sim.units[b.selection[0]].band]
+	b.sim.order_units(0, b.selection, BattleSim.Order.HOLD, Vector2(10, 0))
+	b.hud.refresh_bar()
+	T.ok(not b.hud.bar.plate(&"run").lit, "they walk")
+	b.hud.bar.plate(&"run").pressed.emit()
+	b.hud.refresh_bar()
+	T.ok(band.run and b.hud.bar.plate(&"run").lit, "lit: they run")
+	b.sim.order_units(0, b.selection, BattleSim.Order.HOLD, Vector2(20, 0))
+	T.ok(band.run, "on the next order too")
+	b.hud.bar.plate(&"run").pressed.emit()
+	b.hud.refresh_bar()
+	T.ok(not band.run and not b.hud.bar.plate(&"run").lit, "out: they walk")
+	b.sim.order_units(0, b.selection, BattleSim.Order.HOLD, Vector2(30, 0))
+	T.ok(not band.run, "and keep walking")
+
+
+## Owner note 133: the plate of the shape they stand in is lit, the banner on the field shows it, a second press puts them back in a line.
+func test_shape_plates_show_what_is_on() -> void:
+	var b := start({ spearman = 20, halberdier = 20 })
+	var spears: Array[int] = b.sim.group_ids(0, "inf").filter(func(id: int) -> bool: return b.sim.units[id].key == "spearman")
+	var all: Array[int] = b.sim.group_ids(0, "inf")
+	b.sim.halt_units(0, all)
+	b.select_units(all)
+	var lit := func() -> Array:
+		b.hud.refresh_bar()
+		return GameData.SHAPES.keys().filter(func(k: String) -> bool: return b.hud.bar.plate(Controls.shape_action(k)).lit)
+	var press := func(k: String) -> void: b.hud.bar.plate(Controls.shape_action(k)).pressed.emit()
+	T.eq(lit.call(), ["line"], "all in line")
+	press.call("spears")
+	T.eq(lit.call(), ["spears"], "both kinds hold the spear wall")
+	T.ok(b.sim.band_banners(0).any(func(d: Dictionary) -> bool: return d.side == 0 and d.shape == "spears"), "the banner knows it")
+	b.select_units(spears)
+	press.call("wall")
+	T.eq(lit.call(), ["wall"], "the spearmen change to the shield wall")
+	b.select_units(all)
+	T.eq(lit.call(), ["wall"], "all who can take the shield wall stand in it; the spear wall is only half on")
+	press.call("wall")
+	T.eq(b.sim.units[spears[0]].shape, "line", "the second press: back to the line")
+	b.select_units(all.filter(func(id: int) -> bool: return not id in spears))
+	T.eq(lit.call(), ["spears"], "the halberdiers kept theirs")
+
+
 func test_blades_close_in_and_the_computer_draws_them() -> void:
 	var b := start({ archer = 20 })
 	var s: BattleSim = b.sim

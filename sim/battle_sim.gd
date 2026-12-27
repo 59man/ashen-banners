@@ -31,6 +31,7 @@ const AURA_EVERY := 15 # steps between two calls of _auras (half a second)
 const ROUT_AHEAD := 30.0 # metres ahead a routed runner looks for blocked ground (nav waypoint)
 const MARCH_SPEED := 0.4 # m/s: a man faster than this is on the move (band_banners)
 const BAND_KEY := 100000 # BUG-56: a band key is side * BAND_KEY + band (more bands than this on one side never happen)
+const HERO_BAND := BAND_KEY - 1 # the band part of a hero's key (note 128): he is in no band, but a regiment can be sent at him
 const THINK_EVERY := 6 # steps between re-thinks (0.2 s), staggered by unit id
 const STILL_MOVE := 0.05 # hero_move at most this long, or a Captain moving at most this share of his speed, counts as standing still (_enter_door, set_hero_move)
 const CELL := 2.4 # crowd grid cell, >= 2 x biggest unit radius
@@ -616,7 +617,7 @@ func order_units(
 			band.target = -1
 			band.burst = -1
 		band.order = order
-		band.run = order != Order.HOLD
+		band.run = order != Order.HOLD or band.jog
 		if order != Order.HOLD and not (order == Order.CHARGE and GameData.SHAPES[band.shape].get("in_charge", false)):
 			band.shape = "line"
 	if order == Order.HOLD:
@@ -714,7 +715,7 @@ func attack(side: int, ids: Array[int], foe_band_key: int) -> bool:
 	@warning_ignore("integer_division")
 	var fs := foe_band_key / BAND_KEY
 	var fb := foe_band_key % BAND_KEY
-	if foe_band_key < 0 or fs == side or fs >= sides.size() or not sides[fs].bands.has(fb):
+	if foe_band_key < 0 or fs == side or fs >= sides.size():
 		return false
 	var own := _band_members(side, _own_ids(side, ids))
 	if not _band_stands(fs, fb) or own.is_empty():
@@ -866,7 +867,7 @@ func face(side: int, ids: Array[int], foe_band_key: int) -> bool:
 	@warning_ignore("integer_division")
 	var fs := foe_band_key / BAND_KEY
 	var fb := foe_band_key % BAND_KEY
-	if foe_band_key < 0 or fs == side or fs >= sides.size() or not sides[fs].bands.has(fb) or not _band_stands(fs, fb):
+	if foe_band_key < 0 or fs == side or fs >= sides.size() or not _band_stands(fs, fb):
 		return false
 	var own := _band_members(side, _own_ids(side, ids))
 	if own.is_empty():
@@ -877,7 +878,7 @@ func face(side: int, ids: Array[int], foe_band_key: int) -> bool:
 	var foes: Array[SimUnit] = []
 	var centre := Vector2.ZERO
 	for u in units:
-		if u.side == fs and u.band == fb and not u.dead and not u.routed:
+		if not u.dead and not u.routed and band_key(u) == foe_band_key:
 			foes.append(u)
 			centre += u.pos
 	centre /= foes.size()
@@ -924,10 +925,13 @@ func _class_ids(side: int, gs: Array, with_wall: bool) -> Array[int]:
 
 
 ## The whole bands of the units `ids` (filtered as in order_units) march running (`on`: at their slowest man's full
-## speed) or walking (x GameData.WALK_MULT) to their goals from now on.
-func set_run(side: int, ids: Array[int], on: bool) -> void:
+## speed) or walking (x GameData.WALK_MULT) to their goals. `keep`: on all later orders too, until set again (note 127).
+func set_run(side: int, ids: Array[int], on: bool, keep := false) -> void:
 	for id in _own_ids(side, ids):
-		sides[side].bands[units[id].band].run = on
+		var band: Dictionary = sides[side].bands[units[id].band]
+		band.run = on
+		if keep:
+			band.jog = on
 
 
 ## True if `u` can change between bow and blade (set_blades): a shooter on foot or mounted, no mage, machine or hero.
@@ -1212,9 +1216,9 @@ func morale_marks(viewer: int) -> Array[Dictionary]:
 	return out
 
 
-## The key of a band across both sides (band ids repeat from 0 on each side).
+## The key of a band across both sides (band ids repeat from 0 on each side); a hero, who is in none, has one of his own.
 static func band_key(u: SimUnit) -> int:
-	return u.side * BAND_KEY + u.band
+	return u.side * BAND_KEY + (HERO_BAND if u.band == -1 and u.cls == "hero" else u.band)
 
 
 ## One banner per band with a living unit, both sides, for the view: {key (band_key), side, pos (centre of its living
@@ -1283,6 +1287,7 @@ func band_banners(viewer: int) -> Array[Dictionary]:
 				pos = pos,
 				icon = GameData.UNITS[top].icon,
 				troop = top,
+				shape = band.get("shape", "line"),
 				state = state,
 				men = b[0] / full,
 				count = int(b[0]),
@@ -1345,6 +1350,7 @@ func _new_band(side: int, key: String, rid: int, order: int, at: Vector2, facing
 		goal_facing = facing,
 		point = at,
 		run = order != Order.HOLD,
+		jog = false, # told to run on every order until told to walk (set_run)
 		width = maxi(width, 1),
 		then = 0, # the files it will stand in where it was sent, taken on arrival (GameData.REFORM_R); 0: it has them
 		shape = "line",
@@ -1585,7 +1591,7 @@ func _aim() -> void:
 	var sum := { }
 	var stand := { } # band_key to its living, unrouted men
 	for u in units:
-		if u.dead or u.band == -1:
+		if u.dead or (u.band == -1 and u.cls != "hero"):
 			continue
 		var k := band_key(u)
 		if not _band_men.has(k):
@@ -1887,6 +1893,9 @@ func result() -> BattleResult:
 		r.losses.append({ })
 		r.regiment_losses.append({ })
 		r.raised.append(0)
+	var regs: Array[Dictionary] = [] # per side: its band, or a lone man's key, -> his entry of r.regiments
+	for s in sides:
+		regs.append({ })
 	if not gates.is_empty(): # the campaign keeps one number for a town's gates: their mean (0 for a broken one, an opened one was not)
 		r.gate_hp = 0.0
 		for g in gates:
@@ -1897,6 +1906,10 @@ func result() -> BattleResult:
 		var lost := (u.dead and not u.fled) or (u.engine and r.winner != u.side) # fled and routed units survive; a beaten side's engines do not
 		var d: Dictionary = r.losses[u.side] if lost else r.survivors[u.side]
 		d[u.key] = d.get(u.key, 0) + 1
+		var of: Variant = u.band if u.band >= 0 else u.key
+		var g: Dictionary = regs[u.side].get_or_add(of, { key = u.key, men = 0, lost = 0 })
+		g.men += 1
+		g.lost += int(lost)
 		var rid: int = sides[u.side].bands[u.band].rid if lost and u.band >= 0 else -1
 		if rid >= 0:
 			r.regiment_losses[u.side][rid] = r.regiment_losses[u.side].get(rid, 0) + 1
@@ -1907,8 +1920,11 @@ func result() -> BattleResult:
 			var lost: bool = GameData.UNITS[w.key].get("engine", false) and r.winner != s.index
 			var d: Dictionary = r.losses[s.index] if lost else r.survivors[s.index]
 			d[w.key] = d.get(w.key, 0) + w.men
+			regs[s.index]["waiting %d" % regs[s.index].size()] = { key = w.key, men = w.men, lost = w.men if lost else 0 }
 			if lost and w.id >= 0:
 				r.regiment_losses[s.index][w.id] = r.regiment_losses[s.index].get(w.id, 0) + w.men
+	for g in regs:
+		r.regiments.append(g.values())
 	return r
 
 
@@ -2025,7 +2041,11 @@ func _update(u: SimUnit) -> void:
 			elif not u.volley.is_empty() and not hits_melee(u, t): # its crew strikes at what stands beside it
 				_volley(u, t)
 			elif u.ranged and not u.splash.is_empty() and not t.structure and not hits_melee(u, t) and _own_near(u, t.pos, u.splash.radius):
-				u.cooldown = GameData.RESHOOT_WAIT # his own men stand where the grenade would burst
+				var o := _clear_mark(u) # his own men stand where the grenade would burst: over them, at the ranks behind
+				if o != null:
+					_hit(u, o)
+				else:
+					u.cooldown = GameData.RESHOOT_WAIT
 			elif not u.ranged or can_shoot(u, t):
 				_hit(u, t)
 			else:
@@ -2034,6 +2054,8 @@ func _update(u: SimUnit) -> void:
 		var cast := not u.routed and _cast(u) # a mage casts first; it stabs only when it has nothing to cast
 		if not cast and t != null and hits_melee(u, t):
 			_hit(u, t)
+	if u.dead: # his own blow was his death (a spear wall's points): he stays where he fell, `_die` has filed the body there
+		return
 	if u.turn > 0.0:
 		vel = _drive(u, t, vel)
 	elif t != null and u.rank >= 0 and t.pos != u.pos: # in ranks he turns to his foe while he keeps his slot
@@ -2354,6 +2376,22 @@ func _own_near(u: SimUnit, at: Vector2, r: float) -> bool:
 	return false
 
 
+## For `u` with a bursting shot: the nearest of a few foes in reach with no man of his own side in the burst, null for none (note 135).
+func _clear_mark(u: SimUnit) -> SimUnit:
+	var foes: Array[SimUnit] = []
+	for i in _ids_near(u.pos, _reach[u.id]):
+		var o := units[i]
+		var d := u.pos.distance_to(o.pos)
+		if o.side != u.side and _dead[i] == 0 and not o.structure and d > u.min_reach + o.radius and d <= _reach[u.id] + o.radius:
+			foes.append(o)
+	var best: SimUnit = null
+	for n in mini(GameData.CLEAR_TRIES, foes.size()):
+		var o := foes[rng.randi_range(0, foes.size() - 1)]
+		if (best == null or u.pos.distance_squared_to(o.pos) < u.pos.distance_squared_to(best.pos)) and can_shoot(u, o) and not _own_near(u, o.pos, u.splash.radius):
+			best = o
+	return best
+
+
 ## One blow or shot of `u` at `t`. A melee blow of a troop with `cleave` also sweeps up to cleave - 1 foes beside the
 ## target (_cleaved; `swept`: one of those, after the blow, so its charge bonus lands on the target only).
 func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
@@ -2374,6 +2412,7 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 			if u.ammo == 0:
 				_reach[u.id] = u.min_reach
 				_emptied.append(u.id)
+		dmg *= _strike(u)
 	dmg += imp
 	var back := 0.0 # what he runs onto: a spear wall's points
 	if t.shape != "line" and not swept and side == Combat.FRONT and not u.ranged and u.charge > 1.0 and u.run >= GameData.CHARGE_RUN and u.rest <= 0.0 and not t.shape in u.undoes:
@@ -2392,14 +2431,21 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 			charged = charged,
 			side = side,
 			impact = imp,
+			missed = dmg <= 0.0,
 		}
 	)
+	if dmg <= 0.0 and u.lethal > 1.0: # a ball that struck nobody
+		return
 	if t.key == "gate":
 		events.append({ kind = "gate_hit", attacker = u.id, id = t.id })
 	_tally(u, t, dmg)
 	t.hp -= dmg
+	if u.ranged and not melee and u.powder and not t.structure:
+		_struck(u, t)
 	if t.hp <= 0.0:
 		_die(t)
+		if u.through > 0 and u.ranged and not melee and not t.structure:
+			_fly_on(u, t, -t.hp)
 	elif morale_on and t.max_morale > 0.0 and not u.summoned: # a called troop's blow shakes no regiment (phase E Task 11:
 		# called troops come back every cast, so their flank and rear hits broke whole regiments; the impact below still shakes)
 		var cost: float = GameData.MORALE.charged if charged else 0.0
@@ -2425,6 +2471,47 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 		_splash(u, t.pos, u.splash, "burst") # a grenade
 	elif not swept and not u.splash.is_empty() and t.structure:
 		_splash(u, t.pos, u.splash) # phase 8 Part 3 Task 3: a boulder bursts where it lands on its mark (_engine_mark)
+
+
+## What the damage of one ball of `u` is multiplied by: 0 for a miss (SimUnit.lethal).
+func _strike(u: SimUnit) -> float:
+	return 1.0 if u.lethal <= 1.0 else (u.lethal if rng.randf() * u.lethal < 1.0 else 0.0)
+
+
+## A ball of `u` struck `t`: his regiment is shaken, and he is thrown back if he lives.
+func _struck(u: SimUnit, t: SimUnit) -> void:
+	_shake(t, GameData.MORALE.gunshot)
+	if t.hp > 0.0 and not t.brace and _wall[t.id] == 0 and t.cls != "cav":
+		t.knock = u.pos.direction_to(t.pos) * GameData.BALL_KNOCK
+
+
+## A ball of `u` that killed `t` with `left` damage to spare goes on along its line into the next foe close behind, and so on for
+## `u.through` men (note 135): in a deep block no ball is wasted.
+func _fly_on(u: SimUnit, t: SimUnit, left: float) -> void:
+	var dir := u.pos.direction_to(t.pos)
+	var at := t.pos
+	for n in u.through:
+		var next: SimUnit = null
+		var near := GameData.BALL_ON
+		for i in _ids_near(at, near):
+			var o := units[i]
+			if _dead[i] != 0 or o.side == u.side or o.structure or _wall[i] != _wall[t.id]:
+				continue
+			var along := dir.dot(o.pos - at)
+			if along > 0.0 and along < near and absf((o.pos - at).cross(dir)) <= o.radius + 0.3:
+				next = o
+				near = along
+		if next == null or left <= 0.0:
+			return
+		var dmg := minf(left, Combat.damage(u, next, Combat.FRONT, false) * u.lethal)
+		_tally(u, next, dmg)
+		next.hp -= dmg
+		_struck(u, next)
+		if next.hp > 0.0:
+			return
+		left = -next.hp
+		at = next.pos
+		_die(next)
 
 
 ## Puts what `u` inflicts on `t`; a fire remembers who lit it.
@@ -2514,15 +2601,23 @@ func _volley(u: SimUnit, t: SimUnit) -> void:
 			_emptied.append(u.id)
 	u.blocked = false
 	u.cooldown = u.attack_time * u.fx_attack
-	events.append({ kind = "volley", attacker = u.id, dir = aim_at, targets = struck.map(func(o: SimUnit) -> int: return o.id) })
-	for o in struck:
-		if o.dead: # an earlier ball of this volley killed him
+	var hard := struck.map(func(_o: SimUnit) -> float: return _strike(u))
+	var ids := func(hit: bool) -> Array: return range(struck.size()).filter(func(k: int) -> bool: return (hard[k] > 0.0) == hit).map(func(k: int) -> int: return struck[k].id)
+	events.append({ kind = "volley", attacker = u.id, dir = aim_at, targets = ids.call(true), missed = ids.call(false) })
+	for k in struck.size():
+		if hard[k] <= 0.0:
 			continue
-		var dmg := Combat.damage(u, o, Combat.FRONT, false)
+		var o := struck[k]
+		var dmg: float = Combat.damage(u, o, Combat.FRONT, false) * hard[k]
+		if o.dead: # an earlier ball of this volley killed him: this one flies on
+			_fly_on(u, o, dmg)
+			continue
 		_tally(u, o, dmg)
 		o.hp -= dmg
+		_struck(u, o)
 		if o.hp <= 0.0:
 			_die(o)
+			_fly_on(u, o, -o.hp)
 
 
 ## A landed cavalry charge breaks into the block: the man it hits and the foes round him are thrown back, away from the
@@ -4535,6 +4630,8 @@ func _shoots(men: Array) -> bool:
 ## would spin round each other; facing each other along `dir` they meet parallel anyway). `cur` (its goal_facing) is kept
 ## while it is a face nearly as good, so a band at a corner does not swing between two faces.
 func _square_to(key: int, dir: Vector2, cur: Vector2) -> Vector2:
+	if key % BAND_KEY == HERO_BAND: # one man has no block to be square to
+		return dir
 	@warning_ignore("integer_division")
 	var tb: Dictionary = sides[key / BAND_KEY].bands[key % BAND_KEY]
 	if tb.ranks.is_empty() or tb.order == Order.CHARGE:
@@ -5164,10 +5261,10 @@ func _spawn_raised(r: Dictionary) -> void:
 	events.append({ kind = "raise", id = u.id, at = r.pos })
 
 
-## True while a man of band `b` of `side` lives and does not run.
+## True while a man of band `b` of `side` lives and does not run (HERO_BAND: its hero).
 func _band_stands(side: int, b: int) -> bool:
 	for u in units:
-		if u.side == side and u.band == b and not u.dead and not u.routed:
+		if u.side == side and not u.dead and not u.routed and band_key(u) == side * BAND_KEY + b:
 			return true
 	return false
 

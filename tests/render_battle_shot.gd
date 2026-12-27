@@ -13,7 +13,7 @@ extends SceneTree
 ## --all-buildings (a siege preset, after --size and --style): every building that holds a place stands, one on each place.
 ## --river: lays a river (bridge and ford) across any field preset; the view does not draw it until phase 3 Task 6.
 ## --sally (a siege preset): the defender is person-played and its infantry holds 12 m outside its gate; the camera looks at the gate.
-## --shape: side 0 is 80 spearmen alone (no hero, no enemy) holding in that formation shape; use with --hold and --distance=60.
+## --shape: side 0 is 80 spearmen (or --troop) alone (no hero; --foe=<key>: 40 of these charge them) holding in that formation shape; use with --hold and --distance=60.
 ## --captain-wall (a siege preset): the defender is person-played with a Captain, who takes a wall order up the nearest stair door; the camera follows him.
 ## --captain-gate (with --captain-wall): after he is up, he stands on the wall-top over the gate (phase D2 Task 10).
 ## Builds the preset, steps the sim, and looks at side 0's units from the battle camera. --hold adds a hold marker per group, --hill puts a hill under side 0's start.
@@ -45,6 +45,7 @@ func _initialize() -> void:
 	var cap := 0
 	var ground := ""
 	var shape := ""
+	var foe := ""
 	var river := false
 	var select := false
 	var captain_wall := false
@@ -105,6 +106,8 @@ func _initialize() -> void:
 			cap = int(a.get_slice("=", 1))
 		elif a.begins_with("--ground="):
 			ground = a.get_slice("=", 1)
+		elif a.begins_with("--foe="):
+			foe = a.get_slice("=", 1)
 		elif a.begins_with("--shape="):
 			shape = a.get_slice("=", 1)
 		elif a == "--watch":
@@ -173,9 +176,12 @@ func _initialize() -> void:
 	if sally:
 		st.sides[st.defender].controller = "human"
 	if shape != "":
-		st.sides[0].units = { spearman = 80 }
+		st.sides[0].units = { troop if troop != "" else "spearman": 80 }
 		st.sides[0].hero = ""
-		st.sides[1].units = { }
+		st.sides[1].units = { foe: 40 } if foe != "" else { }
+		st.sides[1].hero = ""
+		if foe != "":
+			st.sides[1].at = st.sides[0].at + Vector2(45, 0)
 	if rams > 0 and st.defender >= 0:
 		st.sides[1 - st.defender].units["ram"] = rams
 	if mangonels > 0 and st.defender >= 0:
@@ -201,6 +207,8 @@ func _initialize() -> void:
 		var spears := sim.group_ids(0, "inf")
 		sim.order_units(0, spears, BattleSim.Order.HOLD, st.sides[0].at, Vector2.RIGHT)
 		sim.set_shape(0, spears, shape)
+		if foe != "":
+			sim.order_units(1, sim.group_ids(1, "all"), BattleSim.Order.CHARGE)
 	if sally:
 		sim.give_order(sim.defender, "inf", BattleSim.Order.HOLD, sim.gate_outside(12.0))
 		focus = sim.gate_rect.get_center() if focus == Vector2.INF else focus

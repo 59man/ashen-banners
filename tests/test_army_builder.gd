@@ -18,7 +18,7 @@ func test_price_is_the_sum_of_unit_values() -> void:
 		want += Campaign.unit_value(k) * mix[k]
 	T.eq(ArmyBuilder.price(mix), want, "price of a mix")
 	T.eq(ArmyBuilder.price({ }), 0, "nothing costs nothing")
-	T.eq(ArmyBuilder.price({ spearman = 10 }), 500, "a promoted troop costs its hire plus the promotion (20 + 30)")
+	T.eq(ArmyBuilder.price({ spearman = 10 }), 10 * int(GameData.UNITS.recruit.cost + GameData.UNITS.recruit.up), "a promoted troop costs its hire plus the promotion")
 
 
 func test_every_faction_is_offered_with_its_hired_types_only() -> void:

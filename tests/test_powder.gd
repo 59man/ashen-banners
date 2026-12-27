@@ -138,10 +138,12 @@ func test_a_grenade_bursts_among_them_and_is_held_from_own_men() -> void:
 	T.eq(bursts, 1, "it bursts")
 	T.ok(s.units.filter(func(u: SimUnit) -> bool: return u.side == 1 and u.hp < 1e6).size() >= 2, "more than the one it was thrown at is hurt")
 	s = duel("grenadier", 18.0, 1)
+	T.eq(s.units[0].key, "grenadier", "the thrower")
 	while s.time < 10.0:
 		s.step()
 		for e in s.events:
-			T.ok(e.kind != "burst", "never thrown onto his own man")
+			if e.kind == "burst":
+				T.ok(not s._own_near(s.units[0], e.at, GameData.UNITS.grenadier.splash.radius - 0.1), "never thrown onto his own man, only at the ranks behind (note 135)")
 
 
 func test_a_pistol_loses_force_with_distance() -> void:

@@ -55,7 +55,7 @@ const EXACT := {
 	"martyr_ram": [1, 2, 3, 4, 10, 11], # the ram's beam on its chains is the engine arm
 	# the rock thrower is a giant whose right arm is the engine arm (the boulder in its hand)
 	"rock_thrower": [1, 2, 3, 10],
-	# the Coiled Throne (note 71): 12 = a snake's body or a tail, 13 and 14 = a spider's legs in two groups; they move by the ground covered (GameData.CREEP)
+	# the Coiled Throne (note 71): 12 = a snake's body, 13 and 14 = a spider's legs in two groups; they move by the ground covered (GameData.CREEP)
 	# whose arms hold a spear, a great blade or a pole are led by it (wield): no arm part
 	"coiled_queen": [12],
 	"first_priestess": [3, 4, 12],
@@ -63,12 +63,12 @@ const EXACT := {
 	"coil_archer": [3, 4, 12],
 	"dream_speaker": [3, 4, 12],
 	"blood_priestess": [3, 4, 12],
-	"beast_caller": [1, 2, 12],
-	"fangling": [1, 2, 3, 4, 12],
-	"scaleguard": [1, 2, 3, 12],
-	"flayer": [1, 2, 3, 4, 12],
-	"dartman": [1, 2, 3, 4, 12],
-	"venom_spitter": [1, 2, 3, 4, 12],
+	"beast_caller": [12],
+	"fangling": [3, 4, 12],
+	"scaleguard": [3, 12],
+	"flayer": [3, 4, 12],
+	"dartman": [3, 4, 12],
+	"venom_spitter": [3, 4, 12],
 	"brood_matron": [1, 2, 3, 13, 14],
 	"spider_rider": [1, 2, 3, 13, 14],
 	"brood_rider": [1, 2, 3, 4, 13, 14],

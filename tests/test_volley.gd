@@ -50,7 +50,8 @@ func test_a_volley_strikes_many() -> void:
 	var ammo := c.ammo
 	var e := first_volley(s)
 	T.ok(not e.is_empty(), "it fired")
-	T.ok(e.targets.size() >= 5, "many balls struck (%d)" % e.targets.size())
+	T.ok(e.targets.size() + e.missed.size() >= 5, "many balls flew at them (%d)" % (e.targets.size() + e.missed.size()))
+	T.ok(not e.targets.is_empty(), "and some struck")
 	T.eq(c.ammo, ammo - 1, "one round")
 	T.ok(c.cooldown > c.attack_time * 0.9, "then it reloads (%.1f s)" % c.cooldown)
 
@@ -60,7 +61,30 @@ func test_a_block_suffers_more_than_one_man() -> void:
 	var one := first_volley(battle(Vector2(100, 100), { swarm = 1 }, Vector2(140, 100)))
 	var many := first_volley(battle(Vector2(100, 100), { swarm = 120 }, Vector2(140, 100)))
 	T.ok(not one.is_empty() and not many.is_empty(), "both fired")
-	T.ok(many.targets.size() >= one.targets.size() * 2, "%d balls into a block, %d into one man" % [many.targets.size(), one.targets.size()])
+	var into_many: int = many.targets.size() + many.missed.size()
+	var into_one: int = one.targets.size() + one.missed.size()
+	T.ok(into_many >= into_one * 2, "%d balls into a block, %d into one man" % [into_many, into_one])
+
+
+## Note 135: a ball of a gun with `lethal` seldom strikes, but then it fells a man, and what is left of it flies on into the one behind him.
+func test_a_ball_strikes_seldom_and_hard_and_flies_on() -> void:
+	var s := battle(Vector2(100, 100), { swarm = 3 }, Vector2(140, 100), { musketeer = 1 })
+	var gun: SimUnit = s.units.filter(func(u: SimUnit) -> bool: return u.key == "musketeer")[0]
+	var row := s.units.filter(func(u: SimUnit) -> bool: return u.key == "swarm")
+	for i in 3:
+		row[i].pos = gun.pos + Vector2(20.0 + 2.0 * i, 0)
+		s._pos[row[i].id] = row[i].pos
+	s._build_grids()
+	var struck := 0
+	for n in 400:
+		struck += int(s._strike(gun) > 0.0)
+	T.near(struck / 400.0, 1.0 / gun.lethal, 0.05, "one ball in %.0f strikes" % gun.lethal)
+	for n in 60:
+		if row[0].dead:
+			break
+		s._hit(gun, row[0])
+		T.ok(row[0].dead or row[0].hp == row[0].max_hp, "it strikes him down or not at all")
+	T.ok(row[0].dead and row[1].dead, "and the man behind him")
 
 
 ## With its own men right before the barrels it holds its fire and keeps its round.
