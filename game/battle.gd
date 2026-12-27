@@ -1141,11 +1141,38 @@ func order(kind: int, point := Vector2.ZERO, facing := Vector2.ZERO, width := 0)
 		_slow_tick()
 
 
+## Whom a formation order is for: the selection, or the whole army while placing it with nothing selected.
+func _shape_ids() -> Array[int]:
+	return selection if not selection.is_empty() or not deploying else sim.group_ids(human, "all")
+
+
+func _band_shape(id: int) -> String:
+	var u := sim.units[id]
+	return "" if u.dead or u.band < 0 else String(sim.sides[human].bands[u.band].get("shape", "line"))
+
+
+## The shapes that are on (their plates are lit, owner note 133): every selected regiment that can take the shape stands in it.
+func shapes_on() -> Array:
+	var able := { }
+	var off := { }
+	var seen := { }
+	for id in _shape_ids():
+		var now := "" if seen.has(sim.units[id].band) else _band_shape(id)
+		if now == "":
+			continue
+		seen[sim.units[id].band] = true
+		for k: String in GameData.SHAPES:
+			if k == now:
+				able[k] = true
+			elif GameData.takes_shape(sim.units[id].key, k):
+				off[k] = true
+	return able.keys().filter(func(k: String) -> bool: return not off.has(k))
+
+
 ## The formation shapes that some regiment of the selection can take (of the whole army while placing it with nothing selected).
 func shapes_open() -> Array:
-	var ids := selection if not selection.is_empty() or not deploying else sim.group_ids(human, "all")
 	var kinds := { }
-	for id in ids:
+	for id in _shape_ids():
 		kinds[sim.units[id].key] = true
 	return GameData.SHAPES.keys().filter(func(k: String) -> bool: return kinds.keys().any(func(u: String) -> bool: return GameData.takes_shape(u, k)))
 
@@ -1156,13 +1183,16 @@ func shapes_open() -> Array:
 func set_shape(shape: String) -> void:
 	if human < 0:
 		return
+	var ids := _shape_ids()
+	if shape != "line" and shape in shapes_on(): # the second press: these go back to the line, the others stay as they are
+		ids = ids.filter(func(id: int) -> bool: return _band_shape(id) == shape)
+		shape = "line"
 	if deploying:
-		var ids := selection if not selection.is_empty() else sim.group_ids(human, "all")
 		if not sim.deploy_shape(human, ids, shape):
 			return
 		view.snap_units()
 	else:
-		sim.set_shape(human, selection, shape)
+		sim.set_shape(human, ids, shape)
 	_ordered()
 	_slow_tick()
 

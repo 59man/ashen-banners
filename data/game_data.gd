@@ -3710,7 +3710,7 @@ const ANIM := {
 	},
 	# The pistol from the saddle: the kick throws the arm up, down to the lap, the other hand loads it there, up and level again.
 	rider_pistol = {
-		id = 28, rig = "rider", length = 3.2, loop = false, swings = {},
+		id = 92, rig = "rider", length = 3.2, loop = false, swings = {},
 		keys = {
 			arm_r = [[0.0], [0.03, 45, 0, -0.06], [0.1, 38, 0, -0.04], [0.22, -42, 30], [0.72, -42, 30], [0.84, 14], [0.92]],
 			arm_l = [[0.12], [0.24, 6, -30], [0.36, 22, -30], [0.46, 4, -30], [0.56, 22, -30], [0.66, 4, -30], [0.78]], neck = [[0.0], [0.04, -8], [0.2]],
@@ -3779,7 +3779,7 @@ const ANIM := {
 	# [metres, cycles per clip, phase]: the whole model rises and falls. Legs: a walk sets them
 	# down one by one (left hind, left fore, right hind, right fore), a trot in pairs (front-left with back-right).
 	mount_idle = { # the horse tosses its head and paws the ground
-		id = 11, rig = "mount", length = 7.0, loop = true, bob = [0.012, 2.0, 0.0], swings = { neck = [3.0, 0.0, 2.0], arm_r = [2.0, 0.5] },
+		id = 75, rig = "mount", length = 7.0, loop = true, bob = [0.012, 2.0, 0.0], swings = { neck = [3.0, 0.0, 2.0], arm_r = [2.0, 0.5] },
 		keys = {
 			neck = [[0.3], [0.36, -14], [0.42, 10], [0.48, -8], [0.55], [0.75, 22], [0.9, 18]],
 			mount_fr = [[0.55], [0.6, 28, 0, 0, 60], [0.65, -12, 0, 0, 10], [0.7, 28, 0, 0, 60], [0.75, -12, 0, 0, 10], [0.8]], mount_bl = [[0.1, 6, 0, 0, 14], [0.3, 6, 0, 0, 14], [0.4]],
@@ -3787,7 +3787,7 @@ const ANIM := {
 		},
 	},
 	mount_walk = {
-		id = 12, rig = "mount", length = 1.0, loop = true, stride = 1.9, lean = 1.0, bob = [0.03, 2.0, 0.0],
+		id = 76, rig = "mount", length = 1.0, loop = true, stride = 1.9, lean = 1.0, bob = [0.03, 2.0, 0.0],
 		swings = { mount_fl = [24.0, 0.0], mount_bl = [24.0, 0.25], mount_fr = [24.0, 0.5], mount_br = [24.0, 0.75], neck = [5.0, 0.1, 2.0] },
 		keys = {
 			mount_fl = [[0.6], [0.88, 0, 0, 0, 50]], mount_bl = [[0.35], [0.63, 0, 0, 0, 36], [0.8]], mount_fr = [[0.1], [0.38, 0, 0, 0, 50], [0.55]],
@@ -3795,7 +3795,7 @@ const ANIM := {
 		},
 	},
 	trot = {
-		id = 13, rig = "mount", length = 0.6, loop = true, stride = 3.6, lean = 2.0, bob = [0.09, 2.0, 0.25],
+		id = 77, rig = "mount", length = 0.6, loop = true, stride = 3.6, lean = 2.0, bob = [0.09, 2.0, 0.25],
 		swings = { mount_fl = [34.0, 0.0], mount_br = [34.0, 0.0], mount_fr = [34.0, 0.5], mount_bl = [34.0, 0.5], neck = [4.0, 0.0, 2.0], arm_r = [3.0, 0.5, 2.0] },
 		keys = {
 			mount_fl = [[0.6], [0.88, 0, 0, 0, 80]], mount_br = [[0.6], [0.88, 0, 0, 0, 55]], mount_fr = [[0.1], [0.38, 0, 0, 0, 80], [0.55]],
@@ -3803,7 +3803,7 @@ const ANIM := {
 		},
 	},
 	gallop = { # gathered under the belly, then stretched out; the rider leans over the neck
-		id = 14, rig = "mount", length = 0.55, loop = true, stride = 5.8, bob = [0.2, 1.0, 0.25],
+		id = 78, rig = "mount", length = 0.55, loop = true, stride = 5.8, bob = [0.2, 1.0, 0.25],
 		swings = { mount_fl = [52.0, 0.0], mount_fr = [52.0, 0.08], mount_bl = [50.0, 0.4], mount_br = [50.0, 0.48], neck = [13.0, 0.1], arm_r = [5.0, 0.5] },
 		keys = {
 			mount_fl = [[0.0, 0, 0, 0, 30], [0.12], [0.55], [0.82, 0, 0, 0, 95], [1.0, 0, 0, 0, 30]], mount_fr = [[0.0, 0, 0, 0, 50], [0.12], [0.47], [0.74, 0, 0, 0, 95], [1.0, 0, 0, 0, 50]],
@@ -3813,32 +3813,32 @@ const ANIM := {
 		},
 	},
 	rider_switch = { # hand to the belt and up again: a shooter changes his bow for his side arm, or back (UnitRenderer._arm)
-		id = 49, rig = "rider", length = 0.5, loop = false, swings = {},
+		id = 113, rig = "rider", length = 0.5, loop = false, swings = {},
 		keys = { arm_r = [[0.5, -35, 45, 0.0]], arm_l = [[0.5, -30, 0, -0.1]], body = [[0.5, 0, 24, 16]] },
 	},
 	rider_strike = { # down from the saddle on the right
-		id = 15, rig = "rider", length = 0.55, land = 0.48, loop = false, alts = ["rider_strike_2"], swings = {},
+		id = 79, rig = "rider", length = 0.55, land = 0.48, loop = false, alts = ["rider_strike_2"], swings = {},
 		keys = {
 			arm_r = [[0.26, 130, -25, -0.05], [0.48, -45, -10, 0.15], [0.64, -40, -10, 0.1]], arm_l = [[0.26, 15]], neck = [[0.26, -8], [0.48, 10]],
 			body = [[0.26, -2, -26, -12, 0.03], [0.48, 3, 24, 34, -0.03], [0.64, 2, 18, 28, -0.03]], mount_fl = [[0.48, 14, 0, 0, 24]], mount_br = [[0.48, 8, 0, 0, 14]],
 		},
 	},
 	rider_strike_2 = { # a wide backhand
-		id = 40, rig = "rider", length = 0.55, land = 0.5, loop = false, swings = {},
+		id = 104, rig = "rider", length = 0.55, land = 0.5, loop = false, swings = {},
 		keys = {
 			arm_r = [[0.26, 30, 75, 0.0], [0.5, 25, -85, 0.1], [0.66, 20, -70, 0.05]], arm_l = [[0.26, 15]], neck = [[0.3, 8], [0.5, -6]],
 			body = [[0.26, 0, 38, 20], [0.5, 0, -42, 14], [0.66, 0, -34, 10]], mount_fr = [[0.4, 14, 0, 0, 24]],
 		},
 	},
 	rider_die = { # thrown back in the saddle as the horse goes down
-		id = 41, rig = "rider", length = 0.5, loop = false, hold = true, swings = {},
+		id = 105, rig = "rider", length = 0.5, loop = false, hold = true, swings = {},
 		keys = {
 			arm_l = [[0.4, 110, -40], [1.0, 130, -50]], arm_r = [[0.4, 90, -60], [1.0, 120, -80]], neck = [[0.3, -26], [1.0, 24]], body = [[0.4, 0, 30, -34], [1.0, 0, 40, -30]],
 			mount_fl = [[0.4, 40, 0, 0, 90], [1.0, 30, 0, 0, 60]], mount_fr = [[0.4, 20, 0, 0, 80], [1.0, 50, 0, 0, 80]], mount_bl = [[1.0, -20, 0, 0, 40]], mount_br = [[1.0, 20, 0, 0, 50]],
 		},
 	},
 	rider_rear = { # the horse goes up on its hind legs, the rider clings on
-		id = 42, rig = "rider", length = 0.9, loop = false, swings = {},
+		id = 106, rig = "rider", length = 0.9, loop = false, swings = {},
 		keys = {
 			body = [[0.35, -30, 0, 34, 0.12], [0.6, -28, 0, 32, 0.12]], neck = [[0.35, -12], [0.6, 8]], arm_l = [[0.35, 20]], arm_r = [[0.35, 50, -20]],
 			mount_fl = [[0.3, 62, 0, 0, 85], [0.45, 80, 0, 0, 40], [0.6, 60, 0, 0, 90]], mount_fr = [[0.3, 80, 0, 0, 40], [0.45, 60, 0, 0, 90], [0.6, 80, 0, 0, 45]],
@@ -3846,21 +3846,21 @@ const ANIM := {
 		},
 	},
 	rider_thrust = { # the lance driven home, the rider behind it
-		id = 16, rig = "rider", length = 0.55, land = 0.44, loop = false, alts = ["rider_thrust_2"], swings = {},
+		id = 80, rig = "rider", length = 0.55, land = 0.44, loop = false, alts = ["rider_thrust_2"], swings = {},
 		keys = {
 			arm_r = [[0.24, -10, -5, -0.3], [0.44, 24, 3, 0.35], [0.6, 20, 3, 0.3]], arm_l = [[0.44, 14, 0, 0.2]], neck = [[0.24, -6], [0.44, 10]],
 			body = [[0.24, -2, -20, -8], [0.44, 3, 20, 28, -0.02], [0.6, 2, 16, 22]], mount_fl = [[0.44, 16, 0, 0, 24]], mount_br = [[0.44, 8, 0, 0, 14]],
 		},
 	},
 	rider_thrust_2 = { # down at a man on foot
-		id = 43, rig = "rider", length = 0.6, land = 0.48, loop = false, swings = {},
+		id = 107, rig = "rider", length = 0.6, land = 0.48, loop = false, swings = {},
 		keys = {
 			arm_r = [[0.28, 12, -12, -0.32], [0.48, -6, -6, 0.32], [0.64, -5, -6, 0.27]], arm_l = [[0.28, 20]], neck = [[0.3, -8], [0.48, 6]],
 			body = [[0.28, -2, -20, -8], [0.48, 2, 20, 26], [0.64, 2, 16, 21]], mount_fr = [[0.4, 18, 0, 0, 30]],
 		},
 	},
-	rider_shoot = { id = 17, rig = "rider", length = 1.6, loop = false, aim = "rider_shoot_aim", arm = "bow", swings = {}, keys = BOW_LOOSE },
-	rider_shoot_aim = { id = 52, rig = "rider", length = 1.1, loop = false, hold = true, arm = "bow", swings = {}, keys = BOW_DRAW },
+	rider_shoot = { id = 81, rig = "rider", length = 1.6, loop = false, aim = "rider_shoot_aim", arm = "bow", swings = {}, keys = BOW_LOOSE },
+	rider_shoot_aim = { id = 116, rig = "rider", length = 1.1, loop = false, hold = true, arm = "bow", swings = {}, keys = BOW_DRAW },
 	javelin_aim = { # a man on foot: the arm goes back, then the front foot comes down and the trunk follows it
 		id = 30, rig = "man", length = 0.9, loop = false, hold = true, arm = "javelin", swings = {},
 		keys = {
@@ -3879,14 +3879,14 @@ const ANIM := {
 		},
 	},
 	rider_throw_aim = { # the javelin drawn back behind the ear, then hurled with the whole trunk
-		id = 54, rig = "rider", length = 0.8, loop = false, hold = true, arm = "javelin", swings = {},
+		id = 118, rig = "rider", length = 0.8, loop = false, hold = true, arm = "javelin", swings = {},
 		keys = {
 			hand_r = [[0.0], [0.5, -0.04, -0.1, -0.3], [0.72, -0.04, -0.1, -0.3], [1.0, 0.19, 0.04, 0.44]], weapon = [[0.0], [0.5, 8], [0.72, 8], [1.0, 2]], arm_l = [[0.0], [0.5, 50], [0.72, 50], [1.0, 5]],
 			body = [[0.0], [0.5, 0, -32, -9], [0.72, 0, -34, -10], [1.0, 2, 24, 14]], neck = [[0.6], [1.0, 5]],
 		},
 	},
 	rider_throw = { # let go; then the hand goes back to the quiver on the flank for the next one
-		id = 18, rig = "rider", length = 1.2, loop = false, aim = "rider_throw_aim", arm = "javelin", swings = {},
+		id = 82, rig = "rider", length = 1.2, loop = false, aim = "rider_throw_aim", arm = "javelin", swings = {},
 		keys = {
 			hand_r = [[0.0, 0.19, 0.04, 0.44], [0.12, -0.46, 0.24, 0.5], [0.3, -0.06, -0.24, -0.06], [0.46, -0.36, -0.22, -0.42], [0.5, -0.36, -0.22, -0.42], [0.7, -0.02, -0.2, -0.12], [0.92]],
 			weapon = [[0.0, 2], [0.03, 42], [0.7, 42], [0.92]], load = [[0.0], [0.03, 0, 0, 0, 1], [0.5, 0, 0, 0, 1], [0.52]], arm_l = [[0.0, 5], [0.12, -20], [0.5, 14], [0.9]],
@@ -3894,25 +3894,25 @@ const ANIM := {
 		},
 	},
 	rider_flinch = {
-		id = 19, rig = "rider", length = 0.4, loop = false, alts = ["rider_flinch", "rider_rear"], swings = {},
+		id = 83, rig = "rider", length = 0.4, loop = false, alts = ["rider_flinch", "rider_rear"], swings = {},
 		keys = { arm_l = [[0.25, 35, -20]], arm_r = [[0.25, 25, -30]], neck = [[0.25, -14]], body = [[0.25, -5, -26, -26], [0.5, -3, -14, -12]], mount_fl = [[0.3, 16, 0, 0, 40]] },
 	},
 	beast_strike = { # up on the haunches, down with teeth and hooves
-		id = 20, rig = "beast", length = 0.6, land = 0.5, loop = false, swings = {},
+		id = 84, rig = "beast", length = 0.6, land = 0.5, loop = false, swings = {},
 		keys = {
 			body = [[0.28, -16, 0, 0, 0.08], [0.5, 9, 0, 0, -0.04]], neck = [[0.28, -22], [0.5, 26], [0.65, 18]],
 			mount_fl = [[0.28, 48, 0, 0, 70], [0.5, 20]], mount_fr = [[0.28, 36, 0, 0, 80], [0.5, 34]], mount_bl = [[0.28, 14]], mount_br = [[0.28, 10]],
 		},
 	},
 	beast_die = {
-		id = 44, rig = "beast", length = 0.5, loop = false, hold = true, swings = {},
+		id = 108, rig = "beast", length = 0.5, loop = false, hold = true, swings = {},
 		keys = {
 			neck = [[0.3, -28], [1.0, 26]], mount_fl = [[0.4, 40, 0, 0, 90], [1.0, 30, 0, 0, 60]], mount_fr = [[0.4, 20, 0, 0, 80], [1.0, 50, 0, 0, 80]],
 			mount_bl = [[1.0, -20, 0, 0, 40]], mount_br = [[1.0, 20, 0, 0, 50]],
 		},
 	},
 	beast_flinch = {
-		id = 21, rig = "beast", length = 0.4, loop = false, swings = {},
+		id = 85, rig = "beast", length = 0.4, loop = false, swings = {},
 		keys = { body = [[0.25, -9]], neck = [[0.25, -24], [0.6, 8]], mount_fl = [[0.3, 24, 0, 0, 50]], mount_br = [[0.3, 10, 0, 0, 20]] },
 	},
 	# Giants (rig giant: Colossus, Bound Horror, Rock Thrower, whose right arm is the engine arm): heavy and slow.
@@ -4000,6 +4000,130 @@ const ANIM := {
 		},
 	},
 	engine_ram = { id = 69, rig = "engine", length = 0.9, loop = false, swings = { engine_arm = [4.0, 0.0, 1.0, 0.7], leg_l = [20.0, 0.0, 2.0], leg_r = [20.0, 0.5, 2.0] } },
+	# Standing in a wall (owner note 132, STANCES): loops that hold the pose, the legs of the walk go on under them; and the blow out of it, which starts and
+	# ends in the pose. The front rank low behind level shafts, the ranks behind it with theirs over its shoulders.
+	brace_spear = {
+		id = 11, rig = "man", length = 3.2, loop = true, arm = "spear", swings = {},
+		keys = {
+			hand_r = [[0.0, -0.06, 0, 0.1], [0.5, -0.05, 0, 0.13], [1.0, -0.06, 0, 0.1]], pole = [[0.0, -5, 14], [0.5, -7, 14], [1.0, -5, 14]],
+			arm_l = [[0.0, 14, -6, 0.06], [0.5, 16, -6, 0.07], [1.0, 14, -6, 0.06]],
+			body = [[0.0, 2, -16, 16, -0.2], [0.5, 2, -15, 18, -0.21], [1.0, 2, -16, 16, -0.2]],
+			leg_l = [[0.0, 48, 0, 0, 56], [1.0, 48, 0, 0, 56]], leg_r = [[0.0, -8, 0, 0, 40], [1.0, -8, 0, 0, 40]],
+		},
+	},
+	brace_spear_2 = {
+		id = 12, rig = "man", length = 3.6, loop = true, arm = "spear", swings = {},
+		keys = {
+			hand_r = [[0.0, 0.5, -0.02, 0.04], [0.5, 0.52, -0.02, 0.07], [1.0, 0.5, -0.02, 0.04]], pole = [[0.0, -25, 8], [0.5, -27, 8], [1.0, -25, 8]],
+			arm_l = [[0.0, 20, 0, 0.04], [1.0, 20, 0, 0.04]], body = [[0.0, 2, -10, 6, -0.03], [0.5, 2, -9, 8, -0.04], [1.0, 2, -10, 6, -0.03]],
+			leg_l = [[0.0, 20, 0, 0, 24], [1.0, 20, 0, 0, 24]], leg_r = [[0.0, -14, 0, 0, 12], [1.0, -14, 0, 0, 12]],
+		},
+	},
+	brace_pole = {
+		id = 13, rig = "man", length = 3.2, loop = true, arm = "pole", swings = {},
+		keys = {
+			hand_r = [[0.0, -0.05, 0, -0.06], [0.5, -0.04, 0, -0.03], [1.0, -0.05, 0, -0.06]], pole = [[0.0, -9, -4], [0.5, -11, -4], [1.0, -9, -4]],
+			body = [[0.0, 2, -16, 16, -0.2], [0.5, 2, -15, 18, -0.21], [1.0, 2, -16, 16, -0.2]],
+			leg_l = [[0.0, 48, 0, 0, 56], [1.0, 48, 0, 0, 56]], leg_r = [[0.0, -8, 0, 0, 40], [1.0, -8, 0, 0, 40]],
+		},
+	},
+	brace_pole_2 = {
+		id = 14, rig = "man", length = 3.6, loop = true, arm = "pole", swings = {},
+		keys = {
+			hand_r = [[0.0, 0.36, -0.04, -0.06], [0.5, 0.38, -0.04, -0.03], [1.0, 0.36, -0.04, -0.06]], pole = [[0.0, -27, -10], [0.5, -29, -10], [1.0, -27, -10]],
+			body = [[0.0, 2, -10, 6, -0.03], [0.5, 2, -9, 8, -0.04], [1.0, 2, -10, 6, -0.03]],
+			leg_l = [[0.0, 20, 0, 0, 24], [1.0, 20, 0, 0, 24]], leg_r = [[0.0, -14, 0, 0, 12], [1.0, -14, 0, 0, 12]],
+		},
+	},
+	jab_spear = {
+		id = 15, rig = "man", length = 0.65, land = 0.42, loop = false, arm = "spear", swings = {},
+		keys = {
+			hand_r = [[0.0, -0.06, 0, 0.1], [0.22, -0.04, 0, -0.2], [0.42, 0.06, 0.04, 0.46], [0.56, 0.05, 0.04, 0.4], [1.0, -0.06, 0, 0.1]], pole = [[0.0, -5, 14], [0.42, -2, 2], [0.56, -2, 2], [1.0, -5, 14]],
+			arm_l = [[0.0, 14, -6, 0.06], [0.42, 10, -14, 0.02], [1.0, 14, -6, 0.06]],
+			body = [[0.0, 2, -16, 16, -0.2], [0.22, 0, -26, 8, -0.19], [0.42, 4, 16, 22, -0.23], [0.56, 4, 14, 20, -0.23], [1.0, 2, -16, 16, -0.2]],
+			leg_l = [[0.0, 48, 0, 0, 56], [0.42, 54, 0, 0, 64], [1.0, 48, 0, 0, 56]], leg_r = [[0.0, -8, 0, 0, 40], [0.42, -22, 0, 0, 26], [1.0, -8, 0, 0, 40]],
+		},
+	},
+	jab_spear_2 = {
+		id = 16, rig = "man", length = 0.7, land = 0.44, loop = false, arm = "spear", swings = {},
+		keys = {
+			hand_r = [[0.0, 0.5, -0.02, 0.04], [0.24, 0.52, -0.04, -0.28], [0.44, 0.4, 0.04, 0.44], [0.58, 0.4, 0.04, 0.38], [1.0, 0.5, -0.02, 0.04]], pole = [[0.0, -25, 8], [0.44, -20, 4], [1.0, -25, 8]],
+			arm_l = [[0.0, 20, 0, 0.04], [1.0, 20, 0, 0.04]], body = [[0.0, 2, -10, 6, -0.03], [0.24, -3, -22, -4, 0.0], [0.44, 5, 20, 14, -0.06], [0.58, 5, 18, 12, -0.06], [1.0, 2, -10, 6, -0.03]],
+			leg_l = [[0.0, 20, 0, 0, 24], [0.44, 28, 0, 0, 28], [1.0, 20, 0, 0, 24]], leg_r = [[0.0, -14, 0, 0, 12], [0.44, -22, 0, 0, 6], [1.0, -14, 0, 0, 12]],
+		},
+	},
+	jab_pole = {
+		id = 17, rig = "man", length = 0.75, land = 0.42, loop = false, arm = "pole", swings = {},
+		keys = {
+			hand_r = [[0.0, -0.05, 0, -0.06], [0.22, -0.04, 0, -0.3], [0.42, 0.06, 0.1, 0.2], [0.56, 0.05, 0.1, 0.17], [1.0, -0.05, 0, -0.06]], grip_l = [[0.0], [0.42, -0.1], [0.56, -0.1], [1.0]], pole = [[0.0, -9, -4], [0.42, -5, -14], [0.56, -5, -14], [1.0, -9, -4]],
+			body = [[0.0, 2, -16, 16, -0.2], [0.22, 0, -28, 8, -0.19], [0.42, 4, 16, 22, -0.23], [0.56, 4, 14, 20, -0.23], [1.0, 2, -16, 16, -0.2]],
+			leg_l = [[0.0, 48, 0, 0, 56], [0.42, 54, 0, 0, 64], [1.0, 48, 0, 0, 56]], leg_r = [[0.0, -8, 0, 0, 40], [0.42, -22, 0, 0, 26], [1.0, -8, 0, 0, 40]],
+		},
+	},
+	jab_pole_2 = {
+		id = 18, rig = "man", length = 0.8, land = 0.44, loop = false, arm = "pole", swings = {},
+		keys = {
+			hand_r = [[0.0, 0.36, -0.04, -0.06], [0.24, 0.38, -0.04, -0.34], [0.44, 0.3, 0.08, 0.22], [0.58, 0.3, 0.08, 0.18], [1.0, 0.36, -0.04, -0.06]], grip_l = [[0.0], [0.44, -0.08], [0.58, -0.08], [1.0]], pole = [[0.0, -27, -10], [0.44, -20, -20], [0.58, -20, -20], [1.0, -27, -10]],
+			body = [[0.0, 2, -10, 6, -0.03], [0.24, -3, -24, -4, 0.0], [0.44, 5, 18, 14, -0.06], [0.58, 5, 16, 12, -0.06], [1.0, 2, -10, 6, -0.03]],
+			leg_l = [[0.0, 20, 0, 0, 24], [0.44, 28, 0, 0, 28], [1.0, 20, 0, 0, 24]], leg_r = [[0.0, -14, 0, 0, 12], [0.44, -22, 0, 0, 6], [1.0, -14, 0, 0, 12]],
+		},
+	},
+	shield_wall = { # the shield up before the face, the shoulder behind it, the blade held back
+		id = 19, rig = "man", length = 3.2, loop = true, swings = {},
+		keys = {
+			arm_l = [[0.0, 34, -10, 0.12], [0.5, 36, -10, 0.13], [1.0, 34, -10, 0.12]], arm_r = [[0.0, 26, -10, -0.12], [1.0, 26, -10, -0.12]],
+			body = [[0.0, 2, 14, 14, -0.12], [0.5, 2, 15, 16, -0.13], [1.0, 2, 14, 14, -0.12]],
+			leg_l = [[0.0, 34, 0, 0, 42], [1.0, 34, 0, 0, 42]], leg_r = [[0.0, -14, 0, 0, 28], [1.0, -14, 0, 0, 28]],
+		},
+	},
+	shield_wall_2 = { # the ranks behind: the shield over the head
+		id = 20, rig = "man", length = 3.6, loop = true, swings = {},
+		keys = {
+			arm_l = [[0.0, 92, -14, 0.04], [0.5, 95, -14, 0.05], [1.0, 92, -14, 0.04]], arm_r = [[0.0, 14, -6, -0.05], [1.0, 14, -6, -0.05]],
+			body = [[0.0, 0, 8, 6, -0.04], [0.5, 0, 9, 8, -0.05], [1.0, 0, 8, 6, -0.04]],
+			leg_l = [[0.0, 20, 0, 0, 26], [1.0, 20, 0, 0, 26]], leg_r = [[0.0, -12, 0, 0, 16], [1.0, -12, 0, 0, 16]],
+		},
+	},
+	wall_cut = { # over the rim of the shield and back behind it
+		id = 21, rig = "man", length = 0.6, land = 0.48, loop = false, swings = {},
+		keys = {
+			arm_r = [[0.0, 26, -10, -0.12], [0.26, 125, -16, -0.05], [0.48, 6, 10, 0.18], [0.62, 0, 10, 0.12], [1.0, 26, -10, -0.12]], arm_l = [[0.0, 34, -10, 0.12], [0.26, 38, -10, 0.14], [0.48, 20, -4, 0.06], [1.0, 34, -10, 0.12]],
+			body = [[0.0, 2, 14, 14, -0.12], [0.26, -2, -6, 0, -0.08], [0.48, 5, 28, 22, -0.14], [0.62, 4, 26, 20, -0.14], [1.0, 2, 14, 14, -0.12]],
+			leg_l = [[0.0, 34, 0, 0, 42], [0.48, 38, 0, 0, 44], [1.0, 34, 0, 0, 42]], leg_r = [[0.0, -14, 0, 0, 28], [0.48, -22, 0, 0, 18], [1.0, -14, 0, 0, 28]],
+		},
+	},
+	wall_spear = { # the same with a spear laid over the rim
+		id = 28, rig = "man", length = 3.2, loop = true, arm = "spear", swings = {},
+		keys = {
+			hand_r = [[0.0, 0.36, 0, -0.02], [0.5, 0.37, 0, 0.01], [1.0, 0.36, 0, -0.02]], pole = [[0.0, -22, -8], [0.5, -24, -8], [1.0, -22, -8]],
+			arm_l = [[0.0, 34, -10, 0.12], [0.5, 36, -10, 0.13], [1.0, 34, -10, 0.12]],
+			body = [[0.0, 2, 8, 12, -0.12], [0.5, 2, 9, 14, -0.13], [1.0, 2, 8, 12, -0.12]],
+			leg_l = [[0.0, 34, 0, 0, 42], [1.0, 34, 0, 0, 42]], leg_r = [[0.0, -14, 0, 0, 28], [1.0, -14, 0, 0, 28]],
+		},
+	},
+	wall_spear_2 = {
+		id = 40, rig = "man", length = 3.6, loop = true, arm = "spear", swings = {},
+		keys = {
+			hand_r = [[0.0, 0.04, 0, 0.02], [1.0, 0.04, 0, 0.02]], pole = [[0.0, 22, 0], [0.5, 20, 0], [1.0, 22, 0]],
+			arm_l = [[0.0, 92, -14, 0.04], [0.5, 95, -14, 0.05], [1.0, 92, -14, 0.04]], body = [[0.0, 0, 8, 6, -0.04], [0.5, 0, 9, 8, -0.05], [1.0, 0, 8, 6, -0.04]],
+			leg_l = [[0.0, 20, 0, 0, 26], [1.0, 20, 0, 0, 26]], leg_r = [[0.0, -12, 0, 0, 16], [1.0, -12, 0, 0, 16]],
+		},
+	},
+	wall_jab = {
+		id = 41, rig = "man", length = 0.65, land = 0.42, loop = false, arm = "spear", swings = {},
+		keys = {
+			hand_r = [[0.0, 0.36, 0, -0.02], [0.22, 0.42, -0.02, -0.24], [0.42, 0.36, 0.04, 0.44], [0.56, 0.35, 0.04, 0.38], [1.0, 0.36, 0, -0.02]], pole = [[0.0, -22, -8], [0.42, -24, -4], [1.0, -22, -8]],
+			arm_l = [[0.0, 34, -10, 0.12], [0.42, 24, -10, 0.06], [1.0, 34, -10, 0.12]],
+			body = [[0.0, 2, 8, 12, -0.12], [0.22, -1, -14, 4, -0.1], [0.42, 5, 22, 18, -0.15], [0.56, 5, 20, 16, -0.15], [1.0, 2, 8, 12, -0.12]],
+			leg_l = [[0.0, 34, 0, 0, 42], [0.42, 40, 0, 0, 46], [1.0, 34, 0, 0, 42]], leg_r = [[0.0, -14, 0, 0, 28], [0.42, -24, 0, 0, 16], [1.0, -14, 0, 0, 28]],
+		},
+	},
+}
+## How a man on foot stands in a formation (SHAPES) and strikes out of it: by the ARMS block of his weapon ("" a plain arm), the front rank's
+## [the loop he holds, his blow], then that of the ranks behind (owner note 132). A shape or a weapon without an entry changes nothing.
+const STANCES := {
+	spears = { spear = [["brace_spear", "jab_spear"], ["brace_spear_2", "jab_spear_2"]], pole = [["brace_pole", "jab_pole"], ["brace_pole_2", "jab_pole_2"]] },
+	wall = { "": [["shield_wall", "wall_cut"], ["shield_wall_2", "wall_cut"]], "spear": [["wall_spear", "wall_jab"], ["wall_spear_2", "wall_jab"]] },
 }
 
 ## What a rig plays while it moves: [share of the troop's top speed it moves at least at, clip] from the slowest up; the clip of
@@ -6220,7 +6344,7 @@ static func model_path(file: String) -> String:
 
 ## What the shader adds to the 6-bit clip ids of a model of `rig` (CLIP_PAGE).
 static func clip_page(rig: String) -> int:
-	return CLIP_PAGE if rig == "engine" else 0
+	return 0 if rig in ["man", "giant"] else CLIP_PAGE
 
 
 ## The skeleton (data/skeletons.json) of the animal in the model of `key`, "" for none.

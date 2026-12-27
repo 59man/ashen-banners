@@ -1287,6 +1287,7 @@ func band_banners(viewer: int) -> Array[Dictionary]:
 				pos = pos,
 				icon = GameData.UNITS[top].icon,
 				troop = top,
+				shape = band.get("shape", "line"),
 				state = state,
 				men = b[0] / full,
 				count = int(b[0]),

@@ -212,6 +212,7 @@ func refresh_bar() -> void:
 	bar.set_blades(_battle.blades_of(_battle.selection), _battle.dry_of(_battle.selection))
 	bar.set_free_fire(_battle.free_fire_of(_battle.selection))
 	bar.set_run(_battle.runs_of(_battle.selection))
+	bar.set_shapes_on(_battle.shapes_on())
 
 
 ## Ability `k` of side `h`'s Captain (a GameData.ABILITIES block; empty with no Captain or no such ability). The side's
@@ -1015,7 +1016,8 @@ static func help_tables() -> Array[Dictionary]:
 		)
 	shape_note = "A band that holds stands in a shape; troops that do not hold are halted first. A unit whose type cannot take the shape\n"
 	shape_note += "stays in line, so a mixed selection changes only what can. Follow, Charge or Halt puts the band back in a line (a wedge\n"
-	shape_note += "keeps its shape in a Charge); a new Hold order (moving the band) keeps its shape. The plates above the cards set it too.\n"
+	shape_note += "keeps its shape in a Charge); a new Hold order (moving the band) keeps its shape. The plates above the cards set it too:\n"
+	shape_note += "the plate of the shape they stand in is lit, a second press puts them back in a line; the field shows it as a sign at the banner.\n"
 	shape_note += "The numbers of each shape are on the field rules page."
 	var captain: Array = [
 		["Switch Captain mode and Command mode", h.call(&"mode"), [&"mode"], "crown", "Hero or command", [k.call(&"mode")]],

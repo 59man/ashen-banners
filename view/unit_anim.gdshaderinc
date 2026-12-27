@@ -122,6 +122,8 @@ void add_bone(inout mat4 m, int bone, int id, float u, float share) {
 void skin(inout vec3 p, inout vec3 n, vec4 tag, int id, float u, int other, float other_u, float share) {
 	int two = int(tag.x + 0.5);
 	mat4 m = mat4(0.0);
+	id &= 63; // bone_tex holds the one page of clips its animal uses
+	other &= 63;
 	add_bone(m, two & 63, id, u, (1.0 - tag.y) * (1.0 - share));
 	add_bone(m, two >> 6, id, u, tag.y * (1.0 - share));
 	add_bone(m, two & 63, other, other_u, (1.0 - tag.y) * share);

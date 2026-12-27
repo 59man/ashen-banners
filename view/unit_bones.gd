@@ -187,7 +187,7 @@ func clips_of() -> Dictionary:
 	for c: String in GameData.ANIM:
 		var a: Dictionary = GameData.ANIM[c]
 		if a.rig in ["mount", "rider", "beast"]:
-			out[a.id] = _motion(c)
+			out[a.id % GameData.CLIP_PAGE] = _motion(c)
 	return out
 
 

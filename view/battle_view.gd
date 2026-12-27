@@ -114,6 +114,7 @@ class Banner extends RefCounted:
 	var frame: Sprite3D
 	var bars: Sprite3D
 	var sign: Sprite3D # the mark of a band that wavers, made when it first does
+	var formation: Sprite3D # the sign of the shape it stands in, made when it first takes one
 	var quiver: Sprite3D # the mark of shooters short of shots, made when they first are
 	var picture := "" # what the plate shows: its icon, or with the sign of a broken band over it
 	var target: Vector3
@@ -556,6 +557,15 @@ func set_banners(list: Array[Dictionary], selected: Dictionary) -> void:
 			b.quiver.visible = short
 			if short:
 				b.quiver.texture = _sign_tex("shots_0" if shots <= 0.0 else "shots_1")
+		var shape: String = d.get("shape", "line")
+		if shape != "line" and b.formation == null:
+			b.formation = _banner_sprite(null, 1.0, 2)
+			b.formation.offset = Vector2(0.84, -0.2) * BANNER_PX
+			b.root.add_child(b.formation)
+		if b.formation != null:
+			b.formation.visible = shape != "line"
+			if shape != "line":
+				b.formation.texture = _sign_tex("shape_" + shape)
 		b.bars.region_rect = _bars_cell(d.get("men", 1.0), d.get("morale", -1.0))
 		b.state = d.state
 		b.edge = (
@@ -986,6 +996,9 @@ func _sign_tex(sign: String) -> Texture2D:
 			if sign in ["shots_1", "shots_0"]:
 				InkIcons.draw_shots(c, Rect2(0, 0, wide, wide), sign == "shots_0")
 			else:
+				if sign.begins_with("shape_"): # it hangs beside the plate, over the grass: a tile of its own
+					c.draw_rect(Rect2(0, 0, wide, wide), Color("#1f1710"))
+					c.draw_rect(Rect2(2, 2, wide - 4, wide - 4), BANNER_PARCHMENT)
 				InkIcons.draw(c, Rect2(3, 3, wide - 6, wide - 6), sign),
 	)
 	vp.add_child(c)

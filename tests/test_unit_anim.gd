@@ -403,6 +403,7 @@ func test_blows_move_the_weapon_arm_visibly() -> void:
 ## thrust goes forward and stays level, and in no frame does a hand come off the shaft or the left hand meet the right.
 func test_a_led_weapon_moves_and_keeps_its_hands() -> void:
 	var seen := 0
+	var walls := _wall_clips()
 	for name: String in GameData.ANIM:
 		var a: Dictionary = GameData.ANIM[name]
 		if not a.has("arm") or not GameData.ARMS[a.arm].has("shaft"):
@@ -410,7 +411,7 @@ func test_a_led_weapon_moves_and_keeps_its_hands() -> void:
 		seen += 1
 		var arm: Dictionary = GameData.ARMS[a.arm]
 		var rest := UnitRenderer.wield(a, 0.0)
-		T.ok(rest.fist.distance_to(arm.hand) < (0.12 if name in ["crossbow", "musket"] else 0.01), "%s starts at rest" % name) # these two start with the kick
+		T.ok(walls.has(name) or rest.fist.distance_to(arm.hand) < (0.12 if name in ["crossbow", "musket"] else 0.01), "%s starts at rest" % name) # these two start with the kick
 		var travel := 0.0
 		for i in 33:
 			var w := UnitRenderer.wield(a, i / 32.0)
@@ -430,7 +431,7 @@ func test_a_led_weapon_moves_and_keeps_its_hands() -> void:
 					a.arm == "crossbow" or w.left.distance_to(w.fist) > 0.12,
 					"%s at %.2f: the hands have room" % [name, i / 32.0],
 				)
-		T.ok(travel > 0.6, "%s moves its point (%.2f m)" % [name, travel])
+		T.ok(a.loop or travel > (0.3 if walls.has(name) else 0.6), "%s moves its point (%.2f m)" % [name, travel])
 	T.ok(seen >= 9, "the led clips are found (%d)" % seen)
 	for name: String in ["thrust", "thrust_2", "push"]:
 		var a: Dictionary = GameData.ANIM[name]
@@ -439,6 +440,65 @@ func test_a_led_weapon_moves_and_keeps_its_hands() -> void:
 		var body := UnitRenderer.pose_at(a, "body", a.land)
 		var level := rad_to_deg(asin(w.turn.z.y)) - body.r - body.b
 		T.ok(absf(level) < 20.0, "%s lands level, not in the ground (%.0f degrees)" % [name, level])
+
+
+func _wall_clips() -> Dictionary: # a clip of GameData.STANCES -> the loop it starts from and goes back to
+	var out := { }
+	for shape: String in GameData.STANCES:
+		for arm: String in GameData.STANCES[shape]:
+			for pair: Array in GameData.STANCES[shape][arm]:
+				out[pair[0]] = pair[0]
+				if not out.has(pair[1]):
+					out[pair[1]] = pair[0]
+	return out
+
+
+## Note 132: a blow out of the wall starts and ends in the stance, and every troop that may form a wall has one.
+func test_wall_blows_start_and_end_in_the_stance() -> void:
+	var walls := _wall_clips()
+	for name: String in walls:
+		if GameData.ANIM[name].loop:
+			continue
+		for part: String in GameData.PARTS:
+			var hold := UnitRenderer.pose_at(GameData.ANIM[walls[name]], part, 0.0)
+			for u: float in [0.0, 1.0]:
+				var d := UnitRenderer.pose_at(GameData.ANIM[name], part, u) - hold
+				T.ok(absf(d.r) + absf(d.g) + absf(d.b) + absf(d.a) < 0.01, "%s %s at %.0f stands as %s" % [name, part, u, walls[name]])
+	for key: String in GameData.UNITS:
+		for shape: String in GameData.UNITS[key].get("forms", []):
+			var blow := GameData.clip_for(GameData.rig_of(key), GameData.attack_clip_of(key))
+			T.ok(GameData.STANCES[shape].has(GameData.ANIM[blow].get("arm", "")), "%s has a stance in the %s" % [key, shape])
+
+
+## From the player's order to the drawn clip: the spear wall is taken, held on the march, struck out of and left.
+func test_the_order_puts_a_regiment_into_the_stance() -> void:
+	var st := BattleSetup.new()
+	st.sides = [
+		{ faction = "humans", controller = "human", hero = "", units = { spearman = 40 }, at = Vector2.ZERO },
+		{ faction = "dead", controller = "human", hero = "", units = { swarm = 5 }, at = Vector2(90, 0) },
+	]
+	var sim := BattleSim.new(st)
+	var ids: Array[int] = sim.group_ids(0, "inf")
+	var show := func(steps: int) -> void:
+		for i in steps:
+			sim.step()
+			r.sync(sim.units, 1.0, BattleSim.STEP, sim.time)
+	sim.halt_units(0, ids)
+	show.call(30)
+	T.eq(now(ids[0]), "idle", "at ease before the order")
+	sim.set_shape(0, ids, "spears")
+	show.call(90)
+	var front: SimUnit = sim.units[ids.filter(func(id: int) -> bool: return sim.units[id].rank == 0)[0]]
+	var behind: SimUnit = sim.units[ids.filter(func(id: int) -> bool: return sim.units[id].rank == 1)[0]]
+	T.eq([r.clip_of(r._slots[front.id]), r.clip_of(r._slots[behind.id])], [GameData.ANIM.brace_spear.id, GameData.ANIM.brace_spear_2.id], "the front rank low, the next over it")
+	r.play({ kind = "hit", attacker = front.id, target = behind.id })
+	show.call(1)
+	T.eq(now(front.id), "jab_spear", "his blow comes out of the stance")
+	show.call(40)
+	T.eq(now(front.id), "brace_spear", "and goes back into it")
+	sim.set_shape(0, ids, "line")
+	show.call(60)
+	T.ok(now(front.id) != "brace_spear", "the order taken back: he stands up")
 
 
 ## A clip that ends starts and ends at rest (a loop where it began), so nothing jumps; keys are in order and name known parts.
@@ -496,7 +556,7 @@ func test_legs_go_on_under_a_blow() -> void:
 	var code := r._blend_code(r._slots[1])
 	T.eq(now(1), "rider_thrust", "he thrusts")
 	T.eq(code >> 6, 15, "over a gait")
-	T.eq(code & 63, GameData.ANIM.gallop.id, "at the gallop")
+	T.eq(code & 63, GameData.ANIM.gallop.id % GameData.CLIP_PAGE, "at the gallop")
 
 
 func test_the_fallen_do_not_all_fall_alike() -> void:

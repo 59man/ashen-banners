@@ -179,7 +179,7 @@ func _init() -> void:
 		[], # a gap: the shapes and the war cry each stand in their own group
 	]
 	for k: String in GameData.SHAPES:
-		orders.append([Controls.shape_action(k), "shape_" + k, GameData.SHAPES[k].name, "", shape_effect(k)])
+		orders.append([Controls.shape_action(k), "shape_" + k, GameData.SHAPES[k].name, "", shape_effect(k) + ("" if k == "line" else "\nLit: they stand in it. Press again: back to the line.")])
 	var first := GameData.hero_abilities()[0] # until a Captain's own is known (set_orders)
 	orders.append_array([
 		[],
@@ -531,6 +531,12 @@ func set_blades(now: int, dry := false) -> void:
 ## The run plate is lit while the selection runs (`now` 1 runs, 0 walks, -1 nobody).
 func set_run(now: int) -> void:
 	_light(_plates[&"run"], now == 1)
+
+
+## The plates of the shapes the selection stands in are lit.
+func set_shapes_on(on: Array) -> void:
+	for k: String in GameData.SHAPES:
+		_light(_plates[Controls.shape_action(k)], k in on)
 
 
 func _light(p: Plate, on: bool) -> void:

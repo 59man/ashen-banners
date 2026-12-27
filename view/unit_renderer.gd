@@ -62,6 +62,8 @@ class Group extends RefCounted:
 const ROLL_STEPS := 128 # of a wheel's turn (team_colour_mm.gdshader)
 const AIM_WAIT := 0.3 # seconds a shooter keeps his bow drawn when the shot does not come
 const FADE_TIME := 0.12 # seconds one clip takes to go over into the next
+const STANCE_TIME := 0.5 # and a man into or out of his stance in a wall (GameData.STANCES)
+const STANCE_LAG := 0.4 # the last man follows the order this many seconds after the first
 const MM_STRIDE := 20 # 12 floats of transform, 4 of colour (always white: the model's vertex colour must pass unchanged) and 4 of INSTANCE_CUSTOM
 
 
@@ -84,6 +86,9 @@ class Slot extends RefCounted:
 	var fade := 0.0 # 1 to 0: the share left of last_clip, which stands at last_u
 	var last_clip := 0
 	var last_u := 0.0
+	var stance: Array = [] # [loop, blow] of the wall he stands in (GameData.STANCES), empty for none
+	var stance_in := 0.0 # seconds until he takes the one he was told
+	var fade_time := FADE_TIME
 	var under := 0 # the gait that moves the legs under a one-shot (0 = none), at under_u
 	var under_u := 0.0
 	var bones := "" # the skeleton of its animal half (GameData.bones_of); one with a GameData.CREEP moves by `roll`
@@ -202,6 +207,7 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 			s.speed = s.prev_pos.distance_to(s.cur_pos) / _step_dt if _step_dt > 0.0 else 0.0
 			if s.aim != "":
 				_aim(s, u)
+			_stand(s, u)
 			s.on_wall = u.on_wall
 			s.climb_y = GameData.WALL_HEIGHT * (1.0 - u.climb / GameData.CLIMB_TIME) if u.climb > 0.0 else -1.0
 			if u.stair > 0.0 and u.ride_to != Vector2.INF: # a ride on the stairs: carried from the one end to the other
@@ -286,6 +292,22 @@ func play(event: Dictionary) -> void:
 			_take_body(event.at)
 
 
+## A man takes the stance of the formation his regiment is told to stand in, or leaves it, each a moment after his neighbour (owner note 132).
+func _stand(s: Slot, u: SimUnit) -> void:
+	var want: Array = []
+	if u.shape != "line" and not u.routed and s.rig == "man" and s.group != null and GameData.STANCES.has(u.shape):
+		var ranks: Array = GameData.STANCES[u.shape].get(s.group.arm, [])
+		if not ranks.is_empty():
+			want = ranks[mini(u.rank, 1)]
+	if want == s.stance:
+		s.stance_in = STANCE_LAG * fposmod(s.phase * 1.7, 1.0)
+		return
+	s.stance_in -= _step_dt
+	if s.stance_in <= 0.0:
+		s.stance = want
+		s.fade_time = STANCE_TIME
+
+
 ## A shooter about to shoot draws his bow (the sim shoots when `cooldown` is over and his target is in reach): the aim clip
 ## starts so that it ends with the shot, and is dropped when no shot came of it.
 func _aim(s: Slot, u: SimUnit) -> void:
@@ -325,6 +347,8 @@ func _blow_of(a: Slot, ranged: bool) -> String:
 	var base := a.attack if (
 		ranged or a.attack in ["strike", "thrust", "chop", "cleave", "lash", "ram", "fire"]
 	) else "strike"
+	if not a.stance.is_empty() and not ranged:
+		return a.stance[1]
 	var c := GameData.clip_for(a.rig, base)
 	return c if c != "" else GameData.clip_for(a.rig, "strike")
 
@@ -343,6 +367,8 @@ func clip_of(s: Slot) -> int:
 		return GameData.ANIM.climb.id
 	if not s.once.is_empty():
 		return GameData.ANIM[s.once].id
+	if not s.stance.is_empty():
+		return GameData.ANIM[s.stance[0]].id
 	return _gait_of(s)
 
 
@@ -369,8 +395,7 @@ func _point_colour(side: int) -> Color:
 	return POINT_OWN if side == _human else POINT_FOE
 
 
-## Side `side` has won: its living men throw up their arms until the renderer goes (note 31). View only. All 63 clip ids of the men's page
-## are taken, so the winners' looks get a clip texture of their own in which the idle rows are GameData.CHEER.
+## Side `side` has won: its living men throw up their arms until the renderer goes (note 31). View only. The winners' looks get a clip texture of their own in which the idle rows are GameData.CHEER.
 func cheer(side: int) -> void:
 	_cheer_side = side
 	for g: Group in _groups.values():
@@ -382,6 +407,7 @@ func cheer(side: int) -> void:
 			s.armed = false
 			s.close = -1.0
 			s.lunge = 0.0
+			s.stance = []
 
 
 func cheering() -> int:
@@ -603,7 +629,9 @@ func _advance(s: Slot, dt: float) -> void:
 		if o.get("rest", false) and s.speed > 0.05 * s.base_speed and _since_step <= STALL:
 			s.once = "" # a stance is for standing
 		elif s.once_t >= o.length and not o.get("hold", false):
-			s.once = GameData.ANIM[s.once].get("then", "") # the arm winds back after the shot
+			s.once = o.get("then", "") # the arm winds back after the shot
+			if not s.stance.is_empty() and s.once != "" and GameData.ANIM[s.once].get("rest", false):
+				s.once = "" # his guard is the wall
 			s.once_t = 0.0
 	if s.rig == "engine" and _since_step <= STALL: # wheels roll with the ground covered, and only then
 		s.roll = fposmod(s.roll + s.speed * dt / GameData.WHEEL_CIRCUMFERENCE, 1.0)
@@ -612,7 +640,9 @@ func _advance(s: Slot, dt: float) -> void:
 		if s.bones == "spider" and s.speed <= 0.05 * s.base_speed: # it stands with all eight feet on the ground
 			s.roll = fposmod(move_toward(s.roll, roundf(s.roll * 2.0) * 0.5, dt), 1.0)
 	var c := clip_of(s)
-	s.fade = maxf(s.fade - dt / FADE_TIME, 0.0)
+	s.fade = maxf(s.fade - dt / s.fade_time, 0.0)
+	if s.fade == 0.0 and c == s.clip:
+		s.fade_time = FADE_TIME
 	if c != s.clip:
 		s.last_clip = s.clip
 		s.last_u = minf(_u_of(s), 31.0 / 32.0)
@@ -625,10 +655,10 @@ func _advance(s: Slot, dt: float) -> void:
 		s.clip_t = 0.0
 	s.under = 0
 	if (
-		not s.once.is_empty() and s.dying < 0.0
+		not (s.once.is_empty() and s.stance.is_empty()) and s.dying < 0.0
 		and s.speed > 0.05 * s.base_speed and _since_step <= STALL
 	):
-		s.under = _gait_of(s) # it strikes on the move: the legs go on
+		s.under = _gait_of(s) # it strikes on the move, or a wall walks: the legs go on
 		var g: Dictionary = _tables.clips[s.under]
 		if g.get("stride", 0.0) > 0.0:
 			s.under_u = fposmod(s.under_u + dt * minf(s.speed / (g.stride * s.pace), MAX_RATE / g.length), 1.0)
