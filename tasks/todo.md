@@ -20,9 +20,9 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
      - New regression tests: shooters in rain, foot pulling back, a rallied regiment halts, a mounted band rides as one, no slot inside a house, transfer up to 20, raised and converts up to 20, winner not inside the town, coal, retreat not into a besieged town.
      - Pictures of the changed screens; measure the Hollow Host with 20 regiments; docs (`code-map.md`, `decisions.md`); one full self-check; merge to `main` (his game closed), `--import`; delete the list. Scripts that show the faults: `build/hunt_bugs/`, `build/hunt_play/` (`pull.gd` for 3).
      - Shown already: shooters shoot in rain and fog, foot pulls back 40 m under blows, rallied men stand, riders ride as one, no slot in a house, army stops at 20, converts join up to 20.
-  2. **Music, notes 143 to 156.** First a sound of its own for each faction (156), then the tracks. Four tracks stay: `campaign_music_2`, `_3`, `_throne`, `_dead_2`.
-  3. **Sound effects, notes 157 to 162.**
-  - Questions he has not answered: 151 (does "except Beasts and Crown" leave the Cult in?), 156 (wishes for the Humans, the Cult, the Throne?), 162 (cannons: only rolling, or the shots too?).
+  2. **Music, notes 143 to 156.** A sound of its own for each faction (156, his wishes for all six are there), then the tracks. Four tracks stay: `campaign_music_2`, `_3`, `_throne`, `_dead_2`.
+  3. **Sound effects, notes 157 to 162**, with a sound of its own for every creature and machine, shots too (162).
+  - He has answered the questions on 151, 156 and 162; the answers stand in the notes. Nothing waits for him.
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.
 - **The desktop crashed at 01:43 on 2026-12-26** because the music tool filled the graphics card (no restart of the computer). Such jobs run through `tools/gpu_guard.sh` now (`docs/tools.md`).
 - `docs/tools.md` says how to go on when Blender crashes on the graphics card. His pictures from the project folder lie in `build/owner_images/`.

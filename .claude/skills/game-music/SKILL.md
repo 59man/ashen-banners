@@ -54,6 +54,7 @@ Each one becomes a line here at once, in the commit that queues his note.
 - Listen to the start by itself: the first 30 to 40 s must be as good as the rest (notes 146, 147). Score the opening apart with `tools/listen_music.py`.
 - Nothing shrill or harsh: no high, furious violins over loud brass; measure loudness, clipping and the share of high tones (note 148). A good score said nothing about it: that track had 0.87.
 - He likes pipe organs (note 143), and for the Crown a slow march with a men's choir and a broad melody (note 149).
-- Each faction has its own instruments and manner; two factions must not sound alike (note 156): the Beasts tribal drums, the Crown choir and slow march, the Dead pipe organs. Not one symphony orchestra for all.
+- Each faction has its own instruments and manner; two factions must not sound alike (note 156): the Beasts tribal drums, the Crown choir and slow march, the Dead pipe organs, the Humans medieval with soft flutes and lyres beside
+  the orchestra, the Cult chanting that praises creatures of the deep, the Throne mysterious, a people of snakes. Not one symphony orchestra for all.
 - The music is there from the first second and stays even: no start that is almost silent (note 154), no lone loud flute at the start (note 153).
 - What he calls great, as a measure for new ones: `campaign_music_2`, `campaign_music_3`, `campaign_music_throne`, `campaign_music_dead_2`.
