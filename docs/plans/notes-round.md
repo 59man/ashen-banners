@@ -157,13 +157,13 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 167 (built 2026-12-27). Speed: measure first (sim step, view, campaign, loading), then the biggest costs, with identical battle results. After 166.
 - [x] 168 (built 2026-12-27). Low settings for a laptop: a coarser 3D picture, cheaper ground and men, measured on the small graphics chip. After 167.
 - [x] 169 (built 2026-12-27). The options recommend a graphics preset and a battle size, from the graphics chip and a short test of the processor. With 168.
-- [ ] 170. The siege menu can be seen and clicked: rebuild his situation at 2560x1440 first. After the laptop test of 168.
-- [ ] 171. The tooltips of gold and the other resources list every income and every cost. After 170.
-- [ ] 172. Hiring cards show the price of a full regiment also when the gold pays for a part only. After 171; his meaning to be confirmed.
-- [ ] 173. A right click forms the regiments up properly: rebuild the picture first. After 172.
-- [ ] 174. Leaving a campaign battle calculates the rest from the men still standing. After 173.
+- [x] 170 (built 2026-12-27). The siege menu can be seen and clicked: rebuild his situation at 2560x1440 first. After the laptop test of 168.
+- [x] 171 (built 2026-12-27). The tooltips of gold and the other resources list every income and every cost. After 170.
+- [x] 172 (built 2026-12-27). Hiring cards show the price of a full regiment also when the gold pays for a part only. After 171; his meaning to be confirmed.
+- [x] 173 (built 2026-12-27). A right click forms the regiments up properly: rebuild the picture first. After 172.
+- [x] 174 (built 2026-12-27). Leaving a campaign battle calculates the rest from the men still standing. After 173.
 - [ ] 175. The hero panel anew with a 3D hero who changes with level, traits and items, also in battle. A design with his answers first. After 174.
 - [ ] 176. Side roads to neutral camps and into the wild on the generated map. After 177.
-- [ ] 177. His save in slot 2: what the computer factions do and if they fight one another. After 174, a check only.
+- [x] 177 (checked 2026-12-27). His save in slot 2: what the computer factions do and if they fight one another. After 174, a check only.
 - [ ] 178. The lessons button as a painted sign of its own in every main menu picture. After 176.
 - [ ] 179. Better walkers in the town, soldiers from the troop models. After 178.
