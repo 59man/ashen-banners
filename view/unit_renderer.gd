@@ -221,7 +221,7 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 			s = _new_slot(u)
 			if s == null:
 				continue
-		elif not u.dead and new_step:
+		elif not u.dead and (new_step or s.off): # unseen he may have missed the frames in which the sim stepped
 			s.prev_pos = s.cur_pos
 			s.prev_yaw = s.cur_yaw
 			s.cur_pos = u.pos

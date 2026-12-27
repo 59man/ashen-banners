@@ -242,6 +242,8 @@ var _high_of := PackedFloat32Array() # per side, _foe_high
 var _high_next := 0.0
 var _plain := false # set by _nearest_foe: _nearest does not prefer ranged foes for cavalry
 var _band_men := { } # band_key to the ids of its living men, filed by _aim each think cycle while a band charges or one is `_marked`
+var _band_box := { } # band_key to [the step it was found in, the Rect2 round its men] (_band_man)
+const BOX_MARGIN := 2.0 # m: farther than a man gets within one step, thrown ones too
 var _marked := { } # id of a shooter on its own wall to the band_key it was sent at (attack)
 
 
@@ -4746,9 +4748,23 @@ func _square_to(key: int, dir: Vector2, cur: Vector2) -> Vector2:
 
 ## The living man of band `key` (a band_key; filed by _aim) nearest `from` with his edge within `r` of it; null if none.
 func _band_man(key: int, from: Vector2, r: float) -> SimUnit:
+	var men: Array = _band_men.get(key, [])
+	if men.is_empty():
+		return null
+	var box: Array = _band_box.get_or_add(key, [-1, Rect2()]) # round its men, once a step: most who ask are far from all of them (note 167)
+	if box[0] != _step_index:
+		var b := Rect2(_pos[men[0]], Vector2.ZERO)
+		for id: int in men:
+			if not _dead[id]:
+				b = b.expand(_pos[id])
+		box[0] = _step_index
+		box[1] = b.grow(BOX_MARGIN)
+	var reach := r + CELL * 0.5
+	if not (box[1] as Rect2).grow(reach).has_point(from):
+		return null
 	var best: SimUnit = null
-	var bd := (r + CELL * 0.5) * (r + CELL * 0.5) # squared; CELL is twice the largest radius
-	for id: int in _band_men.get(key, []):
+	var bd := reach * reach # squared; CELL is twice the largest radius
+	for id: int in men:
 		var d := from.distance_squared_to(_pos[id]) # the distance first: most men are far (step cost)
 		if d >= bd:
 			continue

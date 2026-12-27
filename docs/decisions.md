@@ -1828,3 +1828,20 @@ Three agents searched the game for faults, for the UI at odds with itself and fo
 - Bad starts cut off: `battle_music_beasts_2` 43 s, `battle_music_beasts_3` 41 s (and its end), `campaign_music_throne_2` 20 s, `campaign_music_dead_3` 20 s and evened.
 - Shrill tones measured (`tools/measure_music.py`, `top`): the four he calls great 0.08 to 0.14, those he complained of 0.36 to 0.63, the new ones 0.04 to 0.15 but for the two of the Crown (0.21 and 0.26).
 - Tried and not kept, since no better than the old: `battle_music_throne` (0.67, shrill), `campaign_music_dead`, `battle_music_dead_3` (scored 0.87 but one held organ chord). A Cult chant with words of our own scored low; the hymns are without words.
+
+## Speed (note 167), 2026-12-27
+
+- Processor time of a real frame (a person against the computer, field battle in the melee, camera 60 m up, 60 frames a second), `main` before and after; the graphics card is not in it:
+
+| Men | average | 1 frame in 100 is over | worst |
+|---|---|---|---|
+| 1000 | 14.8 and 14.5 ms | 45 and 33 ms | 53 and 44 ms |
+| 2000 | 27.8 and 26.6 ms | 87 and 60 ms | 108 and 71 ms |
+| 3000 | 41.7 and 37.8 ms | 132 and 75 ms | 168 and 101 ms |
+
+- The stutter once a second: the computer's orders made every man think in the same step. Its men now take an order up at their own next think, within 0.2 s; a person's order still acts at once. This changes how a battle runs in detail, not its rules.
+- Men out of the picture are worked out every 4th frame; with the camera 70 m up or more and 800 men or more on the field a regiment moves in every 2nd frame (`UnitRenderer.look`, `_waits`). The view of 3000 men: 21 ms before, 13 to 16 after.
+- Exact short cuts, same results: a regiment's own list of men for its orders, a box round each regiment (`_band_box`), the strength count once a regiment.
+- Tried and dropped: poses on several threads (35 ms instead of 20: the scripts wait for each other's shared tables).
+- Not needed: a turn on a large map takes 0.35 s at most, a siege of 3 times the size starts in 0.36 s.
+- What is left is the speed of GDScript itself. A real leap for 2000 men and more needs the men's step and poses in C++ (GDExtension): a project of its own, for the owner to decide.
