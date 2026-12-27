@@ -22,6 +22,8 @@ var charge: float = 1.0
 var ranged: bool
 var armour := 0 # GameData.UNITS armour plus its side's smithy (BattleSim); GameData.armour_factor
 var pierce := 0
+var lethal := 1.0 # a gun: one ball in so many strikes, with so many times the damage (note 135); `dmg` is the mean
+var through := 0 # men behind the one it killed that a ball still flies on into (note 135)
 var arc := false # shoots high: may shoot over a wall for GameData.ARC_DMG of its damage
 var brace := false # braced against a charge into its front also while walking (GameData.UNITS brace; Combat.charge_applies)
 var shield := false # arrows into its front do GameData.SHIELD_RANGED_IN of their damage (Combat.hit_multiplier)
@@ -193,6 +195,8 @@ static func from_data(key: String, side: int, pos: Vector2, id: int) -> SimUnit:
 		u.splash.dmg = GameData.dmg_of(u.splash)
 	u.armour = d.get("armour", 0)
 	u.pierce = d.get("pierce", 0)
+	u.through = d.get("through", 0)
+	u.lethal = d.get("lethal", 1.0)
 	u.slot = pos
 	if not d.get("structure", false) and d.cls != "hero" and not u.machine:
 		u.max_morale = d.get("morale", GameData.MORALE.default)

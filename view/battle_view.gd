@@ -1673,8 +1673,9 @@ func _launch_shots(evs: Array) -> void:
 	for i in evs.size():
 		var e: Dictionary = evs[i]
 		if e.kind == "hit" and e.ranged:
-			if _show_shot(_sim.units[e.attacker], _sim.units[e.target]):
-				shot[e.target] = true
+			if _show_shot(_sim.units[e.attacker], _sim.units[e.target], e.get("missed", false)):
+				if not e.get("missed", false):
+					shot[e.target] = true
 				_flown[i] = true
 				var by: SimUnit = _sim.units[e.attacker]
 				if by.powder:
@@ -1685,6 +1686,8 @@ func _launch_shots(evs: Array) -> void:
 			for id: int in e.targets:
 				if _show_shot(_sim.units[e.attacker], _sim.units[id]):
 					shot[id] = true
+			for id: int in e.missed:
+				_show_shot(_sim.units[e.attacker], _sim.units[id], true)
 		elif e.kind == "death" and shot.has(e.id):
 			_held_deaths[e.id] = true
 	for k: int in guns:
@@ -1709,14 +1712,17 @@ func _wall_lift(from: SimUnit, to: SimUnit, a: Vector3, b: Vector3) -> float:
 
 
 ## Sends one missile of the shooter's kind from its shot height to the target; false when none flies.
-func _show_shot(from: SimUnit, to: SimUnit) -> bool:
+func _show_shot(from: SimUnit, to: SimUnit, missed := false) -> bool:
 	var kind: String = GameData.UNITS[from.key].get("missile", "")
 	if kind.is_empty() or from.pos.distance_to(to.pos) < 0.01:
 		return false
 	var flying := missiles.in_flight()
 	var a := Vector3(from.pos.x, shot_height(from) + float(GameData.MISSILES[kind].get("rise", 0.0)), from.pos.y)
 	var b := Vector3(to.pos.x, ground_height_at(to.pos) + SHOT_HEIGHT, to.pos.y)
-	missiles.launch(kind, a, b, to.id, _wall_lift(from, to, a, b))
+	if missed: # a ball that strikes nobody goes into the ground beside or behind him (SimUnit.lethal)
+		var by := to.pos + from.pos.direction_to(to.pos).rotated(randf_range(-0.9, 0.9)) * randf_range(1.5, 4.0)
+		b = Vector3(by.x, ground_height_at(by), by.y)
+	missiles.launch(kind, a, b, -1 if missed else to.id, _wall_lift(from, to, a, b))
 	if missiles.in_flight() == flying: # MAX_FLYING is reached
 		return false
 	if not from.powder: # guns: one sound for all who fired (_show_salvo, _show_volley)
@@ -1730,7 +1736,8 @@ func _on_missile_landed(info: Dictionary) -> void:
 	noises.append({ clip = GameData.MISSILES[info.kind].lands, at = at })
 	if GameData.MISSILES[info.kind].get("bursts", false):
 		_blast(at)
-	if info.target_id < _sim.units.size() and _sim.units[info.target_id].structure:
+	var struck: SimUnit = _sim.units[info.target_id] if info.target_id >= 0 and info.target_id < _sim.units.size() else null
+	if struck != null and struck.structure:
 		_debris(at, info.at.y) # a shot on a wall, gate or tower: chunks and dust
 		if info.kind == "rock":
 			_dust(at, _rock_pool, 24, 3.0, 1.0) # the Rock Thrower's burst, once, where its boulder lands
@@ -1738,6 +1745,9 @@ func _on_missile_landed(info: Dictionary) -> void:
 			_dust(at, _puff_pool, PUFF_AMOUNT * 2, 1.6, 0.5)
 	else:
 		_dust(at, _puff_pool, PUFF_AMOUNT, 1.2, 0.35) # the shot lands on men
+		if struck != null and info.kind == "ball" and not GameData.UNITS[struck.key].get("undead", false) and _blood_frame < BLOOD_PER_FRAME:
+			_blood_frame += 1
+			_fx_burst("blood", struck.pos)
 	if _held_deaths.erase(info.target_id): # the first missile to land on a held unit lets it fall
 		renderer.play({ kind = "death", id = info.target_id })
 

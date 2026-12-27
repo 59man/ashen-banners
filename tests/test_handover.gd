@@ -182,8 +182,8 @@ func test_assault_win_takes_the_city() -> void:
 			T.ok(a.cell != c.node_cell(0), "not on the taken town's cell")
 			T.eq(int(a.champion.wounded), CampaignData.HERO_WOUND_TURNS, "wounded")
 	T.ok(out.city_taken, "summary")
-	# loser lost 120 recruits (20), 80 hunters (25), 60 spearmen (20 + 30), 40 archers (25 + 28), 30 squires (30)
-	var value := 120 * 20 + 80 * 25 + 60 * 50 + 40 * 53 + 30 * 30
+	var lost := { recruit = 120, hunter = 80, spearman = 60, archer = 40, squire = 30 }
+	var value: int = lost.keys().reduce(func(n: int, k: String) -> int: return n + lost[k] * Campaign.unit_value(k), 0)
 	T.eq(c.state.factions[1].gold, gold + floori(value * CampaignData.LOOT_SHARE), "gold + loot")
 
 

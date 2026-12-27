@@ -22,7 +22,7 @@ func test_a_fought_battle_fills_the_tally() -> void:
 		s.step()
 	var killed := [0, 0]
 	for k: int in s.tally:
-		killed[0 if k < BattleSim.BAND_KEY - 1 else 1] += int(s.tally[k].y)
+		killed[k / BattleSim.BAND_KEY] += int(s.tally[k].y)
 	for side in 2:
 		var dead := s.units.filter(func(u: SimUnit) -> bool: return u.side != side and u.dead and not u.structure).size()
 		T.ok(killed[side] > 0 and killed[side] <= dead, "side %d: %d kills told, %d foes dead" % [side, killed[side], dead])

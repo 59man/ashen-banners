@@ -1758,3 +1758,25 @@ Every line troop met seven common foes at equal whole price from both sides (`te
 - Still one MultiMesh per look and no node per animal: the poses are baked once a run into one texture per skeleton, 33 frames a clip, read by the vertex shader.
 - Ground of one loop, horse: walk 1.9 m, trot 3.6 m, gallop 5.8 m (3.2, 5.0 and 8.0 with stiff legs that slid); hound 0.62, cat 0.72, boar 0.55 of that, times the model's scale. A standing hoof strays less than 6 cm (`tests/test_unit_bones.gd`).
 - Price: an animal has about 450 to 2000 more vertices (a Knight 4812, before 2858), because skin bends only where it has edges. Frame rate on the owner's card not measured.
+
+## Guns that fell a man, and one rule for prices (notes 135, 136, 140), 2026-12-27
+
+- Why guns felt weak: a troop has health x 6.375 and does damage x 0.2, so a musket ball did 17 of about 450 and never killed anyone.
+- Now a gun's ball seldom strikes, and then hard (`lethal`: one ball in so many strikes, with so many times `dmg`, which stays the mean). What is left of a killing ball flies on into the men
+  behind (`through`, `BALL_ON` 3.5 m), each strike shakes the regiment (`MORALE.gunshot` 2) and throws a survivor back (`BALL_KNOCK`). Missed balls are drawn into the ground beside the man.
+- A thrower of grenades whose foe is locked with his own men throws over them at the ranks behind (`BattleSim._clear_mark`) instead of standing idle.
+- Prices: a troop should be worth its gold as much as its class's first tier. Measured one against one (`tests/price_check.gd`) and in whole armies of equal gold, all factions, tiers 1 to 3
+  (`tests/army_check.gd`, score -1 to 1, mean over the five foes). The price of a man at tier 3 fell by up to 39 % (Coil Guard 138 to 84, Halberdier 100 to 72, Knight 130 to 112).
+
+| Faction | before: tier 1, 2, 3 | after: tier 1, 2, 3 |
+|---|---|---|
+| Crown | -.25 +.11 -.05 | -.16 -.06 +.10 |
+| Humans | +.16 +.16 -.04 | +.08 -.02 -.36 |
+| Dead | +.34 +.48 -.25 | +.30 +.45 -.26 |
+| Beasts | +.02 -.52 +.51 | .00 -.13 +.41 |
+| Cult | -.13 .00 +.60 | -.36 -.22 -.02 |
+| Throne | -.14 -.23 -.76 | +.15 -.02 +.13 |
+
+- "Before" has the new guns already; whole armies were not measured with the old ones. One seed a pair, computer-played: a gap of .2 says little. The Dead stay strong while cheap and many, on purpose.
+- A calculated battle counts half of a gun's damage a second (`AUTO_GUN_SHARE` 0.5). It names the winner of 27 of these 45 armies; other weights for fear, shooters and riders reach 29 at most.
+  Open: it overrates the Dead at tier 3.

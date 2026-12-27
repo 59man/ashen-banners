@@ -101,3 +101,27 @@ func test_a_spider_does_not_mind_the_marsh() -> void:
 	var r := _of(s, "rider")[0]
 	T.near(s._speed[sp.id], sp.speed, 0.001, "as fast as on grass")
 	T.ok(s._speed[r.id] < r.speed * 0.8, "a horse is slowed")
+
+
+## A rider who dies on a spear wall in his own blow used to move on in that step: his body was filed in one place and lay in another, and the eater's search
+## for it ended in an error.
+func test_he_who_dies_in_his_own_blow_lies_where_he_fell() -> void:
+	var s := _field({ flayer = 1, scaleguard = 1 }, { knight = 1 })
+	var guard := _of(s, "scaleguard")[0]
+	var rider := _of(s, "knight")[0]
+	s.step()
+	guard.shape = "spears"
+	guard.facing = Vector2.RIGHT
+	rider.pos = guard.pos + Vector2(s._reach[rider.id] + guard.radius - 0.05, 0) # just in reach, so he strikes and still rides on
+	s._pos[rider.id] = rider.pos
+	s._build_grids()
+	rider.target = guard
+	rider.run = 99.0
+	rider.rest = 0.0
+	rider.cooldown = 0.0
+	rider.hp = 1.0
+	rider.knock = Vector2(4, 0) # the press moves him as well
+	var at := rider.pos
+	s._update(rider)
+	T.ok(rider.dead, "the points killed him")
+	T.eq(rider.pos, at, "he lies where he fell")

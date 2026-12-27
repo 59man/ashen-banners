@@ -123,7 +123,7 @@ static func rows(key: String, side: int, sim: BattleSim, selected := -1, hp := -
 	else:
 		out.append(["Health", str(roundi(u.max_hp)), "heart"])
 	if u.ranged:
-		out.append(["Ranged", _n(u.dmg), "bow"])
+		out.append(["Ranged", _n(u.dmg) if u.lethal <= 1.0 else "%s, 1 ball in %s strikes" % [_n(u.dmg * u.lethal), _n(u.lethal)], "bow"])
 		if u.melee_dmg > 0.0:
 			out.append(["Melee", _n(u.melee_dmg), "sword"])
 	else:

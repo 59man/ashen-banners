@@ -3,11 +3,13 @@ extends SceneTree
 ##   godot --headless --path . -s tests/price_check.gd -- [--shard=I/N] [--only=key,key] [--gold=1200] [--bone=N]
 ## Every troop that fights in the line (no engine, mage, hero or machine without a price) meets each of FOES at equal whole price (hire
 ## and promotions, Campaign.unit_value, with a bone counted as BONE gold), once from each side, computer-played, morale on. `score` is the
-## mean over its fights of (its share of value left - the foe's), -1 to 1: read it against the others of its class only (shooters and riders alone always lose to foot).
+## mean over its fights of (its share of value left - the foe's), -1 to 1: read it against the others of its class only.
+## Shooters and riders spend half the gold on a line of SCREEN in front of them, as in an army: alone they always lose to foot. A cart (cls rng, `turn`) too.
 ## Line: `PRICE key=.. faction=.. cls=.. tier=.. value=.. men=.. upkeep=.. score=.. vs {foe: score}`.
 
 const FOES := ["spearman", "swordsman", "archer", "rider", "swarm", "brute", "zealot"]
 const TIME := 90.0
+const SCREEN := "spearman"
 
 var gold := 1200.0
 var bone := 5.0
@@ -18,25 +20,36 @@ func price(key: String) -> float:
 	return Campaign.unit_value(key) + bone * GameData.UNITS[key].get("bones", 0)
 
 
-func men(key: String) -> int:
-	return maxi(roundi(gold / price(key)), 1)
+func men(key: String, share := 1.0) -> int:
+	return maxi(roundi(gold * share / price(key)), 1)
+
+
+## The army of 1.0 `gold` that shows what `key` is worth.
+func army(key: String) -> Dictionary:
+	if GameData.UNITS[key].cls == "inf" or key == SCREEN:
+		return { key: men(key) }
+	return { SCREEN: men(SCREEN, 0.5), key: men(key, 0.5) }
 
 
 func fight(a: String, b: String, swapped: bool) -> float:
+	var armies := [army(a), { b: men(b) }]
+	if swapped:
+		armies.reverse()
 	var st := BattleSetup.new()
 	st.seed = 1
 	st.arena = Rect2(0, 0, 360, 240)
 	var at := [Vector2(135, 120), Vector2(225, 120)]
 	st.sides = []
-	for k: String in ([b, a] if swapped else [a, b]):
-		st.sides.append({ faction = GameData.UNITS[k].faction, controller = "ai", hero = "", units = { k: men(k) }, at = at[st.sides.size()] })
+	for units: Dictionary in armies:
+		st.sides.append({ faction = GameData.UNITS[units.keys()[-1]].faction, controller = "ai", hero = "", units = units, at = at[st.sides.size()] })
 	var s := BattleSim.new(st)
 	while s.winner() == -1 and s.time < TIME:
 		s.step()
 	var left := [0.0, 0.0]
+	var whole := armies.map(func(units: Dictionary) -> float: return units.keys().reduce(func(n: float, k: String) -> float: return n + units[k] * price(k), 0.0))
 	for u in s.units:
 		if not u.dead and u.side < 2:
-			left[u.side] += (0.5 if u.routed else 1.0) / men(u.key)
+			left[u.side] += (0.5 if u.routed else 1.0) * price(u.key) / whole[u.side]
 	return left[1] - left[0] if swapped else left[0] - left[1]
 
 

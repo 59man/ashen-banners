@@ -29,23 +29,6 @@ Added 2026-12-24 ("do every note, in order"):
 ## Notes
 
 - [ ] **78. Music: he has to listen.** 21 weak tracks were made anew and five for the Coiled Throne added (2026-12-27); every line in `assets/sounds/SOURCES.txt` says "not yet heard by the owner". What he does not like is remade with the skill `game-music`.
-- [ ] **135. The Crown's troops feel weak, above all their gunpowder guns** (owner, 2026-12-27: "the troops for crwon are feeling weaikng expiecial yhteir gunpowder guns"). Looked up: on paper the hand guns are not weak. Musketeer 85 damage every 9 s = 9.4 a second against 4.9 for the Crossbowman, 5.0 for
-  the Longbowman, 5.3 for the Wight Archer. So the weakness shows in the fight, likely causes, none measured: few volleys before contact (one shot in 9 s, reach 62 m); a shot of 85 is wasted on a man with 26 to 50 health; friends in the line of fire spoil flat shots. Weak on paper too: Grenadier 2.2 a second,
-  Ribauldequin (280 gold) and Mortar (225 gold) 60 damage every 14 s, area not counted. Known: in the fights of 6000 gold each the Crown lost all 8 against the Cult and the Dead (`docs/decisions.md`, "The Sun-Forged Crown"), and in campaigns it has few men. Way: first measure his situation, army against army deployed in
-  full: damage done per man and gold for each gun, shots fired, shots wasted, next to the shooters of the other factions; then raise what falls short in `data/`. The feel counts as well: a volley must visibly throw men down and break the front rank's morale.
-- [ ] **136. Gold: troops of the higher tiers cost too much, and the factions are not consistent with each other** (owner, 2026-12-27: "and gold balncing too high cost for higer tier stroops band incostienceies betweens factions"). Looked up: price of one man with all his promotions (`Campaign.unit_value`: `cost` plus `up`), tier 1 / 2 / 3:
-
-  | Faction | Foot | Shooters | Riders |
-  |---|---|---|---|
-  | Lantern Holds | 20 / 50 / 100 | 25 / 53 / 103 | 30 / 70 / 130 |
-  | Hollow Host | 3 / 15 / 75 | 7 / 32 / 82 | 10 / 50 / 105 |
-  | Crown | 25 / 65 / 145 | 50 / 90 / 180 | 40 / 100 / 190 |
-  | Kin | 25 / 60 / 120 | 34 / none / none | 45 / 105 / 185 |
-  | Covenant | 28 / 63 / 108 | 18 / 48 / 108 | none |
-  | Coiled Throne | 23 / 58 / 138 | 27 / 77 / 157 | 42 / 122 / none |
-
-  A tier 3 man costs 4 to 6 times his tier 1 (the Host up to 25 times); the same tier 3 costs up to 2.2 times as much in another faction (Wight Archer 82, Longbowman 103, Longshot 180), and the Crown, which feels weak (135), is dearest at tier 3 in every class. Way: measure what a man of each tier is worth in a fight for his gold, then set `cost`, `up` and `upkeep` by one common rule
-  (tier 3 clearly cheaper than now), with differences between factions only where they are meant (the Host cheap and many). Then fit the campaign's income and the computer's buying again. Together with 135.
 - [ ] **137. General bug hunt** (owner, 2026-12-27: "make three notes one note would frog eranl bug hunt ... for each you would craten an inpendent agent of cluede modeels who would serach the germa for possiblbe issues"). One independent Claude agent goes through the whole game for faults: code that can go wrong, wrong results,
   errors in the log, saves, sieges, campaign turns with every faction. It reads the code and also plays on a hidden screen (`tools/playtest.sh`).
 - [ ] **138. Hunt for inconsistencies in the UI** (owner, same message: "second note for incostinceis in ui"). A second independent Claude agent looks at every screen (menu, campaign, town, battle, help, results) for the same thing shown or named in different ways, missing information, signs without meaning, text that is cut off or
@@ -56,9 +39,6 @@ Added 2026-12-24 ("do every note, in order"):
   For 137 to 139: the three agents work independently of each other and only search, they change nothing. Each brief carries the list of open notes, so that known faults do not come back as new. Every finding comes with how to see it again (a picture, a seed or the place in the code) and how bad it is; the main session tries each one before
   it counts. Then the owner gets one list, the worst first, and what he wants done becomes notes of its own. No more than two Godot runs at once (memory).
   Seen while building 75, for 138 to judge: a dark round patch on the ground under very big single troops (Great Serpent, Temple Ape), harder than any shadow; `main` had it before.
-- [ ] **140. Higher-tier troops give less strength for their gold than lower-tier ones** (owner, 2026-12-27: "aslo note the highertier troops feel weaker compared gold / strenght comperea to lowe riter units htey are tot exponsieve"). Belongs to 136. Looked up, on paper only (men squared x health x damage a second for the same gold, without armour, reach,
-  charges and morale; tier 1 of the line = 100 %): tier 2 mostly 30 to 65 %, tier 3 mostly 8 to 33 %. Examples: Halberdier 19 %, Longbowman 24 %, Knight 33 %, Sun Guard 8 %, Longshot 9 %, Coil Guard 13 %, Deathless Guard 6 %. Exceptions: Cuirassier 124 %, Centaur Lancer 178 %, Stampede Lord 109 %. Two promotions make a man
-  weaker by these numbers: Grenadier (0.4 of a Musketeer, his blast not counted) and Brood Rider (0.2 of a Spider Rider). Way: the target of 136 is that the same gold in a higher tier wins about evenly in a fought battle, and better where fewer men are an advantage (upkeep, places in the army); proved by battles, not by this sum.
 - [ ] **141. The Coiled Throne less green, and more like snakes than lizards** (owner, 2026-12-27: "coudl aslo make them less grenn and use diffetent coudlour so they dont llok like lizards but more like snamkes for the snake faction"). Looked up: nearly all of them share the skin colours `scale`, `scale_dark` and `belly` in `tools/blender/units.py`, both greens dark; the young ones
   go on two legs with a thick tail and a blunt head, which reads as a lizard. Way: colours of real snakes by kind and rank (sand and brown bands, black with red or yellow rings, bone white, copper) with banded or diamond patterns on the back; a flat wedge-shaped head, a cobra's hood, slit eyes, fangs and a forked tongue, a longer and thinner neck,
   narrow hips; their cards, town folk and pictures in the same colours. Checked with `blender-asset-check`; first a picture of two or three colour sets for him to choose from.

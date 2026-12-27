@@ -327,7 +327,7 @@ const UNITS := {
 		radius = 0.45,
 		cost = 20,
 		recruit = { building = "barracks", level = 1 },
-		up = 30,
+		up = 32,
 		next = ["spearman", "swordsman"],
 		charge = 1.3,
 		morale = 45.0,
@@ -351,7 +351,7 @@ const UNITS := {
 		radius = 0.5,
 		charge = 1.4,
 		morale = 65.0,
-		up = 50,
+		up = 20,
 		next = ["halberdier"],
 	},
 	"hunter": {
@@ -375,9 +375,9 @@ const UNITS := {
 		speed = 8.75,
 		upkeep = 1.0,
 		radius = 0.4,
-		cost = 25,
+		cost = 22,
 		recruit = { building = "range", level = 1 },
-		up = 28,
+		up = 24,
 		next = ["archer", "crossbowman"],
 		morale = 35.0,
 	},
@@ -402,7 +402,7 @@ const UNITS := {
 		upkeep = 1.0,
 		radius = 0.45,
 		morale = 45.0,
-		up = 50,
+		up = 41,
 		next = ["longbowman"],
 	},
 	"squire": {
@@ -422,7 +422,7 @@ const UNITS := {
 		radius = 0.45,
 		cost = 30,
 		recruit = { building = "stable", level = 2 },
-		up = 40,
+		up = 26,
 		next = ["rider", "outrider"],
 		charge = 2.2,
 		morale = 45.0,
@@ -444,7 +444,7 @@ const UNITS := {
 		radius = 0.5,
 		charge = 2.6,
 		morale = 60.0,
-		up = 60,
+		up = 56,
 		next = ["knight"],
 	},
 	"swordsman": {
@@ -603,7 +603,7 @@ const UNITS := {
 		cost = 3, # about a third of the old price: a bones troop pays its bones a man as well (Campaign.bone_price)
 		bones = 1,
 		recruit = { building = "barracks", level = 1 },
-		up = 12,
+		up = 15,
 		next = ["ossuary_guard", "bone_spear"], # two tier 2 choices, as the Humans' levy (phase 8 Part 2 Task 3)
 		morale = 40.0,
 		breaks = "crumble", # the Dead do not run (MORALE.crumble_rate)
@@ -627,10 +627,10 @@ const UNITS := {
 		radius = 0.5,
 		charge = 2.0,
 		breaks_walls = true, # an army with one can assault a walled city without ladders (campaign siege)
-		cost = 10, # a bones troop: its bones a man too (Campaign.bone_price)
+		cost = 11, # a bones troop: its bones a man too (Campaign.bone_price)
 		bones = 3,
 		recruit = { building = "stable", level = 2 },
-		up = 40,
+		up = 30,
 		next = ["barrow_rider", "ghoul_hound"],
 		morale = 50.0,
 		breaks = "crumble", # the Dead do not run (MORALE.crumble_rate)
@@ -655,10 +655,10 @@ const UNITS := {
 		speed = 4.5,
 		upkeep = 0.8,
 		radius = 0.4,
-		cost = 7, # a bones troop: its bones a man too (Campaign.bone_price)
+		cost = 6, # a bones troop: its bones a man too (Campaign.bone_price)
 		bones = 2,
 		recruit = { building = "range", level = 1 },
-		up = 25,
+		up = 23,
 		next = ["gravebow", "bone_crossbow"],
 		morale = 30.0,
 		breaks = "crumble", # the Dead do not run (MORALE.crumble_rate)
@@ -686,7 +686,7 @@ const UNITS := {
 		radius = 0.4,
 		charge = 1.2,
 		morale = 50.0,
-		up = 60,
+		up = 41,
 		next = ["deathless_guard"], # its tier 3 (phase 8 Part 2 Task 3)
 		breaks = "crumble", # the Dead do not run (MORALE.crumble_rate)
 	},
@@ -715,7 +715,7 @@ const UNITS := {
 		upkeep = 1.0,
 		radius = 0.4,
 		morale = 35.0,
-		up = 50,
+		up = 33,
 		next = ["wight_archer"], # its tier 3 (phase 8 Part 2 Task 3)
 		breaks = "crumble", # the Dead do not run (MORALE.crumble_rate)
 	},
@@ -740,7 +740,7 @@ const UNITS := {
 		radius = 0.5,
 		charge = 2.4,
 		morale = 60.0,
-		up = 55,
+		up = 43,
 		next = ["doom_rider"], # its tier 3 (phase 8 Part 2 Task 3)
 		breaks = "crumble", # the Dead do not run (MORALE.crumble_rate)
 	},
@@ -1181,7 +1181,7 @@ const UNITS := {
 		radius = 0.5,
 		cost = 25,
 		recruit = { building = "pens", level = 1 },
-		up = 35,
+		up = 22,
 		next = ["gorehorn", "bramblehide", "antler_warden"],
 		charge = 1.5, # Ruling 1b 1.8: 120 brutes beat 150 recruits (the same gold) 4/4 losing 1 %; 1.5: 2/4 (Task 13)
 		morale = 35.0,
@@ -1205,7 +1205,7 @@ const UNITS := {
 		radius = 0.55,
 		charge = 2.4, # the only infantry with a rider's charge
 		morale = 45.0,
-		up = 60,
+		up = 59,
 		next = ["axe_lord"],
 	},
 	"bramblehide": {
@@ -1251,7 +1251,7 @@ const UNITS := {
 		upkeep = 12.0,
 		food = 4.0,
 		radius = 1.2, # the crowd grid's largest (BattleSim.CELL = 2 x it, as the ram's); the model is about 5 m tall
-		cost = 300,
+		cost = 310,
 		recruit = { building = "pens", level = 3 },
 		batch = 1,
 		charge = 2.5,
@@ -1270,21 +1270,23 @@ const UNITS := {
 		side_arm = true,
 		muzzle = { ahead = 1.1, height = 1.4, wide = 0.1 },
 		hp = 55.0,
-		dmg = 85.0,
+		dmg = 260.0,
 		reach = 62.0,
 		min_reach = 4.0,
 		ammo = 16,
-		melee_dmg = 34.0,
+		melee_dmg = 11.0,
 		arc = false,
-		attack_time = 9.0,
+		attack_time = 8.0,
 		speed = 8.0,
 		pierce = 3,
+		lethal = 8.0,
+		through = 3,
 		upkeep = 1.7,
 		radius = 0.45,
-		cost = 50,
+		cost = 48,
 		recruit = { building = "range", level = 1 },
 		morale = 48.0,
-		up = 40,
+		up = 19,
 		next = ["grenadier"],
 	},
 	"captain_general": { # The Sun-Forged Crown (note 72)
@@ -1376,7 +1378,7 @@ const UNITS := {
 		cost = 25,
 		recruit = { building = "barracks", level = 1 },
 		morale = 66.0,
-		up = 40,
+		up = 33,
 		next = ["swordbearer"],
 	},
 	"swordbearer": { # The Sun-Forged Crown (note 72)
@@ -1398,7 +1400,7 @@ const UNITS := {
 		radius = 0.5,
 		charge = 1.4,
 		morale = 68.0,
-		up = 80,
+		up = 54,
 		next = ["sun_guard"],
 	},
 	"grenadier": { # The Sun-Forged Crown (note 72)
@@ -1412,7 +1414,7 @@ const UNITS := {
 		sub = "grenade",
 		tier = 2,
 		arc = true,
-		splash = { radius = 2.2, dmg = 24.0 }, # round the man it lands on, own men too: BattleSim holds the throw while they stand there
+		splash = { radius = 2.4, dmg = 130.0 }, # round the man it lands on, own men too: BattleSim holds the throw while they stand there
 		hp = 95.0,
 		dmg = 13.0,
 		reach = 24.0,
@@ -1424,7 +1426,7 @@ const UNITS := {
 		upkeep = 1.1,
 		radius = 0.5,
 		morale = 62.0,
-		up = 90,
+		up = 69,
 		next = ["longshot"],
 	},
 	"engineer": { # The Sun-Forged Crown (note 72): no magic, a craft worked like a spell (SPELLS `craft`)
@@ -1487,21 +1489,23 @@ const UNITS := {
 		kite = 0.5,
 		falloff = 0.4,
 		hp = 75.0,
-		dmg = 34.0,
+		dmg = 110.0,
 		reach = 28.0,
 		min_reach = 4.0,
 		ammo = 18,
-		melee_dmg = 13.6,
+		melee_dmg = 11.0,
 		blade = { dmg = 16.0, time = 0.6, charge = 2.2 }, # ordered to its blades it rides in as cavalry does (BattleSim.set_blades, note 92)
 		attack_time = 4.0,
 		speed = 17.0,
 		pierce = 2,
+		lethal = 6.0,
+		through = 1,
 		upkeep = 1.7,
 		radius = 0.5,
-		cost = 40,
+		cost = 36,
 		recruit = { building = "stable", level = 1 },
 		morale = 50.0,
-		up = 60,
+		up = 51,
 		next = ["cuirassier"],
 	},
 	"cuirassier": { # The Sun-Forged Crown (note 72)
@@ -1521,7 +1525,7 @@ const UNITS := {
 		radius = 0.55,
 		charge = 2.4,
 		morale = 72.0,
-		up = 90,
+		up = 75,
 		next = ["gilded_lancer"],
 	},
 	"great_cannon": { # The Sun-Forged Crown (note 72): breaks towers, walls and gates like the Mangonel, harder and slower; never aims at men
@@ -1565,7 +1569,7 @@ const UNITS := {
 		machine = true,
 		no_climb = true,
 		hp = 420.0,
-		dmg = 60.0, # one ball
+		dmg = 240.0, # one ball
 		volley = { barrels = 14, spread = 24.0 }, # degrees from the first ball to the last
 		muzzle = { ahead = 2.2, height = 1.4, wide = 0.9 }, # metres: where the view draws flash and smoke
 		turn = 40.0,
@@ -1579,11 +1583,13 @@ const UNITS := {
 		speed = 5.0,
 		armour = 2,
 		pierce = 3,
+		lethal = 5.0,
+		through = 2,
 		upkeep = 10.0,
 		food = 4.0,
 		radius = 1.2,
 		room = Vector2(2.4, 3.2), # the cart is 2 m wide and 4.2 m long, and its gunner walks beside it
-		cost = 280,
+		cost = 270,
 		recruit = { building = "workshop", level = 1 },
 		regiment = 1, # each cart is a regiment of its own, as an engine is
 		batch = 1,
@@ -1627,14 +1633,16 @@ const UNITS := {
 		hunts = ["hero", "mage"],
 		muzzle = { ahead = 1.3, height = 1.4, wide = 0.1 },
 		hp = 65.0,
-		dmg = 130.0,
+		dmg = 600.0,
 		reach = 90.0, # as far as a tower, no farther (owner 2026-11-28)
 		min_reach = 4.0,
 		ammo = 12,
-		melee_dmg = 30.0,
+		melee_dmg = 11.0,
 		attack_time = 14.0,
 		speed = 8.0,
 		pierce = 4,
+		lethal = 3.0,
+		through = 3,
 		upkeep = 2.2,
 		radius = 0.45,
 		morale = 60.0,
@@ -1698,7 +1706,7 @@ const UNITS := {
 		powder = true,
 		muzzle = { ahead = 0.9, height = 1.6, wide = 0.2 },
 		turn = 30.0,
-		splash = { radius = 4.5, dmg = 110.0 },
+		splash = { radius = 4.5, dmg = 480.0 },
 		hp = 240.0,
 		dmg = 60.0,
 		reach = 100.0,
@@ -1712,7 +1720,7 @@ const UNITS := {
 		food = 4.0,
 		radius = 1.2,
 		room = Vector2(2.4, 3.2),
-		cost = 225,
+		cost = 200,
 		recruit = { building = "workshop", level = 2 },
 		regiment = 1,
 		batch = 1,
@@ -1738,7 +1746,7 @@ const UNITS := {
 		powder = true,
 		boiler = { radius = 6.5, dmg = 200.0 },
 		hp = 900.0,
-		dmg = 55.0,
+		dmg = 200.0,
 		reach = 42.0,
 		min_reach = 4.0,
 		melee_dmg = 40.0,
@@ -1747,11 +1755,13 @@ const UNITS := {
 		speed = 6.0,
 		armour = 4,
 		pierce = 2,
+		lethal = 5.0,
+		through = 2,
 		upkeep = 16.0,
 		food = 4.0,
 		radius = 1.2,
 		room = Vector2(2.6, 3.6),
-		cost = 340,
+		cost = 335,
 		recruit = { building = "workshop", level = 2 },
 		regiment = 1,
 		batch = 1,
@@ -1809,9 +1819,9 @@ const UNITS := {
 		pierce = 1,
 		upkeep = 1.8,
 		radius = 0.5,
-		cost = 45,
+		cost = 35,
 		recruit = { building = "run", level = 2 },
-		up = 60,
+		up = 40,
 		next = ["centaur_lancer", "centaur_bow"],
 		morale = 40.0,
 	},
@@ -1835,7 +1845,7 @@ const UNITS := {
 		radius = 0.5,
 		charge = 3.0,
 		morale = 50.0,
-		up = 80,
+		up = 95,
 		next = ["stampede_lord"],
 	},
 	"centaur_bow": {
@@ -1925,7 +1935,7 @@ const UNITS := {
 		speed = 9.5,
 		upkeep = 1.8,
 		radius = 0.45,
-		cost = 37, # 40 Brutes and 20 of him beat 66 Brutes and lose to 72, near the same with 80 and 120
+		cost = 40, # 40 Brutes and 20 of him beat 66 Brutes and lose to 72, near the same with 80 and 120
 		recruit = { building = "pens", level = 2 },
 		batch = 2,
 		morale = 45.0,
@@ -2000,7 +2010,7 @@ const UNITS := {
 		pierce = 2,
 		upkeep = 1.4,
 		radius = 0.5,
-		cost = 34,
+		cost = 30,
 		recruit = { building = "pens", level = 2 },
 		morale = 42.0,
 	},
@@ -2069,9 +2079,9 @@ const UNITS := {
 		speed = 10.0,
 		upkeep = 1.0,
 		radius = 0.45,
-		cost = 28,
+		cost = 29,
 		recruit = { building = "pyre_yard", level = 1 },
-		up = 35,
+		up = 25,
 		next = ["flagellant", "ashguard", "chained_penitent"],
 		charge = 1.4,
 		morale = 80.0,
@@ -2094,7 +2104,7 @@ const UNITS := {
 		speed = 10.0,
 		upkeep = 1.0,
 		radius = 0.45,
-		up = 45,
+		up = 48,
 		next = ["pyre_warden"],
 		charge = 1.5,
 		morale = 95.0,
@@ -2165,9 +2175,9 @@ const UNITS := {
 		speed = 9.0,
 		upkeep = 0.7,
 		radius = 0.4,
-		cost = 18,
+		cost = 16,
 		recruit = { building = "penitent_hall", level = 1 },
-		up = 30,
+		up = 27,
 		next = ["penitent_xbow"],
 		morale = 40.0,
 	},
@@ -2193,7 +2203,7 @@ const UNITS := {
 		upkeep = 0.7,
 		radius = 0.4,
 		morale = 50.0,
-		up = 60,
+		up = 61,
 		next = ["ash_arbalest"],
 	},
 	"ash_arbalest": { # owner note 69: a heavy crossbow, its bolts set the man alight (EFFECTS burning)
@@ -2261,7 +2271,7 @@ const UNITS := {
 		speed = 7.5,
 		upkeep = 1.6,
 		radius = 0.5,
-		cost = 40,
+		cost = 39,
 		recruit = { building = "temple", level = 1 },
 		charge = 1.1,
 		morale = 85.0,
@@ -2286,10 +2296,10 @@ const UNITS := {
 		speed = 5.0,
 		pierce = 1,
 		gate_mult = 56.0,
-		upkeep = 12.0,
+		upkeep = 16.0,
 		food = 4.0,
 		radius = 1.2,
-		cost = 400,
+		cost = 520,
 		recruit = { building = "temple", level = 2 },
 		batch = 1,
 		charge = 1.2,
@@ -2324,7 +2334,7 @@ const UNITS := {
 		food = 4.0,
 		radius = 1.2,
 		room = Vector2(2.4, 3.2),
-		cost = 160,
+		cost = 150,
 		recruit = { building = "martyr_works", level = 1 },
 		regiment = 1,
 		batch = 1,
@@ -2606,7 +2616,7 @@ const UNITS := {
 		radius = 0.45,
 		cost = 23,
 		recruit = { building = "barracks", level = 1 },
-		up = 35,
+		up = 18,
 		next = ["scaleguard", "flayer"],
 		charge = 1.4,
 		morale = 48.0,
@@ -2632,7 +2642,7 @@ const UNITS := {
 		armour = 1,
 		upkeep = 0.9,
 		radius = 0.5,
-		up = 80,
+		up = 43,
 		next = ["coil_guard"],
 		charge = 1.2,
 		morale = 64.0,
@@ -2709,9 +2719,9 @@ const UNITS := {
 		speed = 9.25,
 		upkeep = 1.0,
 		radius = 0.42,
-		cost = 27,
+		cost = 23,
 		recruit = { building = "range", level = 1 },
-		up = 50,
+		up = 39,
 		next = ["venom_spitter"],
 		morale = 40.0,
 	},
@@ -2739,7 +2749,7 @@ const UNITS := {
 		pierce = 4,
 		upkeep = 1.2,
 		radius = 0.45,
-		up = 80,
+		up = 44,
 		next = ["coil_archer"],
 		morale = 54.0,
 	},
@@ -2789,9 +2799,9 @@ const UNITS := {
 		upkeep = 1.6,
 		impact = 0.8,
 		radius = 0.6,
-		cost = 42,
+		cost = 40,
 		recruit = { building = "stable", level = 1 },
-		up = 80,
+		up = 64,
 		next = ["brood_rider"],
 		charge = 2.0,
 		morale = 52.0,
@@ -2876,7 +2886,7 @@ const UNITS := {
 		upkeep = 9.0,
 		food = 3.0,
 		radius = 1.1,
-		cost = 230,
+		cost = 245,
 		captives = 25,
 		recruit = { building = "stable", level = 2 },
 		batch = 1,
@@ -2905,7 +2915,7 @@ const UNITS := {
 		upkeep = 11.0,
 		food = 4.0,
 		radius = 1.2,
-		cost = 280,
+		cost = 305,
 		captives = 30,
 		recruit = { building = "stable", level = 3 },
 		batch = 1,
@@ -3247,6 +3257,7 @@ const MORALE := {
 	ally_rout_r = 8.0,
 	flank_hit = 1.25, # phase E Task 5: per hit on any man of the band (2.5 per man before); a wrapped band still breaks in minutes
 	rear_hit = 2.5, # phase E Task 5: as flank_hit (5.0 per man before)
+	gunshot = 2.0, # note 135: each ball that strikes a man of the band, dead or not
 	charged = 0.5, # phase E Task 5: per landing charge blow on the band (12 per man before); impact_shock carries the charge
 	impact_shock = 2.0, # phase E Ruling 7 (starting 6): per impacting blow to the band hit, x impact weight x speed share
 	outnumber_rate = 6.0,
@@ -4147,6 +4158,9 @@ const ARC_DMG := 0.6
 
 ## Firing into a melee (audit PLAY-07): allies of the shooter within `radius` of the target spoil the shot, each man
 ## `per_man` of its damage up to `max`; an arcing shot (`arc`) loses `arc` x that, since it comes down from above.
+const BALL_ON := 3.5 # metres: how far behind a man it killed a ball still finds the next one (`through`)
+const BALL_KNOCK := 3.0 # m/s a man is thrown back by a ball he survives
+const CLEAR_TRIES := 12 # foes a thrower of bursting shots looks at for one with none of his own men near
 const FRIENDLY_FIRE := { radius = 2.5, per_man = 0.05, max = 0.4, arc = 0.5 }
 const SHIELD_RANGED_IN := 0.6 # arrows into the front of a unit with `shield` keep this share (a shield wall's 0.5 is better: they do not stack)
 ## A flat shooter whose line is walled off and that finds nothing it may shoot waits this many seconds before it

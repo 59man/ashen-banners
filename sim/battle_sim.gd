@@ -2041,7 +2041,11 @@ func _update(u: SimUnit) -> void:
 			elif not u.volley.is_empty() and not hits_melee(u, t): # its crew strikes at what stands beside it
 				_volley(u, t)
 			elif u.ranged and not u.splash.is_empty() and not t.structure and not hits_melee(u, t) and _own_near(u, t.pos, u.splash.radius):
-				u.cooldown = GameData.RESHOOT_WAIT # his own men stand where the grenade would burst
+				var o := _clear_mark(u) # his own men stand where the grenade would burst: over them, at the ranks behind
+				if o != null:
+					_hit(u, o)
+				else:
+					u.cooldown = GameData.RESHOOT_WAIT
 			elif not u.ranged or can_shoot(u, t):
 				_hit(u, t)
 			else:
@@ -2050,6 +2054,8 @@ func _update(u: SimUnit) -> void:
 		var cast := not u.routed and _cast(u) # a mage casts first; it stabs only when it has nothing to cast
 		if not cast and t != null and hits_melee(u, t):
 			_hit(u, t)
+	if u.dead: # his own blow was his death (a spear wall's points): he stays where he fell, `_die` has filed the body there
+		return
 	if u.turn > 0.0:
 		vel = _drive(u, t, vel)
 	elif t != null and u.rank >= 0 and t.pos != u.pos: # in ranks he turns to his foe while he keeps his slot
@@ -2370,6 +2376,22 @@ func _own_near(u: SimUnit, at: Vector2, r: float) -> bool:
 	return false
 
 
+## For `u` with a bursting shot: the nearest of a few foes in reach with no man of his own side in the burst, null for none (note 135).
+func _clear_mark(u: SimUnit) -> SimUnit:
+	var foes: Array[SimUnit] = []
+	for i in _ids_near(u.pos, _reach[u.id]):
+		var o := units[i]
+		var d := u.pos.distance_to(o.pos)
+		if o.side != u.side and _dead[i] == 0 and not o.structure and d > u.min_reach + o.radius and d <= _reach[u.id] + o.radius:
+			foes.append(o)
+	var best: SimUnit = null
+	for n in mini(GameData.CLEAR_TRIES, foes.size()):
+		var o := foes[rng.randi_range(0, foes.size() - 1)]
+		if (best == null or u.pos.distance_squared_to(o.pos) < u.pos.distance_squared_to(best.pos)) and can_shoot(u, o) and not _own_near(u, o.pos, u.splash.radius):
+			best = o
+	return best
+
+
 ## One blow or shot of `u` at `t`. A melee blow of a troop with `cleave` also sweeps up to cleave - 1 foes beside the
 ## target (_cleaved; `swept`: one of those, after the blow, so its charge bonus lands on the target only).
 func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
@@ -2390,6 +2412,7 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 			if u.ammo == 0:
 				_reach[u.id] = u.min_reach
 				_emptied.append(u.id)
+		dmg *= _strike(u)
 	dmg += imp
 	var back := 0.0 # what he runs onto: a spear wall's points
 	if t.shape != "line" and not swept and side == Combat.FRONT and not u.ranged and u.charge > 1.0 and u.run >= GameData.CHARGE_RUN and u.rest <= 0.0 and not t.shape in u.undoes:
@@ -2408,14 +2431,21 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 			charged = charged,
 			side = side,
 			impact = imp,
+			missed = dmg <= 0.0,
 		}
 	)
+	if dmg <= 0.0 and u.lethal > 1.0: # a ball that struck nobody
+		return
 	if t.key == "gate":
 		events.append({ kind = "gate_hit", attacker = u.id, id = t.id })
 	_tally(u, t, dmg)
 	t.hp -= dmg
+	if u.ranged and not melee and u.powder and not t.structure:
+		_struck(u, t)
 	if t.hp <= 0.0:
 		_die(t)
+		if u.through > 0 and u.ranged and not melee and not t.structure:
+			_fly_on(u, t, -t.hp)
 	elif morale_on and t.max_morale > 0.0 and not u.summoned: # a called troop's blow shakes no regiment (phase E Task 11:
 		# called troops come back every cast, so their flank and rear hits broke whole regiments; the impact below still shakes)
 		var cost: float = GameData.MORALE.charged if charged else 0.0
@@ -2441,6 +2471,47 @@ func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
 		_splash(u, t.pos, u.splash, "burst") # a grenade
 	elif not swept and not u.splash.is_empty() and t.structure:
 		_splash(u, t.pos, u.splash) # phase 8 Part 3 Task 3: a boulder bursts where it lands on its mark (_engine_mark)
+
+
+## What the damage of one ball of `u` is multiplied by: 0 for a miss (SimUnit.lethal).
+func _strike(u: SimUnit) -> float:
+	return 1.0 if u.lethal <= 1.0 else (u.lethal if rng.randf() * u.lethal < 1.0 else 0.0)
+
+
+## A ball of `u` struck `t`: his regiment is shaken, and he is thrown back if he lives.
+func _struck(u: SimUnit, t: SimUnit) -> void:
+	_shake(t, GameData.MORALE.gunshot)
+	if t.hp > 0.0 and not t.brace and _wall[t.id] == 0 and t.cls != "cav":
+		t.knock = u.pos.direction_to(t.pos) * GameData.BALL_KNOCK
+
+
+## A ball of `u` that killed `t` with `left` damage to spare goes on along its line into the next foe close behind, and so on for
+## `u.through` men (note 135): in a deep block no ball is wasted.
+func _fly_on(u: SimUnit, t: SimUnit, left: float) -> void:
+	var dir := u.pos.direction_to(t.pos)
+	var at := t.pos
+	for n in u.through:
+		var next: SimUnit = null
+		var near := GameData.BALL_ON
+		for i in _ids_near(at, near):
+			var o := units[i]
+			if _dead[i] != 0 or o.side == u.side or o.structure or _wall[i] != _wall[t.id]:
+				continue
+			var along := dir.dot(o.pos - at)
+			if along > 0.0 and along < near and absf((o.pos - at).cross(dir)) <= o.radius + 0.3:
+				next = o
+				near = along
+		if next == null or left <= 0.0:
+			return
+		var dmg := minf(left, Combat.damage(u, next, Combat.FRONT, false) * u.lethal)
+		_tally(u, next, dmg)
+		next.hp -= dmg
+		_struck(u, next)
+		if next.hp > 0.0:
+			return
+		left = -next.hp
+		at = next.pos
+		_die(next)
 
 
 ## Puts what `u` inflicts on `t`; a fire remembers who lit it.
@@ -2530,15 +2601,23 @@ func _volley(u: SimUnit, t: SimUnit) -> void:
 			_emptied.append(u.id)
 	u.blocked = false
 	u.cooldown = u.attack_time * u.fx_attack
-	events.append({ kind = "volley", attacker = u.id, dir = aim_at, targets = struck.map(func(o: SimUnit) -> int: return o.id) })
-	for o in struck:
-		if o.dead: # an earlier ball of this volley killed him
+	var hard := struck.map(func(_o: SimUnit) -> float: return _strike(u))
+	var ids := func(hit: bool) -> Array: return range(struck.size()).filter(func(k: int) -> bool: return (hard[k] > 0.0) == hit).map(func(k: int) -> int: return struck[k].id)
+	events.append({ kind = "volley", attacker = u.id, dir = aim_at, targets = ids.call(true), missed = ids.call(false) })
+	for k in struck.size():
+		if hard[k] <= 0.0:
 			continue
-		var dmg := Combat.damage(u, o, Combat.FRONT, false)
+		var o := struck[k]
+		var dmg: float = Combat.damage(u, o, Combat.FRONT, false) * hard[k]
+		if o.dead: # an earlier ball of this volley killed him: this one flies on
+			_fly_on(u, o, dmg)
+			continue
 		_tally(u, o, dmg)
 		o.hp -= dmg
+		_struck(u, o)
 		if o.hp <= 0.0:
 			_die(o)
+			_fly_on(u, o, -o.hp)
 
 
 ## A landed cavalry charge breaks into the block: the man it hits and the foes round him are thrown back, away from the

@@ -164,10 +164,18 @@ func test_unit_value_is_hire_plus_the_promotions_on_the_path() -> void:
 		var w := _walk(k)
 		T.eq(Campaign.unit_value(k), w[0] + w[1], k + " is worth its hire plus its steps")
 		T.ok(Campaign.unit_value(k) > 0, k + " is worth something")
-	T.eq(Campaign.unit_value("knight"), 30 + 40 + 60, "squire, rider, knight: 30 + 40 + 60 = 130")
-	T.eq(Campaign.unit_value("outrider"), 30 + 40, "squire to outrider")
-	T.eq(Campaign.unit_value("longbowman"), 25 + 28 + 50, "hunter, archer, longbowman")
-	T.eq(Campaign.unit_value("halberdier"), 20 + 30 + 50, "recruit, spearman, halberdier")
+	var u := GameData.UNITS
+	T.eq(Campaign.unit_value("knight"), int(u.squire.cost + u.squire.up + u.rider.up), "squire, rider, knight")
+	T.eq(Campaign.unit_value("halberdier"), int(u.recruit.cost + u.recruit.up + u.spearman.up), "recruit, spearman, halberdier")
+
+
+## Notes 136 and 140: a man of a higher tier costs more than the one he was, never three times as much.
+func test_a_higher_tier_is_dearer_but_not_out_of_reach() -> void:
+	for k: String in GameData.UNITS:
+		for up: String in GameData.UNITS[k].get("next", []):
+			var bone: int = 5 * GameData.UNITS[k].get("bones", 0)
+			var share := float(Campaign.unit_value(up) + bone) / (Campaign.unit_value(k) + bone)
+			T.ok(share > 1.0 and share < 3.0, "%s to %s: %.2f times the price" % [k, up, share])
 
 
 func test_batches() -> void:
@@ -191,6 +199,7 @@ func test_the_computer_splits_its_promotions_between_the_choices() -> void:
 	var size := Regiments.size_of("recruit")
 	_garrison(c, 0, { recruit = 2 * size })
 	c.state.armies = c.state.armies.filter(func(a: Dictionary) -> bool: return a.faction != 0)
+	c.state.cities[0].buildings[CampaignData.promotes_key(c.state.factions[0].key)] = 2 # no third tier here, else the first regiment goes on to it
 	c.state.factions[0].gold = CampaignData.AI.promote_keep + 2 * size * GameData.UNITS.recruit.up # enough for both whole regiments
 	T.eq(CampaignAI.promote(c, 0, 0, CampaignData.AI.promote_keep), 2 * size, "both whole regiments promoted (was 100 in tens)")
 	var s := _men_of(c, 0, "spearman")
