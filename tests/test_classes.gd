@@ -25,8 +25,8 @@ extends RefCounted
 ## 2026-12-25, on purpose: sieges by the ladder and gate rules (52e7ff3, 26c82f1, GATE_HP_SCALE 2.75 in 11daebb), mirror by "bow or blade" (9edc512), and
 ## last_stand and mirror by the stronger charge (CHARGE_MIGHT, note 65); with that factor at 1.0 last_stand gave its old number again.
 const HASHES := {
-	skirmish = 112011081, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 621854210 (older changes: git log)
-	last_stand = 1650298689, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 2072372266 (older changes: git log)
+	skirmish = 833487192, # heroes against classes (note 164, 2026-12-27) changed it on purpose, from 112011081 (older changes: git log)
+	last_stand = 2935758055, # heroes against classes (note 164, 2026-12-27) changed it on purpose, from 1650298689 (older changes: git log)
 	mirror = 254585174, # spears hold in a spear wall against riders (note 109, 2026-12-26) changed it on purpose, from 188508544 (older changes: git log)
 	field = 1792421880, # men on the march keep on their slots (note 122, 2026-12-26) changed it on purpose, from 2621383067 (older changes: git log)
 	siege = 2170986191, # nobody stands inside a house, foot pulls back, the rallied halt (2026-12-27) changed it on purpose, from 1259556982 (older changes: git log)
