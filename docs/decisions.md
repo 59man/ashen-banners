@@ -1812,3 +1812,19 @@ Three agents searched the game for faults, for the UI at odds with itself and fo
 - Every hero has a `vs`: a bonus of 20 to 50 % and a weakness of 15 to 20 %, by his weapon. Long blades: infantry, not cavalry. Axes: cavalry, not mages. Hammers and flails: infantry and giants, not cavalry. Mounted: ranged troops and mages, not infantry.
   Staffs: mages, not cavalry. Marshal: cavalry, not ranged. Beast Caller: giants and cavalry, not infantry. Bone Reeve: infantry, not mages. Ranger: infantry and mages, not cavalry. Navigator: ranged, not cavalry. Only his own blows; the owner has not judged it.
 - Both result panels show damage and kills under each card, heroes too; what called troops did counts for who called them. A calculated battle knows neither.
+
+## Sounds of their own (notes 157 to 162), 2026-12-27
+
+- Every creature and machine has a voice, a fall and a sound of moving (`GameData.VOICES`): men, horses, bone horses, centaurs, horned folk, the walking dead, hounds, the cat, boars, spiders, snakes, the great serpent, apes, giants, the Bone Giant, horrors, fiends, carts
+  and the boiler. 30 % of a creature's blows come with its cry, one kind at most every 0.35 s. New loops for paws, spider legs, sliding snakes, giants' steps, wheels and the steam engine; before, only horses were heard moving.
+- Shots: musket anew, own ones for pistol, cannon, mortar and the many barrels; venom, webs and the ram's blow too. Before, all guns shared two.
+- `wind_loop`, `arrow_rain_1`, `whirl_1`, `frost_1` and `tentacles_1` anew, as the owner asked.
+- All made with Stable Audio 3 on this computer, takes chosen by a listening model, spectrograms looked at. Nobody has heard them yet: `tools/hear_new.sh`.
+
+## Music by faction (notes 143 to 156), 2026-12-27
+
+- New: `battle_music_2`, `battle_music_3` and `campaign_music` (Humans: lute, lyre, soft recorder), `battle_music_beasts` and `campaign_music_beasts` (tribal log and frame drums), `battle_music_crown` and `campaign_music_crown_2` (men's choir, slow march),
+  `battle_music_dead` (pipe organ), `campaign_music_cult` and `battle_music_cult_3` (hymns to a creature of the deep).
+- Bad starts cut off: `battle_music_beasts_2` 43 s, `battle_music_beasts_3` 41 s (and its end), `campaign_music_throne_2` 20 s, `campaign_music_dead_3` 20 s and evened.
+- Shrill tones measured (`tools/measure_music.py`, `top`): the four he calls great 0.08 to 0.14, those he complained of 0.36 to 0.63, the new ones 0.04 to 0.15 but for the two of the Crown (0.21 and 0.26).
+- Tried and not kept, since no better than the old: `battle_music_throne` (0.67, shrill), `campaign_music_dead`, `battle_music_dead_3` (scored 0.87 but one held organ chord). A Cult chant with words of our own scored low; the hymns are without words.
