@@ -35,6 +35,15 @@ func test_every_weapon_has_its_sound() -> void:
 	for k: String in GameData.UNITS:
 		if GameData.UNITS[k].cls != "structure":
 			T.ok(BattleAudio.CLIPS.has(GameData.blow_of(k)), "the blow of %s" % k)
+			var v := GameData.voice_of(k) # note 162: every creature and machine its own voice
+			T.ok(BattleAudio.CLIPS.has(v.die) or v.die == "death", "%s falls with a sound" % k)
+			T.ok(not v.has("cry") or BattleAudio.CLIPS.has(v.cry), "%s cries" % k)
+			T.ok(not v.has("bed") or BattleAudio.BEDS.has(v.bed), "%s is heard moving" % k)
+			T.ok(BattleAudio.CLIPS.has(GameData.UNITS[k].get("shot", "musket")), "%s shoots" % k)
+	for b: Dictionary in BattleAudio.BEDS.values():
+		T.ok(Sounds.path(b.clip) != "", b.clip)
+	for pair: Array in [["spider_rider", "spider"], ["fangling", "snake"], ["great_cannon", "cart"], ["temple_ape", "ape"], ["knight", "horse"], ["swarm", "bones"], ["archer", "man"], ["brute", "horned"], ["centaur_bow", "centaur"], ["colossus", "giant"]]:
+		T.eq(GameData.voice_of(pair[0]), GameData.VOICES[pair[1]], "%s sounds like a %s" % pair)
 	for m: Dictionary in GameData.MISSILES.values():
 		T.ok(BattleAudio.CLIPS.has(m.loose) and BattleAudio.CLIPS.has(m.lands), "a missile's two sounds")
 	T.eq(BattleAudio.blow_pool("brute", "recruit", 0.5), "club", "a club")
@@ -128,7 +137,7 @@ func test_sources_file_matches_oggs() -> void:
 	for n in named:
 		T.ok(Sounds.path(n.get_basename()) != "", "listed file exists: " + n)
 	var seen := { }
-	for d: String in ["music/screens", "music/campaign", "music/battle", "effects/weapons", "effects/magic", "effects/horns_and_calls", "effects/battlefield", "effects/weather", "effects/misc"]:
+	for d: String in ["music/screens", "music/campaign", "music/battle", "effects/weapons", "effects/magic", "effects/horns_and_calls", "effects/battlefield", "effects/weather", "effects/misc", "effects/creatures", "effects/machines"]:
 		for n in DirAccess.get_files_at(Sounds.DIR + d):
 			if n.ends_with(".ogg"):
 				T.ok(named.has(n), "ogg named in SOURCES.txt: " + n)
@@ -298,10 +307,10 @@ func test_the_crowd_beds_follow_the_fighting() -> void:
 		u.pos = Vector2(100, 100)
 		u.cooldown = 0.0
 		u.speed_now = 0.0
-	T.eq(BattleAudio.crowd(sim, Vector2(100, 100), 40.0), { melee = 0.0, hooves = 0.0 }, "nobody fights or rides")
+	T.eq(BattleAudio.crowd(sim, Vector2(100, 100), 40.0).values().max(), 0.0, "nobody fights or rides")
 	for u in sim.units:
 		u.cooldown = 0.5
-		u.cls = "cav"
+		u.key = "rider"
 		u.ranged = false
 		u.speed_now = 8.0
 	var near := BattleAudio.crowd(sim, Vector2(100, 100), 40.0)
