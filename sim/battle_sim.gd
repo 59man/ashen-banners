@@ -632,6 +632,8 @@ func order_units(
 			if time > 0.0 and band.width != stood[b] and not band.ranks.is_empty() and band.anchor.distance_to(band.goal) > GameData.REFORM_R:
 				band.then = band.width
 				Formations.set_width(self, band, stood[b])
+			if time > 0.0:
+				Formations.turn_to(self, band, band.goal_facing)
 	for id in own:
 		units[id].shape = _unit_shape(units[id])
 		_set_mods(units[id])
@@ -1753,6 +1755,8 @@ func _march(side: int, b: int) -> void:
 		var a: float = band.facing.angle_to(band.goal_facing)
 		var files := maxi(mini(band.width, r.size()), GameData.WHEEL_WIDTH)
 		var by := GameData.WHEEL_RATE * GameData.WHEEL_WIDTH / float(files) * STEP
+		if files > GameData.WHEEL_WIDTH * 2: # a wide line wheels no faster than its outer men run: they fell behind and it bent like a snake (owner note 173)
+			by = minf(by, band.pace * GameData.WHEEL_PACE * STEP / (files * GameData.FORMATION_FILE * 0.5))
 		band.facing = band.goal_facing if absf(a) <= by else band.facing.rotated(signf(a) * by).normalized()
 	if band.ride > 0.0: # its charge landed: on through the foe it fights, straight ahead
 		var by: float = minf(band.pace * STEP, band.ride)
