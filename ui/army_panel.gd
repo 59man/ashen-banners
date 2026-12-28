@@ -200,7 +200,7 @@ func show_camp(camp: Campaign, known: Dictionary) -> void:
 	var kinds := PackedStringArray(known.get("loot_kinds", []))
 	if known.get("guards", { }).is_empty():
 		_title.text = "Treasure"
-		_line.text = "No guards. March an army there to take it: " + ("gold" if kinds.has("gold") else "goods of your faction's own kind")
+		_line.text = "No guards. March an army there to take it: " + ("gold" if kinds.has("gold") else camp.resource_key(camp.state.current))
 	else:
 		_title.text = "Camp"
 		_line.text = "Neutral. Loot: " + ("nothing" if kinds.is_empty() else ", ".join(kinds))

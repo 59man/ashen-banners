@@ -1902,7 +1902,7 @@ func _walk(army: int, to: Vector2i, foe: int) -> Dictionary:
 			_sight_step(a.faction)
 		var place := camp_at(cell)
 		if place >= 0 and state.camps[place].regiments.is_empty(): # treasure without guards: whoever comes by takes it (owner note 176)
-			found.append_array(_camp_loot([{ armies = [a.id], faction = a.faction }], place, 0))
+			found.append_array(_camp_loot([{ armies = [a.id], faction = a.faction }], place, 0, false))
 		if at:
 			break
 		var now := _seen_foes(a.faction)
@@ -2790,8 +2790,9 @@ func _add_raised(pool: Array, key: String, n: int, limit: int) -> void:
 
 ## Phase D Part 2 Task 4: a won camp's loot. The camp is beaten; its rolled loot goes to the winning army: gold to its
 ## faction (times `1 + loot`), experience and the item to its hero (Heroes.wear), the recruits as new regiments while the
-## army has room (CampaignData.ARMY_CAP; the rest are lost). A camp that held keeps its loot (nothing happens).
-func _camp_loot(parts: Array[Dictionary], camp: int, winner: int) -> Array[String]:
+## army has room (CampaignData.ARMY_CAP; the rest are lost). A camp that held keeps its loot (nothing happens). `guarded` false: a treasure
+## found on the way, no camp whose herd a horde drives off.
+func _camp_loot(parts: Array[Dictionary], camp: int, winner: int, guarded := true) -> Array[String]:
 	var lines: Array[String] = []
 	if winner != 0:
 		return lines
@@ -2820,7 +2821,7 @@ func _camp_loot(parts: Array[Dictionary], camp: int, winner: int) -> Array[Strin
 	if goods != "" and int(loot.get("store", 0)) > 0:
 		state.factions[parts[0].faction][goods] = store(parts[0].faction) + int(loot.store)
 		lines.append("%s: +%d" % [goods.capitalize(), loot.store])
-	if not ct.regiments.is_empty() and parts[0].faction >= 0 and CampaignData.economy(faction_kind(parts[0].faction)).get("meat", false):
+	if guarded and parts[0].faction >= 0 and CampaignData.economy(faction_kind(parts[0].faction)).get("meat", false):
 		state.factions[parts[0].faction].meat = meat(parts[0].faction) + CampaignData.CAMP_MEAT # a horde takes the camp's meat too
 		lines.append("Meat: +%d" % CampaignData.CAMP_MEAT)
 	if not rec.is_empty():

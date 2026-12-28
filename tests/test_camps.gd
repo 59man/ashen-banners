@@ -188,6 +188,22 @@ func test_treasure_is_taken_without_a_fight() -> void:
 		T.eq(c.state.move_log[-1].found.size(), 1, "the player is told")
 
 
+## A horde drives off the herd of a camp it beat, also when the battle left no guard; a treasure has no herd.
+func test_treasure_gives_a_horde_no_meat() -> void:
+	var c := Campaign.from_state(Campaign.generated(7, "small", "beasts", 2))
+	var place := -1
+	for i in c.state.camps.size():
+		if c.state.camps[i].regiments.is_empty():
+			place = i
+	c.state.camps[place].loot = { gold = 90 }
+	var id: int = c.state.armies[0].id
+	_stand_beside(c, id, place)
+	var meat := c.meat(0)
+	c.move_army(id, c.state.camps[place].cell)
+	T.eq(c.state.camps[place].beaten, true, "the treasure is taken")
+	T.eq(c.meat(0), meat, "without meat")
+
+
 ## Phase D2 review fix: a camp's loot goes to the first winning army with a hero, not the first army (a hero-less mover
 ## used to lose the experience and the item).
 func test_loot_goes_to_an_army_with_a_hero() -> void:
