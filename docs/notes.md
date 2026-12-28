@@ -56,9 +56,11 @@ Added 2026-12-24 ("do every note, in order"):
   Read as: the dead who are called up climb out of a grave and walk on from it, without skipping steps of the motion, and are drawn from the first moment as the troop they will be, so the model does not change on the way.
   Look-up: in battle a raised man simply appears at the spot (`BattleSim._spawn_raised`, event `raise`) and the view only draws a ring and removes the body near it (`UnitRenderer.BODY_NEAR`). The town has a graveyard too
   (`CampaignData`, building `graveyard`). To be confirmed: battle, the town picture, or both. By the skill `unit-animation`.
-- [ ] **190. Error lines in the terminal when the game closes** (he pasted them: "1 RID allocations of type Texture were leaked at exit", "Texture with GL ID of 22: leaked 5460 bytes", "Parameter RenderingServer::get_singleton() is null").
+- [x] **190. Error lines in the terminal when the game closes** (he pasted them: "1 RID allocations of type Texture were leaked at exit", "Texture with GL ID of 22: leaked 5460 bytes", "Parameter RenderingServer::get_singleton() is null").
   Look-up: harmless, they come only after the game has ended. One picture of 32 x 32 pixels (5460 bytes with its smaller copies) is kept in a static variable and freed after the graphics have shut down; the likely one is
   the mouse pointer (`ui/cursors.gd`, `_made`). To do: let go of such pictures when the game closes, and check that the lines are gone.
-- [ ] **191. The hero panel shows the hero's own stats too** ("in thea panel tehers hould aslo hist stats", said on seeing the new panel of note 175)
+  **Built 2026-12-28:** the mouse pointer's picture was the one kept too long; it is handed back when the game closes (`ui/cursors.gd`). No error line any more from the menu, a battle or a campaign.
+- [x] **191. The hero panel shows the hero's own stats too** ("in thea panel tehers hould aslo hist stats", said on seeing the new panel of note 175)
   Look-up: the right column of `ui/hero_panel.gd` lists only what level, items and traits add (`EFFECT_ICONS`, `EFFECT_WHO`), not his own numbers. Wanted: health, damage, armour, speed, range and so on as symbol and number, as he
   goes into battle with level and items counted, and the change while an item in the pack is pointed at.
+  **Built 2026-12-28:** his numbers in battle stand under him in the panel, and pointing at an item shows what it would change, green or red (`UnitStats.hero_numbers`, the same sum as `BattleSim.spawn`).
