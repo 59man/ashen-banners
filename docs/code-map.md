@@ -11,7 +11,7 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
 - Factions (phase 8): `CampaignData.buildings_of(kind)` / `building(kind, key)`
   (the base `BUILDINGS` with `FACTION_BUILDINGS[kind]` laid over; `promotes_key`), `CampaignData.ECONOMY` / `economy(kind)`
   (the rules a faction runs: food, bones, ...), `CampaignData.AI_LEVELS` / `ai_level` (difficulty = decision knobs only,
-  never resources; `state.difficulty`, carried to battles as the side's `ai_level`, `SideAI.knobs`; Hard's knobs `gather`,
+  never resources; `state.difficulty`, carried to battles as the side's `ai_level`, `SideAI.knobs`; Hard's knobs `scout` (a captain who only explores: `CampaignAI._hire_scout`, `explore`), `gather`,
   `defend`, `reserve`, `weak_bias`, `person_bias`, `men_first`, `wedge`, `clump`, `ability_bands`, test `test_hard_ai.gd`, measured by `tests/ai_skill.gd`;
   auto-resolve counts fear with `CampaignData.AUTO_FEAR`), `Campaign.setup(seed,
   size, plan, difficulty)` (one plan entry per faction: kind, controller human / ai / absent, hero), `game/new_campaign.gd` (cards, `about` page, the drawn map of `ui/map_preview.gd`)

@@ -1962,3 +1962,20 @@ factions; `--first=N` splits a run over processes).
 - Not in it: new items or rules, the small card pictures (still the type's).
 - The panel shows his own numbers in battle (note 191): health, damage, armour, reach, speed, time between blows, and armour pierced and charge where he has them, with smithy, level, skills and items
   counted. Pointing at an item of the pack shows the changed number green (better) or red (worse).
+
+## Better scouting (note 183, the campaign half), 2026-12-28
+
+The owner: "better scouting, no advantage through the computer". So they scout as a person can, with the same fog, sight, prices and movement. Measured on 60 medium maps, 40 turns, the person played by the Normal AI:
+
+| | Hard before | Hard now | Normal before | Normal now |
+|---|---|---|---|---|
+| Attacks on the person a game (maps 1 to 20 / 21 to 60) | 1.95 / 1.75 | 2.60 / 2.58 | 2.20 / 2.50 | 2.35 / 2.67 |
+| Computer factions that ever know a town of his (maps 21 to 60) | 37 of 120 | 57 of 120 | 35 of 120 | 44 of 120 |
+| Share of the land seen | 26 % | 44 % | 28 % | 28 % |
+
+- **Hard hires a scout** (`AI_LEVELS.scout`, `CampaignAI._hire_scout`): one captain without men, 200 gold as for a person, once a faction. He only explores, gets no men, and is an ordinary hero again when nothing is left to find. The horde hires none.
+- **An army that arrives in the open with movement left gets another order that day** (all levels, at most three): it stood still at the first lookout for the rest of the day.
+- **Two armies of Hard that wait for each other meet:** both marched to where the other stood, passed one another and changed places for turns. Now the older one waits.
+- **Tried and left out:** heroes without men as scouts and the home guard as a scout: no more land seen (30 %) and no more attacks.
+- **The limit of scouting:** if every faction knew all his towns from turn 10 on, Hard would attack 2.65 times a game. So Hard is level with Normal now, not above it; more than that needs bolder or bigger armies, not better eyes.
+- The numbers of "Does harder play better?" come from other settings of the measurement (3.6 and 3.9 attacks); compare only within one table.
