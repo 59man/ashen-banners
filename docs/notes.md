@@ -39,6 +39,7 @@ Added 2026-12-24 ("do every note, in order"):
   Answer (2026-12-27): start with the Humans. Design and plan: `docs/plans/hero-looks.md`.
   **State 2026-12-28: the five heroes of the Humans are built and on `main`** (panel, battle, map). Open: his judgement, then the other five factions.
   To judge them: `tools/hero_room.sh` (2026-12-28; he asked where he can see it properly).
+  **His word on the Humans, 2026-12-28: "looks good".** So the other five factions follow (plan step 9), after 192.
 - [x] **176. Side roads and treasures** (built 2026-12-28). Every camp has a road of its own that ends at it, and 2 to 4 unguarded treasures (gold or the finder's own second resource) lie in the wild at the end of one; an army takes a treasure by marching there, the computer factions do too. `docs/decisions.md`, "Side roads and treasures".
 - [x] **177. Checked: what the enemies do in his save, slot 2** (turn 18, the Cult, normal, 13 towns). They hardly fight one another. The Kin and the Coiled Throne are already gone; the Lantern Holds and the Crown have one town and about 200 men each, the Hollow Host two towns and 459 men. Played 25 turns on with him idle: five attacks in all by the three of them (Humans on Crown, Crown on Humans, Dead on Crown, two on him),
   one town changed hands between them, and the **five unclaimed towns stayed empty for all 43 turns**. Only the Hollow Host grew (2614 men). Reported to him; if they shall take empty towns and fight one another more, that is a note of its own once he says so.
@@ -67,3 +68,6 @@ Added 2026-12-24 ("do every note, in order"):
   Look-up: the right column of `ui/hero_panel.gd` lists only what level, items and traits add (`EFFECT_ICONS`, `EFFECT_WHO`), not his own numbers. Wanted: health, damage, armour, speed, range and so on as symbol and number, as he
   goes into battle with level and items counted, and the change while an item in the pack is pointed at.
   **Built 2026-12-28:** his numbers in battle stand under him in the panel, and pointing at an item shows what it would change, green or red (`UnitStats.hero_numbers`, the same sum as `BattleSim.spawn`).
+- [ ] **192. The Captain rides a horse** ("looks good just make the capitan mounted so it has an horse", on the heroes of 175)
+  Look-up: `GameData.UNITS.hero` has no `rig`, so he is a man on foot (speed 9.5; the riding Grand Lancer has `rig = "rider"` and 12.5). His pieces `hero_look.glb` are made for a standing man; every item, rank and mark must sit on a rider,
+  the cloak over the horse's back, each weapon with a rider's blow; also the stone in the panel, the map figure, the card picture, ladders and stairs (a rider climbs none), and what a horse means for his numbers.
