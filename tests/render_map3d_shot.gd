@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev picture of the 3D campaign map (phase D Task 6), not a test. Run on a virtual display:
 ## xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_map3d_shot.gd --
-##   --out=build/shots/map3d.png --size=large --seed=5 [--fog] [--camps] [--weather] [--town=N] [--factions=N] [--near=N]
+##   --out=build/shots/map3d.png --size=large --seed=5 [--fog] [--camps] [--camp=N] [--weather] [--town=N] [--factions=N] [--near=N]
 ## Builds a generated campaign map (small | medium | large), a MapView, a camera at the battle camera's 55 degree tilt
 ## looking at the middle, the map's towns and armies; --fog shows the fog of a fake sight circle round the first town.
 ## Saves the PNG and prints its mean brightness (a black frame is a failure), plus a `MAP3D build_ms=.. draw_calls=..`
@@ -15,7 +15,7 @@ func _initialize() -> void:
 	var fog := false
 	var camps := false
 	var weather := false
-	var focus := Vector2.ZERO
+	var camp_n := -1
 	var town_n := -1
 	var near_n := -1
 	var factions_n := 0
@@ -38,6 +38,9 @@ func _initialize() -> void:
 			factions_n = int(a.get_slice("=", 1))
 		elif a == "--camps":
 			camps = true
+		elif a.begins_with("--camp="): # close on camp N
+			camps = true
+			camp_n = int(a.get_slice("=", 1))
 		elif a.begins_with("--bridge="): # close on bridge N, a march line over it
 			bridge_n = int(a.get_slice("=", 1))
 		elif a == "--raid": # the land a horde may raid, round the first six towns
@@ -86,13 +89,12 @@ func _initialize() -> void:
 			}
 		)
 	view.set_armies(armies)
-	if camps: # three hand-made camps (strength 1 to 3) a few cells from the first town, no campaign camps exist yet
-		var t0c: Vector2i = camp.state.cities[0].cell
+	if camps: # the map's own camps and treasures; `camp_n` close
 		var cl: Array[Dictionary] = []
-		for i in 3:
-			cl.append({ id = i, cell = t0c + Vector2i(4 + i * 3, 3 - i * 2), strength = i + 1 })
+		for ct: Dictionary in camp.state.camps:
+			cl.append({ id = ct.id, cell = ct.cell, strength = 1 + ct.id % 3, treasure = ct.regiments.is_empty() })
+			print("CAMP ", ct.id, " ", "treasure" if ct.regiments.is_empty() else "guards", " loot=", ct.loot)
 		view.set_camps(cl)
-		focus = grid.centre(t0c + Vector2i(7, 1))
 	for i in camp.state.cities.size():
 		print("TOWN ", i, " owner=", camp.faction_kind(camp.state.cities[i].owner))
 	if weather:
@@ -106,9 +108,9 @@ func _initialize() -> void:
 	var mid := grid.origin + Vector2(grid.size) * CampaignData.MAP_CELL * 0.5
 	var pitch := deg_to_rad(55.0)
 	var span := maxf(grid.size.x, grid.size.y) * CampaignData.MAP_CELL
-	if camps: # close on the camps
-		mid = focus
-		span = 22.0 * CampaignData.MAP_CELL
+	if camp_n >= 0:
+		mid = grid.centre(camp.state.camps[camp_n % camp.state.camps.size()].cell)
+		span = 14.0 * CampaignData.MAP_CELL
 	if town_n >= 0:
 		mid = grid.centre(camp.state.cities[town_n].cell)
 		span = 12.0 * CampaignData.MAP_CELL

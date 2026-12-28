@@ -48,7 +48,7 @@ var pending_battle := { }
 ## Armies whose multi-turn march has not yet run this round change, in order: a battle that stops the round change
 ## leaves the rest here, and Campaign.advance() lets them march once it is resolved (BUG-05). Empty between rounds.
 var march_queue: Array[int] = []
-var move_log: Array[Dictionary] = [] # {army, faction, cells, end}: the walks since the last take_moves, for the view only (never saved)
+var move_log: Array[Dictionary] = [] # {army, faction, cells, end, found (lines, the treasure taken on the way)}: the walks since the last take_moves, for the view only (never saved)
 ## Fog of war (phase D Task 4), one entry per faction: `seen` has one byte per grid cell (1 = seen before),
 ## `known_cities` maps a city index to Campaign.city_seen as last in sight, `known_camps` a camp index to Campaign.camp_seen,
 ## and `last_seen` maps a foe army id to Campaign.army_seen as last in sight. Filled and refreshed by Campaign.update_sight.

@@ -49,7 +49,7 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
   `hire_weights`. `campaign/heroes.gd` (`Heroes`: `new_record`, `effect`, `level_for`, `offer`, `wear`, `value`); an army's
   `champion` record (type, name, xp, level, pending, skills, gear, pack); in `campaign.gd`: `hire_offer`,
   `raise_army(city, type)`, `dismiss_hero`, `hero_escape`, `level_offer` / `choose_skill`, `equip` / `unequip`, camps
-  (`state.camps`, `camp_at`, `known_camp` / `camp_seen`, a camp battle and its loot `_camp_loot`, `beaten_by`); camps
+  (`state.camps`, `camp_at`, `known_camp` / `camp_seen`, a camp battle and its loot `_camp_loot`, `beaten_by`; a treasure is a camp without regiments, taken in `_walk`; side roads: the camp's `trail` in the map, `MapGen._trail_town`, `MapGrid.ways`); camps
   placed by `MapGen` (`_guard_pool`). A side's `bonus` / `abilities` in `BattleSetup` carry the hero into battle and
   `AutoResolve` (`side_strength`: the square law; a walled defender's times `_approach`, the men lost under the walls until
   the gate breaks or the ladders are up, numbers `CampaignData.AUTO_SIEGE`). The computer: `CampaignAI.pick_hire`, `pick_skill`, `equip`, camps in its targets (`camp_odds`).

@@ -279,7 +279,7 @@ static func pages(kind := "") -> Array[String]:
 		", ".join(Heroes.SLOTS),
 		CampaignData.HERO_PACK,
 	]
-	heroes += "Neutral camps guard a spot (a small map %d, a medium map %d, a large map %d) and never move. A faction sees a camp's guards and which kinds of loot it guards (gold, experience, an item, recruits) only after it has seen the cell, and the item it guards only after the camp is beaten. Order an army onto the camp's cell to fight its guards in the open: winning gives the loot (gold, experience, the item to the hero, recruits as new regiments while the army has room).\n" % [
+	heroes += "Neutral camps guard a spot (a small map %d, a medium map %d, a large map %d) and never move. A faction sees a camp's guards and which kinds of loot it guards (gold, experience, an item, recruits) only after it has seen the cell, and the item it guards only after the camp is beaten. Order an army onto the camp's cell to fight its guards in the open: winning gives the loot (gold, experience, the item to the hero, recruits as new regiments while the army has room). A side road leads from a town to each camp, and to treasures nobody guards: an army that marches there takes the gold, or goods of its faction's own kind, without a fight.\n" % [
 		CampaignData.CAMPS.small.count,
 		CampaignData.CAMPS.medium.count,
 		CampaignData.CAMPS.large.count,

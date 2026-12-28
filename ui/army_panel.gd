@@ -197,9 +197,13 @@ func show_camp(camp: Campaign, known: Dictionary) -> void:
 	_stop_exchange()
 	_id = -1
 	_city = -1
-	_title.text = "Camp"
 	var kinds := PackedStringArray(known.get("loot_kinds", []))
-	_line.text = "Neutral. Loot: " + ("nothing" if kinds.is_empty() else ", ".join(kinds))
+	if known.get("guards", { }).is_empty():
+		_title.text = "Treasure"
+		_line.text = "No guards. March an army there to take it: " + ("gold" if kinds.has("gold") else camp.resource_key(camp.state.current))
+	else:
+		_title.text = "Camp"
+		_line.text = "Neutral. Loot: " + ("nothing" if kinds.is_empty() else ", ".join(kinds))
 	_hide_orders()
 	_clear(_cards)
 	var guards: Dictionary = known.get("guards", { })
