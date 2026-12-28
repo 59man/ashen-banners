@@ -54,7 +54,7 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
   `AutoResolve` (`side_strength`: the square law; a walled defender's times `_approach`, the men lost under the walls until
   the gate breaks or the ladders are up, numbers `CampaignData.AUTO_SIEGE`). The computer: `CampaignAI.pick_hire`, `pick_skill`, `equip`, camps in its targets (`camp_odds`).
   How a hero looks (note 175): `view/hero_look.gd` (`HeroLook`: `pieces(rec)` names the pieces, `mesh(rec)` puts them together, `clips(rec)` the clips by weapon and stance, `figure` / `pose` for one
-  figure alone), pieces from `tools/blender/hero_looks.py` (`LOOKS`: a block for each hero) in `assets/models/<faction>/<key>_look.glb`; a hero without that file is drawn as his type. Into battle:
+  figure alone), pieces from `tools/blender/hero_looks.py` (`LOOKS`: a block for each hero) in `assets/models/<faction>/<key>_look.glb`; a hero without that file is drawn as his type. A rider (`LOOKS` key `mount`, the Captain) has a piece `horse`; all others are built as for a man on foot and lifted by `SADDLE`. Into battle:
   `BattleSetup` side key `champion`, `SimSide.champion`, `UnitRenderer.champions`; onto the map: the army dictionary's `look`. Tests: `test_hero_look.gd`.
   Screens: `ui/hero_panel.gd` (`HeroPanel`: slots round the hero, pack, level, xp, his own battle numbers (`UnitStats.hero_numbers` by `BattleSim.strengthen`, as at spawn; an item pointed at shows its change), effects as symbol and number, skills, traits), `ui/hero_stage.gd` (`HeroStage`: the hero in 3D on a stone; drag turns
   him, a click plays his blow), `ui/level_up_panel.gd`

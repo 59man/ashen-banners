@@ -65,6 +65,16 @@ func test_a_shield_goes_on_the_back_when_both_hands_are_needed() -> void:
 	T.ok("shield_iron_wall" in HeroLook.pieces(rec) and HeroLook.guarded(rec), "on the arm beside a one-handed blade")
 
 
+## Every weapon he can carry has a blow of his own rig, or he would strike with the bare arm.
+func test_a_rider_has_a_blow_for_every_weapon() -> void:
+	for type: String in _types():
+		for item: String in [""] + GameData.ITEMS.keys().filter(func(k: String) -> bool: return GameData.ITEMS[k].slot == "weapon"):
+			var rec := Heroes.new_record(type, "")
+			if item != "":
+				rec.gear.weapon = item
+			T.ok(GameData.clip_for(GameData.rig_of(type), HeroLook.clip(rec)) != "", "%s with %s" % [type, item])
+
+
 func test_the_battle_draws_what_the_record_says() -> void:
 	var c := Campaign.create(1)
 	var a: Dictionary = c.state.armies[0]
@@ -82,6 +92,9 @@ func test_the_battle_draws_what_the_record_says() -> void:
 	r.sync(sim.units, 1.0, 0.03, sim.time)
 	var slots := sim.sides.map(func(s: SimSide) -> Object: return r._slots[s.hero.id])
 	T.eq(slots[0].attack, "chop", "the glaive's own blow")
+	for k in 2: # he rides (note 192): the blow is the rider's, and the hit of the simulation starts it
+		r.play({ kind = "hit", attacker = sim.sides[k].hero.id, target = -1 })
+		T.eq(slots[k].once, ["rider_chop", "rider_cleave"][k], "struck from the saddle")
 	T.eq(slots[1].attack, "cleave", "no record: the Captain's sword")
 	T.eq(slots[0].group.mm.mesh.get_surface_count(), HeroLook.pieces(a.champion).size(), "all his pieces")
 	T.ok(slots[0].group != slots[1].group, "two Captains, two looks")

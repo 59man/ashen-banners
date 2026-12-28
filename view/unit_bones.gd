@@ -208,7 +208,7 @@ static func _motion(clip: String) -> String:
 		return "die"
 	if clip.ends_with("_flinch"):
 		return "flinch"
-	return "blow" if clip.begins_with("rider_strike") or clip.begins_with("rider_thrust") else "stand"
+	return "blow" if ["rider_strike", "rider_thrust", "rider_chop", "rider_cleave"].any(func(b: String) -> bool: return clip.begins_with(b)) else "stand"
 
 
 ## Where every bone is at `u` = 0 to 1 of `motion`, as a move from where the model has it.

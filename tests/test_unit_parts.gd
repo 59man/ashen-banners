@@ -36,6 +36,7 @@ const EXACT := {
 	"stampede_lord": [3, 4, 5, 6, 7, 8],
 	"brood_chief": [3, 4, 5, 6, 7, 8],
 	"grand_lancer": [1, 2, 3, 4, 5, 6, 7, 8, 9], # a hero on a horse with a neck
+	"hero": [1, 2, 5, 6, 7, 8, 9], # another, his arms led by the great sword (note 192)
 	# riderless beasts: four legs only (the charger is a horse with a neck and no rider)
 	"ghoul_hound": [5, 6, 7, 8, 9],
 	"war_hound": [5, 6, 7, 8, 9],

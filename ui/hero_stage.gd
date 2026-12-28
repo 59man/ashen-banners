@@ -91,10 +91,11 @@ func show_hero(r: Dictionary, colour: Color) -> void:
 	_vp.add_child(_figure)
 	_back.texture = load(UiTheme.MENU_PICTURES + String(GameData.UNITS[rec.type].faction) + "/street.webp")
 	var box := _figure.multimesh.mesh.get_aabb()
-	var wide := 1.0 if HeroLook.has(rec.type) else maxf(1.0, maxf(box.size.x, box.size.z) * 0.42) # a spider needs a bigger stone
+	var rides := GameData.rig_of(rec.type) == "rider"
+	var wide := (1.45 if rides else 1.0) if HeroLook.has(rec.type) else maxf(1.0, maxf(box.size.x, box.size.z) * 0.42) # a spider needs a bigger stone
 	_stone.scale = Vector3(wide, 1.0, wide)
 	_stone.position.y = -0.15
-	var tall := TALL if HeroLook.has(rec.type) else maxf(TALL, maxf(box.size.y * 1.15, wide * 2.4)) # his items do not move the camera
+	var tall := (TALL * 1.2 if rides else TALL) if HeroLook.has(rec.type) else maxf(TALL, maxf(box.size.y * 1.15, wide * 2.4)) # his items do not move the camera
 	var away := tall * 0.5 / tan(deg_to_rad(_camera.fov * 0.5))
 	_camera.look_at_from_position(Vector3(0, tall * 0.5 + 0.3, away + wide), Vector3(0, tall * 0.5 - 0.25, 0))
 	_turn()

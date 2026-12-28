@@ -1962,6 +1962,9 @@ factions; `--first=N` splits a run over processes).
 - Not in it: new items or rules, the small card pictures (still the type's).
 - The panel shows his own numbers in battle (note 191): health, damage, armour, reach, speed, time between blows, and armour pierced and charge where he has them, with smithy, level, skills and items
   counted. Pointing at an item of the pack shows the changed number green (better) or red (worse).
+- **The Captain rides (note 192, owner).** `rig = "rider"`, speed 12.0 (was 9.5), radius 0.7, `charge` 1.5 and `impact` 1.0 (the Grand Lancer 12.5 and 1.8). Against the other four Humans heroes he wins 7 of 24
+  battles, on foot 6 of 24. Both hands stay on sword, axe and glaive: the blows `rider_cleave` and `rider_chop` go down on the right beside the horse. The cloak lies over the croup from level 7 on. Mounted he
+  shows how he feels from the hips up only. He still goes up stairs to the wall-top, as the Grand Lancer does.
 
 ## Better scouting (note 183, the campaign half), 2026-12-28
 

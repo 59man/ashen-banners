@@ -1399,53 +1399,58 @@ def archer(m):
 
 @unit("hero", "Captain", "player")
 def hero(m):
-    m.scale = 1.12
-    legs(m, trousers=("cloth_dark", "cloth_dark"), shin=("steel", "steel"), boots=("steel", "leather"), stance=.19, fy=(-.13, .12), r=.085, boot_h=.34)
-    torso(m, ["mail", "steel", "steel"], bulk=1.22, d=.14)
-    m.blob((0, -.12, 1.30), (.20, .06, .17), "steel", n=6)  # breastplate boss
-    belt(m, "leather", w=.44, d=.28, z=.99)
-    for i, x in enumerate((-.14, -.045, .045, .14)):  # tassets, uneven
-        m.box((x, -.15, .78 - (i % 2) * .04), (.085, .02, .26 - (i % 2) * .05), "steel", rot=(.12, 0, 0))
-    m.blob((.37, 0, 1.46), (.20, .17, .13), "steel", n=6)          # huge left pauldron
-    m.blob((.37, 0, 1.62), (.05, .05, .16), "rust", n=5, flat=.3)  # spike
-    m.blob((-.34, 0, 1.46), (.12, .12, .09), "cloth_dark", n=5)   # right shoulder only mail and rag
-    m.limb((0, 0, 1.47), (0, 0, 1.60), .20, .15, "steel", n=6)      # gorget
-    head(m, 1.65)
-    # battered great bascinet with a team-colour crest
-    m.lathe([(.135, -.08), (.145, .05), (.12, .13), (0, .19)], 6, "steel", X((0, -.01, 1.66)))
-    m.box((0, -.136, 1.64), (.15, .02, .03), "mud")
-    m.plate([(-.17, 0), (.17, 0), (.19, .20), (.08, .26), (-.04, .19), (-.12, .29), (-.19, .14)], .035, "team", X((0, 0, 1.80)) @ RZ)
-    m.blob((.05, -.11, 1.70), (.03, .03, .03), "rust", n=4)
-    # heavy cloak over the back, hem in strips of unequal length
-    zs = [(1.52, .30, .20, .05, 0), (1.05, .36, .27, .12, .05), (.62, .42, .34, .17, .16), (.30, .46, .38, .20, .2)]
-    rings = []
-    jit = (.12, .0, .2, .06, .26, .03, .15, .1, .22, .05)
-    for z, rx, ry, cy, _ in reversed(zs):
-        pts = crescent(0, cy, z, rx, ry, .045, rad(-12), rad(192), 5)
-        if z < .5:
-            pts = [p + V((0, 0, jit[i % len(jit)])) for i, p in enumerate(pts)]
-        rings.append(pts)
-    m.loft(rings, ["mud", "team", "team"])
-    # the banner pole on his back and the banner itself
-    m.limb((0, .30, .50), (0, .30, 3.55), .03, .026, "wood", n=6)
-    m.limb((-.50, .30, 3.34), (.50, .30, 3.34), .018, .018, "wood", n=4)
-    m.plate([(-.46, 3.31), (.46, 3.31), (.46, 2.30), (.31, 2.12), (.17, 2.33), (.0, 2.02), (-.13, 2.30), (-.30, 2.10), (-.46, 2.36)], .025, "team", X((0, .30, 0)))
-    m.plate([(-.12, 2.9), (.12, 2.9), (.12, 2.65), (0, 2.55), (-.12, 2.65)], .03, "bone", X((0, .275, 0)))  # bone-white sigil
-    m.blob((0, .30, 3.66), (.09, .08, .10), "bone", n=6)  # skull finial
-    m.limb((0, .30, 3.55), (-.09, .27, 3.82), .02, 0, "bone", n=3)
-    m.limb((0, .30, 3.55), (.10, .30, 3.78), .02, 0, "bone", n=3)
-    m.box((0, -.01, 1.22), (.50, .36, .05), "leather", rot=(0, 0, .0))  # baldric strap
-    # two-handed greatsword held upright before him
-    with wield(m, "great", ("steel", "steel", "steel"), ("steel", "cloth_dark", "steel"), r=.06) as (h, d, edge):
-        g = h - d * .26
-        m.limb(g, g + d * .40, .022, .022, "leather", n=4)
-        m.blob(g, .045, "rust", n=5)
-        m.limb(g + d * .40 - edge * .17, g + d * .40 + edge * .17, .02, .02, "steel")
-        b0 = g + d * .43
-        great_blade(m, b0, d, edge, 1.30, .22, .045, "steel")
-    # trophy skull on the belt
-    m.blob((.23, -.16, .93), (.055, .05, .06), "bone", n=5)
-    m.box((.23, -.175, .88), (.05, .03, .03), "bone")
+    m.scale = 1.08
+    horse(m, "hide")  # on a warhorse since owner note 192; its look in pieces: hero_looks.py warhorse
+    barrel_cloth(m, "team", .92, -.62, k=1.15, steps=8, drops=(.06, .24, .10, .28, .14, .26, .10, .18))
+    with neck(m):
+        m.limb((0, -1.10, 1.70), (0, -1.55, 1.50), .128, .078, "steel", n=4, wide=(.95, 1.0))
+    m.box((0, .08, 1.55), (.36, .54, .10), "leather")
+    with m.at((0, 0, .70)):
+        seat(m, sx_leg=.40, foot_y=-.06, trousers="cloth_dark", boots="steel", r=.085)
+        torso(m, ["mail", "steel", "steel"], bulk=1.22, d=.14)
+        m.blob((0, -.12, 1.30), (.20, .06, .17), "steel", n=6)  # breastplate boss
+        belt(m, "leather", w=.44, d=.28, z=.99)
+        for i, x in enumerate((-.14, -.045, .045, .14)):  # tassets, uneven
+            m.box((x, -.17, .87 - (i % 2) * .02), (.085, .02, .20 - (i % 2) * .04), "steel", rot=(-.35, 0, 0))
+        m.blob((.37, 0, 1.46), (.20, .17, .13), "steel", n=6)          # huge left pauldron
+        m.blob((.37, 0, 1.62), (.05, .05, .16), "rust", n=5, flat=.3)  # spike
+        m.blob((-.34, 0, 1.46), (.12, .12, .09), "cloth_dark", n=5)   # right shoulder only mail and rag
+        m.limb((0, 0, 1.47), (0, 0, 1.60), .20, .15, "steel", n=6)      # gorget
+        head(m, 1.65)
+        # battered great bascinet with a team-colour crest
+        m.lathe([(.135, -.08), (.145, .05), (.12, .13), (0, .19)], 6, "steel", X((0, -.01, 1.66)))
+        m.box((0, -.136, 1.64), (.15, .02, .03), "mud")
+        m.plate([(-.17, 0), (.17, 0), (.19, .20), (.08, .26), (-.04, .19), (-.12, .29), (-.19, .14)], .035, "team", X((0, 0, 1.80)) @ RZ)
+        m.blob((.05, -.11, 1.70), (.03, .03, .03), "rust", n=4)
+        # heavy cloak over the back, hem in strips of unequal length
+        zs = [(1.52, .30, .20, .05, 0), (1.10, .36, .29, .13, .03), (.97, .36, .32, .18, .08), (.90, .375, .39, .25, .15), (.86, .38, .42, .28, .20)]
+        rings = []
+        jit = (.12, .0, .2, .06, .26, .03, .15, .1, .22, .05)
+        for z, rx, ry, cy, fall in reversed(zs):
+            pts = crescent(0, cy, z, rx, ry, .045, rad(-12), rad(192), 5)
+            pts = [p + V((0, 0, (jit[i % len(jit)] * .4 if z < .88 else 0) - fall * min(1.0, abs(p.x) / rx) ** 2)) for i, p in enumerate(pts)]  # its sides fall down the flanks
+            rings.append(pts)
+        m.loft(rings, ["mud"] + ["team"] * (len(rings) - 2))
+        # the banner pole on his back and the banner itself
+        m.limb((0, .30, .92), (0, .30, 3.55), .03, .026, "wood", n=6)
+        m.limb((-.50, .30, 3.34), (.50, .30, 3.34), .018, .018, "wood", n=4)
+        m.plate([(-.46, 3.31), (.46, 3.31), (.46, 2.30), (.31, 2.12), (.17, 2.33), (.0, 2.02), (-.13, 2.30), (-.30, 2.10), (-.46, 2.36)], .025, "team", X((0, .30, 0)))
+        m.plate([(-.12, 2.9), (.12, 2.9), (.12, 2.65), (0, 2.55), (-.12, 2.65)], .03, "bone", X((0, .275, 0)))  # bone-white sigil
+        m.blob((0, .30, 3.66), (.09, .08, .10), "bone", n=6)  # skull finial
+        m.limb((0, .30, 3.55), (-.09, .27, 3.82), .02, 0, "bone", n=3)
+        m.limb((0, .30, 3.55), (.10, .30, 3.78), .02, 0, "bone", n=3)
+        m.box((0, -.01, 1.22), (.50, .36, .05), "leather", rot=(0, 0, .0))  # baldric strap
+        # two-handed greatsword held upright before him
+        with wield(m, "great", ("steel", "steel", "steel"), ("steel", "cloth_dark", "steel"), r=.06) as (h, d, edge):
+            g = h - d * .26
+            m.limb(g, g + d * .40, .022, .022, "leather", n=4)
+            m.blob(g, .045, "rust", n=5)
+            m.limb(g + d * .40 - edge * .17, g + d * .40 + edge * .17, .02, .02, "steel")
+            b0 = g + d * .43
+            great_blade(m, b0, d, edge, 1.30, .22, .045, "steel")
+        # trophy skull on the belt
+        m.blob((.23, -.16, .93), (.055, .05, .06), "bone", n=5)
+        m.box((.23, -.175, .88), (.05, .03, .03), "bone")
 
 
 def rider_upper(m, z0, mats, bulk=1.0):
