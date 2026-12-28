@@ -180,3 +180,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 190 (built 2026-12-28). No error lines when the game closes: let go of the picture kept in a static variable. After 189.
 - [x] 191 (built 2026-12-28). The hero's own stats in the hero panel (belongs to 175). Next after 183, before 189.
 - [ ] 192. The Captain rides a horse (belongs to 175, `hero-looks.md` step 8). After 183, before the heroes of the other factions.
+- [ ] 193. Eight sounds anew: snake loop, two serpents, two dying horses, three cannons. After 192.

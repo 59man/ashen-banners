@@ -71,3 +71,7 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **192. The Captain rides a horse** ("looks good just make the capitan mounted so it has an horse", on the heroes of 175)
   Look-up: `GameData.UNITS.hero` has no `rig`, so he is a man on foot (speed 9.5; the riding Grand Lancer has `rig = "rider"` and 12.5). His pieces `hero_look.glb` are made for a standing man; every item, rank and mark must sit on a rider,
   the cloak over the horse's back, each weapon with a rider's blow; also the stone in the panel, the map figure, the card picture, ladders and stairs (a rider climbs none), and what a horse means for his numbers.
+- [ ] **193. Eight sounds made anew** ("music snakes loop needs to be redone aslos erpent 1 and 2 to some like serpensniake hrose die and 2 also canoon 1 and 2 adn 3", while listening with `tools/hear_new.sh`)
+  Read as: `snake_loop`; `serpent_1` and `serpent_2`, which shall sound like a real snake; `horse_die_1` and `horse_die_2`; `cannon_1`, `cannon_2` and `cannon_3`. "Music" is taken for the sound `snake_loop`, not the Throne's battle music (he found that fine on 2026-12-27).
+  Look-up: all from Stable Audio 3 (`tools/make_sfx.py`, prompts in `assets/sounds/SOURCES.txt`); the serpents were ordered as "monster roars". The Freesound search is the other source for real snakes, horses and guns. Through `tools/gpu_guard.sh`.
+  What he does not name among the clips up to there is not yet judged: he may still be listening.
