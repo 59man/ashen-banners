@@ -170,18 +170,15 @@ func test_hard_gathers() -> void:
 	# the ruin (node 1): one army alone loses (odds 350 / 385 < 1), two win (700 / 385 >= attack_odds) and it must be
 	# reached to be worth gathering for
 	c.state.cities[1].garrison_regiments = c.state.new_regiments({ swarm = 330, shooter = 33, charger = 22 })
-	var first := c.add_army(1, 5, one)
-	var second := c.add_army(1, 4, one)
+	var first := c.add_army(1, 4, one)
+	var second := c.add_army(1, 5, one) # node 5 is the muster town: an army without a hero that waits there joins the garrison
 	c.state.armies[c.army_index(first)].points = CampaignData.ARMY_POINTS * 10.0
 	c.state.armies[c.army_index(second)].points = CampaignData.ARMY_POINTS * 10.0
-	var other_cell: Vector2i = c.state.armies[c.army_index(second)].cell
+	var stood: Vector2i = c.state.armies[c.army_index(first)].cell
 	_reveal(c, 1)
 	CampaignAI.take_turn(c, 1)
-	T.eq(
-		c.state.armies[c.army_index(first)].cell,
-		other_cell,
-		"Hard: the single army gathers with the other instead of attacking alone",
-	)
+	T.eq(c.state.armies[c.army_index(first)].cell, stood, "Hard: the older army waits instead of attacking alone (note 183: both marched and changed places)")
+	T.eq(c.state.armies[c.army_index(second)].cell, stood, "and the other comes to it")
 	T.ok(
 		c.state.armies[c.army_index(first)].cell != c.state.cities[1].cell,
 		"and it did not go at the stronger town alone",
@@ -201,3 +198,35 @@ func test_gathered_armies_do_not_wait_on_each_other() -> void:
 	var a: Dictionary = c.state.armies[c.army_index(first)]
 	T.eq(a.cell, c.state.armies[c.army_index(second)].cell, "both armies stand on one cell")
 	T.eq(CampaignAI._gather(c, a), Campaign.NO_CELL, "gathered already: no gather point")
+
+
+## Hard (AI_LEVELS.scout, note 183): the faction hires one captain, at a person's price, who only looks round the land: nobody gives him men, he
+## does not stop at the first lookout, and a saved campaign keeps him. Normal hires none.
+func test_hard_hires_one_scout() -> void:
+	for level: String in ["normal", "hard"]:
+		var c := Campaign.create(1)
+		c.state.difficulty = level
+		var town := c.state.cities.find_custom(func(x: Dictionary) -> bool: return x.owner == 1)
+		c.state.cities[town].buildings[CampaignData.promotes_key(c.kind_of(town))] = 1
+		c.state.factions[1].gold = CampaignData.CAPTAIN_COST
+		var before: int = c.state.armies.size()
+		CampaignAI._hire_scout(c, 1)
+		CampaignAI._hire_scout(c, 1)
+		var scouts := c.state.armies.filter(func(a: Dictionary) -> bool: return a.get("scout", false))
+		if level == "normal":
+			T.eq([scouts.size(), c.state.armies.size()], [0, before], "Normal: no scout")
+			continue
+		T.eq([scouts.size(), c.state.armies.size()], [1, before + 1], "Hard: one scout, once")
+		T.eq(c.state.factions[1].gold, 0, "at the price a person pays")
+		var id: int = scouts[0].id
+		var seen := CampaignAI._seen(c, 1).count(1)
+		for turn in 4:
+			c.state.armies[c.army_index(id)].points = CampaignData.ARMY_POINTS
+			CampaignAI.take_turn(c, 1)
+			while not c.state.pending_battle.is_empty():
+				c.auto_resolve()
+		var a: Dictionary = c.state.armies[c.army_index(id)]
+		T.ok(a.regiments.is_empty() and a.get("scout", false), "he stays a scout without men")
+		T.ok(CampaignAI._seen(c, 1).count(1) > seen, "he finds land")
+		var back := CampaignState.from_dict(c.state.to_dict())
+		T.ok(back.armies[c.army_index(id)].get("scout", false) and back.factions[1].scouted, "a saved campaign keeps him")

@@ -1949,3 +1949,20 @@ factions; `--first=N` splits a run over processes).
 - They are drawn from the battle models as strips (16 steps walking, 8 standing), with a gait of peace: a stroll with a 24 degree swing (battle 32), spear, pole and lance carried upright. People in gowns take short steps, so no leg comes through the cloth.
 - Townspeople (townsman, townswoman, shroud, penitent, pilgrim, goatling, two scaled) are new models built from the same parts as the troops. Animals, dancers, drummers, gun crews, priests and the gravedigger stay as they were.
 - People are drawn 1.2 times the houses' measure, or a man is 25 px high on a 1920 screen and cannot be made out. All strips together take 8.4 MB on disk; a town loads only those it shows.
+
+## Better scouting (note 183, the campaign half), 2026-12-28
+
+The owner: "better scouting, no advantage through the computer". So they scout as a person can, with the same fog, sight, prices and movement. Measured on 60 medium maps, 40 turns, the person played by the Normal AI:
+
+| | Hard before | Hard now | Normal before | Normal now |
+|---|---|---|---|---|
+| Attacks on the person a game (maps 1 to 20 / 21 to 60) | 1.95 / 1.75 | 2.60 / 2.58 | 2.20 / 2.50 | 2.35 / 2.67 |
+| Computer factions that ever know a town of his (maps 21 to 60) | 37 of 120 | 57 of 120 | 35 of 120 | 44 of 120 |
+| Share of the land seen | 26 % | 44 % | 28 % | 28 % |
+
+- **Hard hires a scout** (`AI_LEVELS.scout`, `CampaignAI._hire_scout`): one captain without men, 200 gold as for a person, once a faction. He only explores, gets no men, and is an ordinary hero again when nothing is left to find. The horde hires none.
+- **An army that arrives in the open with movement left gets another order that day** (all levels, at most three): it stood still at the first lookout for the rest of the day.
+- **Two armies of Hard that wait for each other meet:** both marched to where the other stood, passed one another and changed places for turns. Now the older one waits.
+- **Tried and left out:** heroes without men as scouts and the home guard as a scout: no more land seen (30 %) and no more attacks.
+- **The limit of scouting:** if every faction knew all his towns from turn 10 on, Hard would attack 2.65 times a game. So Hard is level with Normal now, not above it; more than that needs bolder or bigger armies, not better eyes.
+- The numbers of "Does harder play better?" come from other settings of the measurement (3.6 and 3.9 attacks); compare only within one table.
