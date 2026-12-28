@@ -34,7 +34,7 @@ best=$(cat "$tmp/scores" "$tmp/shrill" "$tmp/stops" | awk '/^STOPS/ { s[$2] -= 0
 echo "KEPT $best"
 [ "$OUT" = "assets/sounds/music/$dir" ] || for f in "$tmp"/r*.wav; do cp "$f" "$OUT/${key}_$(basename "$f")"; done
 best=${best% *}
-ffmpeg -v error -y -i "$tmp/$best" -af "silenceremove=start_periods=1:start_threshold=-45dB" "$tmp/s.wav"
+ffmpeg -v error -y -i "$tmp/$best" -af "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-35dB,areverse" "$tmp/s.wav" # no silent start, no silent end
 ~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/mend_music.py "$tmp/s.wav" "$tmp/t.wav" --soft
 from=$(~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/measure_music.py --start "$tmp/t.wav") # there from the first second, and even (note 154)
 ffmpeg -v error -y -ss "$from" -i "$tmp/t.wav" -af "dynaudnorm=f=1500:g=21:m=2,afade=t=in:d=0.5" "$tmp/u.wav" && mv "$tmp/u.wav" "$tmp/t.wav"

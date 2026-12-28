@@ -37,7 +37,7 @@ def round_it(e, half=60):
 def stops(x):
     """[first frame, frame after] of every stop; two with less than 6 s between them are one place."""
     e = level(x)
-    low = e < round_it(e) - DEEP
+    low = e < np.maximum(round_it(e), np.median(e) - 3) - DEEP  # against the whole track too: a hole of 3 s or more is its own surroundings
     out, i = [], 20
     while i < len(e) - 80:
         j = i

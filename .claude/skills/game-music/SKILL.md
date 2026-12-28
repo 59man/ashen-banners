@@ -33,7 +33,7 @@ Tried on 2026-12-25 with 24 takes of 30 s for the same battle (`fits`, mean of t
 - First sentence: what it is and who plays it, "Orchestral film score for ..., played by a live symphony orchestra."
 - Then what each group plays: low strings, brass, violins, choir. Three or four groups, each with a verb.
 - Drums last and only as accents: "concert timpani strike the accents". Words such as pounding drums, beat, relentless or driving rhythm
-  bring a modern drum kit.
+  bring a modern drum kit. "Hand drums", "rattles" and "pulse" too: 0.02 to 0.19, heard as hip hop (2026-12-28); "large frame drums strike a few slow accents" gave 0.87.
 - Close with "Acoustic instruments only, recorded in a large hall." No names of real composers, works or games.
 - Lyrics stay `[Instrumental]`; no tempo or key.
 
