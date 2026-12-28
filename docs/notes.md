@@ -54,3 +54,6 @@ Added 2026-12-24 ("do every note, in order"):
   Read as: the dead who are called up climb out of a grave and walk on from it, without skipping steps of the motion, and are drawn from the first moment as the troop they will be, so the model does not change on the way.
   Look-up: in battle a raised man simply appears at the spot (`BattleSim._spawn_raised`, event `raise`) and the view only draws a ring and removes the body near it (`UnitRenderer.BODY_NEAR`). The town has a graveyard too
   (`CampaignData`, building `graveyard`). To be confirmed: battle, the town picture, or both. By the skill `unit-animation`.
+- [ ] **190. Error lines in the terminal when the game closes** (he pasted them: "1 RID allocations of type Texture were leaked at exit", "Texture with GL ID of 22: leaked 5460 bytes", "Parameter RenderingServer::get_singleton() is null").
+  Look-up: harmless, they come only after the game has ended. One picture of 32 x 32 pixels (5460 bytes with its smaller copies) is kept in a static variable and freed after the graphics have shut down; the likely one is
+  the mouse pointer (`ui/cursors.gd`, `_made`). To do: let go of such pictures when the game closes, and check that the lines are gone.

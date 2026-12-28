@@ -177,3 +177,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 187 (built 2026-12-27). The Navigator becomes a sharpshooter with a musket. With 186.
 - [x] 188 (built 2026-12-27). Musketeers stand to shoot. Next after 180/181 are merged, with 185 to 187.
 - [ ] 189. The Hollow Host's summoned dead climb out of the graveyard smoothly, in their final model from the start. After 183; battle, town or both to be confirmed.
+- [ ] 190. No error lines when the game closes: let go of the picture kept in a static variable. After 189.
