@@ -184,3 +184,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 194 (built 2026-12-28). Battle music 2 and 3 without stops.
 - [x] 195 (built 2026-12-28). `tools/hear_new.sh` remembers what he has heard.
 - [ ] 196. Battle music: Crown 3 anew; high and loud sounds out of Crown 1, Cult 3, Dead 1 and Dead 3. Next. Pauses in other tracks only when he names them.
+- [ ] 197. Beasts' campaign music without stops and without the long first note. With 196.
