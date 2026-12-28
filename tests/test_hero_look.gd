@@ -6,7 +6,7 @@ func _types() -> Array:
 
 
 func test_every_item_rank_and_mark_has_a_piece() -> void:
-	for faction: String in ["humans", "dead", "beasts", "cult"]:
+	for faction: String in GameData.FACTIONS:
 		for type: String in GameData.FACTIONS[faction].heroes:
 			T.ok(type in _types(), type + " is made of pieces")
 	for type: String in _types():
@@ -64,6 +64,16 @@ func test_a_shield_goes_on_the_back_when_both_hands_are_needed() -> void:
 	T.ok("shieldback_iron_wall" in HeroLook.pieces(rec) and not HeroLook.guarded(rec), "behind a two-handed axe")
 	rec.gear.weapon = "rusted_falchion"
 	T.ok("shield_iron_wall" in HeroLook.pieces(rec) and HeroLook.guarded(rec), "on the arm beside a one-handed blade")
+
+
+## The shader takes a missing layer of bones for "bone 0 moves this": such a piece stands stiff while he strikes (the snakes, note 175).
+func test_every_piece_of_a_figure_with_a_skeleton_knows_its_bones() -> void:
+	for type: String in _types():
+		if GameData.bones_of(type) == "":
+			continue
+		var all := HeroLook._meshes(type)
+		var bare := all.keys().filter(func(p: String) -> bool: return not all[p].surface_get_format(0) & Mesh.ARRAY_FORMAT_CUSTOM1)
+		T.eq(bare, [], type + ": pieces without bones")
 
 
 ## Every weapon he can carry has a blow of his own rig, or he would strike with the bare arm.

@@ -102,7 +102,7 @@ static func stance(rec: Dictionary) -> String:
 static func clips(rec: Dictionary) -> Texture2D:
 	var rides := GameData.rig_of(rec.type) == "rider"
 	var name := stance(rec) if rides or GameData.rig_of(rec.type) == "man" else ""
-	var arm: String = "bow" if shoots(rec) else GameData.ANIM[_clip_name(rec, "blow")].get("arm", "") if name != "" else ""
+	var arm: String = GameData.ANIM[GameData.attack_clip_of(rec.type)].arm if shoots(rec) else GameData.ANIM[_clip_name(rec, "blow")].get("arm", "") if name != "" else ""
 	var key := "%s/%s/%s/%s" % [name, arm, clip(rec), rides]
 	if not _clips.has(key):
 		var over := { }
@@ -125,6 +125,8 @@ static func clips(rec: Dictionary) -> Texture2D:
 					if idle.keys.has(part) and not (part in ["hand_r", "pole"] and name != "shoulder"):
 						seat.keys[part] = idle.keys[part]
 				seat.keys.body = idle.keys.body.map(func(k: Array) -> Array: return [k[0], 0, k[2], k[3]])
+				if clip(rec) == "thrust": # a lance stands upright, whatever his mood: lowered it would plough the ground
+					seat.keys.arm_r = GameData.HERO_STANCES.shoulder.keys.arm_r
 				if arm != "":
 					seat.arm = arm
 				over.mount_idle = seat

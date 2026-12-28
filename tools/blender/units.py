@@ -1930,9 +1930,10 @@ def weathered(me, mats):
     return out
 
 
-def single_surface(ob, name):
+def single_surface(ob, name, boned=False):
     """The object `name`: ob as one surface, material colours baked to vertex colour with wear (see weathered); alpha
-    is 0 on every face that is not team/team_red and between .45 and 1 on those that are."""
+    is 0 on every face that is not team/team_red and between .45 and 1 on those that are. boned: a piece of a figure with a
+    skeleton carries the layer of the bones even if none moves it, for the shader reads a missing one as "bone 0 moves this"."""
     me = ob.data.copy()
     cols = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     for p, corners in zip(me.polygons, weathered(me, ob.data.materials)):
@@ -1949,7 +1950,8 @@ def single_surface(ob, name):
             uv1.data[li].uv = (at["piv_z"].data[vi].value, 1.0 + at["piv_y"].data[vi].value)
     grip = [[d.value for d in at["grip_" + c].data] for c in "xyzts"]
     bones = [[d.value for d in at["bone_" + c].data] for c in "abuw"]
-    if any(any(g) for g in grip) or any(bones[3]):  # only the few models with a sling, a javelin, a centaur's trunk or bones carry these two layers
+    boned = boned or any(bones[3])
+    if any(any(g) for g in grip) or boned:  # only the few models with a sling, a javelin, a centaur's trunk or bones carry these two layers
         uv2, uv3 = me.uv_layers.new(name="grip"), me.uv_layers.new(name="trunk")
         half = any(grip[3])  # a centaur: what is not of the man's half must not turn with it
         for q in me.polygons:
@@ -1957,7 +1959,7 @@ def single_surface(ob, name):
                 x, y, z, t, sh = (g[vi] for g in grip)
                 uv2.data[li].uv = (x, 1.0 - z)
                 uv3.data[li].uv = (-y, 1.0 - (10.0 + sh if sh else 2.0 - t if t or not half else -1.0))
-    if any(bones[3]):  # an animal: CUSTOM1 of the game, see to_bones
+    if boned:  # an animal: CUSTOM1 of the game, see to_bones
         uv4, uv5 = me.uv_layers.new(name="bones"), me.uv_layers.new(name="shares")
         for q in me.polygons:
             for li, vi in zip(q.loop_indices, q.vertices):
