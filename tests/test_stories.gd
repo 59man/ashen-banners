@@ -45,7 +45,7 @@ func test_choice_effects() -> void:
 	)
 	var rec: Dictionary = c.state.armies[0].champion
 	T.ok(c.choose_story(0, 0), "the trait choice")
-	T.eq(rec.traits, [{ army_dmg = 0.1, army_morale = -0.05 }], "the trait is on the record")
+	T.eq(rec.traits, [{ army_dmg = 0.1, army_morale = -0.05, story = "T" }], "the trait is on the record, with the story it comes from")
 	T.eq(int(rec.story), 1, "story moves on")
 	T.ok(not c.choose_story(0, 0), "one moment per turn")
 	c.state.turn += 1
