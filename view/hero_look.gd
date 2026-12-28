@@ -103,7 +103,7 @@ static func clips(rec: Dictionary) -> Texture2D:
 	var rides := GameData.rig_of(rec.type) == "rider"
 	var name := stance(rec) if rides or GameData.rig_of(rec.type) == "man" else ""
 	var arm: String = "bow" if shoots(rec) else GameData.ANIM[clip(rec)].get("arm", "") if name != "" else ""
-	var key := "%s/%s/%s" % [name, arm, rides]
+	var key := "%s/%s/%s/%s" % [name, arm, clip(rec), rides]
 	if not _clips.has(key):
 		var over := { }
 		if name != "":
@@ -116,7 +116,7 @@ static func clips(rec: Dictionary) -> Texture2D:
 				idle.arm = arm
 				idle.keys.erase("arm_r") # the weapon leads the arms
 				idle.keys.erase("arm_l")
-				idle.keys.merge(s.grips.get(arm, { }))
+				idle.keys.merge(s.grips.get(clip(rec), s.grips.get(arm, { }))) # a great sword is held otherwise than a short axe
 			over.idle = idle
 			if rides: # the horse stands as always; he shows it from the hips up, and plants no weapon through its back
 				var seat: Dictionary = GameData.ANIM.mount_idle.duplicate()

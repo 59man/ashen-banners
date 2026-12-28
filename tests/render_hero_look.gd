@@ -44,9 +44,9 @@ func _run() -> void:
 			_rec(opt.type, { helmet = sets[2].helmet }, 1, all.slice(10), 1)
 			_rec(opt.type, sets[2], 10, all, 1)
 		"stances":
-			for w in ["rusted_falchion", "warden_glaive", "oathbreaker_axe"]:
+			for w in ["", "rusted_falchion", "warden_glaive", "oathbreaker_axe"]:
 				for t: Array in [[{ hero_dmg = 0.1 }, 0], [{ army_morale = 0.1 }, 0], [{ }, 2]]:
-					_rec(opt.type, { weapon = w }, 4, [t[0]], t[1])
+					_rec(opt.type, { weapon = w } if w != "" else { }, 4, [t[0]], t[1])
 		"blows":
 			for w in ["", "rusted_falchion", "warden_glaive", "oathbreaker_axe"]:
 				_rec(opt.type, { weapon = w } if w != "" else { }, 7)

@@ -3666,10 +3666,23 @@ def cairn_lord(m):
     m.blob((.23, -.16, .93), (.055, .05, .06), "bone", n=5)
 
 
+def bone_crown(m, z):
+    """A band of rusted iron with a fan of long bones standing in it, the tallest over the brow."""
+    m.lathe([(.108, -.03), (.128, -.02), (.136, .025), (.125, .055), (.09, .10), (0, .125)], 9, ["rust", "rust", "rust", "bone", "bone"], X((0, -.01, z + .05)))
+    for k in range(-3, 4):
+        a = rad(-90 + 27 * k)
+        f = V((.128 * cos(a), -.01 + .128 * sin(a), z + .06))
+        t = f + V((.055 * k, -.02 + .02 * abs(k), .44 - .075 * abs(k)))
+        m.limb(f, t, .019, .015, "bone", n=5)
+        for q in (-1, 1):  # the two knuckles of the end
+            m.blob(t + V((q * .013, 0, .006)), (.019, .019, .020), "bone", n=5)
+    m.blob((0, -.150, z + .075), (.030, .018, .030), "team", n=6)
+
+
 @unit("pale_herald", "Pale Herald", "enemy")
 def pale_herald(m):
     m.scale = FOOT * 1.06
-    # a gaunt herald of the grave: a long pale gown, a tall bone mitre, a lantern pole held high that calls the dead
+    # a gaunt herald of the grave: a long pale gown, a crown of upright bones, a lantern pole held high that calls the dead
     n = 8
     jit = (0, .12, .04, .18, .06, .14, .0, .09)
     bot = [p + V((0, 0, jit[i])) for i, p in enumerate(ring(0, .02, .0, .36, .32, n))]
@@ -3682,8 +3695,7 @@ def pale_herald(m):
     skirt(m, "team", 1.46, 1.10, .22, .16, cy=-.06, n=8, flare=1.6, mud=None, jit=(0, .09, .02, .12, .05, .1, .0, .07))  # mantle
     head(m, 1.60, "bone")
     m.box((0, -.118, 1.58), (.11, .02, .035), "mud")
-    m.lathe([(.135, 0), (.12, .12), (.07, .36), (.02, .56), (0, .62)], 6, "bone", X((0, -.14, 1.67), (-.18, 0, 0)))  # taller mitre
-    m.box((0, -.21, 1.84), (.06, .02, .20), "team", rot=(-.18, 0, 0))
+    bone_crown(m, 1.60)
     hr = arm(m, R, (-.28, -.36, 1.42), "bone", "bone", "bone", r=.048, hint=(-.5, .4, -1))
     lantern_pole(m, hr, V((0, -.05, 1)), back=1.0, front=1.05)
     arm(m, L, (.22, -.34, 1.18), "bone", "bone", "bone", r=.048, hint=(.5, .4, -1))
