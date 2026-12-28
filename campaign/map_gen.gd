@@ -112,7 +112,7 @@ static func _camps(
 	for h: int in homes:
 		home_cells.append(_cell_of(cities[h], rect))
 	var cells: Array[Vector2i] = []
-	_wild_cells(rng, rect, rivers, town_cells, gap, cells, count)
+	_wild_cells(rng, rect, rivers, town_cells, gap, gap, cells, count)
 	var dists: Array[int] = []
 	var dmin := 1 << 30
 	var dmax := -1
@@ -131,7 +131,7 @@ static func _camps(
 		var guards := _guard_pool(pool, t >= 0.5)
 		out.append({ cell = cells[i], units = _guard_units(rng, guards, men), loot = _camp_loot(rng, camps, men, pool, t) })
 	# places with treasure and no guards, drawn after the camps, so that the camps of a seed stay where they were (owner note 176)
-	_wild_cells(rng, rect, rivers, town_cells, gap, cells, cells.size() + int(camps.treasures))
+	_wild_cells(rng, rect, rivers, town_cells, int(camps.treasure_gap), gap, cells, cells.size() + int(camps.treasures))
 	for i in range(out.size(), cells.size()):
 		var amount := rng.randi_range(camps.treasure[0], camps.treasure[1])
 		out.append({ cell = cells[i], units = { }, loot = { gold = amount } if rng.randf() < 0.5 else { store = amount } })
@@ -140,12 +140,13 @@ static func _camps(
 	return out
 
 
-## Adds cells to `cells` until there are `count`: at least `gap` cells from every town and from each other, off the rivers.
+## Adds cells to `cells` until there are `count`: at least `town_gap` cells from every town and `gap` from each other, off the rivers.
 static func _wild_cells(
 	rng: RandomNumberGenerator,
 	rect: Rect2,
 	rivers: Array,
 	town_cells: Array[Vector2i],
+	town_gap: int,
 	gap: int,
 	cells: Array[Vector2i],
 	count: int,
@@ -159,7 +160,7 @@ static func _wild_cells(
 			rng.randi_range(CAMP_MARGIN, maxi(CAMP_MARGIN, w - 1 - CAMP_MARGIN)),
 			rng.randi_range(CAMP_MARGIN, maxi(CAMP_MARGIN, hgt - 1 - CAMP_MARGIN)),
 		)
-		if _within(c, town_cells, gap) or _within(c, cells, gap):
+		if _within(c, town_cells, town_gap) or _within(c, cells, gap):
 			continue
 		var centre := rect.position + (Vector2(c) + Vector2(0.5, 0.5)) * CampaignData.MAP_CELL
 		if _river_dist(centre, rivers) < CampaignData.MAP_MIN_GAP:

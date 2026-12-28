@@ -38,7 +38,7 @@ func test_camps_placed_away_from_towns() -> void:
 				T.ok(grid.has(c, MapGrid.CAMP), "%s: camp %s carries the CAMP flag" % [tag, c])
 				for t: Vector2i in town_cells:
 					var d := maxi(absi(c.x - t.x), absi(c.y - t.y))
-					T.ok(d >= gap, "%s: camp %s is %d cells from a town (gap %d)" % [tag, c, d, gap])
+					T.ok(d >= (gap if not camp.units.is_empty() else CampaignData.CAMPS[size].treasure_gap), "%s: camp %s is %d cells from a town (gap %d)" % [tag, c, d, gap])
 				T.ok(not grid.has(c, MapGrid.RIVER), "%s: camp %s is off the river" % [tag, c])
 				T.ok(m.nodes[camp.trail].city != "", "%s: camp %s has a side road from a town" % [tag, c])
 				var way := grid.path(grid.town_cell(m, camp.trail), c)
