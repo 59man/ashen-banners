@@ -126,7 +126,7 @@ func test_easy_no_flank() -> void:
 	)
 
 
-## Hard (AI_LEVELS.reserve and focus): the field plan still runs the reserve and shared-target paths without error, and
+## Hard (AI_LEVELS.reserve): the field plan runs the reserve path without error, and
 ## the reserve holds a band of a four-band line back.
 func test_hard_battle_keeps_a_reserve() -> void:
 	var s := duel("hard", { spearman = 240, archer = 60 }) # a four-regiment line (spearman's regiment is 60)
@@ -134,8 +134,8 @@ func test_hard_battle_keeps_a_reserve() -> void:
 	var reserve := SideAI._reserve_ids(s, s.place_ids(1, "front"), s.sides[1].ai_level.reserve)
 	T.ok(reserve.size() > 0, "a band of the four-regiment line is held back")
 	run_to(s, 25.0)
-	T.ok(not s.sides[1].plan.is_empty(), "the Hard side planned (reserve and focus ran without error)")
-	T.eq(SideAI.knobs(s, 1).focus, true, "and it decides at Hard's knobs")
+	T.ok(not s.sides[1].plan.is_empty(), "the Hard side planned (the reserve ran without error)")
+	T.eq(SideAI.knobs(s, 1).wedge, true, "and it decides at Hard's knobs")
 
 
 ## Hard (AI_LEVELS.defend): a known foe army one turn from an own town turns the nearest army home, even when it cannot

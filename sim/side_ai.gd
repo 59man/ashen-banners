@@ -12,7 +12,7 @@ const LINE: Array[String] = ["front", "back"] # the places a melee band aims for
 
 
 ## The difficulty knobs `side` decides at (CampaignData.AI_LEVELS, phase 8 Part 1 Task 3): the setup side's `ai_level`, or
-## normal when it carries none (a hand-made battle, a preset). `flank`, `reserve` and `focus` are the yellow ones read here.
+## normal when it carries none (a hand-made battle, a preset). `flank`, `wedge` and `reserve` are the yellow ones read here.
 static func knobs(sim: BattleSim, side: int) -> Dictionary:
 	var level: Dictionary = sim.sides[side].ai_level
 	return level if not level.is_empty() else CampaignData.ai_level("normal")
@@ -593,6 +593,10 @@ static func _field(sim: BattleSim, side: int) -> void:
 		plan.stance = stance
 		plan.since = sim.time
 	plan.hero_at = Vector2.INF
+	if bool(knobs(sim, side).get("wedge", false)) and not plan.get("wedged", false):
+		plan.wedged = true # once: a change of shape halts a band
+		var riders := sim.place_ids(side, "flank").filter(func(id: int) -> bool: return GameData.takes_shape(sim.units[id].key, "wedge"))
+		sim.set_shape(side, riders, "wedge")
 	if stance == "charge":
 		_charge_all(sim, side)
 		_carts(sim, side, plan)
@@ -764,7 +768,22 @@ static func _charge_all(sim: BattleSim, side: int) -> void:
 		else:
 			melee.append(id)
 	sim.order_units(side, rest, BattleSim.Order.CHARGE)
+	var riders: Array[int] = []
+	if foot and bool(knobs(sim, side).get("flank", true)):
+		riders = melee.filter(func(id: int) -> bool: return GameData.place_of(sim.units[id].cls) == "flank")
+		melee = melee.filter(func(id: int) -> bool: return GameData.place_of(sim.units[id].cls) != "flank")
 	_aim(sim, side, melee, LINE)
+	_aim(sim, side, riders, _prey(sim, side))
+
+
+## Whom riders go for: the foe's shooters behind the line, with none left the line (easy: always the line). Riders who rode round the
+## wing and then struck the front line from there lost to riders who simply charged (note 183).
+static func _prey(sim: BattleSim, side: int) -> Array:
+	if bool(knobs(sim, side).get("flank", true)):
+		for u in sim.units:
+			if u.side != side and not u.dead and not u.routed and u.band >= 0 and not u.structure and not u.engine and not u.summoned and GameData.place_of(u.cls) == "back":
+				return ["back"]
+	return LINE
 
 
 ## Each band of `ids` attacks one foe band (BattleSim.attack), as a person picks a target per regiment. A band keeps a target
@@ -807,24 +826,18 @@ static func _aim(sim: BattleSim, side: int, ids: Array[int], places: Array) -> v
 			taken[bands[b].target] = taken.get(bands[b].target, 0) + 1
 		else:
 			free.append(b)
-	var focus := bool(knobs(sim, side).get("focus", false))
-	var chosen := -1 # focus: the first free band's target, taken by every other
 	for b in free:
 		var c: Vector2 = mine[b][0] / mine[b][1]
 		var best := -1
-		if focus and chosen >= 0:
-			best = chosen
-		else:
-			var best_d := INF
-			for k: int in foes:
-				if preferred and not foes[k][2]:
-					continue
-				var d: float = c.distance_to(foes[k][0] / foes[k][1]) * (1.0 + GameData.AI_TARGET_SHARE * taken.get(k, 0))
-				if d < best_d:
-					best = k
-					best_d = d
-			if focus:
-				chosen = best
+		var best_d := INF
+		for k: int in foes:
+			if preferred and not foes[k][2]:
+				continue
+			var n: int = taken.get(k, 0)
+			var d: float = c.distance_to(foes[k][0] / foes[k][1]) * (1.0 + GameData.AI_TARGET_SHARE * n)
+			if d < best_d:
+				best = k
+				best_d = d
 		sim.attack(side, mine[b][2], best)
 		taken[best] = taken.get(best, 0) + 1
 
@@ -910,8 +923,6 @@ static func _stance(
 		return "engage"
 	if strength < GameData.AI_HILL_ODDS: # weak: waits for the foe on good ground unless it would only be shot at
 		return "advance" if outshot else "hold"
-	if knobs(sim, side).get("patient", false) and not outranged:
-		return "hold" # hard: at even odds the attacker does not walk into the holder's line, it waits (and shoots) until the stall rule closes
 	return "advance" if sim.holder != side or outranged else "hold" # strong: the holder waits, the attacker comes
 
 
@@ -1102,6 +1113,7 @@ static func _flank(
 	var cav := _skirmish(sim, side, sim.place_ids(side, "flank")) # BUG-38: on a river map too
 	if cav.is_empty():
 		return
+	var hunts := bool(knobs(sim, side).get("flank", true))
 	if not plan.flank:
 		var touching := 0
 		for id in inf:
@@ -1109,19 +1121,22 @@ static func _flank(
 			if t != null and not t.dead:
 				var gap: float = sim.units[id].pos.distance_to(t.pos) - sim.units[id].radius - t.radius
 				touching += 1 if gap <= GameData.AI_ENGAGED_GAP else 0
-		var share := float(knobs(sim, side).get("flank_engaged", GameData.AI_FLANK_ENGAGED))
-		plan.flank = touching >= share * inf.size() or _foe_near(sim, side, cav)
+		plan.flank = touching >= GameData.AI_FLANK_ENGAGED * inf.size() or _foe_near(sim, side, cav)
+		# after shooters they go with the line: waiting for the contact they came 10 s late; a foe without shooters is
+		# better struck in the flank once it fights (waiting won 57 of 72 battles, note 183)
+		if hunts and plan.stance == "engage" and _prey(sim, side) != LINE:
+			plan.flank = true
 	if plan.flank: # into the foe's line (its end band, from the wing: a flank), or the foe riders that came at them
 		var busy := engaged_riders(sim, side, _centre(sim, cav))
 		if busy >= 0: # first the foe riders that fight our men: they stand in the way and turn their flank to us
 			sim.attack(side, cav, busy)
 		else:
-			_aim(sim, side, cav, [] if _foe_near(sim, side, cav) else LINE)
+			_aim(sim, side, cav, [] if _foe_near(sim, side, cav) else _prey(sim, side))
 		return
 	if rest != Vector2.INF: # a river: no wing across the water, the riders wait where they are told
 		_hold_ids(sim, side, cav, rest, plan.axis)
 		return
-	if not knobs(sim, side).get("flank", true): # easy: no wing point, the riders hold behind the line (they still charge when the foe is on them, above)
+	if not hunts: # easy: no wing point, the riders hold behind the line (they still charge when the foe is on them, above)
 		plan.wing = Vector2.INF
 		if plan.stance == "engage":
 			_aim(sim, side, cav, LINE)

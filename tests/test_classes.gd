@@ -27,7 +27,7 @@ extends RefCounted
 const HASHES := {
 	skirmish = 3502010540, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 833487192 (older changes: git log)
 	last_stand = 4279726495, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 2935758055 (older changes: git log)
-	mirror = 1079756078, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 254585174 (older changes: git log)
+	mirror = 4252782005, # riders start with the line and hunt the shooters (note 183, 2026-12-28) changed it on purpose, from 1079756078 (older changes: git log)
 	field = 1979213745, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 1792421880 (older changes: git log)
 	siege = 943245871, # nobody stands inside a house, foot pulls back, the rallied halt (2026-12-27) changed it on purpose, from 1259556982 (older changes: git log)
 	defence = 2945977533, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 2138728941 (older changes: git log)

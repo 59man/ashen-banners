@@ -1270,16 +1270,17 @@ const AI := {
 ## `camp_raids`: whether it raids seen camps (easy false). `flank`: the battle AI's flank plan (easy false).
 ## `gather`: wait for a second army before a target stronger than one army (hard). `defend`: send the nearest army home
 ## when a known foe can reach an own town next turn (hard). `reserve`: share of front bands held behind the line in a
-## field battle (hard 0.15). `focus`: every band the battle AI aims at shares one target (hard). `fit_skills`: skill and
+## field battle (hard 0.15). `fit_skills`: skill and
 ## item picks weighted by the army's needs, not only the hero type (hard). `retreat_hero`: a hero of level 3 or higher
 ## refuses an attack under these odds (hard 1.2; 0 keeps today's charge). Phase 8 Part 5 Task 3: `weak_bias`: the odds
 ## count to the power 1 + this in a town's score, so the weakest seen town wins over a richer, harder one (hard 0.5).
-## `flank_engaged`: the share of the infantry in contact that sends the riders in (hard 0.1: earlier). `clump`: a mage
+## `wedge`: riders who can form a wedge do so from the start, as a person may order (hard; it alone won 27 of 36 battles against Normal). `clump`: a mage
 ## casts an area spell at the foe group that covers the most foes, not the nearest (hard). `ability_bands`: the hero uses
-## a ready ability when this many foe bands are near it (hard 3; 0 never, as before). `powers`: he uses the skills and spells
-## his level-ups gave him (all but easy). `patient`: at even odds the side that
-## would attack (not the holder) holds and shoots instead, until the stall rule closes (hard; measured on the mirror,
-## the one knob that wins it). The ranged bands no longer follow `focus` into the melee: that lost the mirror.
+## a ready ability when this many foe bands are near it (easy 0: never, normal 2, hard 1). `powers`: he uses the skills and spells
+## his level-ups gave him (all but easy). `person_bias`: how much more a town counts as a target when a person owns it (owner, note 183).
+## `men_first`: while the men cost less than this share of the income they are hired before anything is built (CampaignAI._thin; easy never).
+## Measured by tests/ai_skill.gd: with `flank` riders start with the line and hunt the shooters.
+## Waiting for the foe at even odds (`patient`) is gone: it lost most large battles.
 const AI_LEVELS := {
 	easy = {
 		name = "Easy",
@@ -1290,15 +1291,15 @@ const AI_LEVELS := {
 		gather = false,
 		defend = false,
 		reserve = 0.0,
-		focus = false,
 		fit_skills = false,
 		retreat_hero = 0.0,
+		men_first = 0.0,
+		person_bias = 1.0,
 		weak_bias = 0.0,
-		flank_engaged = GameData.AI_FLANK_ENGAGED,
+		wedge = false,
 		clump = false,
 		ability_bands = 0,
 		powers = false,
-		patient = false,
 		pressure_cap = 1.0, # PLAY-12: the most the computer's income pressure reaches (easy 1 = none; AI.pressure_turn and pressure_rate set when and how fast)
 	},
 	normal = {
@@ -1310,15 +1311,15 @@ const AI_LEVELS := {
 		gather = false,
 		defend = false,
 		reserve = 0.0,
-		focus = false,
 		fit_skills = false,
 		retreat_hero = 0.0,
+		men_first = 0.3,
+		person_bias = 1.4,
 		weak_bias = 0.0,
-		flank_engaged = GameData.AI_FLANK_ENGAGED,
+		wedge = false,
 		clump = false,
-		ability_bands = 0,
+		ability_bands = 2,
 		powers = true,
-		patient = false,
 		pressure_cap = 1.5, # PLAY-12: the most the computer's income pressure reaches (easy 1 = none; AI.pressure_turn and pressure_rate set when and how fast)
 	},
 	hard = {
@@ -1330,15 +1331,15 @@ const AI_LEVELS := {
 		gather = true,
 		defend = true,
 		reserve = 0.15,
-		focus = true,
 		fit_skills = true,
 		retreat_hero = 1.2,
+		men_first = 0.45,
+		person_bias = 2.0,
 		weak_bias = 0.5,
-		flank_engaged = 0.1,
+		wedge = true,
 		clump = true,
-		ability_bands = 3,
+		ability_bands = 1,
 		powers = true,
-		patient = true,
 		pressure_cap = 2.0, # PLAY-12: the most the computer's income pressure reaches (easy 1 = none; AI.pressure_turn and pressure_rate set when and how fast)
 	},
 }

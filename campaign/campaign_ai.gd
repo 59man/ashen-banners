@@ -515,12 +515,23 @@ static func economy(c: Campaign, faction: int) -> void:
 	# The captain's price stays locked in the gold for as long as an army may still be raised (limit, barracks): the
 	# computer holds a war chest on purpose, so the schedule's due turn always has it.
 	var reserve := CampaignData.CAPTAIN_COST if _may_raise(c, faction) else 0
+	if _thin(c, faction):
+		recruit(c, faction)
 	var saved := build(c, faction, reserve)
 	merge_regiments(c, faction)
 	recruit(c, faction, reserve + saved)
 	var m := muster(c, faction)
 	if m >= 0:
 		promote(c, faction, m, reserve + saved + CampaignData.AI.promote_keep)
+
+
+## Whether the faction has few men for its income: they cost less than the level's `men_first` of it. Then men come before buildings and the
+## captain's price: the dear troops of the Humans, the Crown and the Throne never got a turn, 350 men for thirty turns beside 800 gold (note 183).
+static func _thin(c: Campaign, faction: int) -> bool:
+	return (
+		CampaignData.economy(c.faction_kind(faction)).get("upkeep", true)
+		and c.upkeep(faction) < c.income(faction) * float(CampaignData.ai_level(c.state).get("men_first", 0.0))
+	)
 
 
 ## The cell an army should march to this turn: the cell of an own city under threat (_defend, it holds there), else the
@@ -819,6 +830,8 @@ static func _city_target(
 	var bias := float(level.get("weak_bias", 0.0))
 	if bias > 0.0: # hard: the weakest seen town counts for more (odds ^ (1 + bias)); 0 leaves today's score
 		worth = pow(worth, 1.0 + bias)
+	if c.is_human(known.get("owner", -1)): # the harder, the rather a person's town (owner, note 183); as far as it knows whose it is
+		worth *= float(level.get("person_bias", 1.0))
 	return ai.city_value[known.get("size", ct.size)] * worth / pow(1.0 + steps, ai.step_power)
 
 
