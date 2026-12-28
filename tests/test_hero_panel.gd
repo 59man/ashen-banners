@@ -215,3 +215,57 @@ func test_every_effect_names_whom_it_touches() -> void:
 		var words := HeroPanel.effect_words({ f: 1.0 })
 		T.ok(HeroPanel.EFFECT_WHO.any(func(w: Array) -> bool: return words.begins_with(w[0] + ": +") or words.begins_with(w[0] + ": -")), "%s: %s" % [f, words])
 	T.eq(HeroPanel.effect_words({ upkeep = 0.1, hero_dmg = 0.15 }), "Hero: +15% damage. Army on the map: -10% upkeep", "grouped, the discount as less")
+
+
+## Owner note 175: he stands there in 3D; pointing at an item of the pack shows him with it on, a click on him plays his blow, a drag turns him.
+func test_the_hero_himself() -> void:
+	var c := Campaign.create(1)
+	var rec: Dictionary = c.state.armies[0].champion
+	Heroes.wear(rec, "oathbreaker_axe")
+	Heroes.wear(rec, "warden_glaive") # to the pack
+	var p := _panel(c)
+	await tree.process_frame
+	var s := p.stage()
+	T.eq(s.rec.gear.weapon, "oathbreaker_axe", "he holds what he wears")
+	_move(p.pack_button(0).get_global_rect().get_center())
+	T.eq(s.rec.gear.weapon, "warden_glaive", "tries on what one points at")
+	T.eq(rec.gear.weapon, "oathbreaker_axe", "only for the eye")
+	_move(s.get_global_rect().get_center())
+	T.eq(s.rec.gear.weapon, "oathbreaker_axe", "and stands as he is again")
+	T.ok(not s.striking(), "at rest")
+	_click(s)
+	T.ok(s.striking(), "a click: his blow")
+	var before := s.yaw
+	var at := s.get_global_rect().get_center()
+	s.strike()
+	s._process(5.0)
+	T.ok(not s.striking(), "once")
+	_press(at, true)
+	_move(at + Vector2(60, 0), Vector2(60, 0))
+	_press(at + Vector2(60, 0), false)
+	T.near(s.yaw - before, 60 * HeroStage.TURN, 0.001, "a drag turns him")
+	T.ok(not s.striking(), "and is no click")
+	p.free()
+
+
+func test_every_effect_has_a_symbol() -> void:
+	for who: Array in HeroPanel.EFFECT_WHO:
+		for f: String in who[1]:
+			T.ok(HeroPanel.EFFECT_ICONS[f] == "coin" or HeroPanel.EFFECT_ICONS[f] in InkIcons.KINDS, f)
+
+
+func _press(at: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.position = at
+	e.global_position = at
+	vp.push_input(e, true)
+
+
+func _move(at: Vector2, by := Vector2.ZERO) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.global_position = at
+	e.relative = by
+	vp.push_input(e, true)

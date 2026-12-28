@@ -4,7 +4,7 @@ extends RefCounted
 ## terrain: {kind, pos, r}. sides: {faction, controller ("human"|"ai"), hero (unit key or ""), units (key to count), at; optional raise_key (the troop this side's `raise` units turn the fallen into, phase 8 Part 2; "" none), hungry (bool),
 ## smithy (int: armour added to every troop and the hero, Campaign.armour); optional bonus (a hero's battle effects, phase D
 ## Part 2 Task 3: {hero_hp, hero_dmg, army_dmg, army_armour, army_speed, army_morale}) and abilities (Array[String]: the hero
-## type's plus its skills' ABILITIES keys, BattleSim.use_ability); optional name and colour: what the side is called and
+## type's plus its skills' ABILITIES keys, BattleSim.use_ability); optional champion (his Heroes record, only for his look); optional name and colour: what the side is called and
 ## drawn as when it is not its faction kind's (a campaign rival, an unclaimed city), absent in presets and quick battles;
 ## optional ai_level (the CampaignData.AI_LEVELS knobs the side's computer decides at, phase 8 Part 1 Task 3; absent
 ## reads as normal, SideAI.knobs); optional regiments: [{key, men, id}] (phase E; id the campaign regiment's, -1 none),

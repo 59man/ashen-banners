@@ -21,6 +21,7 @@ var smithy := 0 # armour BattleSim.spawn adds to every troop and the hero of thi
 ## `army_speed` on every troop's stats, `army_armour` added like the smithy, `army_morale` as a share off the band's
 ## morale loss (`morale_keep`). Empty = today's battle.
 var bonus := { }
+var champion := { } # his Heroes record as he marched in, for what he looks like (HeroLook); { } = a new hero of his type
 var morale_keep := 1.0 # the share of a band's morale loss this side takes (1 - army_morale; BattleSim._shake_band)
 ## The hero's ability keys (BattleSetup side `abilities`: the type's plus its skills'); empty = the hero block's own list
 ## (BattleSim.use_ability).

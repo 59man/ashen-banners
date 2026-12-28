@@ -37,6 +37,7 @@ Added 2026-12-24 ("do every note, in order"):
   of experience, all factions at once or one first), then its own plan, by the skills `blender-asset-check` and `unit-animation`.
   His answers, 2026-12-27: **every** item shows on the 3D hero, not only the big ones, and traits and experience also show, by something one sees or by other animations ("3d evetyrihng even there could something visible or differnent animations with the added traits and experince about hero"). Start with one faction so he can judge it.
   Answer (2026-12-27): start with the Humans. Design and plan: `docs/plans/hero-looks.md`.
+  **State 2026-12-28: the five heroes of the Humans are built and on `main`** (panel, battle, map). Open: his judgement, then the other five factions.
 - [x] **176. Side roads and treasures** (built 2026-12-28). Every camp has a road of its own that ends at it, and 2 to 4 unguarded treasures (gold or the finder's own second resource) lie in the wild at the end of one; an army takes a treasure by marching there, the computer factions do too. `docs/decisions.md`, "Side roads and treasures".
 - [x] **177. Checked: what the enemies do in his save, slot 2** (turn 18, the Cult, normal, 13 towns). They hardly fight one another. The Kin and the Coiled Throne are already gone; the Lantern Holds and the Crown have one town and about 200 men each, the Hollow Host two towns and 459 men. Played 25 turns on with him idle: five attacks in all by the three of them (Humans on Crown, Crown on Humans, Dead on Crown, two on him),
   one town changed hands between them, and the **five unclaimed towns stayed empty for all 43 turns**. Only the Hollow Host grew (2614 men). Reported to him; if they shall take empty towns and fight one another more, that is a note of its own once he says so.
@@ -50,3 +51,13 @@ Added 2026-12-24 ("do every note, in order"):
   not attack the person more often than Normal** (3.6 against 3.9 attacks in 40 turns): most computer factions never find his towns in the fog. Asked him how they may find him sooner.
   **Answer (2026-12-28):** "better scouting no advatage through computer": they scout better, by the same rules and the same fog as a player; no rumours and no hidden knowledge. Built straight after 175.
 - [x] **184. The serpent riders on spiders** (built 2026-12-28): the hips rest on a full coil on the saddle, the tail goes round the spider's waist with its tip up on the back.
+- [ ] **189. The Hollow Host's summoned dead come out of the graveyard in one smooth motion** ("note on hoolow host undead the sunmmong shoudl move from grazeard and not ksip few step nad alredz the asset so it does not change")
+  Read as: the dead who are called up climb out of a grave and walk on from it, without skipping steps of the motion, and are drawn from the first moment as the troop they will be, so the model does not change on the way.
+  Look-up: in battle a raised man simply appears at the spot (`BattleSim._spawn_raised`, event `raise`) and the view only draws a ring and removes the body near it (`UnitRenderer.BODY_NEAR`). The town has a graveyard too
+  (`CampaignData`, building `graveyard`). To be confirmed: battle, the town picture, or both. By the skill `unit-animation`.
+- [ ] **190. Error lines in the terminal when the game closes** (he pasted them: "1 RID allocations of type Texture were leaked at exit", "Texture with GL ID of 22: leaked 5460 bytes", "Parameter RenderingServer::get_singleton() is null").
+  Look-up: harmless, they come only after the game has ended. One picture of 32 x 32 pixels (5460 bytes with its smaller copies) is kept in a static variable and freed after the graphics have shut down; the likely one is
+  the mouse pointer (`ui/cursors.gd`, `_made`). To do: let go of such pictures when the game closes, and check that the lines are gone.
+- [ ] **191. The hero panel shows the hero's own stats too** ("in thea panel tehers hould aslo hist stats", said on seeing the new panel of note 175)
+  Look-up: the right column of `ui/hero_panel.gd` lists only what level, items and traits add (`EFFECT_ICONS`, `EFFECT_WHO`), not his own numbers. Wanted: health, damage, armour, speed, range and so on as symbol and number, as he
+  goes into battle with level and items counted, and the change while an item in the pack is pointed at.

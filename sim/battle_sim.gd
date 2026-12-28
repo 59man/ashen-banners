@@ -306,6 +306,7 @@ func _init(setup: BattleSetup) -> void:
 		s.smithy = d.get("smithy", 0)
 		s.hungry = d.get("hungry", false)
 		s.bonus = d.get("bonus", { })
+		s.champion = d.get("champion", { })
 		s.morale_keep = 1.0 - float(s.bonus.get("army_morale", 0.0))
 		s.abilities.assign(d.get("abilities", []))
 		sides.append(s)

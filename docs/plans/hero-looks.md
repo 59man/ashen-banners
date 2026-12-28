@@ -36,10 +36,11 @@ items work as today.
 
 ## Plan
 
-- [ ] 1. The Captain's pieces: `units.py` splits a hero into pieces (`m.piece(name)`), writes `<key>_look.glb`; all 18 items, four ranks, the marks. Checked by `blender-asset-check`, each piece alone and worn, from four sides.
-- [ ] 2. `HeroLook` (`view/hero_look.gd`) and its tests: every record of every Humans hero gives pieces that exist, one weapon, one helmet; a hero without a look file is drawn as today.
-- [ ] 3. In battle and on the map: `BattleSetup` hands the record over, `UnitRenderer` draws it, the weapon chooses the clip. Checked by `unit-animation` with each weapon, at play distance.
-- [ ] 4. The panel, with tests of clicks and drags through the viewport, and pictures at 1920x1080 and 2560x1440.
-- [ ] 5. **Pictures to the owner: the Captain.** Go on with 6 meanwhile.
-- [ ] 6. The Marshal, the Castellan, the Ranger, the Lamp Bearer.
-- [ ] 7. Documents, full self-check, merge. The other five factions only after his word on the Humans.
+- [x] 1. The Captain's pieces: `units.py` splits a hero into pieces (`m.piece(name)`), writes `<key>_look.glb`; all 18 items, four ranks, the marks. Checked by `blender-asset-check`, each piece alone and worn, from four sides.
+- [x] 2. `HeroLook` (`view/hero_look.gd`) and its tests: every record of every Humans hero gives pieces that exist, one weapon, one helmet; a hero without a look file is drawn as today.
+- [x] 3. In battle and on the map: `BattleSetup` hands the record over, `UnitRenderer` draws it, the weapon chooses the clip. Checked by `unit-animation` with each weapon, at play distance.
+- [x] 4. The panel, with tests of clicks and drags through the viewport, and pictures at 1920x1080 and 2560x1440.
+- [x] 5. **Pictures to the owner: the Captain.** Go on with 6 meanwhile.
+- [x] 6. The Marshal, the Castellan, the Ranger, the Lamp Bearer.
+- [x] 7. Documents, full self-check, merge (2026-12-28).
+- [ ] 8. The other five factions, **only after his word on the Humans**.

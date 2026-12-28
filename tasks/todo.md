@@ -20,7 +20,9 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 - **2026-12-28: note 176 (side roads, treasures) is built and on `main`** (full self-check: 2160 passed, 0 failed; not pushed).
 - **2026-12-28: note 178 (the Lessons sign) is built and on `main`** (full self-check: exit 0; not pushed).
 - **2026-12-28: notes 179 (people in the towns) and 184 (serpent riders) are built and on `main`** (full self-check: 2160 passed; one timing test failed at 23.61 ms while pictures were being rendered beside it, limit 23; repeated alone three times 18.6 to 19.9 ms, `main` 19.3 to 19.4 ms; not pushed).
-- **Open notes, in this order:** 175 (hero panel with a 3D hero, Humans first): design and plan in `docs/plans/hero-looks.md`, branch and worktree `hero-look`, next is its step 1.
+- **2026-12-28: note 175 (the hero panel anew, a 3D hero who shows items, rank and traits) is built for the Humans and on `main`** (full self-check: 2166 passed, 3 failed; two corrected after it and passed, the third a time limit that ran beside
+  measurements, alone 234 ms of 300; not pushed). He judges the Humans, then the other five factions follow.
+- **Open notes, in this order:** 183 (better scouting by the player's own rules; branch and worktree `scouting`), 191 (his stats in the hero panel), 189 (the Hollow Host's dead climb out of the graveyard; asked him: battle, town or both), 190 (error lines when the game closes).
 - **The rewrite of the men's core is kept for later (owner, 2026-12-27).** Rust or C++: he asked. Rust works (godot-rust 0.4 and newer; an extension for an older 4.x runs in every newer Godot), is as fast and makes threads safer; no Rust compiler is installed yet. Recommended: Rust.
 - **NEXT:** the music is fine for now (owner, 2026-12-27); he still has to judge the sound effects; what he does not like is remade. No other note is open but the two bits in `docs/notes.md`. Pushed to GitHub on 2026-12-27 with his yes; the next push needs a new one.
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.

@@ -47,6 +47,8 @@ func _initialize() -> void:
 	var shape := ""
 	var foe := ""
 	var hero := ""
+	var gear := PackedStringArray()
+	var level := 1
 	var river := false
 	var select := false
 	var captain_wall := false
@@ -109,6 +111,10 @@ func _initialize() -> void:
 			ground = a.get_slice("=", 1)
 		elif a.begins_with("--hero="): # the hero of side 0; with --volley=<key> the camera waits for his first shot
 			hero = a.get_slice("=", 1)
+		elif a.begins_with("--gear="): # what he wears, with commas; --level=N his level
+			gear = a.get_slice("=", 1).split(",")
+		elif a.begins_with("--level="):
+			level = int(a.get_slice("=", 1))
 		elif a.begins_with("--foe="):
 			foe = a.get_slice("=", 1)
 		elif a.begins_with("--shape="):
@@ -187,6 +193,12 @@ func _initialize() -> void:
 			st.sides[1].at = st.sides[0].at + Vector2(45, 0)
 	if hero != "":
 		st.sides[0].hero = hero
+	if not gear.is_empty() or level > 1:
+		var rec := Heroes.new_record(st.sides[0].hero, "")
+		rec.level = level
+		for item in gear:
+			rec.gear[GameData.ITEMS[item].slot] = item
+		st.sides[0].champion = rec
 	if rams > 0 and st.defender >= 0:
 		st.sides[1 - st.defender].units["ram"] = rams
 	if mangonels > 0 and st.defender >= 0:

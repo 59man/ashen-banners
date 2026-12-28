@@ -2440,6 +2440,7 @@ func _base_setup(size: float, cap: int) -> BattleSetup:
 				at = Vector2.ZERO,
 				smithy = armour(p.faction),
 				bonus = _hero_bonus(p.champion),
+				champion = p.champion.duplicate(true),
 				abilities = _hero_abilities(p.champion),
 			}
 		)
@@ -3015,7 +3016,7 @@ func choose_story(army: int, i: int) -> bool:
 	if not can_pay_story(a.faction, e):
 		return false
 	if e.has("trait"):
-		rec.traits.append(e.trait.duplicate())
+		rec.traits.append(e.trait.merged({ story = m.title })) # the title, for the hero panel
 	if e.has("skill") and rec.skills.count(e.skill) < int(GameData.HERO_SKILLS[e.skill].get("max", 1)):
 		rec.skills.append(e.skill)
 	if e.has("item"):

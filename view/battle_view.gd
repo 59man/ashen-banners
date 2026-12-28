@@ -271,6 +271,7 @@ func setup(sim: BattleSim, side_colours: Array[Color]) -> void:
 	if renderer.get_parent() == null:
 		add_child(renderer)
 	renderer.set(&"multimesh", Settings.multimesh_units) # a stand-in renderer without the property ignores it
+	renderer.set(&"champions", sim.sides.map(func(s: SimSide) -> Dictionary: return s.champion))
 	renderer.setup(side_colours)
 	if missiles == null:
 		missiles = Missiles.new()
