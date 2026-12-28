@@ -78,3 +78,8 @@ Added 2026-12-24 ("do every note, in order"):
   Look-up: all from Stable Audio 3 (`tools/make_sfx.py`, prompts in `assets/sounds/SOURCES.txt`); the serpents were ordered as "monster roars". The Freesound search is the other source for real snakes, horses and guns. Through `tools/gpu_guard.sh`.
   What he does not name among the clips up to there is not yet judged: he may still be listening.
   **Built 2026-12-28 from real recordings** (rattlesnake, frightened horses, guns at reenactments), not generated; sources and licences in `assets/sounds/SOURCES.txt`. For him to hear: `tools/hear_new.sh "note 193"`.
+- [ ] **194. Battle music 2 and 3 without stops** ("battle mnuisc 2 has weird stops in the music at least one else ok / battle music 3 ahs weird 2 stops and changes between stops sound ahrmoniyation adn loud harmoyniazion shoudl be doen on this track"; "listen th the beaset music that was ok")
+  Look-up: `battle_music_2` has a hole of 0.85 s at 17.5 s and one of 0.7 s at 101 s; `battle_music_3` holes of 0.9 s at 19.3 s and 23.4 s with other music between them, and is 13 dB louder at once at 128 s. Cause: `tools/make_music.sh`
+  shortens every silence to 0.3 s and puts the two sides together as they are. Wanted: the same pieces, joined where harmony and beat agree, and an even loudness in 3. The Beasts' battle music is fine.
+- [ ] **195. `tools/hear_new.sh` remembers what he has heard** ("could zou edit shell taht would mark the music i lisetned so wehn the ni peopned again it oulf not star form begginig")
+  Look-up: the script starts at the first clip every time. Wanted: a clip that was played or skipped with q is not played again until its file changes.

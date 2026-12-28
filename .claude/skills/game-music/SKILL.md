@@ -64,4 +64,5 @@ Each one becomes a line here at once, in the commit that queues his note.
 - Each faction has its own instruments and manner; two factions must not sound alike (note 156): the Beasts tribal drums, the Crown choir and slow march, the Dead pipe organs, the Humans medieval with soft flutes and lyres beside
   the orchestra, the Cult chanting that praises creatures of the deep, the Throne mysterious, a people of snakes. Not one symphony orchestra for all.
 - The music is there from the first second and stays even: no start that is almost silent (note 154), no lone loud flute at the start (note 153).
+- No stop in the middle of a battle track: a hole of half a second or more, other music after it, or a sudden jump in loudness (note 194).
 - What he calls great, as a measure for new ones: `campaign_music_2`, `campaign_music_3`, `campaign_music_throne`, `campaign_music_dead_2`.
