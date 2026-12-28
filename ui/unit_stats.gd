@@ -192,6 +192,27 @@ static func rows(key: String, side: int, sim: BattleSim, selected := -1, hp := -
 	return out
 
 
+## What a hero of `type` has in battle with `smithy` and `bonus` (BattleSetup): [symbol, name, number, its words] each (owner note 191).
+static func hero_numbers(type: String, smithy: int, bonus: Dictionary) -> Array:
+	var u := SimUnit.from_data(type, 0, Vector2.ZERO, 0)
+	BattleSim.strengthen(u, smithy, bonus)
+	var out: Array = [["heart", "Health", u.max_hp, str(roundi(u.max_hp))]]
+	if u.ranged:
+		out.append(["bow", "Damage of a shot", u.dmg, _n(u.dmg)])
+	var blow := u.melee_dmg if u.ranged else u.dmg
+	if blow > 0.0:
+		out.append(["sword", "Damage of a blow", blow, _n(blow)])
+	out.append(["shield", "Armour", float(u.armour), str(u.armour)])
+	if u.pierce > 0:
+		out.append(["pierce", "Armour his weapon goes through", float(u.pierce), str(u.pierce)])
+	out.append(["reach", "Range" if u.ranged else "Reach", u.reach, metres(u.reach, u.min_reach)])
+	out.append(["boots", "Speed", u.speed, _n(u.speed) + " m/s"])
+	out.append(["clock", "Time from blow to blow", u.attack_time, _n(u.attack_time) + " s"])
+	if Combat.charge_extra(u) > 0.0:
+		out.append(["charge", "Damage added by a charge", Combat.charge_extra(u), "+%d" % roundi(Combat.charge_extra(u))])
+	return out
+
+
 ## "casts Ash storm by itself, every 7 s"; "" for a troop with no spell. Nobody aims a spell, so the words say it.
 static func spell_words(key: String) -> String:
 	var d: Dictionary = GameData.UNITS[key]
