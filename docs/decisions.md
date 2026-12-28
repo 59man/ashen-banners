@@ -1949,3 +1949,14 @@ factions; `--first=N` splits a run over processes).
 - They are drawn from the battle models as strips (16 steps walking, 8 standing), with a gait of peace: a stroll with a 24 degree swing (battle 32), spear, pole and lance carried upright. People in gowns take short steps, so no leg comes through the cloth.
 - Townspeople (townsman, townswoman, shroud, penitent, pilgrim, goatling, two scaled) are new models built from the same parts as the troops. Animals, dancers, drummers, gun crews, priests and the gravedigger stay as they were.
 - People are drawn 1.2 times the houses' measure, or a man is 25 px high on a 1920 screen and cannot be made out. All strips together take 8.4 MB on disk; a town loads only those it shows.
+
+## The hero one can see (note 175), 2026-12-28
+
+- **One look from the record** (type, level, traits, worn items, wound), drawn the same in the hero panel, in battle and on the campaign map, for a person's heroes and the computer's. Built for
+  the five heroes of the Humans; the other factions keep their fixed models until the owner has judged these.
+- All 18 items show. Steps of rank at levels 1, 4, 7 and 10. One mark for each kind of effect, so a new story or skill needs no new model.
+- Heroes who shoot (the Ranger) keep the bow: a weapon he owns hangs at the hip or across the back and is drawn when a foe is upon him. The Lamp Bearer moves the lamp to the left hand, or to his
+  back for a two-handed weapon; the shield then hangs on the back.
+- The strongest of his kinds chooses how he stands in the panel (`GameData.HERO_STANCES`): at ease, weapon on the shoulder, proud; a wounded one leans and wears a bandage.
+- Size: 57 to 60 pieces and 11,500 to 13,000 triangles in a file of 1.4 MB for a hero; a figure wears 10 to 15 of the pieces, and there is one hero a side.
+- Not in it: new items or rules, the small card pictures (still the type's).
