@@ -36,10 +36,20 @@ const WEATHER := { # how the weather dims the day, how thick the clouds are, wha
 const BEHIND := ["wall", "towers"]
 const COLD := Color(0.28, 1.5, 2.6) # the Dead's corpse-light: what turns a flame green
 const CELL := 128.0 # one drawing of a walker's sheet, 2.4 m high and wide
-const STEPS := 8
+const GOWNED := ["townswoman", "shroud", "penitent", "pilgrim"] # they take short steps (tools/make_folk.gd)
 const WALKERS := { village = 9, town = 15, city = 22 } # how many are out by day
 const INDOORS := Vector2(4.0, 22.0) # seconds somebody stays in a house or out of the picture
-const GUARDS := { humans = ["guard_post", "guard"], crown = ["crownguard_post", "crownguard"], throne = ["scaleguard_post", "scaleguard"], dead = ["bones_post", "bones"], cult = ["zealot_post", "zealot"], beasts = ["goatman_post", "goatman"] } # at his post, on his round
+const WATCH := { humans = "spearman", crown = "sun_guard", throne = "scaleguard", dead = "ossuary_guard", cult = "ashguard", beasts = "bramblehide" } # who stands guard where no foot troop lies in garrison
+const TALL := 1.2 # people are drawn this much larger than the houses' measure, to be made out
+const STRIDE := 1.9 # metres somebody covers in one round of his strip; short steps are the gowned ones' and the small animals'
+const SHORT_STRIDE := 0.8
+const SMALL := ["dog", "sheep", "rat"]
+
+## Has the troop a picture of its own for the streets (tools/make_folk.gd)? Men, riders and beasts; no engines, giants and heroes.
+static func walks(key: String) -> bool:
+	var u: Dictionary = GameData.UNITS[key]
+	return u.cls in ["inf", "rng", "cav", "mage"] and u.radius <= 1.0 and GameData.rig_of(key) in ["man", "rider", "beast"] and u.has("faction")
+
 
 ## A building's or a plot's place: a Button that is as large as its picture and takes the mouse only on its outline.
 class Spot:
@@ -63,6 +73,7 @@ var hour := 12.0
 var weather := "clear"
 var snow := false
 var colour := Color.WHITE
+var troops := { } # troop key to men: who lies here (Regiments.counts), set before lay_out
 var _kind := ""
 var _places := { }
 var _view: Control # everything placed in pixels of the picture
@@ -382,7 +393,10 @@ func _stand(name: String) -> TextureRect:
 	var info: Dictionary = _places.layers[name]
 	for d: Dictionary in info.get("doors", []):
 		_doors.append(d)
-	var pics: Array = GUARDS.get(_kind, GUARDS.humans)
+	var guard := _soldier(true)
+	if guard == "":
+		guard = WATCH.get(_kind, WATCH.humans)
+	var pics := [guard + "_post", guard]
 	var beats: Array = info.get("beats", [])
 	if not beats.is_empty():
 		var walk := _sheet(_view) # on the wall: before it, behind the towers and all else
@@ -406,22 +420,66 @@ func _sheet_at(p: Array) -> Control:
 
 func _figure(pic: String, on: Control) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = load(FOLK % pic)
-	s.hframes = STEPS
 	s.centered = false
-	s.offset = Vector2(-CELL * 0.5, -CELL * 0.94)
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS # drawn at a third of their size
+	_wear(s, pic)
 	on.add_child(s)
 	_days.append(s)
 	return s
 
 
+## The strip `pic` on a figure: square cells side by side, the feet at 94 % of one.
+static func _wear(s: Sprite2D, pic: String) -> void:
+	s.frame = 0
+	s.texture = load(FOLK % pic)
+	var cell := s.texture.get_height()
+	s.hframes = s.texture.get_width() / cell
+	s.offset = Vector2(-cell * 0.5, -cell * 0.94)
+
+
+static func _stride(pic: String) -> float:
+	return SHORT_STRIDE if pic in GOWNED or pic in SMALL else STRIDE
+
+
+## One of the troops that lie in this town, by lot, the many more often than the few; on_foot: a man for the wall or a gate. "" for none.
+func _soldier(on_foot := false) -> String:
+	var keys := troops.keys().filter(
+		func(k: String) -> bool:
+			return walks(k) and (not on_foot or GameData.rig_of(k) == "man")
+	)
+	var all := 0
+	for k: String in keys:
+		all += int(troops[k])
+	var lot := _rng.randi_range(1, maxi(1, all))
+	for k: String in keys:
+		lot -= int(troops[k])
+		if lot <= 0:
+			return k
+	return ""
+
+
+## Who goes out next: a soldier the more often the more men lie here, else one of the town's own people.
+func _dress(w: Dictionary) -> void:
+	var men := 0
+	for k: String in troops:
+		men += int(troops[k])
+	var pic := _soldier() if _rng.randf() < clampf(men / 600.0, 0.15, 0.45) else ""
+	var sort := { pic = pic, pace = 1.1 }
+	if pic == "":
+		var sorts: Array = _places.folk
+		sort = sorts[_rng.randi() % sorts.size()]
+	w.pic = sort.pic
+	w.pace = float(sort.pace) * _rng.randf_range(0.85, 1.15)
+	w.night = w.late and sort.get("night", true)
+	w.indoors = pic == "" or GameData.rig_of(pic) == "man" # a rider goes from gate to gate, not into a house
+	_wear(w.node, w.pic)
+
+
 ## Somebody of the town's people: he comes out of a door or in by a road, goes to another place chosen by lot, and is gone for a while.
 func _walker(i: int) -> void:
-	var sorts: Array = _places.get("folk", [])
-	if sorts.is_empty():
+	if _places.get("folk", []).is_empty():
 		return
-	var sort: Dictionary = sorts[_rng.randi() % sorts.size()]
-	var w := { node = _figure(sort.pic, _gaps[-1]), pace = float(sort.pace) * _rng.randf_range(0.85, 1.15), side = _rng.randf_range(-0.8, 0.8), step = _rng.randf(), night = sort.get("night", true) and i % 3 == 0, wait = 0.0, way = [] }
+	var w := { node = _figure(_places.folk[0].pic, _gaps[-1]), side = _rng.randf_range(-0.8, 0.8), step = _rng.randf(), late = i % 3 == 0, wait = 0.0, way = [] }
 	_errand(w)
 	if not w.way.is_empty(): # at the first look they are under way already
 		w.far = _rng.randf_range(0.0, w.way.size() - 1.01)
@@ -430,10 +488,11 @@ func _walker(i: int) -> void:
 
 ## A new way for a walker, from where he went in to another door or the end of a road.
 func _errand(w: Dictionary) -> void:
+	_dress(w)
 	var from: Variant = w.get("to")
-	if from == null:
-		from = _goal()
-	var to: Dictionary = _goal()
+	if from == null or not w.indoors and not from.at.is_empty():
+		from = _goal(w.indoors)
+	var to: Dictionary = _goal(w.indoors)
 	if to.node == from.node:
 		w.wait = 1.0
 		return
@@ -449,9 +508,9 @@ func _errand(w: Dictionary) -> void:
 		w.wait = 1.0
 
 
-func _goal() -> Dictionary:
+func _goal(indoors := true) -> Dictionary:
 	var exits: Array = _places.net.exits
-	if _doors.is_empty() or _rng.randf() < 0.3:
+	if _doors.is_empty() or not indoors or _rng.randf() < 0.3:
 		return { at = [], node = int(exits[_rng.randi() % exits.size()]) }
 	var d: Dictionary = _doors[_rng.randi() % _doors.size()]
 	return { at = d.at, node = int(d.node) }
@@ -468,7 +527,7 @@ func _put(w: Dictionary, way: Array, facing: float) -> float:
 	s.position = Vector2(lerpf(a[0], b[0], t), lerpf(a[1], b[1], t) + w.get("side", 0.0) * metre * minf(1.0, minf(w.far, way.size() - 1 - w.far) * 0.5))
 	if absf(b[0] - a[0]) > 0.8:
 		s.flip_h = (b[0] - a[0]) * facing < 0
-	s.scale = Vector2.ONE * metre * 2.4 / CELL
+	s.scale = Vector2.ONE * metre * TALL * 2.4 / CELL
 	return metre
 
 
@@ -492,8 +551,8 @@ func _walk(w: Dictionary, dt: float, dark: bool) -> void:
 	s.visible = true
 	s.modulate.a = clampf(minf(w.far, way.size() - 1 - w.far) * 1.6, 0.0, 1.0) # into the door, out of the door
 	w.far += w.pace * metre * dt / maxf(1.0, Vector2(way[i][0], way[i][1]).distance_to(Vector2(way[i + 1][0], way[i + 1][1])))
-	w.step = fposmod(w.step + dt * w.pace * 1.5, 1.0)
-	s.frame = int(w.step * STEPS)
+	w.step = fposmod(w.step + dt * w.pace / _stride(w.pic), 1.0)
+	s.frame = int(w.step * s.hframes)
 	if w.far >= way.size() - 1:
 		w.wait = _rng.randf_range(INDOORS.x, INDOORS.y)
 
@@ -525,7 +584,7 @@ func _scene(a: Dictionary) -> void:
 			for i in n:
 				var on_ring: bool = a.do == "ring"
 				_acts.append({
-					do = a.do, node = _figure(a.pic, _gaps[-1]), way = a.at, back = a.get("back", []), pace = float(a.pace), step = _rng.randf(), hours = a.get("hours", []),
+					do = a.do, pic = a.pic, node = _figure(a.pic, _gaps[-1]), way = a.at, back = a.get("back", []), pace = float(a.pace), step = _rng.randf(), hours = a.get("hours", []),
 					gone = float(i) / n if on_ring else -float(a.gap) * (i / 2), side = 0.0 if on_ring else (i % 2 - 0.5) * 1.5,
 				})
 		"climb":
@@ -547,14 +606,14 @@ static func _in_hours(h: float, hours: Array) -> bool:
 
 
 func _play(a: Dictionary, dt: float) -> void:
-	var n: CanvasItem = a.node
+	var n: Node2D = a.node # a Sprite2D, but for the smoke of "puff"
 	match a.do:
 		"act":
 			n.visible = _in_hours(hour, a.hours)
 			var cycle := fposmod(_clock, a.rest[1]) if not a.rest.is_empty() else 0.0
 			if a.rest.is_empty() or cycle < a.rest[0]:
 				a.step = fposmod(a.step + dt * a.pace, 1.0)
-				n.frame = int(a.step * STEPS)
+				n.frame = int(a.step * n.hframes)
 			else:
 				n.frame = 0
 		"rounds":
@@ -562,19 +621,19 @@ func _play(a: Dictionary, dt: float) -> void:
 				a.rest -= dt
 				a.step = fposmod(a.step + dt * 0.12, 1.0)
 				if a.rest <= 0.0:
-					n.texture = load(FOLK % a.pics[1])
+					_wear(n, a.pics[1])
 			else:
 				var metre := _put(a, a.way, a.facing)
 				var i := clampi(int(a.far), 0, a.way.size() - 2)
 				a.far += a.facing * 0.8 * metre * dt / maxf(1.0, Vector2(a.way[i][0], a.way[i][1]).distance_to(Vector2(a.way[i + 1][0], a.way[i + 1][1])))
-				a.step = fposmod(a.step + dt * 1.2, 1.0)
+				a.step = fposmod(a.step + dt * 0.8 / _stride(a.pics[1]), 1.0)
 				if a.far <= 0.0 or a.far >= a.way.size() - 1:
 					a.far = clampf(a.far, 0.0, a.way.size() - 1.0)
 					a.facing = -a.facing
 					a.rest = _rng.randf_range(5.0, 14.0)
-					n.texture = load(FOLK % a.pics[0])
+					_wear(n, a.pics[0])
 					n.flip_h = false
-			n.frame = int(a.step * STEPS)
+			n.frame = int(a.step * n.hframes)
 		"ring":
 			a.gone = fposmod(a.gone + dt * a.pace / 27.0, 1.0) # 27 m round
 			a.far = a.gone * (a.way.size() - 1)
@@ -583,7 +642,7 @@ func _play(a: Dictionary, dt: float) -> void:
 			if n.get_parent() != sheet:
 				n.reparent(sheet, false)
 			a.step = fposmod(a.step + dt * a.pace * 0.6, 1.0)
-			n.frame = int(a.step * STEPS)
+			n.frame = int(a.step * n.hframes)
 		"route": # two by two from the start of the evening, seen only on their way
 			var since: float = (hour - a.hours[0]) * DAY_SECONDS / 24.0
 			var steps: float = since * a.pace + a.gone # metres, a point of the way every 1.2
@@ -595,16 +654,16 @@ func _play(a: Dictionary, dt: float) -> void:
 				var on := _sheet_at(a.way[int(a.far)])
 				if n.get_parent() != on:
 					n.reparent(on, false)
-				a.step = fposmod(a.step + dt * a.pace * 1.2, 1.0)
-				n.frame = int(a.step * STEPS)
+				a.step = fposmod(a.step + dt * a.pace / _stride(a.pic), 1.0)
+				n.frame = int(a.step * n.hframes)
 		"climb": # one after another out of the graves, then off into the town
 			a.t += dt
 			var up: float = a.t / 2.6
 			n.visible = up < 1.0
 			var p: Array = a.spots[a.spot]
 			n.position = Vector2(p[0], p[1])
-			n.scale = Vector2.ONE * p[2] * 2.4 / CELL
-			n.frame = clampi(int(up * STEPS), 0, STEPS - 1)
+			n.scale = Vector2.ONE * p[2] * TALL * 2.4 / CELL
+			n.frame = clampi(int(up * n.hframes), 0, n.hframes - 1)
 			if up >= 1.0 and a.t - dt < 2.6:
 				_risen(a.then, p)
 			if a.t > a.every:
@@ -634,7 +693,8 @@ func _risen(pic: String, p: Array) -> void:
 				return
 			w.far = 0.7 # he is there already, not fading in
 			w.wait = 0.0
-			w.node.texture = load(FOLK % pic)
+			w.pic = pic
+			_wear(w.node, pic)
 			return
 
 

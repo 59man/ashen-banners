@@ -168,6 +168,27 @@ func test_every_building_level_has_a_picture_and_an_effect() -> void:
 	T.eq(CampaignData.effect_text("towers", 2), "%d towers shoot attackers" % CampaignData.BUILDINGS.towers.count[2], "tower count from the data")
 
 
+func test_the_troops_that_lie_in_a_town_walk_its_streets() -> void:
+	for key: String in GameData.UNITS:
+		if TownPicture.walks(key):
+			for pic: String in [key, key + "_post"]:
+				var there := ResourceLoader.exists(TownPicture.FOLK % pic)
+				T.ok(there and load(TownPicture.FOLK % pic).get_image().has_mipmaps(), "a strip of %s, with mipmaps (tools/make_folk.gd)" % pic)
+	var c := Campaign.create(1)
+	for a: Dictionary in c.state.armies:
+		a.cell = Vector2i(-9, -9) # nobody camps here
+	_garrison(c, 0, { })
+	T.eq(_screen(c)._picture._soldier(), "", "an empty town has no soldiers")
+	_garrison(c, 0, { archer = 100, rider = 1000 })
+	var s := _screen(c)
+	T.eq(s._picture.troops, { archer = 100, rider = 1000 }, "the garrison")
+	var seen := { }
+	for i in 200:
+		seen[s._picture._soldier()] = true
+		T.eq(s._picture._soldier(true), "archer", "no rider stands on the wall")
+	T.eq(seen.size(), 2, "both kinds go out")
+
+
 func test_rows_have_picture_pips_cost_and_turns() -> void:
 	var c := Campaign.create(1)
 	c.state.cities[0].buildings.keep = 2

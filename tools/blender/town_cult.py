@@ -388,7 +388,7 @@ BUILDINGS = {
     "market": (24, -7, -8, (15, 11, 6), 2, market),
     "farm": (-24, -9, 6, (18, 12, 6), 3, farm),
 }
-FOLK = [{"pic": "penitent", "pace": .7}, {"pic": "pilgrim", "pace": .9}, {"pic": "zealot", "pace": 1.1}, {"pic": "penitent", "pace": .75}, {"pic": "dog", "pace": 1.8, "night": False}]
+FOLK = [{"pic": "penitent", "pace": 0.7}, {"pic": "pilgrim", "pace": 0.9}, {"pic": "penitent", "pace": 0.75}, {"pic": "dog", "pace": 1.8, "night": False}]
 SCENES = [  # what one sees them do (owner note 119)
     {"do": "act", "pic": "kneeler", "at": (IDOL[0] + cos(rad(a)) * r, IDOL[1] + sin(rad(a)) * r * .85), "flip": a > 270, "back": 1}
     for r, angles in ((3.4, (205, 235, 305, 335)), (4.9, (200, 222, 246, 294, 318, 340))) for a in angles

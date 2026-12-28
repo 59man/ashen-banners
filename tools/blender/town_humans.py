@@ -399,13 +399,12 @@ BUILDINGS = {
     "range": (-23, -8.5, 5, (16, 10, 5), 1, range_),
     "farm": (24.5, -10, -3, (21, 12, 7), 3, farm),
 }
-FOLK = [{"pic": "townsman", "pace": 1.2}, {"pic": "townswoman", "pace": 1.1, "night": False}, {"pic": "guard", "pace": 1.0}, {"pic": "dog", "pace": 2.0},
-        {"pic": "sheep", "pace": .7, "night": False}]
+FOLK = [{"pic": "townsman", "pace": 1.2}, {"pic": "townswoman", "pace": 1.1, "night": False}, {"pic": "dog", "pace": 2.0}, {"pic": "sheep", "pace": 0.7, "night": False}]
 SCENES = [  # what one sees them do (owner note 119)
     {"do": "act", "pic": "lighter", "at": (-9.2, 1.0), "flip": True, "hours": [17.6, 19.2]},  # the lamps are lit at dusk
     {"do": "act", "pic": "lighter", "at": (13.2, .4), "hours": [17.6, 19.2]},
     {"do": "act", "pic": "lighter", "at": (13.0, 30.8), "hours": [17.6, 19.2]},
     {"do": "act", "pic": "lighter", "at": (5.4, 33.6), "flip": True, "hours": [17.6, 19.2]},
-    {"do": "route", "pic": "lampbearer", "pace": .9, "n": 12, "gap": 1.7, "hours": [18.6, 23.6],  # and carried round the town
+    {"do": "route", "pic": "lamp_sister", "pace": .9, "n": 12, "gap": 1.7, "hours": [18.6, 23.6],  # and carried round the town
      "at": [(29, 41), (18, 37.5), (10.5, 33), (9.3, 20), (8, 8), (2, 4.5), (-16, 3), (-32, 6), (-41, 16), (-54, 22.5), (-72, 22)]},
 ]

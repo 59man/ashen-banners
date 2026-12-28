@@ -61,7 +61,8 @@ and `docs/design.md` (the approved design) when a task needs the why.
   `blender -b -P tools/blender/town.py -- humans|dead|cult|beasts [--only keep_3,market_work] [--percent 40] [--samples 48]`
   writes `assets/ui/town/<kind>/*.webp` and `places.json`; `--view 3 --hour day|night --out <file>` draws one whole picture of the town at that level instead;
   `--check` lists what makes no sense as a place, `--look barracks,market --out <prefix>` shows buildings enlarged from four sides. The
-  walkers: `blender -b -P tools/blender/folk.py`. Then `--import`. Look at it in the game's own light:
+  walkers: troops and townspeople from the game's own models, `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tools/make_folk.gd [-- --only=a,b]` (a new or changed troop needs it; new `.import` files get
+  `mipmaps/generate=true`; the townspeople's models: `blender -b -P tools/blender/townsfolk.py`); animals and craftsmen: `blender -b -P tools/blender/folk.py`. Then `--import`. Look at it in the game's own light:
   `xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --resolution 1920x1080 -s tests/render_city_shot.gd -- --out=build/shots/t.png --size=city --built [--kind=dead] [--hour=21] [--weather=rain] [--winter] [--work=market] [--open=keep|list]`
 - Unit pictures for the cards (`assets/ui/portraits/<key>.png`, 256 px, from the models): `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tools/make_portraits.gd [-- --only=a,b]`, then `godot --headless --path . --import`.
 - Unit models: `tools/build_units.sh key1,key2` after a change in `tools/blender/units.py` (15 s): the plain `<key>.glb`, the single-surface
