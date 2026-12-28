@@ -172,7 +172,7 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - 182. The rewrite in Rust: not in this round, a later session.
 - [ ] 183. Test the computer on every difficulty, campaign and battle, with numbers. Straight after 181 (he calls it a pretty big problem).
 - [ ] 184. Riders of the Coiled Throne with a serpent body instead of legs. After 178, with the Blender work of 179.
-- [ ] 185. More different death sounds, quieter. After 183.
-- [ ] 186. Heroes hit 40 % harder. After 181, before 183 measures the computer.
-- [ ] 187. The Navigator becomes a sharpshooter with a musket. With 186.
-- [ ] 188. Musketeers stand to shoot. Next after 180/181 are merged, with 185 to 187.
+- [x] 185 (built 2026-12-27). More different death sounds, quieter. After 183.
+- [x] 186 (built 2026-12-27). Heroes hit 40 % harder. After 181, before 183 measures the computer.
+- [x] 187 (built 2026-12-27). The Navigator becomes a sharpshooter with a musket. With 186.
+- [x] 188 (built 2026-12-27). Musketeers stand to shoot. Next after 180/181 are merged, with 185 to 187.
