@@ -19,16 +19,30 @@ func test_new_knobs_keep_normal() -> void:
 	for level in ["easy", "normal"]:
 		var l := CampaignData.ai_level(level)
 		T.eq(l.weak_bias, 0.0, level + ": no weak bias")
-		T.eq(l.flank_engaged, GameData.AI_FLANK_ENGAGED, level + ": today's flank share")
+		T.eq(l.wedge, false, level + ": no wedge")
 		T.eq(l.clump, false, level + ": no clump targeting")
-		T.eq(l.ability_bands, 0, level + ": the hero never fires its abilities by itself")
-		T.eq(l.patient, false, level + ": attacks at even odds as before")
+		T.eq(l.ability_bands, 0 if level == "easy" else 2, level + ": when the hero calls his army by himself")
 	var h := CampaignData.ai_level("hard")
 	T.ok(
-		h.weak_bias > 0.0 and h.flank_engaged < GameData.AI_FLANK_ENGAGED
-		and h.clump and h.ability_bands > 0 and h.patient,
+		h.weak_bias > 0.0 and h.wedge
+		and h.clump and h.ability_bands == 1,
 		"Hard turns them on",
 	)
+
+
+## Hard's riders ride in a wedge, Normal's do not (note 183: the one trick of many that wins battles).
+func test_hard_riders_form_a_wedge() -> void:
+	var setup := Presets.make("mirror", 1)
+	for i in 2:
+		setup.sides[i].controller = "ai"
+		setup.sides[i].ai_level = CampaignData.ai_level(["hard", "normal"][i])
+	var sim := BattleSim.new(setup)
+	for k in 60:
+		sim.step()
+	for i in 2:
+		var riders := sim.place_ids(i, "flank").filter(func(id: int) -> bool: return GameData.takes_shape(sim.units[id].key, "wedge"))
+		T.ok(not riders.is_empty(), "side %d has riders" % i)
+		T.ok(riders.all(func(id: int) -> bool: return (sim.units[id].shape == "wedge") == (i == 0)), "only Hard's riders are in a wedge (side %d)" % i)
 
 
 ## Hard (weak_bias) prefers the weakest seen town: the weak-to-strong score ratio of one town is higher than at Normal.
@@ -55,6 +69,23 @@ func test_hard_prefers_the_weak_town() -> void:
 		ratio.hard > ratio.normal,
 		"Hard favours the weak town more (%.2f vs %.2f)" % [ratio.hard, ratio.normal],
 	)
+
+
+## Owner note 183: the harder, the rather a person's town.
+func test_the_harder_the_rather_a_persons_town() -> void:
+	var score := { }
+	for level in ["easy", "normal", "hard"]:
+		for person in [false, true]:
+			var c := Campaign.create(1)
+			c.state.difficulty = level
+			c.state.cities[1].garrison_regiments = c.state.new_regiments({ swarm = 120 })
+			c.state.cities[1].owner = 0
+			c.state.factions[0].controller = "human" if person else "ai"
+			_reveal_all(c, 1)
+			score[[level, person]] = CampaignAI._city_target(c, 1, c.state.cities[2].cell, { swarm = 300, shooter = 30, charger = 20 }, "", 1)
+	T.near(score[["easy", true]], score[["easy", false]], 0.0001, "easy: no difference")
+	T.ok(score[["normal", true]] > score[["normal", false]], "normal: rather the person's")
+	T.ok(score[["hard", true]] / score[["hard", false]] > score[["normal", true]] / score[["normal", false]], "hard: more so")
 
 
 func _reveal_all(c: Campaign, faction: int) -> void:

@@ -12,7 +12,7 @@ const LINE: Array[String] = ["front", "back"] # the places a melee band aims for
 
 
 ## The difficulty knobs `side` decides at (CampaignData.AI_LEVELS, phase 8 Part 1 Task 3): the setup side's `ai_level`, or
-## normal when it carries none (a hand-made battle, a preset). `flank`, `reserve` and `focus` are the yellow ones read here.
+## normal when it carries none (a hand-made battle, a preset). `flank`, `wedge` and `reserve` are the yellow ones read here.
 static func knobs(sim: BattleSim, side: int) -> Dictionary:
 	var level: Dictionary = sim.sides[side].ai_level
 	return level if not level.is_empty() else CampaignData.ai_level("normal")
@@ -593,6 +593,10 @@ static func _field(sim: BattleSim, side: int) -> void:
 		plan.stance = stance
 		plan.since = sim.time
 	plan.hero_at = Vector2.INF
+	if bool(knobs(sim, side).get("wedge", false)) and not plan.get("wedged", false):
+		plan.wedged = true # once: a change of shape halts a band
+		var riders := sim.place_ids(side, "flank").filter(func(id: int) -> bool: return GameData.takes_shape(sim.units[id].key, "wedge"))
+		sim.set_shape(side, riders, "wedge")
 	if stance == "charge":
 		_charge_all(sim, side)
 		_carts(sim, side, plan)
@@ -822,7 +826,6 @@ static func _aim(sim: BattleSim, side: int, ids: Array[int], places: Array) -> v
 			taken[bands[b].target] = taken.get(bands[b].target, 0) + 1
 		else:
 			free.append(b)
-	var focus := bool(knobs(sim, side).get("focus", false))
 	for b in free:
 		var c: Vector2 = mine[b][0] / mine[b][1]
 		var best := -1
@@ -831,8 +834,6 @@ static func _aim(sim: BattleSim, side: int, ids: Array[int], places: Array) -> v
 			if preferred and not foes[k][2]:
 				continue
 			var n: int = taken.get(k, 0)
-			if focus: # hard: two on one, then the next; the whole army on one foe band let all the others walk round it (note 183)
-				n = 0 if n == 1 else n
 			var d: float = c.distance_to(foes[k][0] / foes[k][1]) * (1.0 + GameData.AI_TARGET_SHARE * n)
 			if d < best_d:
 				best = k
@@ -922,18 +923,7 @@ static func _stance(
 		return "engage"
 	if strength < GameData.AI_HILL_ODDS: # weak: waits for the foe on good ground unless it would only be shot at
 		return "advance" if outshot else "hold"
-	if knobs(sim, side).get("patient", false) and not outranged: # hard, at even odds: it lets the foe come and shoots, then meets its charge with its own
-		return "advance" if _closing(sim, side) else "hold"
 	return "advance" if sim.holder != side or outranged else "hold" # strong: the holder waits, the attacker comes
-
-
-## True when the foe's line is as near to the foot of `side` as a line that advances begins its charge (_field).
-static func _closing(sim: BattleSim, side: int) -> bool:
-	var inf := sim.place_ids(side, "front")
-	if inf.is_empty():
-		return false
-	var c := _centre(sim, inf)
-	return _nearest_line(sim, side, c).pos.distance_to(c) <= GameData.AI_CHARGE_RANGE + _depth(inf.size(), "line")
 
 
 ## True when every foe of `side` is broken: nobody fighting, or a routed share of AI_BROKEN or more.
@@ -1131,8 +1121,7 @@ static func _flank(
 			if t != null and not t.dead:
 				var gap: float = sim.units[id].pos.distance_to(t.pos) - sim.units[id].radius - t.radius
 				touching += 1 if gap <= GameData.AI_ENGAGED_GAP else 0
-		var share := float(knobs(sim, side).get("flank_engaged", GameData.AI_FLANK_ENGAGED))
-		plan.flank = touching >= share * inf.size() or _foe_near(sim, side, cav)
+		plan.flank = touching >= GameData.AI_FLANK_ENGAGED * inf.size() or _foe_near(sim, side, cav)
 		if hunts and plan.stance == "engage": # with the line, not after it: riders who waited for the contact came 10 s late (note 183)
 			plan.flank = true
 	if plan.flank: # into the foe's line (its end band, from the wing: a flank), or the foe riders that came at them

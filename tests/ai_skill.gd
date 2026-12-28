@@ -8,6 +8,8 @@ extends SceneTree
 const HC := preload("res://tests/hero_check.gd")
 const LIMIT := 600.0
 
+var mixed := false # --mixed: a regiment of each troop the faction hires
+var first := 1 # --first=4: the seed to begin with, so that one measurement can be split over several processes
 var scale := 1 # --men=3: that many times the army, so there are several regiments of a kind
 
 
@@ -17,7 +19,9 @@ func _initialize() -> void:
 		a[s.get_slice("=", 0).trim_prefix("--")] = s.substr(s.find("=") + 1)
 	var factions: Array = Array(a.get("factions", ",".join(HC.ARMY.keys())).split(","))
 	var seeds := int(a.get("seeds", "2"))
+	mixed = a.has("--mixed") or a.has("mixed")
 	scale = int(a.get("men", "1"))
+	first = int(a.get("first", "1"))
 	for f: String in factions:
 		if a.has("field"):
 			_field(f, a.field.split(","), seeds)
@@ -28,6 +32,12 @@ func _initialize() -> void:
 
 func _army(faction: String, level: String) -> Dictionary:
 	var units: Dictionary = HC.ARMY[faction].duplicate()
+	if mixed:
+		units = { }
+		for tier in GameData.FACTIONS[faction].recruits:
+			for k in tier:
+				if GameData.place_of(GameData.UNITS[k].cls) in ["front", "back", "flank"]:
+					units[k] = mini(Regiments.size_of(k), 60)
 	for k in units:
 		units[k] *= scale
 	return {
@@ -60,7 +70,7 @@ func _field(f: String, pair: PackedStringArray, seeds: int) -> void:
 	var left := [0, 0]
 	var secs := 0.0
 	var n := 0
-	for s in range(1, seeds + 1):
+	for s in range(first, first + seeds):
 		for swap in 2:
 			var st := BattleSetup.new()
 			st.seed = s
@@ -87,7 +97,7 @@ func _siege(f: String, attack: bool, level: String, seeds: int) -> void:
 	var own := 0
 	var other := 0
 	var secs := 0.0
-	for s in range(1, seeds + 1):
+	for s in range(first, first + seeds):
 		var sides: Array[Dictionary] = [_army(f, level if attack else "normal"), _army(foe if attack else f, "normal" if attack else level)]
 		if not attack:
 			sides[0] = _army(foe, "normal")
