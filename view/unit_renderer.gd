@@ -110,6 +110,7 @@ class Slot extends RefCounted:
 	var once_t := 0.0
 	var id := -1
 	var foe := -1 # whom its last blow went at
+	var near := "strike" # the blow of a man who has something else for afar
 	var side_arm := false # a shooter with a second weapon (GameData side_arm)
 	var close := -1.0 # the _clock until which it fights hand to hand
 	var armed := false # the side arm is drawn
@@ -400,7 +401,7 @@ func _play_once(s: Slot, clip: String) -> void:
 func _blow_of(a: Slot, ranged: bool) -> String:
 	var base := a.attack if (
 		ranged or a.attack in ["strike", "thrust", "chop", "cleave", "lash", "ram", "fire"]
-	) else "strike"
+	) else a.near
 	if not a.stance.is_empty() and not ranged:
 		return a.stance[1]
 	var c := GameData.clip_for(a.rig, base)
@@ -816,7 +817,8 @@ func _new_slot(u: SimUnit) -> Slot:
 	s.walks = GameData.GAITS.has(s.rig)
 	s.creeps = GameData.CREEP.has(s.bones)
 	s.pace = UnitBones.pace(s.bones, meshes[0])
-	s.attack = GameData.attack_clip_of(u.key) if rec.is_empty() else HeroLook.clip(rec)
+	s.near = "strike" if rec.is_empty() else HeroLook.clip(rec)
+	s.attack = GameData.attack_clip_of(u.key) if rec.is_empty() or s.side_arm else s.near
 	var shot := GameData.clip_for(s.rig, s.attack)
 	s.aim = GameData.ANIM[shot].get("aim", "") if u.ranged and shot != "" else ""
 	s.shield = GameData.UNITS[u.key].get("shield", false) if rec.is_empty() else HeroLook.guarded(rec)

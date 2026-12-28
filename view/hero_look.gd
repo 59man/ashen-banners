@@ -30,10 +30,17 @@ static func has(type: String) -> bool:
 ## The man's ANIM clip of his blow: the worn weapon's, else his type's own.
 static func clip(rec: Dictionary) -> String:
 	var item: String = rec.gear.get("weapon", "")
-	return GameData.ITEMS[item].clip if item != "" else GameData.attack_clip_of(rec.type)
+	if item != "":
+		return GameData.ITEMS[item].clip
+	return "strike" if shoots(rec) else GameData.attack_clip_of(rec.type)
 
 
-## The pieces he is made of. A shield goes on the arm when the weapon leaves that hand free, else on his back.
+## Does he shoot, and draws the weapon of `clip` only when a foe is near?
+static func shoots(rec: Dictionary) -> bool:
+	return GameData.UNITS[rec.type].get("side_arm", false)
+
+
+## The pieces he is made of. A shield goes on the arm when that hand is free, else on his back.
 static func pieces(rec: Dictionary) -> Array[String]:
 	var worn := { }
 	for slot in Heroes.SLOTS:
@@ -43,7 +50,11 @@ static func pieces(rec: Dictionary) -> Array[String]:
 	while rank < RANKS.size() and rec.level >= RANKS[rank]:
 		rank += 1
 	var out: Array[String] = ["head", "armour_" + worn.armour, "arms_%s_%s" % [grip, worn.armour], "weapon_" + worn.weapon, "helmet_" + worn.helmet]
-	out.append(("shield_" if grip == "one" else "shieldback_") + worn.shield)
+	if shoots(rec):
+		out.append("arms_bow_" + worn.armour)
+	var keep := "keep_" + grip if worn.weapon != "own" else "" # the lamp stays with him when he takes up a weapon
+	out.append(keep)
+	out.append(("shield_" if grip == "one" and not shoots(rec) and not _meshes(rec.type).has(keep) else "shieldback_") + worn.shield)
 	out.append("banner_" + worn.banner)
 	out.append("trinket_" + worn.trinket)
 	out.append("rank_%d" % rank)
@@ -90,7 +101,7 @@ static func stance(rec: Dictionary) -> String:
 ## The clips he moves by: everybody's, with his stance in the place of `idle`.
 static func clips(rec: Dictionary) -> Texture2D:
 	var name := stance(rec) if GameData.rig_of(rec.type) == "man" else ""
-	var arm: String = GameData.ANIM[clip(rec)].get("arm", "") if name != "" else ""
+	var arm: String = "bow" if shoots(rec) else GameData.ANIM[clip(rec)].get("arm", "") if name != "" else ""
 	var key := name + "/" + arm
 	if not _clips.has(key):
 		var over := { }
@@ -134,7 +145,8 @@ static func figure(rec: Dictionary, colour: Color) -> MultiMeshInstance3D:
 
 ## Stands figure `f` at second `t` of clip `name` ("idle", "blow" or an ANIM key of the man).
 static func pose(f: MultiMeshInstance3D, rec: Dictionary, name: String, t: float) -> void:
-	f.multimesh.set_instance_custom_data(0, Color(0, 2, GameData.ANIM[_clip_name(rec, name)].id, t))
+	var id: int = GameData.ANIM[_clip_name(rec, name)].id
+	f.multimesh.set_instance_custom_data(0, Color(0, 2, -id if name == "blow" and shoots(rec) else id, t)) # below 0: the side arm is drawn
 
 
 ## The seconds clip `name` of him takes (as in `pose`).

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev pictures of the heroes in pieces (view/hero_look.gd), not a test:
-## xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_hero_look.gd -- --out=build/shots/look.png [--type=hero] [--show=items|ranks|marks|stances] [--clip=guard|blow] [--at=0.3] [--px=480 (a figure's width)]
+## xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_hero_look.gd -- --out=build/shots/look.png [--type=hero] [--show=items|ranks|marks|stances|blows] [--clip=guard|blow] [--at=0.3] [--px=480 (a figure's width)]
 ## A row for each view (front, side, back), a figure for each record.
 
 var recs: Array[Dictionary] = []
@@ -47,6 +47,9 @@ func _run() -> void:
 			for w in ["rusted_falchion", "warden_glaive", "oathbreaker_axe"]:
 				for t: Array in [[{ hero_dmg = 0.1 }, 0], [{ army_morale = 0.1 }, 0], [{ }, 2]]:
 					_rec(opt.type, { weapon = w }, 4, [t[0]], t[1])
+		"blows":
+			for w in ["", "rusted_falchion", "warden_glaive", "oathbreaker_axe"]:
+				_rec(opt.type, { weapon = w } if w != "" else { }, 7)
 	var vp := SubViewport.new()
 	vp.size = Vector2i(int(opt.px) * recs.size(), int(opt.px) * 25 / 8)
 	vp.msaa_3d = Viewport.MSAA_4X

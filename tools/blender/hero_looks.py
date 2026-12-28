@@ -4,7 +4,8 @@ blender -b -P tools/blender/hero_looks.py -- [--only hero,marshal]
     assets/models/<faction>/<key>_look.glb   one mesh for each piece, named <slot>_<item>; view/hero_look.gd puts them together
 
 Pieces: head; armour_<a> (legs, trunk, shoulders), arms_<grip>_<a>; weapon_, helmet_, shield_, shieldback_, banner_, trinket_<item>, `own` in place of
-an item for what he starts with; rank_1 to rank_4; mark_<effect kind of Heroes.EFFECT_KEYS>, mark_wounded. Built with the kit of units.py.
+an item for what he starts with; keep_<grip> (what he goes on carrying beside an item's weapon of that grip: the lamp); rank_1 to rank_4; mark_<effect kind of Heroes.EFFECT_KEYS>, mark_wounded. A shooter (`bow`) has arms_bow_<a> too, and
+his weapon hangs on him until a foe is near (Model.gear). Built with the kit of units.py.
 """
 import argparse
 import math
@@ -98,7 +99,18 @@ def arms(m, grip, sleeves):
 
 @contextmanager
 def fist(m, grip):
-    """Builds a weapon in the fist of `grip`, without the arms: gives (fist, along the weapon, towards its edge)."""
+    """Builds a weapon in the fist of `grip`, without the arms: gives (fist, along the weapon, towards its edge). `m.worn`: where he wears it instead."""
+    if getattr(m, "worn", False):
+        if grip == "one":  # in a loop at his left hip
+            d = V((.05, .42, -.90)).normalized()
+            m.box((WAIST[0] / 2 + .012, -.05, .97), (.055, .075, .10), "leather")
+            yield V((WAIST[0] / 2 + .045, -.05, .97)) - d * .15, d, d.cross(V((1, 0, 0))).normalized()
+        else:  # across his back, outside the quivers
+            d = V((.50, 0, .87)).normalized()
+            for z in (1.02, 1.30):
+                m.box((.58 * (z - 1.15), .30, z), (.07, .13, .06), "leather")
+            yield V((0, .335, 1.15)) - d * .25, d, V((d.z, 0, -d.x))
+        return
     if grip == "one":
         g, d = V((-.27, -.32, 1.20)), V((0, -.5, .87)).normalized()
         with m.part(ARM_R, (-.25, 0, 1.40)):
@@ -256,8 +268,9 @@ def on_arm(m, build):
         m.box((.27, -.355, 1.10), (.15, .06, .05), "leather", rot=(0, 0, -.30))  # the straps his forearm goes through
 
 
-def on_back(m, build):
-    build(m, X((0, .47, 1.18), (-.27, 0, pi)))  # it leans on the cloak as that falls
+def on_back(m, build, at=(.47, 1.18, -.27)):
+    y, z, lean = at
+    build(m, X((0, y, z), (lean, 0, pi)))  # it leans on the cloak as that falls
     for sx in (L, R):
         m.limb((sx * .10, .42, 1.38), (sx * .17, .10, 1.51), .016, .016, "leather", n=4)
 
@@ -314,7 +327,7 @@ def pennon(m):
     m.limb((0, .27, 2.36), (0, .27, 2.52), .035, 0, "steel", n=4)
 
 
-BANNERS = {"own": pennon, "torn_standard": torn_standard, "blood_banner": blood_banner, "ashen_banner": ashen_banner}
+BANNERS = {"torn_standard": torn_standard, "blood_banner": blood_banner, "ashen_banner": ashen_banner}
 
 
 # ---------------------------------------------------------------- trinkets: on the chest, in front of every armour
@@ -355,6 +368,8 @@ TRINKETS = {"bone_charm": bone_charm, "lodestone": lodestone, "raven_eye": raven
 def cloak(m, zb, wide, mats, back=0.0, torn=1.0):
     """A cloak open in front, from the shoulders down to zb; mats: (hem, cloth)."""
     zs = [(1.585, .17, .12, .02), (1.53, .29, .20, .05), (1.30, .33, .25, .08), (.95, .36, .29, .12 + back), (.60, .40, .33, .15 + back), (.30, .44, .37, .18 + back), (.10, .46, .39, .20 + back)]
+    if getattr(m, "slim", False):  # it lies close under the quivers
+        zs[:5] = [(1.585, .16, .10, .0), (1.53, .27, .13, .01), (1.30, .30, .13, .01), (.95, .35, .175, .035), (.60, .40, .28, .12)]
     zs = [q for q in zs if q[0] > zb + .12] + [(zb, *[a for a in min(zs, key=lambda q: abs(q[0] - zb))[1:]])]
     jit = (.06, .0, .10, .03, .13, .02, .08, .05, .11, .02, .06, .0)
     rings = []
@@ -377,6 +392,8 @@ def k_turn(p):
 def fur_collar(m, mat_, r=.075):
     pts = [V(((.25 + .03 * (k % 2)) * cos(rad(a)), .03 + (.17 + .03 * (k % 2)) * sin(rad(a)), 1.55 - .03 * (k % 2))) for k, a in enumerate(range(-40, 221, 20))]
     for a in pts:
+        if getattr(m, "slim", False) and a.y > .10:
+            continue  # the quivers are there
         m.blob(a, (r * 1.1, r * 1.1, r * .8), mat_, n=5, rot=(0, .3, k_turn(a)))
 
 
@@ -588,28 +605,236 @@ def captain_helm(m, z):
     m.plate([(-.17, 0), (.17, 0), (.19, .20), (.08, .26), (-.04, .19), (-.12, .29), (-.19, .14)], .035, "team", X((0, 0, z + .15)) @ RZ)
 
 
-LOOKS = {  # scale, the height of the head, its own armour, sleeves, weapon with its grip, helmet, shield (None: none)
-    "hero": dict(scale=1.12, z=1.65, armour=captain_armour, sleeves=("steel", "cloth_dark", "steel"), grip="great", weapon=captain_sword, helmet=captain_helm, shield=None),
+def pauldrons(m, x, size):
+    for sx in (L, R):
+        m.blob((sx * x, 0, 1.47), size, "steel", n=6)
+
+
+def marshal_armour(m):
+    legs(m, trousers=("cloth_dark", "cloth_dark"), shin=("steel", "steel"), boots=("steel", "steel"), stance=.18, fy=(-.13, .12), r=.082)
+    torso(m, ["steel", "steel", "steel"], bulk=1.18, d=.135)
+    tabard(m, "team", zt=1.47, zb=.55, w=.17)
+    pauldrons(m, .34, (.17, .15, .10))
+    collar(m, "steel", .18)
+
+
+def marshal_sword(m):
+    with fist(m, "one") as (g, d, e):
+        sword(m, g, d, blade=.85)
+
+
+def marshal_helm(m, z):
+    kettle(m, z + .05, .84)  # its brim ends before the banner's pole
+    m.plate([(-.04, 0), (.04, 0), (.07, .30), (-.03, .40), (-.08, .26)], .03, "team", X((0, -.01, z + .20)) @ RZ)
+
+
+def heater(m, M):
+    w, h = .24, .36
+    pts = [(-w, h), (w, h), (w, h * .15), (w * .55, -h * .55), (0, -h), (-w * .55, -h * .55), (-w, h * .15)]
+    m.plate([(u * 1.06, v * 1.05) for u, v in pts], .034, "steel", M)
+    m.plate(pts, .055, ("team", "wood", "wood"), M)
+    m.blob(M @ V((0, -.045, h * .15)), .06, "steel", n=6, flat=.45)
+    for u, v in ((-.82, .82), (.82, .82), (-.82, .2), (.82, .2), (0, -.82)):
+        m.blob(M @ V((w * u, -.030, h * v)), .018, "steel", n=4)
+
+
+def castellan_armour(m):
+    legs(m, trousers=("mail", "mail"), shin=("steel", "steel"), boots=("steel", "steel"), stance=.19, fy=(-.13, .12), r=.084)
+    torso(m, ["mail", "steel", "steel"], bulk=1.24, d=.14)
+    tabard(m, "team", zt=1.47, zb=.50, w=.18)
+    pauldrons(m, .36, (.18, .16, .11))
+    collar(m, "steel", .19)
+
+
+def war_hammer(m):
+    with fist(m, "one") as (g, d, e):
+        m.limb(g - d * .22, g + d * .66, .022, .022, "wood", n=6)
+        m.limb(g - d * .08, g + d * .08, .028, .028, "leather", n=6)
+        c = g + d * .60
+        m.limb(c - e * .02, c + e * .15, .058, .066, "steel", n=6)
+        m.limb(c - e * .02, c - e * .20, .045, 0, "steel", n=4)
+        m.limb(c - d * .07, c + d * .06, .036, .036, "rust", n=6)
+        m.limb(c + d * .06, c + d * .20, .026, 0, "steel", n=4)
+
+
+def castellan_helm(m, z):
+    m.lathe([(.125, -.13), (.142, .0), (.140, .13), (.10, .17), (0, .18)], 8, "steel", X((0, -.01, z)))
+    m.box((0, -.145, z + .03), (.17, .02, .025), "cloth_dark")  # its slit
+    m.box((0, -.147, z - .04), (.022, .02, .12), "rust")
+    m.lathe([(.125, 0), (.152, .02), (.152, .07), (.125, .08)], 8, "rust", X((0, -.01, z + .15)))
+    for k in range(8):  # the battlements of the crown
+        a = k * pi / 4 + pi / 8
+        m.box((.137 * cos(a), -.01 + .137 * sin(a), z + .255), (.055, .03, .06), "rust", rot=(0, 0, a + pi / 2))
+
+
+def gate_shield(m, M):
+    e = M.to_euler()
+    m.box(M @ V((0, 0, 0)), (.44, .05, .98), "wood", rot=e)
+    m.box(M @ V((0, -.022, .02)), (.32, .025, .80), "team", rot=e)
+    for z in (-.38, .38):
+        m.box(M @ V((0, -.026, z)), (.46, .03, .05), "steel", rot=e)
+    m.blob(M @ V((0, -.045, 0)), (.07, .04, .07), "steel", n=6)
+
+
+def keys(m):  # the ring of keys at his belt
+    c = V((.012, -.215, .86))
+    m.limb(c + V((0, .02, .05)), (.012, -.15, .97), .008, .008, "leather", n=4)
+    for k in range(6):
+        a, b = k * pi / 3, (k + 1) * pi / 3
+        m.limb(c + V((.05 * cos(a), 0, .05 * sin(a))), c + V((.05 * cos(b), 0, .05 * sin(b))), .009, .009, "steel", n=3)
+    for k in (-1, 0, 1):
+        m.limb(c + V((k * .025, 0, -.042)), c + V((k * .042, -.01, -.17)), .010, .010, "steel", n=3)
+        m.box(c + V((k * .042 + .014, -.01, -.16)), (.035, .012, .03), "steel")
+
+
+def ranger_leathers(m):
+    legs(m, trousers=("leather", "leather"), boots=("leather", "mud"), stance=.17, fy=(-.13, .12))
+    torso(m, ["leather", "padded", "leather"], bulk=1.06)
+    m.limb((0, -.015, 1.43), (0, -.02, 1.53), .125, .095, "cloth_dark", n=8)  # a scarf wound close round the neck
+
+
+def ranger_blade(m):
+    if getattr(m, "worn", False):
+        m.box((WAIST[0] / 2 + .012, -.05, .97), (.055, .075, .10), "leather")
+        return short_sword(blade=.75)(m, V((WAIST[0] / 2 + .03, -.05, .97)), False)
+    with fist(m, "one") as (g, d, e):
+        sword(m, g, d, blade=.75)
+
+
+def quivers(m):
+    quiver(m, (.12, .20, 1.10), (.10, .22, 1.52), arrows=3)
+    quiver(m, (-.12, .20, 1.10), (-.10, .22, 1.50), arrows=3, mat_="rust")
+
+
+def robe(m):
+    n = 8
+    jit = (0, .08, .03, .12, .05, .10, .0, .07)
+    bot = [p + V((0, 0, jit[i])) for i, p in enumerate(ring(0, .02, .0, .34, .29, n))]
+    m.loft([bot, ring(0, .02, .16, .29, .24, n), ring(0, 0, .95, .20, .14, n), ring(0, 0, 1.30, .22, .14, n), ring(0, -.01, 1.47, .11, .10, n)], ["mud", "cloth", "cloth", "cloth"])
+    m.box((0, -.180, .74), (.17, .02, .66), "team", rot=(.08, 0, 0))  # the stole down the front
+    skirt(m, "cloth_dark", 1.49, 1.10, .23, .15, n=8, flare=1.28, mud=None, jit=(0, .09, .02, .12, .04, .1, .0, .07))  # mantle
+    m.lathe([(.23, -.05), (.19, .02), (.12, .07)], 8, "steel", X((0, -.01, 1.47)))  # gorget over the mantle
+
+
+def candle_hood(m, z):
+    hood(m, "cloth_dark", z + .02)
+    m.lathe([(.132, -.015), (.140, .0), (.132, .015)], 10, "brass", X((0, -.01, z + .09)))  # the circlet that carries the candles
+    for k in range(6):
+        a = k * pi / 3 + pi / 6
+        c = V((.128 * cos(a), -.01 + .128 * sin(a), z + .09))
+        m.limb(c, c + V((0, 0, .11)), .018, .016, "bone", n=5)
+        m.limb(c + V((0, 0, .105)), c + V((0, 0, .165)), .014, 0, "lamp", n=4)
+
+
+def great_lamp(m, b, d):
+    """The great lamp on the end b of a staff that points along d."""
+    lantern(m, b + d * .19 + V((0, 0, .33)), 1.65)
+    m.limb(b, b + V((0, 0, .19)), .05, .045, "bone", n=6)  # the thick candle its light stands on
+    m.lathe([(.03, -.10), (.055, -.02), (.10, .0), (.10, .02)], 6, "steel", X(b))
+
+
+def lamp_staff(m, side, hand, out=0.0):
+    d = V((side * out, -.05, 1)).normalized()
+    g = V(hand)
+    with m.part(ARM_R if side == R else ARM_L, (side * .25, 0, 1.40)):
+        m.limb(g - d * (1.02 if side == R else .62), g + d * 1.02, .026, .024, "wood", n=6)  # in the left hand shorter: it swings back in a blow
+        great_lamp(m, g + d * 1.02, V((0, 0, 1)))
+        y = g + d * .84
+        m.limb(y - V((.25, 0, 0)), y + V((.25, 0, 0)), .016, .016, "steel", n=5)  # the yoke with the two small ones
+        for sx in (L, R):
+            m.limb(y + V((sx * .15, 0, 0)), g + d * .98, .010, .010, "steel", n=3)
+            lantern(m, y + V((sx * .24, 0, 0)), .85)
+
+
+def lamp_on_back(m):  # it lights the way over his left shoulder while his hands are full
+    a, b = V((.10, .25, .98)), V((.62, .20, 1.96))
+    m.limb(a, b, .026, .024, "wood", n=6)
+    m.box(a.lerp(b, .14), (.09, .10, .06), "leather")
+    m.box(a.lerp(b, .42), (.09, .10, .06), "leather")
+    great_lamp(m, b, V((0, 0, 1)))
+
+
+def prayer_book(m):
+    m.limb((.15, -.14, .98), (.17, -.205, .80), .012, .012, "leather", n=3)
+    m.box((.17, -.225, .73), (.13, .05, .17), "leather")
+    m.box((.17, -.252, .73), (.03, .012, .15), "brass")
+
+
+def bound_arm(m):  # a robe hides his thigh: the cloth is round his arm
+    sh = V((.25, 0, 1.40))
+    el, _ = ik(sh, V((.24, -.34, 1.12)), .30, .28, (.3, .4, -1))
+    d = (el - sh).normalized()
+    with m.part(ARM_L, sh):
+        c = sh + d * .13
+        m.limb(c, c + d * .10, .082, .080, "bone", n=8)
+        m.limb(c + d * .032, c + d * .064, .087, .086, "coral_scale_band", n=8)
+        m.limb(c + V((.075, 0, 0)), c + V((.12, .0, -.14)), .020, .010, "bone", n=4)
+
+
+def hung_spurs(m):  # and his heels
+    for k in (0, 1):
+        c = at_belt(14 + 20 * k, .05, .86 - .05 * k)
+        m.limb(c, at_belt(14 + 20 * k, .02, .98), .007, .007, "leather", n=3)
+        m.limb(c, c - V((0, 0, .08)), .013, .010, "brass", n=5)
+        m.limb(c - V((.010, 0, .095)), c - V((-.010, 0, .095)), .036, .036, "brass", n=6)
+
+
+LAMP = dict(one=lambda m: lamp_staff(m, L, (.24, -.34, 1.12), .30), pole=lamp_on_back, great=lamp_on_back)
+LOOKS = {  # scale, the height of the head, its own armour, sleeves, weapon with its grip, helmet; also shield, banner, kit (always on him), keep, marks of
+    # his own in place of the common ones, bow (he shoots, and wears his weapon until a foe is near)
+    "hero": dict(scale=1.12, z=1.65, armour=captain_armour, sleeves=("steel", "cloth_dark", "steel"), grip="great", weapon=captain_sword, helmet=captain_helm, banner=pennon),
+    "marshal": dict(scale=FOOT * 1.06, z=1.62, armour=marshal_armour, sleeves=("steel", "steel", "steel"), grip="one", weapon=marshal_sword, helmet=marshal_helm, shield=heater),
+    "castellan": dict(scale=FOOT * 1.07, z=1.65, armour=castellan_armour, sleeves=("steel", "steel", "steel"), grip="one", weapon=war_hammer, helmet=castellan_helm,
+                      shield=gate_shield, kit=keys),
+    "ranger": dict(scale=FOOT * 1.02, z=1.61, armour=ranger_leathers, sleeves=("cloth_dark", "leather", "leather"), grip="one", weapon=ranger_blade,
+                   helmet=lambda m, z: hood(m, "cloth_dark", z), kit=quivers, bow=True),
+    "lamp_bearer": dict(scale=FOOT * 1.06, z=1.61, armour=robe, sleeves=("cloth", "steel", "skin"), grip="one", weapon=lambda m: lamp_staff(m, R, (-.27, -.32, 1.20)),
+                        helmet=candle_hood, kit=prayer_book, keep=LAMP, marks=dict(hero_hp=bound_arm, army_speed=hung_spurs)),
 }
+
+
+def in_hand_or_worn(m, fn):
+    """A shooter's weapon: in his fist when a foe is near, else hung on him."""
+    with m.gear("near"):
+        fn(m)
+    m.worn = True
+    with m.gear("far"):
+        fn(m)
+
+
+def near_arms(m, grip, sleeves):
+    with m.gear("near"):
+        arms(m, grip, sleeves)
+
+
+def bow_arms(m, sleeves):
+    with m.gear("far"):
+        archer_arms(m, sleeves, sleeves, h=1.75, bulge=.28, r=.05)
 
 
 def pieces(key):
     """(name, builder) of every piece of hero `key`."""
     h = LOOKS[key]
     z = h["z"]
-    yield "head", lambda m: (head(m, z), belt(m, "leather", w=WAIST[0], d=WAIST[1]))
+    bow = h.get("bow", False)
+    yield "head", lambda m: (head(m, z), belt(m, "leather", w=WAIST[0], d=WAIST[1]), h.get("kit", lambda m: None)(m))
     for a in ARMOURS:
+        sleeves = SLEEVES.get(a, h["sleeves"])
         yield "armour_" + a, BODIES.get(a, h["armour"])
         for grip in dict.fromkeys((h["grip"], *GRIPS.values())):
-            yield "arms_%s_%s" % (grip, a), lambda m, g=grip, s=SLEEVES.get(a, h["sleeves"]): arms(m, g, s)
+            yield "arms_%s_%s" % (grip, a), lambda m, g=grip, s=sleeves: (near_arms if bow else arms)(m, g, s)
+        if bow:
+            yield "arms_bow_" + a, lambda m, s=sleeves: bow_arms(m, s)
     for k, fn in ({"own": h["weapon"]} | WEAPONS).items():
-        yield "weapon_" + k, fn
+        yield "weapon_" + k, (lambda m, f=fn: in_hand_or_worn(m, f)) if bow else fn
+    for k, fn in h.get("keep", {}).items():
+        yield "keep_" + k, fn
     for k, fn in ({"own": h["helmet"]} | HELMETS).items():
         yield "helmet_" + k, lambda m, f=fn: f(m, z)
-    for k, fn in (({"own": h["shield"]} if h["shield"] else {}) | SHIELDS).items():
+    for k, fn in (({"own": h["shield"]} if "shield" in h else {}) | SHIELDS).items():
         yield "shield_" + k, lambda m, f=fn: on_arm(m, f)
-        yield "shieldback_" + k, lambda m, f=fn: on_back(m, f)
-    for slot, table in (("banner", BANNERS), ("trinket", TRINKETS), ("mark", MARKS)):
+        yield "shieldback_" + k, lambda m, f=fn: on_back(m, f, (.42, 1.0, -.10) if bow else (.47, 1.18, -.27))  # below the arrows
+    for slot, table in (("banner", ({"own": h["banner"]} if "banner" in h else {}) | BANNERS), ("trinket", TRINKETS), ("mark", MARKS | h.get("marks", {}))):
         for k, fn in table.items():
             yield "%s_%s" % (slot, k), fn
     for i, fn in enumerate(RANKS):
@@ -629,7 +854,7 @@ def main():
         tris = 0
         for name, fn in pieces(key):
             m = Model(key, name, "player")
-            m.scale = h["scale"]
+            m.scale, m.slim = h["scale"], h.get("bow", False)
             fn(m)
             ob = m.finish(floor=0.0)
             tris += sum(len(p.vertices) - 2 for p in ob.data.polygons)
@@ -637,6 +862,8 @@ def main():
             made.append(single_surface(ob, name))
             bpy.data.objects.remove(ob)
         export_surfaces(made, os.path.join(model_dir(key), key + "_look.glb"))
+        for ob in made:  # or the next hero's head becomes "head.001"
+            bpy.data.meshes.remove(ob.data)
         print("LOOK %s pieces=%d tris=%d" % (key, len(made), tris))
 
 

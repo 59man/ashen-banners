@@ -6,7 +6,8 @@ func _types() -> Array:
 
 
 func test_every_item_rank_and_mark_has_a_piece() -> void:
-	T.ok("hero" in _types(), "the Captain is made of pieces")
+	for type: String in GameData.FACTIONS.humans.heroes:
+		T.ok(type in _types(), type + " is made of pieces")
 	for type: String in _types():
 		var bare := HeroLook.pieces(Heroes.new_record(type, ""))
 		for item: String in GameData.ITEMS:
@@ -50,7 +51,8 @@ func test_whatever_he_wears_he_is_whole() -> void:
 						var kind := p.get_slice("_", 0)
 						n[kind] = n.get(kind, 0) + 1
 					var what := "%s with %s, %s, %s" % [type, weapon, armour, shield]
-					for kind: String in ["head", "armour", "arms", "weapon", "helmet", "rank"]:
+					T.eq(n.get("arms", 0), 2 if HeroLook.shoots(rec) else 1, what + ": his arms, a shooter's twice")
+					for kind: String in ["head", "armour", "weapon", "helmet", "rank"]:
 						T.eq(n.get(kind, 0), 1, "%s: one %s" % [what, kind])
 					T.ok(n.get("shield", 0) + n.get("shieldback", 0) <= 1, what + ": one shield")
 
