@@ -649,10 +649,12 @@ const FX_BURSTS := {
 	gore = { amount = 14, speed = 2.6, size = 0.16, life = 0.7, colour = BLOOD_COLOUR, cap = 24, lift = 0.4, gravity = -6.0, look = "speck" }, # somebody eats there
 	lick = { amount = 7, speed = 1.3, size = 0.55, life = 0.9, colour = Color("#ff9a3c"), cap = 40, lift = 0.9, gravity = 1.4, look = "glow" }, # a man set alight
 	earth = { amount = 22, speed = 9.0, size = 0.17, life = 1.1, colour = Color("#4a3a2a"), cap = 24, lift = 0.3, gravity = -13.0, look = "speck" },
+	grave = { amount = 26, speed = 3.6, size = 0.15, life = 0.9, colour = Color("#4a3a2a"), cap = 24, lift = 0.1, gravity = -7.0, look = "speck" }, # the earth he breaks through
 	smoke = { amount = 12, speed = 2.4, size = 1.9, life = 3.2, colour = Color(0.3, 0.28, 0.26, 0.42), cap = 24, lift = 0.9, gravity = 0.35 },
 }
 const SCORCHES := 40 # burnt spots kept on the ground; then the oldest one is used again
 const SCORCH_WIDE := 3.6 # metres
+const GRAVE_SPOT := 0.5 # of that: the earth a risen man leaves open
 const BLAST_LIGHTS := 6
 signal blasted(at: Vector2) # a grenade burst there: the picture jolts (Battle)
 
@@ -661,8 +663,8 @@ signal blasted(at: Vector2) # a grenade burst there: the picture jolts (Battle)
 var noises: Array[Dictionary] = []
 var _flown := { } # indexes in this frame's events of the hits whose shot flies a missile
 var _blood_frame := 0 # sprays started this frame
-var _fx_pools := { blood = [], charge = [], fire = [], earth = [], smoke = [], lick = [] } # finished bursts waiting for reuse
-var _fx_made := { blood = 0, charge = 0, fire = 0, earth = 0, smoke = 0, lick = 0 } # nodes made per kind (the cap)
+var _fx_pools := { } # finished bursts waiting for reuse, a list for each kind
+var _fx_made := { } # nodes made per kind (the cap)
 var _fx_mesh: SphereMesh
 var _puff_mesh: QuadMesh
 var _dust_idle: Array[CPUParticles3D] = [] # emitters of bands that left
@@ -777,6 +779,11 @@ func _burst(at: Vector2, colour: Color, big: bool) -> void:
 	light.light_color = colour
 	light.light_energy = 7.0
 	create_tween().tween_property(light, "light_energy", 0.0, 0.28)
+	_dark_spot(at, randf_range(0.8, 1.15))
+
+
+## A dark round spot that stays on the ground: burnt by a blast, or the opened earth of a grave.
+func _dark_spot(at: Vector2, k: float) -> void:
 	var spot: MeshInstance3D
 	if _scorches.size() < SCORCHES:
 		if _scorch_mesh == null:
@@ -794,7 +801,7 @@ func _burst(at: Vector2, colour: Color, big: bool) -> void:
 	else:
 		spot = _scorches.pop_front()
 	_scorches.append(spot)
-	spot.transform = Transform3D(land_tilt(at).scaled(Vector3.ONE * randf_range(0.8, 1.15)), Vector3(at.x, y + 0.05, at.y))
+	spot.transform = Transform3D(land_tilt(at).scaled(Vector3.ONE * k), Vector3(at.x, ground_height_at(at) + 0.05, at.y))
 
 
 var _lights: Array[OmniLight3D] = []
@@ -859,12 +866,12 @@ func _charge_blow(u: SimUnit, at: Vector2) -> void:
 ## A pooled one-shot burst of the kind `kind` (FX_BURSTS) at `at`; none when its pool is empty and its cap is reached.
 func _fx_burst(kind: String, at: Vector2) -> void:
 	var spec: Dictionary = FX_BURSTS[kind]
-	var pool: Array = _fx_pools[kind]
+	var pool: Array = _fx_pools.get_or_add(kind, [])
 	var p: CPUParticles3D
 	if not pool.is_empty():
 		p = pool.pop_back()
-	elif _fx_made[kind] < spec.cap:
-		_fx_made[kind] += 1
+	elif _fx_made.get(kind, 0) < spec.cap:
+		_fx_made[kind] = _fx_made.get(kind, 0) + 1
 		p = CPUParticles3D.new()
 		p.one_shot = true
 		p.emitting = false
@@ -1476,6 +1483,8 @@ func _show_power(e: Dictionary) -> void:
 ## from data, GameData.RAISE_COLOUR).
 func _show_raise(e: Dictionary) -> void:
 	_ring_at(e.at, GameData.RAISE_COLOUR, RAISE_RING_RADIUS)
+	_fx_burst("grave", e.at)
+	_dark_spot(e.at, GRAVE_SPOT)
 
 
 ## A rock event (BattleSim._splash, phase 8 Part 3): a one-shot puff of dust where the Rock Thrower's boulder landed. Its

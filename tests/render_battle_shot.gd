@@ -8,7 +8,7 @@ extends SceneTree
 ## --live=S: after the rest, S more seconds with the view drawing a frame every step (missiles fly, dust and blood play; phase 10).
 ## --bodies: with --live=S, the camera goes where most men have fallen (owner note 74).
 ## --troop=<key>: at the end the camera looks at the living man of that type with the most of them round him.
-## --raise: the same for the first raise event (phase 8 Part 2; BattleView._show_raise draws a short green-grey ring there).
+## --raise: the same for the first raise event (phase 8 Part 2; BattleView._show_raise), and a picture of every 0.2 s of the climb: <out>_00.png on.
 ## --ground (field preset): the terrain a campaign field battle on that ground gets (CampaignData.GROUND); use --distance=140 for the widest view.
 ## --all-buildings (a siege preset, after --size and --style): every building that holds a place stands, one on each place.
 ## --river: lays a river (bridge and ford) across any field preset; the view does not draw it until phase 3 Task 6.
@@ -278,12 +278,17 @@ func _initialize() -> void:
 			for e in sim.events:
 				if e.kind == "raise":
 					seen = e.at
-		for i in 3: # a few more steps: the ring grows and the risen man is drawn
-			sim.step()
-			view.sync(1.0, BattleSim.STEP)
-		print("RAISE at ", seen, " rings ", view.visible_spell_rings(), " t=", sim.time)
 		if seen != Vector2.INF and focus == Vector2.INF:
 			rig.focus = seen
+		print("RAISE at ", seen, " t=", sim.time)
+		DirAccess.make_dir_recursive_absolute(out.get_base_dir())
+		for i in ceili((GameData.RISE_TIME + 0.4) / BattleSim.STEP): # his climb out of the grave (owner note 189): a picture every 0.2 s, <out>_00.png on
+			sim.step()
+			view.sync(1.0, BattleSim.STEP)
+			await process_frame
+			if i % 6 == 0:
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("%s_%02d.png" % [out.get_basename(), i / 6])
 	if rock_wait: # phase 8 Part 3: the Rock Thrower's boulder lands; look at its dust burst
 		var seen := Vector2.INF
 		var end := sim.time + 60.0

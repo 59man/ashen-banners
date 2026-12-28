@@ -23,6 +23,8 @@ const DEATH_SINK := 0.6 # metres, for one that leaves no body (called from below
 const BODY_TINT := 5 # the tint step of a dead man: darker, his flames out (team_colour_mm.gdshader)
 const BODY_LIFT := { man = 0.14, giant = 0.45, rider = 0.34, beast = 0.34, engine = 0.0 } # metres: half the thickness of what lies there
 const WRECK_TILT := 0.3 # radians: a broken engine leans, it does not lie down
+const SINK_TIME := 0.7 # seconds in which the body of a man who is raised goes into the ground, under the one who climbs out of it
+const SINK_DEEP := 0.7 # metres
 const BODY_NEAR := 1.6 # metres round the spot where a man is raised: that body gets up
 const FALLBACK_COLOUR := Color(0.5, 0.5, 0.5)
 const POINTED := 1024 # added to a man's blend code while the pointer is on his regiment
@@ -129,6 +131,7 @@ class Slot extends RefCounted:
 	var lunge_dir := Vector2.ZERO
 	var flash := 0.0 # seconds left
 	var flash_on := false # the overlay is on (a frame hitch longer than FLASH_TIME still shows it for one frame)
+	var deep := 0.0 # metres under the ground (below 0) where he was struck down while he climbed out of it
 	var stays := false # his body stays where it fell (owner note 74)
 	var dying := -1.0 # seconds since death started, -1 = alive
 	var radius := 0.5
@@ -146,6 +149,7 @@ var multimesh := false # set before setup(): draw by MultiMesh (the view takes S
 var struck: Array[Dictionary] = [] # blows about to land, of the last sync: { by, on } unit ids, for the sounds
 var held := { } # ids of dead units that stay standing until a `death` event plays (BattleView holds them while their killing missile flies)
 var _groups := { } # key, look index and side -> Group
+var _sinking: Array[Dictionary] = [] # bodies on their way into the ground: { g, i, left } (_sink)
 var _bodies := { } # the Group of the living -> the Group of its dead (never more men in both than came to the battle)
 var _mm_shader: Shader
 var _meshes := { } # key to Array[Mesh]: the looks of that troop (empty when the model could not be loaded)
@@ -257,6 +261,7 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 		s.owed = 0.0
 		if _pose(s, u.id, blend, over):
 			drawn += 1
+	_sink(dt)
 	for g: Group in _groups.values():
 		_flush(g)
 	for g: Group in _bodies.values():
@@ -343,8 +348,11 @@ func play(event: Dictionary) -> void:
 			var s: Slot = _slots.get(event.id)
 			if s != null and s.dying < 0.0:
 				_start_dying(s)
-		"raise", "feast":
+		"feast":
 			_take_body(event.at)
+		"raise":
+			if not _sink_body(event.at) and _slots.has(event.get("of", -1)): # still falling: he goes into the ground at the end of it
+				_slots[event.of].stays = false
 
 
 ## A man takes the stance of the formation his regiment is told to stand in, or leaves it, each a moment after his neighbour (owner note 132).
@@ -387,7 +395,7 @@ func _aim(s: Slot, u: SimUnit) -> void:
 
 ## Starts a one-shot clip on a slot ("" = the rig has none: nothing plays).
 func _play_once(s: Slot, clip: String) -> void:
-	if clip == "":
+	if clip == "" or s.once == "rise": # nothing breaks off his climb out of the grave
 		return
 	var alts: Array = GameData.ANIM[clip].get("alts", [])
 	s.blows += 1
@@ -538,6 +546,8 @@ func ring_of(id: int) -> Variant:
 ## The corpse stays where it fell: without this the blend would carry it back to the previous step's place.
 func _start_dying(s: Slot) -> void:
 	s.dying = 0.0
+	if s.once == "rise": # he falls back into the grave
+		s.deep = _keyed(GameData.ANIM.rise, "body", s.once_t / GameData.ANIM.rise.length).w
 	s.once = ""
 	_play_once(s, GameData.clip_for(s.rig, "die"))
 	s.prev_pos = s.cur_pos
@@ -564,24 +574,56 @@ func _lay_down(s: Slot, b: Basis) -> void:
 	body.dirty = true
 
 
-## The body nearest to `at` is gone: he stands up again, or was eaten.
+## The body nearest to `at` goes into the ground, a little with every frame (_sink); false when none lies there.
+func _sink_body(at: Vector2) -> bool:
+	var b := _body_at(at)
+	if not b.is_empty():
+		b.left = SINK_TIME
+		_sinking.append(b)
+	return not b.is_empty()
+
+
+func _sink(dt: float) -> void:
+	for b: Dictionary in _sinking.duplicate():
+		var g: Group = b.g
+		g.buf[b.i * MM_STRIDE + 7] -= SINK_DEEP / SINK_TIME * dt
+		g.dirty = true
+		b.left -= dt
+		if b.left <= 0.0:
+			_sinking.erase(b)
+			_remove_body(g, b.i)
+
+
+## The body nearest to `at` is gone: he was eaten.
 func _take_body(at: Vector2) -> void:
+	var b := _body_at(at)
+	if not b.is_empty():
+		_remove_body(b.g, b.i)
+
+
+## The body nearest to `at` that is not on its way into the ground: { g, i } its Group and place there, or { }.
+func _body_at(at: Vector2) -> Dictionary:
 	var best: Group = null
 	var pick := -1
 	var near := BODY_NEAR
 	for g: Group in _bodies.values():
 		for i in g.n:
 			var d := at.distance_to(Vector2(g.buf[i * MM_STRIDE + 3], g.buf[i * MM_STRIDE + 11]))
-			if d < near:
+			if d < near and not _sinking.any(func(b: Dictionary) -> bool: return b.g == g and b.i == i):
 				near = d
 				best = g
 				pick = i
-	if best == null:
-		return
-	best.n -= 1 # the last one takes its place
+	return { } if best == null else { g = best, i = pick }
+
+
+func _remove_body(g: Group, i: int) -> void:
+	g.n -= 1 # the last one takes its place
 	for k in MM_STRIDE:
-		best.buf[pick * MM_STRIDE + k] = best.buf[best.n * MM_STRIDE + k]
-	best.dirty = true
+		g.buf[i * MM_STRIDE + k] = g.buf[g.n * MM_STRIDE + k]
+	for b in _sinking:
+		if b.g == g and b.i == g.n:
+			b.i = i
+	g.dirty = true
 
 
 ## Test hook: how many bodies lie on the field.
@@ -602,6 +644,7 @@ func _pose(s: Slot, id: int, blend: float, dt: float) -> bool:
 		if not is_nan(s.y): # a step in the geometry (the gatehouse, a tower) is a quick climb, never a pop
 			y = move_toward(s.y, y, GameData.HEIGHT_EASE * dt)
 	s.y = y
+	y += s.deep
 	var sway := 0.0
 	var tip := 0.0
 	if s.flash > 0.0:
@@ -835,6 +878,9 @@ func _new_slot(u: SimUnit) -> Slot:
 		if not rec.is_empty() and _cheer_side != u.side:
 			s.group.node.material_override.set_shader_parameter("clip_tex", HeroLook.clips(rec)) # he stands as the man he has become
 		s.stays = not u.summoned
+		if u.rise > 0.0:
+			s.once = GameData.clip_for(s.rig, "rise")
+			s.once_t = GameData.RISE_TIME - u.rise
 		_slots[u.id] = s
 		return s
 	var n: MeshInstance3D = _free.pop_back() if not _free.is_empty() else MeshInstance3D.new()
@@ -871,6 +917,7 @@ func _exit_tree() -> void:
 		g.mm.mesh = null
 	_groups.clear()
 	_bodies.clear()
+	_sinking.clear()
 	_slots.clear()
 
 

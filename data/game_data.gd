@@ -3364,7 +3364,8 @@ const FEAST_WAIT := 6.0 # s between two meals of one man
 const FEAST_BELOW := 0.75 # he eats while his health is under this share of full
 const FEAST_SIGHT := 10.0 # m: every foe regiment with a man this near a meal loses FEAST_FEAR morale (x MORALE.loss_scale)
 const FEAST_FEAR := 0.6
-const RAISE_DELAY := 2.0
+const RAISE_DELAY := 1.2 # s a body lies there before his grave opens
+const RISE_TIME := 1.4 # s he climbs out of it: he can be struck, and neither walks nor strikes (SimUnit.rise; the clip `rise`; owner note 189)
 const RAISE_CHANCE := 0.5
 const RAISE_COLOUR := Color(0.62, 0.72, 0.58)
 
@@ -3887,6 +3888,14 @@ const ANIM := {
 		keys = {
 			arm_l = [[0.25, 45, -30, -0.05]], arm_r = [[0.25, 30, -40, -0.1]], body = [[0.25, -10, -28, -20, -0.03], [0.5, -6, -16, -8, -0.03]],
 			leg_l = [[0.25, 22, 0, 0, 10]], leg_r = [[0.25, -18, 0, 0, 34]],
+		},
+	},
+	rise = { # out of his grave: the hands break the ground, press on its edge and heave him up, a knee comes over it, he stands
+		id = 43, rig = "man", length = 1.4, loop = false, swings = {}, # as long as RISE_TIME
+		keys = {
+			body = [[0.0, 0, 10, 8, -1.72], [0.86, 6, -6, 24, -0.06], [1.0]], # one long heave: a key on the way would stop him there
+			arm_l = [[0.0, 160, -10], [0.3, 150, -14], [0.64, 48, -18], [1.0]], arm_r = [[0.0, 175, 10], [0.18, 172, 14], [0.54, 54, 18], [0.95]],
+			leg_l = [[0.3], [0.68, 80, 0, 0, 95], [1.0]], leg_r = [[0.35], [0.76, -22, 0, 0, 34], [1.0]],
 		},
 	},
 	climb = { # hand over hand: one arm up at the next rung as the other pulls, the knee on its side comes up

@@ -5,6 +5,12 @@ extends RefCounted
 ## chance through the sim's seeded rng, and the winner's risen men come back to the campaign as a new regiment.
 ## Every rule is data (unit fields `fear`, `undead`, `raise`; FACTIONS `raise_key`), read by shared code.
 
+var tree: SceneTree
+
+
+func needs_tree() -> bool:
+	return true
+
 
 func side(faction: String, units: Dictionary, at: Vector2, hero := "", raise_key := "") -> Dictionary:
 	return { faction = faction, controller = "ai", hero = hero, units = units, at = at, raise_key = raise_key }
@@ -199,3 +205,32 @@ func test_the_risen_charge_when_no_hero_lives() -> void:
 	T.ok(not bands.is_empty(), "setup: some rose")
 	for b in bands:
 		T.eq(bands[b], BattleSim.Order.CHARGE, "band %d charges" % b)
+
+
+## Owner note 189: a risen man climbs out of his grave, in his own look from the first moment: until RISE_TIME is over he stands still, and he is
+## drawn from under the ground up to it.
+func test_the_risen_climb_out_of_their_graves() -> void:
+	var s := raise_battle(3, 20)
+	var up: SimUnit = null
+	for u in s.units:
+		if u.raised:
+			up = u
+	T.ok(up != null and up.rise > GameData.RISE_TIME * 0.8, "he has just begun")
+	var at := up.pos
+	var r := UnitRenderer.new()
+	r.multimesh = true
+	tree.root.add_child(r)
+	r.setup([Color.BLUE, Color.RED] as Array[Color])
+	var deep: Array[float] = []
+	while up.rise > BattleSim.STEP * 2.0:
+		r.sync(s.units, 1.0, BattleSim.STEP, s.time)
+		r.play({ kind = "hit", attacker = -1, target = up.id })
+		var slot: UnitRenderer.Slot = r._slots[up.id]
+		T.eq(slot.once, "rise", "a blow does not break it off")
+		deep.append(UnitRenderer.pose_at(GameData.ANIM.rise, "body", slot.once_t / GameData.ANIM.rise.length).a)
+		T.eq(up.pos, at, "he stays in his grave until he is out")
+		s.step()
+	T.ok(deep[0] < -1.5 and deep[-1] > -0.15, "from under the ground up to it (%.2f to %.2f)" % [deep[0], deep[-1]])
+	for i in deep.size() - 1:
+		T.ok(deep[i + 1] >= deep[i] - 0.001 and deep[i + 1] - deep[i] < 0.2, "in one movement, no jump")
+	r.free()

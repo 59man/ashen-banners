@@ -85,8 +85,13 @@ func test_flash_and_death_and_release() -> void:
 	r.play({ kind = "raise", id = 2, at = Vector2(9, 9) })
 	T.eq(r.body_count(), 1, "somebody else was raised")
 	r.play({ kind = "raise", id = 2, at = Vector2(2.5, 2) })
-	frame(us, 200)
-	T.eq(r.body_count(), 0, "raised: he gets up")
+	for i in 20:
+		frame(us, 200 + i)
+	T.eq(r.body_count(), 1, "raised: his body goes into the ground")
+	T.ok(r._bodies.values()[0].mm.buffer[7] < body[7] - 0.2, "a little with every frame")
+	for i in ceili(UnitRenderer.SINK_TIME / DT):
+		frame(us, 220 + i)
+	T.eq(r.body_count(), 0, "and is gone")
 	T.eq(r._bodies.values()[0].mm.visible_instance_count, 0, "and is no longer drawn there")
 
 

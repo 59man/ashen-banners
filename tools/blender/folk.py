@@ -256,17 +256,6 @@ def raiser(t):
     pose("black", "black", .85, "black", "bone", k=1.06, turn=-70, lean=.1 - .12 * b, left=(.34, -.08, -.42 + .5 * b), right=(.2, .1, -.27 + .22 * b), hold=staff)
 
 
-def climb(t):
-    """A skeleton out of its grave: a hand, the skull, the whole body, and it stands. The ground hides what is still below it."""
-    u = t * STEPS / (STEPS - 1)
-    up = min(1, u / .8) ** .8
-    reach = max(0, 1 - u * 1.35)
-    pose("bone", "bone", skin="bone", thin=.55, turn=-80, dz=-1.72 * (1 - up), lean=.5 * (1 - up) + .1, lift=(.3 * max(0, sin(pi * u)), 0),
-         left=(.22 * (1 - u) + .06, -.02, .42 * reach - .5 * (1 - reach)), right=(.16 * (1 - u) + .06, .02, .3 * reach - .5 * (1 - reach)))
-    ground = mesh([(-1.2, -3, 0), (1.2, -3, 0), (1.2, .3, 0), (-1.2, .3, 0)], [(0, 1, 2, 3)], C["black"], smooth=False)
-    ground.is_holdout = True
-
-
 def dancer(t):
     """Round the fire: hops from hoof to hoof, arms flung up."""
     w = 2 * pi * t
@@ -347,7 +336,7 @@ def scaled_kneeler(t):
 GREEN = mat("corpse light", (.10, 1, .32), var=.3, emit=2.0)
 STILL = {  # those who stay in one place
     "snake_priest": snake_priest, "scaled_kneeler": scaled_kneeler,
-    "kneeler": kneeler, "priest": priest, "raiser": raiser, "climb": climb, "dancer": dancer, "drummer": drummer,
+    "kneeler": kneeler, "priest": priest, "raiser": raiser, "dancer": dancer, "drummer": drummer,
     "rammer": rammer, "gunner": gunner, "matchman": matchman, "lighter": lighter,
 }
 

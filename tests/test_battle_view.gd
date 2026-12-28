@@ -578,6 +578,10 @@ func test_charged_hit_bursts_big_and_melee_blood_is_capped_per_frame() -> void:
 		sim.events = events(many)
 		view.sync(1.0, 0.016)
 	T.ok(view._fx_made.blood <= BattleView.BLOOD_POOL, "blood nodes capped")
+	for kind: String in BattleView.FX_BURSTS: # "gore" once had no pool: the drawing broke off where somebody ate
+		var was: int = view.burst_starts.get(kind, 0)
+		view._fx_burst(kind, Vector2(5, 5))
+		T.ok(view.burst_starts.get(kind, 0) > was or kind == "blood", "a burst of " + kind)
 
 
 func test_a_flying_shot_flashes_its_target_when_it_lands() -> void:

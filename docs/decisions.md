@@ -1679,7 +1679,7 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - People (118): `tools/blender/town_net.py` writes the roads, the ways from every door, the guards' posts and the wall walks of a town into `places.json`; walkers go from one place chosen by lot to another, stay in the house for 4 to 22 s and are hidden by
   the buildings before them. Guards stand at the gate and the keep and walk the wall. Two faults found by looking at the pictures: people on roofs (the levels of a building share faces and a ray met only one of them; now each layer has its own tree)
   and guards drawn behind their own wall (now placed after all layers are laid).
-- Scenes (119), `SCENES` in `town_<kind>.py`: lamplighters and a procession of lamps at dusk (Lantern Holds), gunners at drill (Crown), skeletons climbing out of the graves (Hollow Host), worship before the idol (Covenant), a dance with drums round the fire (Kin).
+- Scenes (119), `SCENES` in `town_<kind>.py`: lamplighters and a procession of lamps at dusk (Lantern Holds), gunners at drill (Crown), Ghouls climbing out of the graves (Hollow Host), worship before the idol (Covenant), a dance with drums round the fire (Kin).
 - The Crown's Drill Yard has a level 3 (500 gold, promotes to its veterans); its picture has a higher tower and an armoury.
 - New troops (69, 84). Every faction now has 16 to 19 kinds. Kin: Antler Warden, Horned Axe-lord, Thorn Thrower, Boar pack, Tusk Ram. Covenant: Ash Arbalest, Chained Penitent, Drowned Brother, Thing from the Well, Ember Censer. Crown: Sun Guard,
   Longshot, Gilded Lancer, Buckler Man, Mortar, Boiler Wagon. Lantern Holds: Lamp Wagon. Hollow Host: Bone Giant.
@@ -1979,3 +1979,11 @@ The owner: "better scouting, no advantage through the computer". So they scout a
 - **Tried and left out:** heroes without men as scouts and the home guard as a scout: no more land seen (30 %) and no more attacks.
 - **The limit of scouting:** if every faction knew all his towns from turn 10 on, Hard would attack 2.65 times a game. So Hard is level with Normal now, not above it; more than that needs bolder or bigger armies, not better eyes.
 - The numbers of "Does harder play better?" come from other settings of the measurement (3.6 and 3.9 attacks); compare only within one table.
+
+## The dead climb out of their graves (note 189), 2026-12-28
+
+- **One motion for battle and town, in the final model from the first moment:** the clip `rise` (`GameData.ANIM`): a hand breaks the ground, then the axe, the skull, one long heave of the body without a stop, a knee over the edge, upright.
+- **Battle:** a body lies 1.2 s (`RAISE_DELAY`, was 2.0), then he climbs for 1.4 s (`RISE_TIME`), 0.6 s later in the fight than before. Meanwhile he can be struck but neither walks nor strikes, and no blow breaks the motion off.
+  The fallen man sinks away under him, earth flies and an open grave stays (40 dark spots at most, shared with the blasts). Struck down on the way he falls back into it.
+- **Town of the Hollow Host:** the drawn skeleton (8 steps, then swapped for a shrouded figure that began some way off, or for nobody) is gone. A Ghoul now climbs out in 32 steps and walks off from that spot; he is one of the town's walkers who was out of sight, so the streets get no fuller.
+- The Covenant's called creatures keep their own arrival: they come from below by a spell and leave no grave.

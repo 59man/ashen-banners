@@ -22,7 +22,7 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
   (the `binding` lists of the Dead keep and graveyard) / `bound` (men in regiments, heroes not counted); `refill` pays
   bones too. `Campaign._take_city` (every change of owner) tears down buildings the new owner's set lacks. In battle a
   unit's `fear` (morale loss to living foes within `GameData.FEAR_RADIUS`, `_fear_step`; `undead` and `fear_immune` are
-  spared) and `raise = {radius, max}` (a man who falls near it rises after `RAISE_DELAY` with `RAISE_CHANCE` as the
+  spared) and `raise = {radius, max}` (a man who falls near it rises after `RAISE_DELAY`, climbing for `RISE_TIME` (`SimUnit.rise`, clip `rise`, `UnitRenderer._sink_body`), with `RAISE_CHANCE` as the
   side's `raise_key`, `_raise_fallen`, `raise` events; the winner keeps them as a regiment). Dead tier 3 and a second
   promotion per line, the `bone_catapult` engine.
 - The Cult's converts (phase 8 Part 4): `ECONOMY.cult` switches `converts`
@@ -290,7 +290,7 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
 - Campaign: hordes flee `Campaign._flee_cell` (`HORDE_FALLBACK`, `HORDE_SCATTER`), promote in camp (`promote_camp`) and send out a second one (`split_horde`); neutral towns `CampaignData.NEUTRAL_STAGES`; orders a turn `CampaignAI.ORDERS_A_TURN`; resources `CampaignData.start_stores`, `MapScreen.RESOURCES`.
 - People of a painted town (117 to 119): `tools/blender/town_net.py` writes ways, doors, guards and scenes into `places.json`; `TownPicture` walks them (`WALKERS`). `TownPicture.troops` (men per troop key: the garrison and the owner's armies in the town, or the camp's horde, set by `CityScreen`) decides who they are:
   `_dress` draws a soldier (15 to 45 % of the walkers, by the number of men) or somebody of the faction's `FOLK`, `_stand` puts a foot soldier of the garrison at the gate, the keep and on the wall (`WATCH` when there is none). Their strips `assets/ui/town/folk/<key>.webp` (16 steps) and
-  `<key>_post.webp` (8, standing) come from the troops' own models (`tools/make_folk.gd`, note 179), the civilians' models from `tools/blender/townsfolk.py`, the animals and those with a craft (dancer, drummer, gun crew) from `folk.py`; a faction's scene is `SCENES` in `town_<kind>.py`. `Net.round` leads every road round what stands or burns on it (131); it prints what is left.
+  `<key>_post.webp` (8, standing) and the raised Ghoul's `swarm_rise.webp` (32, out of his grave: `TownPicture._climb_out`) come from the troops' own models (`tools/make_folk.gd`, note 179), the civilians' models from `tools/blender/townsfolk.py`, the animals and those with a craft (dancer, drummer, gun crew) from `folk.py`; a faction's scene is `SCENES` in `town_<kind>.py`. `Net.round` leads every road round what stands or burns on it (131); it prints what is left.
 - Skeletons of the animals (note 75): `SKELETONS` in `tools/blender/units.py` (joints, written to `data/skeletons.json`; `to_bones` gives every point of a model its two bones) and `view/unit_bones.gd` (`UnitBones`: the poses clip by clip, legs solved from hip to hoof, baked
   by `texture`; `KEYS` = the numbers of the blows, falls and the idle, `GAIT` the three gaits, `BUILD` what differs between the kinds). A troop's block names its `skeleton`, a rider's is a horse (`GameData.bones_of`). `view/unit_anim.gdshaderinc` moves an animal's points by bones alone and a rider by his
   clip first, then with the seat. `UnitRenderer.dress_bones` gives a material the poses.
