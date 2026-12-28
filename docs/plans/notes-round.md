@@ -170,7 +170,7 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 180 (built 2026-12-27). A siege seen on the map and its countdown in the list at the top left. Now: it completes 170.
 - [x] 181 (built 2026-12-27). The computer factions take empty towns and fight one another more. After 180.
 - 182. The rewrite in Rust: not in this round, a later session.
-- [ ] 183. Test the computer on every difficulty, campaign and battle, with numbers. Straight after 181 (he calls it a pretty big problem).
+- [ ] 183. Test the computer on every difficulty, campaign and battle, with numbers. Straight after 181 (he calls it a pretty big problem). Battles done 2026-12-28; the campaign map waits for his answer (`docs/notes.md`).
 - [ ] 184. Riders of the Coiled Throne with a serpent body instead of legs. After 178, with the Blender work of 179.
 - [x] 185 (built 2026-12-27). More different death sounds, quieter. After 183.
 - [x] 186 (built 2026-12-27). Heroes hit 40 % harder. After 181, before 183 measures the computer.
