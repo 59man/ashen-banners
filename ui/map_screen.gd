@@ -1211,6 +1211,7 @@ func _refresh_view() -> void:
 				cell = a.cell,
 				model = _army_model(a),
 				hero = String(a.hero),
+				look = HeroLook.pieces(a.champion) if a.hero != "" and HeroLook.has(a.hero) else [], # what he wears shows on the map too
 				men = Regiments.men(a.regiments),
 				men_text = _men_text(a, v),
 				wounded = int(a.get("champion", { }).get("wounded", 0)) if a.faction == v else 0,

@@ -449,7 +449,8 @@ class Model:
         for i in range(k):
             self._face((f[i], f[(i + 1) % k], g[(i + 1) % k], g[i]), em)
 
-    def finish(self):
+    def finish(self, floor=None):
+        """floor: where the ground is, for a piece of a figure that does not reach it (hero_looks.py); else the lowest point."""
         bm = self.bm
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         _outward(bm)
@@ -457,7 +458,7 @@ class Model:
             to_bones(self)
         if self.scale != 1.0:
             bmesh.ops.scale(bm, vec=(self.scale,) * 3, verts=bm.verts[:], space=Matrix.Identity(4))
-        zmin = min(v.co.z for v in bm.verts)
+        zmin = min(v.co.z for v in bm.verts) if floor is None else floor
         bmesh.ops.translate(bm, vec=(0, 0, -zmin), verts=bm.verts[:])
         for v in bm.verts:  # the pivots follow the same scale and lift
             if v[self.pl[0]] & 15 < TAIL:
@@ -1924,8 +1925,8 @@ def weathered(me, mats):
     return out
 
 
-def export_single_surface(ob):
-    """Exports <key>_ss.glb: one surface, material colours baked to vertex colour with wear (see weathered); alpha
+def single_surface(ob, name):
+    """The object `name`: ob as one surface, material colours baked to vertex colour with wear (see weathered); alpha
     is 0 on every face that is not team/team_red and between .45 and 1 on those that are."""
     me = ob.data.copy()
     cols = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
@@ -1963,15 +1964,25 @@ def export_single_surface(ob):
     me.materials.append(flat)
     for q in me.polygons:
         q.material_index = 0
-    ss = bpy.data.objects.new(ob.get("key") + "_ss", me)
+    ss = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ss)
+    return ss
+
+
+def export_surfaces(objects, path):
+    """Exports what single_surface made, as one file."""
     bpy.ops.object.select_all(action="DESELECT")
-    ss.select_set(True)
-    bpy.context.view_layer.objects.active = ss
-    path = os.path.join(model_dir(ob.get("key")), ss.name + ".glb")
+    for ss in objects:
+        ss.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True,
                               export_vertex_color="ACTIVE", export_active_vertex_color_when_no_material=True)
     return path
+
+
+def export_single_surface(ob):
+    name = ob.get("key") + "_ss"
+    return export_surfaces([single_surface(ob, name)], os.path.join(model_dir(ob.get("key")), name + ".glb"))
 
 
 def setup_scene(samples, res):

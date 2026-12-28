@@ -2440,6 +2440,7 @@ func _base_setup(size: float, cap: int) -> BattleSetup:
 				at = Vector2.ZERO,
 				smithy = armour(p.faction),
 				bonus = _hero_bonus(p.champion),
+				champion = p.champion.duplicate(true),
 				abilities = _hero_abilities(p.champion),
 			}
 		)

@@ -5348,6 +5348,7 @@ const HERO_SKILLS := {
 		desc = "own men within 12 m of the place you point at, up to 40 m away, take 70 % less harm from spells for 15 s (ready again after 40 s).",
 	},
 }
+## `clip` of a weapon: the man's ANIM clip of a blow with it, whose `arm` is also how it is held (HeroLook).
 ## Hero gear (phase D Part 2): six slots (Heroes.SLOTS), three items each. `slot` is where it goes, `value` its rough worth
 ## (the computer swaps by it, Heroes.value), `effect` the same kinds as a skill's, `icon` an InkIcons key.
 const ITEMS := {
@@ -5355,6 +5356,7 @@ const ITEMS := {
 		name = "Rusted Falchion",
 		icon = "sword",
 		slot = "weapon",
+		clip = "strike",
 		value = 100,
 		effect = { hero_dmg = 0.1 },
 		desc = "the hero's blows deal 10 % more damage.",
@@ -5363,6 +5365,7 @@ const ITEMS := {
 		name = "Warden's Glaive",
 		icon = "spear",
 		slot = "weapon",
+		clip = "chop",
 		value = 220,
 		effect = { hero_dmg = 0.2, army_dmg = 0.05 },
 		desc = "the hero's blows deal 20 % more and the troops 5 % more damage.",
@@ -5371,6 +5374,7 @@ const ITEMS := {
 		name = "Oathbreaker Axe",
 		icon = "sword",
 		slot = "weapon",
+		clip = "cleave",
 		value = 350,
 		effect = { hero_dmg = 0.35 },
 		desc = "the hero's blows deal 35 % more damage.",
