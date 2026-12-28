@@ -1911,3 +1911,21 @@ Four generated medium maps, all factions computer-played, 40 turns. Before: 12 a
   from 4 to 12 of 16 by it, over the target; so the owner had him weakened a little: `dmg` 165 (150 before note 186, 210 by it) wins 10 of 16.
 - 188: a shooter on foot who moves faster than `SHOOT_STILL` (1 m/s) does not fire; he goes on loading. Riders and a hero steered by hand still shoot on the move.
 - For note 183: a computer hero never uses his army call ("Pike and shot", "Full steam") on Easy and Normal (`AI_LEVELS.ability_bands` 0), only his aimed skills.
+
+## Does harder play better? (note 183), 2026-12-28
+
+Owner: no extra gold or men; harder is smarter, more aggressive and leans more towards the person. Measured by `tests/ai_skill.gd` (equal armies, sides swapped, all six
+factions; `--first=N` splits a run over processes).
+
+- **Before:** Hard was no better than Normal in the field (13:11 with three times the men, 11:13 with mixed armies).
+- **`wedge` (Hard):** riders who can form a wedge do so from the start. Alone on top of Normal it won 27:9, and 21:3 with three times the men. Hard now beats Normal 27:9 and Easy 33:3;
+  `test_hard_beats_normal_mirror` 7 of 10 (4 of 10 without it).
+- **Removed:** `focus` (two bands on one foe, or each on a foe it beats: 13:11 with and without), `flank_engaged` (could not act: with `flank` the riders start with the line), `patient`
+  (lost most large battles).
+- **Tried and left out:** charging at once 15:21, all shooters on one band 19:17, foot in a shield wall 19:17 (the Cult gains, the Throne loses).
+- **Weak but kept:** `reserve` 13:11 (acts only from about four foot bands on), `clump` 15:15, `ability_bands` 1 instead of 2 35:29.
+- **Sieges** (12 each): storms won Easy 1, Normal 1, Hard 3; towns held 8, 10, 11.
+- **Campaign, one faction at the level against Normal ones** (16 maps, 40 turns): men 409 / 450 / 541, left without a town 8 / 7 / 5.
+- **Campaign against a person (played by the Normal AI, 20 maps, 40 turns): open.** Attacks on the person a game: Easy 3.2, Normal 3.9, Hard 3.6, so Hard does not press harder. The reason is
+  the fog: at turn 40 only 7 of 26 computer factions knew a town of the person's, with 28 % of the land seen, so `person_bias` has nothing to act on (4.0 instead of 2.0 changed nothing).
+  Without `gather`, `defend` or the home guard, or with heroes without men as scouts, the attacks stayed between 3.3 and 4.0. The owner decides how they may find him sooner.
