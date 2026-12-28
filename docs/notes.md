@@ -92,7 +92,7 @@ Added 2026-12-24 ("do every note, in order"):
   Also named: `campaign_music_cult_2` ("campaign_music_cult_2 aslo weird hgh sund").
   `campaign_music_throne_2` is made anew ("campaign_music_throne_2 aslo bad sounding and huig hpith music").
   Then: "check the huigh nteo for allm usic trac ks": every track of the game.
-  **Built 2026-12-28:** no whistle and no distortion in any track; what hurt were single notes at 900 to 1800 Hz, 5 to 15 dB over the rest, turned down in all tracks (`tools/mend_music.py --soft`; in the tracks he had not complained about only the notes). `battle_music_crown_3` and `campaign_music_throne_2` are new. Not yet heard by him.
+  **Built 2026-12-28:** no whistle and no distortion in any track; what hurt were single notes at 900 to 1800 Hz, 5 to 15 dB over the rest, turned down in all tracks (`tools/mend_music.py --soft`; in the tracks he had not complained about only the notes). `battle_music_crown_3` and `campaign_music_throne_2` are new. Heard by him the same day: "new music ok so for now all okay".
 - [x] **197. Beasts' campaign music: stops, and one long note at the beginning** ("campoain music betas stops and long music one on note at begging")
   Look-up: `campaign_music_beasts` stops at 2.8, 27.4 and 39.0 s, `_2` at 26.2, 51.0 and 67.2 s, `_3` at 12.3 and 56.2 s. The stops go out, the long held note at the start is cut or shortened.
-  **Built 2026-12-28:** `campaign_music_beasts` held one note for 16 s and is made anew (100 s); 2 (114 s) and 3 (63 s, was 143 s) are joined without their stops. Not yet heard by him.
+  **Built 2026-12-28:** `campaign_music_beasts` held one note for 16 s and is made anew (100 s); 2 (114 s) and 3 (63 s, was 143 s) are joined without their stops. Heard by him the same day: "new music ok so for now all okay".
