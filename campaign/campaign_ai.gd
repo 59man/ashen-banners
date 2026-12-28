@@ -23,6 +23,7 @@ static func take_turn(c: Campaign, faction: int) -> void:
 		_horde_turn(c, faction)
 		return
 	place_converts(c, faction)
+	_hire_scout(c, faction)
 	economy(c, faction)
 	_sally(c, faction)
 	if not c.state.pending_battle.is_empty():
@@ -33,7 +34,8 @@ static func take_turn(c: Campaign, faction: int) -> void:
 	for a: Dictionary in c.state.armies:
 		if a.faction == faction:
 			ids.append(a.id)
-	var guard := _home_guard(c, faction, ids) # one army stays home while there are two or more
+	var fighting: Array[int] = ids.filter(func(id: int) -> bool: return not c.state.armies[c.army_index(id)].get("scout", false))
+	var guard := _home_guard(c, faction, fighting) # one army stays home while there are two or more
 	var stormed: Array[int] = [] # cities assaulted this turn
 	for id in ids:
 		var i := c.army_index(id)
@@ -54,17 +56,30 @@ static func take_turn(c: Campaign, faction: int) -> void:
 	_sortie(c, faction)
 
 
-## Gives army `id` its order, and one more after each battle it won with movement left (owner note 98), at most ORDERS_A_TURN.
+## Gives army `id` its order, and one more after each battle it won with movement left (owner note 98) and each time it has arrived in the open with movement left
+## (note 183: a scout stood still at the first lookout for the rest of the day), at most ORDERS_A_TURN.
 static func _again(c: Campaign, id: int, order: Callable) -> void:
 	for n in ORDERS_A_TURN:
 		var fought: int = c.stats.fields
+		var from: Vector2i = c.state.armies[c.army_index(id)].cell
 		order.call()
 		var i := c.army_index(id)
-		if c.stats.fields == fought or not c.state.pending_battle.is_empty() or i < 0 or c.state.armies[i].points <= 0.0:
+		if not c.state.pending_battle.is_empty() or i < 0 or c.state.armies[i].points <= 0.0:
+			return
+		var a: Dictionary = c.state.armies[i]
+		if c.stats.fields == fought and (a.cell == from or a.target != Campaign.NO_CELL or c.besieged_city(id) >= 0 or _at_home(c, a)):
 			return
 
 
 const ORDERS_A_TURN := 3
+
+
+## Whether army `a` stands in a town of its own or beside another army of its own: it came for that, so it stays for the day.
+static func _at_home(c: Campaign, a: Dictionary) -> bool:
+	var city := c.state.city_at_cell(a.cell)
+	return (city >= 0 and c.state.cities[city].owner == a.faction) or c.state.armies.any(
+		func(b: Dictionary) -> bool: return b.id != a.id and b.faction == a.faction and b.cell == a.cell,
+	)
 
 
 # ---- the horde (phase 8 Part 3 Task 4, a faction whose economy has the `horde` switch) ----
@@ -342,7 +357,7 @@ static func _busy(c: Campaign, a: Dictionary) -> bool:
 static func _exchange(c: Campaign, faction: int) -> void:
 	var ids: Array[int] = []
 	for a: Dictionary in c.state.armies:
-		if a.faction == faction:
+		if a.faction == faction and not a.get("scout", false):
 			ids.append(a.id)
 	for i in ids.size():
 		var ai := c.army_index(ids[i])
@@ -389,6 +404,11 @@ static func _exchange(c: Campaign, faction: int) -> void:
 ## better to do), else the home guard goes to its muster. Everything is read through the fog (only what the faction
 ## knows).
 static func _order(c: Campaign, id: int, a: Dictionary, guard: int) -> void:
+	if a.get("scout", false):
+		_move_or_explore(c, id, a, Campaign.NO_CELL)
+		if a.target != Campaign.NO_CELL or a.points < CampaignData.ARMY_POINTS or explore(c, a) != Campaign.NO_CELL:
+			return
+		a.erase("scout") # everything he can walk to is seen: an ordinary hero again
 	var foe := _relief(c, a.faction)
 	if foe >= 0 and id != guard and not _holds_back(c, a, foe) and _relief_odds(c, a, foe):
 		a.target_army = foe
@@ -432,6 +452,20 @@ static func _order(c: Campaign, id: int, a: Dictionary, guard: int) -> void:
 	if home >= 0 and c.node_cell(c.state.cities[home].node) != a.cell:
 		a.target = c.node_cell(c.state.cities[home].node)
 		c.move_to_node(id, c.state.cities[home].node)
+
+
+## Hires a captain without men who does nothing but look round the land (AI_LEVELS.scout, note 183), at the price a person pays: once a faction, when it has
+## a town that may raise an army. He is an ordinary hero again when nothing is left to find.
+static func _hire_scout(c: Campaign, faction: int) -> void:
+	if not CampaignData.ai_level(c.state).get("scout", false) or c.state.factions[faction].get("scouted", false):
+		return
+	for i in c.state.cities.size():
+		if c.state.cities[i].owner == faction and c.can_raise_army(i) == "" and _threat_steps(c, i, faction) < 0:
+			var id := c.raise_army(i, pick_hire(c, i))
+			if id >= 0:
+				c.state.armies[c.army_index(id)].scout = true
+				c.state.factions[faction].scouted = true
+			return
 
 
 ## An army in an own town without a garrison leaves its smallest regiment there (of three or more) before it goes: the towns it took stood empty, the
@@ -980,10 +1014,21 @@ static func _partner(c: Campaign, a: Dictionary) -> int:
 ## Phase 8 Part 1 Task 3 (AI_LEVELS.gather): the cell of the faction's other army to gather on, NO_CELL when there is no
 ## such need or no other army. A need is a known foe town this army alone would lose against (odds under 1) but two of
 ## its armies together could take (CampaignData.AI.attack_odds): it waits for the second army instead of attacking alone.
+## Of two that wait for each other the older stays where it is: when both marched, they passed one another and changed places for turns (note 183).
 static func _gather(c: Campaign, a: Dictionary) -> Vector2i:
 	var partner := _partner(c, a)
-	if partner < 0 or c.state.armies[c.army_index(partner)].cell == a.cell: # gathered already: the pair attacks
+	if partner < 0 or not _needs(c, a, partner):
 		return Campaign.NO_CELL
+	var b: Dictionary = c.state.armies[c.army_index(partner)]
+	if b.cell == a.cell: # gathered already: the pair attacks
+		return Campaign.NO_CELL
+	if a.id < partner and _partner(c, b) == a.id and _needs(c, b, a.id):
+		return a.cell
+	return b.cell
+
+
+## Whether army `a` knows a foe town it would lose against alone and could take together with its army `partner`.
+static func _needs(c: Campaign, a: Dictionary, partner: int) -> bool:
 	var mine := Regiments.counts(a.regiments)
 	var both := _pool(c, [a.id, partner])
 	for i in c.state.cities.size():
@@ -992,8 +1037,8 @@ static func _gather(c: Campaign, a: Dictionary) -> Vector2i:
 		var alone := sortie_odds(c, a.faction, mine, i, a.hero)
 		var together := sortie_odds(c, a.faction, both, i, _hero(c, [a.id, partner]))
 		if alone < 1.0 and together >= float(CampaignData.AI.attack_odds):
-			return c.state.armies[c.army_index(partner)].cell
-	return Campaign.NO_CELL
+			return true
+	return false
 
 
 ## Phase 8 Part 1 Task 3 (AI_LEVELS.retreat_hero): whether the army holds its champion back from a relief attack on foe
@@ -1608,7 +1653,7 @@ static func _sortie(c: Campaign, faction: int) -> void:
 static func _idle_army(c: Campaign, city: int) -> int:
 	for id in c.state.armies_on(c.state.cities[city].cell):
 		var a: Dictionary = c.state.armies[c.army_index(id)]
-		if a.faction == c.state.cities[city].owner and a.target == Campaign.NO_CELL \
+		if a.faction == c.state.cities[city].owner and not a.get("scout", false) and a.target == Campaign.NO_CELL \
 				and int(a.get("champion", { }).get("wounded", 0)) == 0: # a wounded hero cannot march out
 			return id
 	return -1

@@ -1289,6 +1289,7 @@ const AI := {
 ## a ready ability when this many foe bands are near it (easy 0: never, normal 2, hard 1). `powers`: he uses the skills and spells
 ## his level-ups gave him (all but easy). `person_bias`: how much more a town counts as a target when a person owns it (owner, note 183).
 ## `men_first`: while the men cost less than this share of the income they are hired before anything is built (CampaignAI._thin; easy never).
+## `scout`: hires one captain without men who only looks round the land (hard; CampaignAI._hire_scout, note 183).
 ## Measured by tests/ai_skill.gd: with `flank` riders start with the line and hunt the shooters.
 ## Waiting for the foe at even odds (`patient`) is gone: it lost most large battles.
 const AI_LEVELS := {
@@ -1298,6 +1299,7 @@ const AI_LEVELS := {
 		attack_odds = AI.attack_odds * 0.8,
 		camp_raids = false,
 		flank = false,
+		scout = false,
 		gather = false,
 		defend = false,
 		reserve = 0.0,
@@ -1318,6 +1320,7 @@ const AI_LEVELS := {
 		attack_odds = AI.attack_odds,
 		camp_raids = true,
 		flank = true,
+		scout = false,
 		gather = false,
 		defend = false,
 		reserve = 0.0,
@@ -1338,6 +1341,7 @@ const AI_LEVELS := {
 		attack_odds = AI.attack_odds,
 		camp_raids = true,
 		flank = true,
+		scout = true,
 		gather = true,
 		defend = true,
 		reserve = 0.15,
