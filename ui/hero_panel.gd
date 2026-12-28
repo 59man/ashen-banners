@@ -1,10 +1,11 @@
 class_name HeroPanel
-extends VBoxContainer
-## The hero card of an army (phase D Part 2 Task 7): his name and type, level, an xp bar, what his type, skills and gear
-## add up to as plain numbers (Heroes.effect, never "strong"/"weak"), his skill icons, the six gear slots and his pack.
+extends HBoxContainer
+## The hero of an army (owner note 175): he himself in 3D (HeroStage) between his six gear slots, his pack below, and beside them his name, type,
+## level, an xp bar, what his type, skills and gear add up to as symbols and numbers (Heroes.effect, never "strong"/"weak"), his skills and
+## what his stories left him. Pointing at an item of the pack shows him wearing it.
 ## A click on a pack item puts it on (swapping with a worn one); a click on a worn item takes it off into the pack; an item
 ## can also be dragged between a slot and the pack. The panel only reads the campaign and changes it through
-## Campaign.equip / Campaign.unequip; it is the map side panel's army card.
+## Campaign.equip / Campaign.unequip; the map shows it in an overlay.
 ##
 ## `dismiss_pressed` asks the screen to confirm dismissing the hero (the map owns the dialog); `level_up_pressed` asks it
 ## to open the level-up panel when the hero has a level pending (the gold dot marks it).
@@ -12,17 +13,18 @@ extends VBoxContainer
 signal dismiss_pressed
 signal level_up_pressed
 
-const GEAR := 34.0 # one gear slot or pack item; six slots and five gaps fit the map panel's 226 px text width
-const GAP := 4.0
-const ICON := 24.0
-const TEXT_W := 220.0
+const GAP := 10.0
+const ICON := 36.0
+const TEXT_W := 380.0
+const STAGE := Vector2(400, 480)
+const LEFT_SLOTS: Array[String] = ["weapon", "shield", "trinket"] # beside him, the others on his other side
 
 
 ## One gear slot (a slot name) or one pack item (an index), drawing the item's ink icon or an empty frame. The press and
 ## release it gets drive the click / drag of `_item_input`.
 class GearButton:
 	extends Button
-	const SIDE := 34.0
+	const SIDE := 68.0
 	var slot := "" # a Heroes.SLOTS key, "" for a pack item
 	var index := -1 # the pack index, -1 for a slot
 	var item := "" # the item key, "" when empty
@@ -50,9 +52,9 @@ class GearButton:
 		var r := Rect2(Vector2.ZERO, size)
 		draw_rect(r, Ink.PAPER_DARK if item == "" else Ink.PAPER)
 		if item != "":
-			InkIcons.draw(self, r.grow(-6.0), kind, Ink.INK)
+			InkIcons.draw(self, r.grow(-11.0), kind, Ink.INK)
 		elif slot != "": # an empty slot shows faintly what it takes: the icon under a veil of the slot's own paper
-			InkIcons.draw(self, r.grow(-8.0), InkIcons.SLOT_ICONS.get(slot, ""), Ink.INK)
+			InkIcons.draw(self, r.grow(-14.0), InkIcons.SLOT_ICONS.get(slot, ""), Ink.INK)
 			draw_rect(r, Color(Ink.PAPER_DARK, 0.65))
 		draw_rect(r.grow(-1.0), Ink.INK_SOFT, false, 2.0)
 		if has_focus(): # the keyboard's place: a heavy ink frame with a light edge inside it
@@ -103,13 +105,14 @@ var _level: Label
 var _dot: LevelDot
 var _bar: XpBar
 var _xp: Label
-var _effect: Label
+var _effect: VBoxContainer
+var _effect_words := ""
+var _stage: HeroStage
 var _skills: HFlowContainer
 var _skills_sig := 0
 var _wound: Label
-var _traits: Label
-var _slots: HBoxContainer
-var _pack: HFlowContainer
+var _traits: VBoxContainer
+var _pack: HBoxContainer
 var _actions: VBoxContainer
 var _level_button: Button
 var _dismiss: Button
@@ -120,51 +123,76 @@ var _drag: GearButton = null
 
 func _init() -> void:
 	theme = UiTheme.make()
-	add_theme_constant_override("separation", 4)
+	add_theme_constant_override("separation", 28)
+	var man := VBoxContainer.new()
+	man.add_theme_constant_override("separation", int(GAP))
+	add_child(man)
+	var middle := HBoxContainer.new()
+	middle.add_theme_constant_override("separation", int(GAP))
+	man.add_child(middle)
+	var sides: Array[VBoxContainer] = []
+	for i in 2:
+		var col := VBoxContainer.new()
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_theme_constant_override("separation", 34)
+		sides.append(col)
+	_stage = HeroStage.new()
+	_stage.custom_minimum_size = STAGE
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiTheme.box(Color("#15170f"), UiTheme.INK, 3))
+	frame.add_child(_stage)
+	for n: Control in [sides[0], frame, sides[1]]:
+		middle.add_child(n)
+	_pack = HBoxContainer.new()
+	_pack.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pack.add_theme_constant_override("separation", int(GAP))
+	man.add_child(_pack)
+	_build_gear(sides)
+	var words := VBoxContainer.new()
+	words.custom_minimum_size.x = TEXT_W
+	words.add_theme_constant_override("separation", 8)
+	add_child(words)
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
-	add_child(head)
-	_icon = Ink.Symbol.new("", Ink.INK, 22.0)
+	head.add_theme_constant_override("separation", 8)
+	words.add_child(head)
+	_icon = Ink.Symbol.new("", Ink.INK, 28.0)
 	head.add_child(_icon)
-	_name = UiTheme.heading(head, "")
+	_name = UiTheme.heading(head, "", 32)
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var rank := HBoxContainer.new() # under the name, which needs the whole line
 	rank.add_theme_constant_override("separation", 6)
-	add_child(rank)
-	_type = UiTheme.label(rank, "", 18, UiTheme.INK_DIM)
+	words.add_child(rank)
+	_type = UiTheme.label(rank, "", 20, UiTheme.INK_DIM)
 	_type.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_level = UiTheme.label(rank, "", 20, UiTheme.BLOOD)
+	_level = UiTheme.label(rank, "", 22, UiTheme.BLOOD)
 	_level.add_theme_font_override("font", UiTheme.font("bold"))
 	_dot = LevelDot.new()
 	rank.add_child(_dot)
 	_bar = XpBar.new()
-	add_child(_bar)
-	_xp = UiTheme.label(self, "", 18, UiTheme.INK_DIM)
-	_wound = UiTheme.label(self, "", 18, UiTheme.BLOOD)
+	words.add_child(_bar)
+	_xp = UiTheme.label(words, "", 18, UiTheme.INK_DIM)
+	_wound = UiTheme.label(words, "", 20, UiTheme.BLOOD)
 	_wound.name = "Wound"
-	_effect = _wrapped(UiTheme.INK)
-	_traits = _wrapped(UiTheme.INK_DIM) # what the hero's story moments gave him, a line each
-	_traits.name = "Traits"
+	_effect = VBoxContainer.new()
+	_effect.add_theme_constant_override("separation", 4)
+	words.add_child(_effect)
 	_skills = HFlowContainer.new()
-	_skills.add_theme_constant_override("h_separation", 4)
-	_skills.add_theme_constant_override("v_separation", 2)
-	add_child(_skills)
-	_slots = HBoxContainer.new()
-	_slots.add_theme_constant_override("separation", int(GAP))
-	add_child(_slots)
-	_pack = HFlowContainer.new()
-	_pack.add_theme_constant_override("h_separation", 6)
-	_pack.add_theme_constant_override("v_separation", 4)
-	add_child(_pack)
+	_skills.add_theme_constant_override("h_separation", 10)
+	_skills.add_theme_constant_override("v_separation", 6)
+	words.add_child(_skills)
+	_traits = VBoxContainer.new() # what the hero's story moments gave him, each under its title
+	_traits.name = "Traits"
+	_traits.add_theme_constant_override("separation", 2)
+	words.add_child(_traits)
 	_actions = VBoxContainer.new()
-	_actions.add_theme_constant_override("separation", 4)
-	add_child(_actions)
-	_level_button = UiTheme.button(_actions, "Level up", Vector2(0, 36))
+	_actions.add_theme_constant_override("separation", 6)
+	_actions.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	words.add_child(_actions)
+	_level_button = UiTheme.button(_actions, "Level up", Vector2(0, 44))
 	_level_button.pressed.connect(func() -> void: level_up_pressed.emit())
-	_dismiss = UiTheme.button(_actions, "Dismiss hero", Vector2(0, 36))
+	_dismiss = UiTheme.button(_actions, "Dismiss hero", Vector2(0, 44))
 	_dismiss.pressed.connect(func() -> void: dismiss_pressed.emit())
-	_build_gear()
 	visible = false
 
 
@@ -177,7 +205,7 @@ func show_army(camp: Campaign, id: int) -> void:
 
 ## The hero card as plain words (the numbers of Heroes.effect, the level and the xp).
 func card_text() -> String:
-	return " ".join([_name.text, _type.text, _level.text, _xp.text, _effect.text])
+	return " ".join([_name.text, _type.text, _level.text, _xp.text, effect_text()])
 
 
 ## "Hero: +15% damage. All own troops: +1 armour" from Heroes.effect: the numbers only, no strong / weak words.
@@ -188,12 +216,17 @@ func effect_text() -> String:
 	return effect_words(Heroes.effect(rec))
 
 
-## One line per trait the hero took in a story moment ("From a story. All own troops: +10% morale"), "" with none.
+## One line per trait the hero took in a story moment ("Unpaid wages. All own troops: +10% morale"), "" with none.
 func traits_text() -> String:
 	var lines: Array[String] = []
 	for t: Dictionary in _rec().get("traits", []):
-		lines.append("From a story. " + effect_words(t))
+		lines.append(_story_of(t) + ". " + effect_words(t))
 	return "\n".join(lines)
+
+
+## The title of the moment trait `t` comes from; a save from before it was kept has none.
+static func _story_of(t: Dictionary) -> String:
+	return t.get("story", "From a story")
 
 
 ## "Wounded n" while the hero is hurt, else "".
@@ -218,17 +251,26 @@ const EFFECT_WHO := [
 ]
 
 
+const EFFECT_ICONS := {
+	hero_dmg = "sword", hero_hp = "heart", army_dmg = "sword", army_armour = "armour", army_speed = "run", army_morale = "banner",
+	spell_power = "flame", summon_max = "up", points = "march", sight = "eye", upkeep = "food", loot = "coin",
+}
+
+
+## What field `f` of effect `e` is, by its words in EFFECT_WHO: ["+15%", "damage"].
+static func _amount(e: Dictionary, f: String, how: String) -> Array[String]:
+	var v := float(e[f]) * (-1.0 if how.begins_with("-") else 1.0)
+	return ["%+d" % int(v) if how.begins_with("+") else "%+d%%" % roundi(v * 100.0), how.substr(how.find(" ") + 1)]
+
+
 ## An effect Dictionary as plain numbers under whom they touch ("Hero: +15% damage. All own troops: +1 armour"); never strong / weak words.
 static func effect_words(e: Dictionary) -> String:
 	var out: Array[String] = []
 	for who: Array in EFFECT_WHO:
 		var parts: Array[String] = []
 		for f: String in who[1]:
-			if is_zero_approx(float(e.get(f, 0.0))):
-				continue
-			var how: String = who[1][f]
-			var v := float(e[f]) * (-1.0 if how.begins_with("-") else 1.0)
-			parts.append(("%+d " % int(v) if how.begins_with("+") else "%+d%% " % roundi(v * 100.0)) + how.substr(how.find(" ") + 1))
+			if not is_zero_approx(float(e.get(f, 0.0))):
+				parts.append(" ".join(_amount(e, f, who[1][f])))
 		if not parts.is_empty():
 			out.append("%s: %s" % [who[0], ", ".join(parts)])
 	if e.get("deathless", false):
@@ -236,6 +278,34 @@ static func effect_words(e: Dictionary) -> String:
 	for k: String in e.get("ability", []):
 		out.append("Ability: %s" % GameData.ABILITIES[k].name)
 	return ". ".join(out)
+
+
+## The same for the eye: a line for each of whom it touches, with a symbol and a number for each field; the words are the tooltips.
+static func _draw_effect(box: VBoxContainer, e: Dictionary) -> void:
+	for who: Array in EFFECT_WHO:
+		var fields: Array = who[1].keys().filter(func(f: String) -> bool: return not is_zero_approx(float(e.get(f, 0.0))))
+		if fields.is_empty():
+			continue
+		var row := HBoxContainer.new()
+		box.add_child(row)
+		var whom := UiTheme.label(row, who[0], 18, UiTheme.INK_DIM)
+		whom.custom_minimum_size.x = 140.0
+		whom.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var line := HFlowContainer.new()
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_theme_constant_override("h_separation", 12)
+		row.add_child(line)
+		for f: String in fields:
+			var how := _amount(e, f, who[1][f])
+			var chip := HBoxContainer.new()
+			chip.add_theme_constant_override("separation", 4)
+			chip.tooltip_text = "%s: %s" % [who[0], " ".join(how)]
+			chip.mouse_filter = Control.MOUSE_FILTER_STOP
+			line.add_child(chip)
+			chip.add_child(Ink.Symbol.new(EFFECT_ICONS[f], Ink.INK, 22.0))
+			UiTheme.label(chip, how[0], 20, UiTheme.BLOOD if how[0].begins_with("-") != (f == "upkeep") else UiTheme.INK)
+	if e.get("deathless", false):
+		UiTheme.label(box, "Never dies when beaten", 18, UiTheme.INK).tooltip_text = "Beaten, he goes home wounded"
 
 
 func level_text() -> String:
@@ -279,6 +349,10 @@ func skill_count() -> int:
 	return _skills.get_child_count()
 
 
+func stage() -> HeroStage:
+	return _stage
+
+
 func slot_button(slot: String) -> GearButton:
 	return _slot_buttons.get(slot)
 
@@ -306,19 +380,21 @@ func level_dot_visible() -> bool:
 
 # ---- the gear ----
 
-func _build_gear() -> void:
+func _build_gear(sides: Array[VBoxContainer]) -> void:
 	for slot: String in Heroes.SLOTS:
 		var b := GearButton.new()
 		b.slot = slot
 		b.tooltip_text = slot.capitalize()
 		b.gui_input.connect(_item_input.bind(b))
-		_slots.add_child(b)
+		sides[0 if slot in LEFT_SLOTS else 1].add_child(b)
 		_slot_buttons[slot] = b
 	for i in CampaignData.HERO_PACK:
 		var b := GearButton.new()
 		b.index = i
 		b.tooltip_text = "Pack"
 		b.gui_input.connect(_item_input.bind(b))
+		b.mouse_entered.connect(_try_on.bind(b))
+		b.mouse_exited.connect(_stand)
 		_pack.add_child(b)
 		_pack_buttons.append(b)
 
@@ -382,6 +458,22 @@ func _drop_on(from: GearButton, target: GearButton) -> void:
 			_refresh()
 
 
+## He stands there as he is.
+func _stand() -> void:
+	var rec := _rec()
+	if not rec.is_empty():
+		_stage.show_hero(rec, c.faction_colour(c.state.armies[c.army_index(army)].faction))
+
+
+## He shows himself with the item of pack button `b` on.
+func _try_on(b: GearButton) -> void:
+	if b.item == "":
+		return
+	var rec: Dictionary = _rec().duplicate(true)
+	rec.gear[GameData.ITEMS[b.item].slot] = b.item
+	_stage.show_hero(rec, c.faction_colour(c.state.armies[c.army_index(army)].faction))
+
+
 func _refresh() -> void:
 	var rec := _rec()
 	visible = not rec.is_empty()
@@ -400,12 +492,21 @@ func _refresh() -> void:
 	_xp.text = "Max level" if hi <= lo else "xp %d / %d" % [int(rec.get("xp", 0)), hi]
 	_bar.share = xp_share()
 	_bar.queue_redraw()
-	_effect.text = effect_text()
 	var hurt := int(rec.get("wounded", 0))
 	_wound.text = "Wounded %d" % hurt
 	_wound.visible = hurt > 0
-	_traits.text = traits_text()
-	_traits.visible = _traits.text != ""
+	var said := effect_text() + "|" + traits_text()
+	if said != _effect_words: # the same numbers keep their symbols
+		_effect_words = said
+		for box: VBoxContainer in [_effect, _traits]:
+			for ch in box.get_children():
+				box.remove_child(ch)
+				ch.queue_free()
+		_draw_effect(_effect, Heroes.effect(rec))
+		for t: Dictionary in rec.get("traits", []):
+			UiTheme.label(_traits, _story_of(t), 20, UiTheme.BLOOD)
+			_draw_effect(_traits, t)
+	_stand()
 	_dot.lit = int(rec.get("pending", 0)) > 0
 	_dot.queue_redraw()
 	_level_button.visible = _dot.lit
@@ -481,10 +582,3 @@ func _rec() -> Dictionary:
 	if i < 0:
 		return { }
 	return c.state.armies[i].get("champion", { })
-
-
-func _wrapped(colour: Color) -> Label:
-	var l := UiTheme.label(self, "", 18, colour)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = TEXT_W
-	return l

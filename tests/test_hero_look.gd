@@ -84,3 +84,32 @@ func test_the_battle_draws_what_the_record_says() -> void:
 	T.eq(slots[0].group.mm.mesh.get_surface_count(), HeroLook.pieces(a.champion).size(), "all his pieces")
 	T.ok(slots[0].group != slots[1].group, "two Captains, two looks")
 	r.free()
+
+
+func test_he_stands_as_what_he_has_become() -> void:
+	var rec := Heroes.new_record("hero", "")
+	T.eq(HeroLook.stance(rec), "", "a new man stands as everybody")
+	rec.traits = [{ army_morale = 0.1 }]
+	T.eq(HeroLook.stance(rec), "proud", "a leader")
+	rec.traits = [{ army_morale = 0.1 }, { hero_dmg = 0.1, hero_hp = 0.1 }]
+	T.eq(HeroLook.stance(rec), "shoulder", "more of a fighter")
+	rec.wounded = 1
+	T.eq(HeroLook.stance(rec), "hurt", "before all else")
+	for name: String in GameData.HERO_STANCES:
+		var s: Dictionary = GameData.HERO_STANCES[name]
+		for keys: Dictionary in [s.keys] + s.grips.values():
+			for part: String in keys:
+				T.ok(GameData.PARTS.has(part), "%s moves %s" % [name, part])
+				T.eq(keys[part][0].slice(1), keys[part][-1].slice(1), "%s: %s ends as it begins" % [name, part])
+
+
+## Every hero of every faction can stand in the panel, with pieces or without.
+func test_every_hero_can_stand_in_the_panel() -> void:
+	for type: String in GameData.UNITS:
+		if GameData.UNITS[type].cls != "hero":
+			continue
+		var rec := Heroes.new_record(type, "")
+		var f := HeroLook.figure(rec, Color.RED)
+		T.ok(f.multimesh.mesh != null and f.multimesh.mesh.get_surface_count() > 0, type + " has a body")
+		T.ok(HeroLook.seconds(rec, "blow") > 0.0 and HeroLook.seconds(rec, "idle") > 0.0, type + " stands and strikes")
+		f.free()

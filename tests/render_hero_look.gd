@@ -1,6 +1,6 @@
 extends SceneTree
 ## Dev pictures of the heroes in pieces (view/hero_look.gd), not a test:
-## xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_hero_look.gd -- --out=build/shots/look.png [--type=hero] [--show=items|ranks|marks|sides] [--clip=guard|blow] [--at=0.3] [--px=480 (a figure's width)]
+## xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_hero_look.gd -- --out=build/shots/look.png [--type=hero] [--show=items|ranks|marks|stances] [--clip=guard|blow] [--at=0.3] [--px=480 (a figure's width)]
 ## A row for each view (front, side, back), a figure for each record.
 
 var recs: Array[Dictionary] = []
@@ -43,6 +43,10 @@ func _run() -> void:
 			_rec(opt.type, { helmet = sets[1].helmet }, 1, all.slice(5, 10))
 			_rec(opt.type, { helmet = sets[2].helmet }, 1, all.slice(10), 1)
 			_rec(opt.type, sets[2], 10, all, 1)
+		"stances":
+			for w in ["rusted_falchion", "warden_glaive", "oathbreaker_axe"]:
+				for t: Array in [[{ hero_dmg = 0.1 }, 0], [{ army_morale = 0.1 }, 0], [{ }, 2]]:
+					_rec(opt.type, { weapon = w }, 4, [t[0]], t[1])
 	var vp := SubViewport.new()
 	vp.size = Vector2i(int(opt.px) * recs.size(), int(opt.px) * 25 / 8)
 	vp.msaa_3d = Viewport.MSAA_4X
@@ -65,29 +69,12 @@ func _run() -> void:
 	cam.size = 4.4 * 3
 	cam.position = Vector3(0, 0, 40)
 	vp.add_child(cam)
-	var tables := UnitRenderer._pack({ })
 	for i in recs.size():
 		for k in 3:
-			var clip: Dictionary = GameData.ANIM[HeroLook.clip(recs[i]) if opt.clip == "blow" else opt.clip]
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_custom_data = true
-			mm.use_colors = true
-			mm.mesh = HeroLook.mesh(recs[i])
-			mm.instance_count = 1
-			var view := Basis(Vector3.RIGHT, 0.25) * Basis(Vector3.UP, [-0.45, PI * 0.5, PI * 0.88][k]) # seen a little from above
-			mm.set_instance_transform(0, Transform3D(view, Vector3((i - (recs.size() - 1) / 2.0) * 4.22, (1 - k) * 4.4 - 2.0, 0)))
-			mm.set_instance_color(0, Color.WHITE)
-			mm.set_instance_custom_data(0, Color(0, 2, clip.id, clip.length * float(opt.at)))
-			var node := MultiMeshInstance3D.new()
-			node.multimesh = mm
-			node.custom_aabb = AABB(Vector3.ONE * -50, Vector3.ONE * 100)
-			var mat := ShaderMaterial.new()
-			mat.shader = load("res://view/team_colour_mm.gdshader")
-			mat.set_shader_parameter("clip_tex", tables.texture)
-			mat.set_shader_parameter("side_color", GameData.FACTIONS[GameData.UNITS[opt.type].faction].colour)
-			UnitRenderer.dress_bones(mat, opt.type)
-			node.material_override = mat
+			var node := HeroLook.figure(recs[i], GameData.FACTIONS[GameData.UNITS[opt.type].faction].colour)
+			HeroLook.pose(node, recs[i], opt.clip, HeroLook.seconds(recs[i], opt.clip) * float(opt.at))
+			node.basis = Basis(Vector3.RIGHT, 0.25) * Basis(Vector3.UP, [-0.45, PI * 0.5, PI * 0.88][k]) # seen a little from above
+			node.position = Vector3((i - (recs.size() - 1) / 2.0) * 4.22, (1 - k) * 4.4 - 2.0, 0)
 			vp.add_child(node)
 		print("LOOK ", " ".join(HeroLook.pieces(recs[i])))
 	for k in 4:

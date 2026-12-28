@@ -830,6 +830,8 @@ func _new_slot(u: SimUnit) -> Slot:
 		var blow := GameData.clip_for(s.rig, s.attack)
 		s.group.arm = GameData.ANIM[blow].get("arm", "") if blow != "" else ""
 		_dress(s.group)
+		if not rec.is_empty() and _cheer_side != u.side:
+			s.group.node.material_override.set_shader_parameter("clip_tex", HeroLook.clips(rec)) # he stands as the man he has become
 		s.stays = not u.summoned
 		_slots[u.id] = s
 		return s
@@ -1223,7 +1225,7 @@ func _meshes_of(key: String) -> Array[Mesh]:
 		var path := GameData.model_path(model + ("_ss" if i == 0 else "_v%d_ss" % i))
 		if not ResourceLoader.exists(path):
 			break
-		var mesh := _load_mesh(path)
+		var mesh := load_mesh(path)
 		if mesh != null:
 			out.append(mesh)
 		i += 1
@@ -1233,7 +1235,7 @@ func _meshes_of(key: String) -> Array[Mesh]:
 	return out
 
 
-func _load_mesh(path: String) -> Mesh:
+static func load_mesh(path: String) -> Mesh:
 	var mesh: Mesh = null
 	var root: Node = (load(path) as PackedScene).instantiate()
 	var stack: Array[Node] = [root]

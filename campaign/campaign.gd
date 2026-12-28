@@ -3016,7 +3016,7 @@ func choose_story(army: int, i: int) -> bool:
 	if not can_pay_story(a.faction, e):
 		return false
 	if e.has("trait"):
-		rec.traits.append(e.trait.duplicate())
+		rec.traits.append(e.trait.merged({ story = m.title })) # the title, for the hero panel
 	if e.has("skill") and rec.skills.count(e.skill) < int(GameData.HERO_SKILLS[e.skill].get("max", 1)):
 		rec.skills.append(e.skill)
 	if e.has("item"):

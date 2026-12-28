@@ -6,6 +6,7 @@ extends RefCounted
 
 const RANKS := [1, 4, 7, 10] # the level from which a hero wears the cloak rank_1, rank_2 ...
 
+static var _clips := { } # stance and grip to its clip texture
 static var _files := { } # hero type to { piece name: Mesh }, { } without a file
 
 
@@ -70,6 +71,83 @@ static func marks(rec: Dictionary) -> Array[String]:
 		if sum.get(key, 0.0) > 0.0:
 			out.append(key)
 	return out
+
+
+## How he stands (GameData.HERO_STANCES): hurt, or as most of what his skills and stories gave him says; "" as every man.
+static func stance(rec: Dictionary) -> String:
+	if rec.get("wounded", 0) > 0:
+		return "hurt"
+	var best := ""
+	var most := 0
+	for name: String in GameData.HERO_STANCES:
+		var n := marks(rec).filter(func(k: String) -> bool: return k in GameData.HERO_STANCES[name].kinds).size()
+		if n > most:
+			best = name
+			most = n
+	return best
+
+
+## The clips he moves by: everybody's, with his stance in the place of `idle`.
+static func clips(rec: Dictionary) -> Texture2D:
+	var name := stance(rec) if GameData.rig_of(rec.type) == "man" else ""
+	var arm: String = GameData.ANIM[clip(rec)].get("arm", "") if name != "" else ""
+	var key := name + "/" + arm
+	if not _clips.has(key):
+		var over := { }
+		if name != "":
+			var s: Dictionary = GameData.HERO_STANCES[name]
+			var idle: Dictionary = GameData.ANIM.idle.duplicate()
+			idle.bob = s.bob
+			idle.swings = { }
+			idle.keys = s.keys.duplicate()
+			if arm != "":
+				idle.arm = arm
+				idle.keys.erase("arm_r") # the weapon leads the arms
+				idle.keys.erase("arm_l")
+				idle.keys.merge(s.grips.get(arm, { }))
+			over.idle = idle
+		_clips[key] = UnitRenderer._pack(over).texture
+	return _clips[key]
+
+
+## One drawn figure of him, standing: MultiMesh instance 0, moved by `pose`. A type without pieces is his plain model.
+static func figure(rec: Dictionary, colour: Color) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.use_colors = true
+	mm.mesh = mesh(rec) if has(rec.type) else UnitRenderer.load_mesh(GameData.model_path(GameData.model_of(rec.type) + "_ss"))
+	mm.instance_count = 1
+	mm.set_instance_transform(0, Transform3D.IDENTITY)
+	mm.set_instance_color(0, Color.WHITE)
+	var out := MultiMeshInstance3D.new()
+	out.multimesh = mm
+	var m := ShaderMaterial.new()
+	m.shader = load("res://view/team_colour_mm.gdshader")
+	m.set_shader_parameter("clip_tex", clips(rec))
+	m.set_shader_parameter("side_color", colour)
+	UnitRenderer.dress_bones(m, rec.type)
+	out.material_override = m
+	pose(out, rec, "idle", 0.0)
+	return out
+
+
+## Stands figure `f` at second `t` of clip `name` ("idle", "blow" or an ANIM key of the man).
+static func pose(f: MultiMeshInstance3D, rec: Dictionary, name: String, t: float) -> void:
+	f.multimesh.set_instance_custom_data(0, Color(0, 2, GameData.ANIM[_clip_name(rec, name)].id, t))
+
+
+## The seconds clip `name` of him takes (as in `pose`).
+static func seconds(rec: Dictionary, name: String) -> float:
+	return GameData.ANIM[_clip_name(rec, name)].length
+
+
+static func _clip_name(rec: Dictionary, name: String) -> String:
+	var rig := GameData.rig_of(rec.type)
+	if name == "idle":
+		return "mount_idle" if rig == "rider" else GameData.clip_for(rig, "idle")
+	var c := GameData.clip_for(rig, clip(rec) if name == "blow" else name)
+	return c if c != "" else GameData.clip_for(rig, "strike") # as UnitRenderer: a rig without that blow strikes
 
 
 ## His pieces as the surfaces of one mesh, for UnitRenderer and whoever else draws him; null for a type without a look.

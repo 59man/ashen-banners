@@ -30,13 +30,20 @@ func _initialize() -> void:
 	await _shot(out + "_exchange.png")
 	# wounded
 	c.state.armies[c.army_index(a)].champion.wounded = 2
-	c.state.armies[c.army_index(a)].champion.traits.append({ army_morale = 0.1 })
-	c.state.armies[c.army_index(a)].champion.traits.append({ upkeep = -0.08 })
+	c.state.armies[c.army_index(a)].champion.traits.append({ army_morale = 0.1, story = "Unpaid wages" })
+	c.state.armies[c.army_index(a)].champion.traits.append({ army_dmg = 0.08, upkeep = -0.08, story = "The keys of the town" })
 	m._army_panel.exchange_button().pressed.emit()
 	m.refresh()
 	m._open_hero_panel()
 	await _frames()
 	await _shot(out + "_wounded.png")
+	var hero: Dictionary = c.state.armies[c.army_index(a)].champion # the same man, grown
+	hero.merge({ wounded = 0, level = 8, xp = 2100, skills = ["blade_master", "forced_march", "horn_blast"] }, true)
+	for item in ["oathbreaker_axe", "grave_plate", "crowned_helm", "tower_shield", "ashen_banner", "raven_eye", "rusted_falchion", "boiled_leather"]:
+		Heroes.wear(hero, item)
+	m._hero_panel.show_army(c, a)
+	await _frames()
+	await _shot(out + "_grown.png")
 	# story
 	m._hero_overlay.visible = false
 	await _frames()

@@ -1054,9 +1054,8 @@ func _build_hero_overlay() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	card.add_child(box)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(HeroPanel.TEXT_W + 40.0, 520.0)
+	var scroll := FitScroll.new()
+	scroll.beside = 150.0 # the frame and the Close button
 	box.add_child(scroll)
 	_hero_panel = HeroPanel.new()
 	_hero_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1079,6 +1078,7 @@ func _build_hero_overlay() -> void:
 func _open_hero_panel() -> void:
 	if selected >= 0:
 		_hero_panel.show_army(c, selected)
+		_hero_overlay.move_to_front() # over the list of armies
 		_hero_overlay.visible = true
 
 
