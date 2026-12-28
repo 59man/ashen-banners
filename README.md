@@ -8,11 +8,12 @@ There is no installer. You need two things: the free Godot engine (one file, not
 ## What you need
 
 - A 64-bit computer with Linux or Windows 10 or newer, a mouse and a keyboard.
-- A graphics chip with OpenGL 3.3. Graphics built into the processor will do: choose Low in the options.
-- About 1 GB of free disk space.
+- A graphics chip with OpenGL 3.3. Graphics built into the processor will do: the game then starts with the quality Low.
+- About 1.5 GB of free disk space.
 - **Godot 4.7.2, the standard build** (not ".NET"). Older versions such as 4.6 do not work.
 
-The game is played and tested on Linux. It uses nothing that only Linux has, but nobody has tried it on Windows yet.
+The game is played and tested on Linux. The Windows version of Godot runs it too, but so far that was only tried under
+Wine, not on a real Windows computer.
 
 ## Linux
 
@@ -78,9 +79,9 @@ C:\Godot\Godot_v4.7.2-stable_win64_console.exe --path .
 ## First steps
 
 - The main menu starts a new campaign, continues or loads one, or opens a quick battle, where you pick both armies.
-- New here? Begin with the tutorial or a quick battle.
+- New here? Begin with *Lessons* in the main menu.
 - In a battle, Esc shows every control. Mouse and keyboard follow Total War and Bannerlord.
-- If it runs slowly, choose a lower graphics setting in the options.
+- If it runs slowly, choose a lower *Quality* in *Options*.
 
 ## Updating
 
