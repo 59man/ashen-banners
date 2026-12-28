@@ -5,7 +5,7 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 
 ## Handoff (updated after every task; owner says just "continue" in a new session)
 
-- **2026-12-27: every note up to 126 is built and on `main`** (full self-check: 2107 passed, 0 failed) (`docs/plans/notes-round.md`, numbers in `docs/decisions.md`). He playtests next and does not play before. Pushed to GitHub on 2026-12-27 with his yes; the next push needs a new one.
+- **2026-12-27: every note up to 126 is built and on `main`** (full self-check: 2107 passed, 0 failed) (`docs/plans/notes-round.md`, numbers in `docs/decisions.md`). He playtests next and does not play before. Pushed to GitHub on 2026-12-28 with his yes, with a new README (install and play on Linux and Windows); the next push needs a new one.
 - **2026-12-27, later: note 75 (skeletons for all animals) is built and on `main`.** The self-check passed but for three speed tests that ran while pictures were drawn; alone they pass (3000 men 23.8 ms, `main` 23.7).
 - **2026-12-27, evening: notes 127 to 136 and 140 to 142 are built and on `main`** (full self-check: 2116 passed, 4 tests with old prices in them corrected after it and passed). Guns fell men, higher tiers cost
   less, the Coiled Throne are legless snakes in three colourings, the Hunting Cat is a sabre-tooth. 137 to 139 have searched: 33 findings, all corrected since. The owner chose the mix of snake colours.
@@ -28,7 +28,7 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 - **2026-12-28: note 175 is complete and on `main`: all 25 heroes show items, rank and marks** (full self-check: 2175 passed, 0 failed; not pushed). `tools/hero_room.sh` shows every one of them.
 - **Open notes:** the rest of 157 to 162 wait until he has listened (`tools/hear_new.sh`); 182 (Rust core) later.
 - **The rewrite of the men's core is kept for later (owner, 2026-12-27).** Rust or C++: he asked. Rust works (godot-rust 0.4 and newer; an extension for an older 4.x runs in every newer Godot), is as fast and makes threads safer; no Rust compiler is installed yet. Recommended: Rust.
-- **NEXT:** the music is fine for now (owner, 2026-12-27); he still has to judge the sound effects; what he does not like is remade. No other note is open but the two bits in `docs/notes.md`. Pushed to GitHub on 2026-12-27 with his yes; the next push needs a new one.
+- **NEXT:** the music is fine for now (owner, 2026-12-27); he still has to judge the sound effects; what he does not like is remade. No other note is open but the two bits in `docs/notes.md`. Pushed to GitHub on 2026-12-28 with his yes, with a new README (install and play on Linux and Windows); the next push needs a new one.
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.
 - **The desktop crashed at 01:43 on 2026-12-26** because the music tool filled the graphics card (no restart of the computer). Such jobs run through `tools/gpu_guard.sh` now (`docs/tools.md`).
 - `docs/tools.md` says how to go on when Blender crashes on the graphics card. His pictures from the project folder lie in `build/owner_images/`.
