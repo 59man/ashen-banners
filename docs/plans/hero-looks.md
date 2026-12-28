@@ -42,4 +42,5 @@ items work as today.
 - [x] 4. The panel, with tests of clicks and drags through the viewport, and pictures at 1920x1080 and 2560x1440.
 - [x] 5. **Pictures to the owner: the Captain.** Go on with 6 meanwhile.
 - [x] 6. The Marshal, the Castellan, the Ranger, the Lamp Bearer.
-- [ ] 7. Documents, full self-check, merge. The other five factions only after his word on the Humans.
+- [x] 7. Documents, full self-check, merge (2026-12-28).
+- [ ] 8. The other five factions, **only after his word on the Humans**.
