@@ -359,7 +359,7 @@ func _add_ruin(root: Node3D, cell: Vector2i, size: String) -> void:
 		root.add_child(mi)
 
 
-## Places the armies: {id: int, cell: Vector2i, model: String, colour: Color, count: int, selected: bool, men: int
+## Places the armies: {id: int, cell: Vector2i, model: String, look: Array (optional: the pieces of its hero, HeroLook.pieces), colour: Color, count: int, selected: bool, men: int
 ## (0 = no shield), men_text: String (the shield's text, default the number), wounded: int (turns the hero is hurt, 0 = not;
 ## a red mark above the shield), siege: String (the size of the town it besieges, absent = none: it stands before the town, not on its cell),
 ## siege_place: int (which of the besiegers it is)}. One figure (the hero's model) with a banner
@@ -401,7 +401,8 @@ func _build_army(a: Dictionary) -> Node3D:
 	var fig := Node3D.new() # figure, pin and shield: scaled up together when the camera is far
 	fig.name = "Figure"
 	root.add_child(fig)
-	var mesh := _unit_mesh(String(a.get("model", "")))
+	var plain := _unit_mesh(String(a.get("model", "")))
+	var mesh: Mesh = HeroLook.put_together(a.model, a.look) if a.get("look", []) else plain
 	var height := PIN_HEIGHT
 	if mesh != null:
 		var mi := MeshInstance3D.new()
@@ -413,7 +414,7 @@ func _build_army(a: Dictionary) -> Node3D:
 		paint.set_shader_parameter(&"side_color", a.get("colour", Color.GRAY))
 		mi.material_override = paint
 		fig.add_child(mi)
-		height = mesh.get_aabb().get_longest_axis_size() * FIGURE_SCALE # a hound is low but long: by its height it grew twice a man's size, banner and all
+		height = (plain if plain != null else mesh).get_aabb().get_longest_axis_size() * FIGURE_SCALE # by the type, or a banner on his back would shrink him; a hound is low but long: by its height it grew twice a man's size, banner and all
 	_figures[id] = { node = fig, height = height }
 	if bool(a.get("camp", false)):
 		_add_army_camp(root, cell) # an encamped horde: tents and a totem round its army (phase 8 Part 3 Task 4)

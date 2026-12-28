@@ -4,7 +4,7 @@ extends RefCounted
 ## GameData and CampaignData; campaign/, game/ and ui/ may all use them. The record:
 ## {type, name, level, xp, skills: [keys], gear: {slot: item key}, pack: [item keys], pending: int, main: bool (the
 ## faction's main hero), wounded: int (turns left), won / took: int (battles won, towns taken), story: int (moments done),
-## traits: [effect dicts] (summed by `effect` like a skill's)}.
+## traits: [effect dicts] (summed by `effect` like a skill's; `story` = the title of the moment it comes from)}.
 
 ## The effect keys a hero type's `start`, a skill or an item may set (the plan's Global Constraints). Summed by `effect`
 ## except `ability`, which collects the ABILITIES keys the hero gains.
@@ -139,5 +139,5 @@ static func _merge(out: Dictionary, e: Dictionary) -> void:
 			for x: String in keys:
 				if not got.has(x):
 					got.append(x)
-		else:
+		elif k != "story": # the title of a trait
 			out[k] = out.get(k, 0) + e[k]

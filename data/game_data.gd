@@ -3571,6 +3571,43 @@ const CHEER := {
 		},
 	},
 }
+## How a hero stands when nothing happens (HeroLook.stance, owner note 175): a loop in the place of `idle`, as long as that. `kinds` are the
+## Heroes.EFFECT_KEYS that speak for it, `grips` the keys of a weapon that leads its arms (by its ARMS block). Without one he stands as every man.
+const HERO_STANCES := {
+	shoulder = { # a fighter: the weapon on the shoulder, the weight on one leg
+		kinds = ["hero_hp", "hero_dmg", "army_dmg", "deathless"], bob = [0.012, 2.0, 0.0],
+		keys = {
+			body = [[0.0, -3, 8, 0], [0.3, -3, 14, 3], [0.6, -4, -6, 0], [1.0, -3, 8, 0]], leg_l = [[0.0, 10, 0, 0, 14], [1.0, 10, 0, 0, 14]],
+			arm_r = [[0.0, 62, -6], [0.5, 66, -6], [1.0, 62, -6]], arm_l = [[0.0, -6, 0, 0, 0], [1.0, -6, 0, 0, 0]],
+		},
+		grips = {
+			great = { hand_r = [[0.0, 0.14, -0.2, -0.08], [0.5, 0.16, -0.2, -0.08], [1.0, 0.14, -0.2, -0.08]], pole = [[0.0, 66, 24], [0.5, 64, 24], [1.0, 66, 24]] },
+			pole = { hand_r = [[0.0, 0.05, 0.02, 0.12], [1.0, 0.05, 0.02, 0.12]], pole = [[0.0, 82, 0], [0.5, 80, 0], [1.0, 82, 0]] },
+		},
+	},
+	proud = { # a leader: upright, chest out, the weapon planted before him
+		kinds = ["army_morale", "army_armour", "army_speed", "spell_power", "summon_max", "ability"], bob = [0.012, 2.0, 0.0],
+		keys = {
+			body = [[0.0, -6, -8, 0, 0.02], [0.35, -7, 12, 0, 0.02], [0.7, -6, 0, 0, 0.02], [1.0, -6, -8, 0, 0.02]],
+			arm_r = [[0.0, -24, -14], [1.0, -24, -14]], arm_l = [[0.0, 12, 10], [1.0, 12, 10]],
+		},
+		grips = {
+			great = { hand_r = [[0.0, 0.06, 0.02, 0.1], [1.0, 0.06, 0.02, 0.1]], pole = [[0.0, -154, 0], [1.0, -154, 0]] },
+			pole = { hand_r = [[0.0, 0.1, -0.12, 0.2], [1.0, 0.1, -0.12, 0.2]], pole = [[0.0, 48, 0], [1.0, 48, 0]] },
+		},
+	},
+	hurt = { # wounded: bent, the weight off the bad leg, breathing hard
+		kinds = [], bob = [0.03, 4.0, 0.0],
+		keys = {
+			body = [[0.0, 6, 10, 16, -0.04], [0.5, 8, 6, 20, -0.05], [1.0, 6, 10, 16, -0.04]], leg_l = [[0.0, 14, 0, 0, 26], [1.0, 14, 0, 0, 26]], leg_r = [[0.0, -4, 0, 0, 12], [1.0, -4, 0, 0, 12]],
+			arm_r = [[0.0, -22, 4], [0.5, -26, 4], [1.0, -22, 4]], arm_l = [[0.0, 18, 26, 0, 40], [1.0, 18, 26, 0, 40]],
+		},
+		grips = {
+			great = { hand_r = [[0.0, 0.0, 0.0, 0.12], [1.0, 0.0, 0.0, 0.12]], pole = [[0.0, -150, 0], [1.0, -150, 0]] },
+			pole = { hand_r = [[0.0, 0.1, -0.1, 0.22], [1.0, 0.1, -0.1, 0.22]], pole = [[0.0, 46, 0], [1.0, 46, 0]] },
+		},
+	},
+}
 const CLIP_PAGE := 64 # the shader packs a clip id in 6 bits: ids 1 to 63 are one page, 65 to 127 the next; all clips of a rig are on one (clip_page)
 const ANIM_MAX_CLIPS := 128
 const ANIM := {
@@ -5348,6 +5385,7 @@ const HERO_SKILLS := {
 		desc = "own men within 12 m of the place you point at, up to 40 m away, take 70 % less harm from spells for 15 s (ready again after 40 s).",
 	},
 }
+## `clip` of a weapon: the man's ANIM clip of a blow with it, whose `arm` is also how it is held (HeroLook).
 ## Hero gear (phase D Part 2): six slots (Heroes.SLOTS), three items each. `slot` is where it goes, `value` its rough worth
 ## (the computer swaps by it, Heroes.value), `effect` the same kinds as a skill's, `icon` an InkIcons key.
 const ITEMS := {
@@ -5355,6 +5393,7 @@ const ITEMS := {
 		name = "Rusted Falchion",
 		icon = "sword",
 		slot = "weapon",
+		clip = "strike",
 		value = 100,
 		effect = { hero_dmg = 0.1 },
 		desc = "the hero's blows deal 10 % more damage.",
@@ -5363,6 +5402,7 @@ const ITEMS := {
 		name = "Warden's Glaive",
 		icon = "spear",
 		slot = "weapon",
+		clip = "chop",
 		value = 220,
 		effect = { hero_dmg = 0.2, army_dmg = 0.05 },
 		desc = "the hero's blows deal 20 % more and the troops 5 % more damage.",
@@ -5371,13 +5411,14 @@ const ITEMS := {
 		name = "Oathbreaker Axe",
 		icon = "sword",
 		slot = "weapon",
+		clip = "cleave",
 		value = 350,
 		effect = { hero_dmg = 0.35 },
 		desc = "the hero's blows deal 35 % more damage.",
 	},
 	"boiled_leather": {
 		name = "Boiled Leather",
-		icon = "shield",
+		icon = "armour",
 		slot = "armour",
 		value = 120,
 		effect = { army_armour = 1 },
@@ -5385,7 +5426,7 @@ const ITEMS := {
 	},
 	"mail_brigandine": {
 		name = "Mail Brigandine",
-		icon = "shield",
+		icon = "armour",
 		slot = "armour",
 		value = 260,
 		effect = { army_armour = 1, hero_hp = 0.1 },
@@ -5393,7 +5434,7 @@ const ITEMS := {
 	},
 	"grave_plate": {
 		name = "Grave Plate",
-		icon = "shield",
+		icon = "armour",
 		slot = "armour",
 		value = 400,
 		effect = { army_armour = 2 },

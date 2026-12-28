@@ -88,7 +88,7 @@ func test_a_click_on_a_plate_picks() -> void:
 	await tree.process_frame
 	_click(p.choice_buttons()[1])
 	T.eq(int(c.state.armies[0].champion.story), 1, "the click chose")
-	T.eq(c.state.armies[0].champion.traits, [{ upkeep = -0.08 }], "the second choice")
+	T.eq(c.state.armies[0].champion.traits, [{ upkeep = -0.08, story = "A title" }], "the second choice")
 
 
 func test_no_moment_no_panel() -> void:
@@ -117,7 +117,7 @@ func test_wounded_hero_shows_on_card_panel_and_map() -> void:
 	var id: int = c.state.armies[0].id
 	var rec: Dictionary = c.state.armies[0].champion
 	rec.wounded = 2
-	rec.traits.append({ army_morale = 0.1 })
+	rec.traits.append({ army_morale = 0.1, story = "Unpaid wages" })
 	var card := HeroCard.new()
 	vp.add_child(card)
 	card.show_hero(c, id)
@@ -126,7 +126,7 @@ func test_wounded_hero_shows_on_card_panel_and_map() -> void:
 	vp.add_child(hp)
 	hp.show_army(c, id)
 	T.eq(hp.wound_text(), "Wounded 2", "the hero panel says so")
-	T.eq(hp.traits_text(), "From a story. All own troops: +10% morale", "the trait is listed")
+	T.eq(hp.traits_text(), "Unpaid wages. All own troops: +10% morale", "the trait is listed")
 	rec.wounded = 0
 	card.show_hero(c, id)
 	T.eq(card.wound_text(), "", "healed: nothing")

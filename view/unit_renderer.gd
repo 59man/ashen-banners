@@ -110,6 +110,7 @@ class Slot extends RefCounted:
 	var once_t := 0.0
 	var id := -1
 	var foe := -1 # whom its last blow went at
+	var near := "strike" # the blow of a man who has something else for afar
 	var side_arm := false # a shooter with a second weapon (GameData side_arm)
 	var close := -1.0 # the _clock until which it fights hand to hand
 	var armed := false # the side arm is drawn
@@ -161,6 +162,7 @@ var ground_tilt := func(_p: Vector2) -> Basis:
 ## Ground point (Vector2, sim plane) -> height in metres. BattleView sets it to its terrain shape; flat by default.
 var ground_height := func(_p: Vector2) -> float:
 	return 0.0
+var champions: Array = [] # per side the record of its hero (SimSide.champion): what he wears and carries (HeroLook)
 var _pointed := -1 # the band_key of the regiment under the pointer, -1 for none
 var _human := -1 # the side the person plays, for the colour of that light
 var _selected := { } # unit id to true
@@ -399,7 +401,7 @@ func _play_once(s: Slot, clip: String) -> void:
 func _blow_of(a: Slot, ranged: bool) -> String:
 	var base := a.attack if (
 		ranged or a.attack in ["strike", "thrust", "chop", "cleave", "lash", "ram", "fire"]
-	) else "strike"
+	) else a.near
 	if not a.stance.is_empty() and not ranged:
 		return a.stance[1]
 	var c := GameData.clip_for(a.rig, base)
@@ -790,7 +792,8 @@ func _height(p: Vector2, up: bool) -> float:
 
 ## Null when the unit's model is missing (reported once, the unit is not drawn).
 func _new_slot(u: SimUnit) -> Slot:
-	var meshes := _meshes_of(u.key)
+	var rec := _record_of(u)
+	var meshes := _meshes_of(u.key) if rec.is_empty() else ([HeroLook.mesh(rec)] as Array[Mesh])
 	if meshes.is_empty():
 		return null
 	var s := Slot.new()
@@ -813,11 +816,12 @@ func _new_slot(u: SimUnit) -> Slot:
 	s.bones = GameData.bones_of(u.key)
 	s.walks = GameData.GAITS.has(s.rig)
 	s.creeps = GameData.CREEP.has(s.bones)
-	s.pace = UnitBones.pace(s.bones, _meshes_of(u.key)[0])
-	s.attack = GameData.attack_clip_of(u.key)
+	s.pace = UnitBones.pace(s.bones, meshes[0])
+	s.near = "strike" if rec.is_empty() else HeroLook.clip(rec)
+	s.attack = GameData.attack_clip_of(u.key) if rec.is_empty() or s.side_arm else s.near
 	var shot := GameData.clip_for(s.rig, s.attack)
 	s.aim = GameData.ANIM[shot].get("aim", "") if u.ranged and shot != "" else ""
-	s.shield = GameData.UNITS[u.key].get("shield", false)
+	s.shield = GameData.UNITS[u.key].get("shield", false) if rec.is_empty() else HeroLook.guarded(rec)
 	s.blows = 0
 	s.fade = 0.0
 	s.under = 0
@@ -828,6 +832,8 @@ func _new_slot(u: SimUnit) -> Slot:
 		var blow := GameData.clip_for(s.rig, s.attack)
 		s.group.arm = GameData.ANIM[blow].get("arm", "") if blow != "" else ""
 		_dress(s.group)
+		if not rec.is_empty() and _cheer_side != u.side:
+			s.group.node.material_override.set_shader_parameter("clip_tex", HeroLook.clips(rec)) # he stands as the man he has become
 		s.stays = not u.summoned
 		_slots[u.id] = s
 		return s
@@ -841,6 +847,14 @@ func _new_slot(u: SimUnit) -> Slot:
 	s.node = n
 	_slots[u.id] = s
 	return s
+
+
+## The record of a hero who is drawn in pieces (HeroLook), { } for everybody else. Without one from the campaign he is a new hero of his type.
+func _record_of(u: SimUnit) -> Dictionary:
+	if u.cls != "hero" or not HeroLook.has(u.key):
+		return { }
+	var rec: Dictionary = champions[u.side] if u.side < champions.size() else { }
+	return rec if rec.get("type", "") == u.key else Heroes.new_record(u.key, "")
 
 
 func _release(id: int) -> void:
@@ -1213,7 +1227,7 @@ func _meshes_of(key: String) -> Array[Mesh]:
 		var path := GameData.model_path(model + ("_ss" if i == 0 else "_v%d_ss" % i))
 		if not ResourceLoader.exists(path):
 			break
-		var mesh := _load_mesh(path)
+		var mesh := load_mesh(path)
 		if mesh != null:
 			out.append(mesh)
 		i += 1
@@ -1223,7 +1237,7 @@ func _meshes_of(key: String) -> Array[Mesh]:
 	return out
 
 
-func _load_mesh(path: String) -> Mesh:
+static func load_mesh(path: String) -> Mesh:
 	var mesh: Mesh = null
 	var root: Node = (load(path) as PackedScene).instantiate()
 	var stack: Array[Node] = [root]

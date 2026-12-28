@@ -1,5 +1,5 @@
 extends SceneTree
-## Film strips of animation clips: one row per "troop:clip", eight moments of it from left to right, drawn by the game's own
+## Film strips of animation clips: one row per "troop:clip" (a hero with items on: "hero:cleave:+oathbreaker_axe+iron_wall"), eight moments of it from left to right, drawn by the game's own
 ## shader. Look at them after changing GameData.ANIM or view/unit_anim.gdshaderinc:
 ##   xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --resolution 1600x1200 -s tests/render_clip_strip.gd -- \
 ##     --out=build/shots/clips.png --rows=swordsman:strike,archer:strike:armed [--turn=-50 (degrees the camera goes round)]
@@ -30,6 +30,11 @@ func _initialize() -> void:
 		var key := rows[r].get_slice(":", 0)
 		var a: Dictionary = GameData.ANIM[rows[r].get_slice(":", 1)]
 		var mesh: Mesh = load(GameData.model_path(GameData.model_of(key) + "_ss")).instantiate().find_children("*", "MeshInstance3D", true, false)[0].mesh
+		if "+" in rows[r]: # a hero with items on
+			var rec := Heroes.new_record(key, "")
+			for item in rows[r].get_slice(":", 2).split("+", false):
+				rec.gear[GameData.ITEMS[item].slot] = item
+			mesh = HeroLook.mesh(rec)
 		var box := mesh.get_aabb()
 		var step := maxf(maxf(box.size.x, box.size.z) * 0.95, 2.2)
 		width = maxf(width, step * COLS)
