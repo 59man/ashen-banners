@@ -43,5 +43,5 @@ items work as today.
 - [x] 5. **Pictures to the owner: the Captain.** Go on with 6 meanwhile.
 - [x] 6. The Marshal, the Castellan, the Ranger, the Lamp Bearer.
 - [x] 7. Documents, full self-check, merge (2026-12-28).
-- [ ] 8. Note 192: the Captain on a horse (his word on the Humans, 2026-12-28: "looks good", but the Captain mounted).
+- [x] 8. Note 192: the Captain on a horse (his word on the Humans, 2026-12-28: "looks good", but the Captain mounted).
 - [ ] 9. The other five factions, cleared by the same word.

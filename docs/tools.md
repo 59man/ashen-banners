@@ -24,6 +24,7 @@ All local generators run on the CPU (set up while the desktop had an integrated 
 - **API keys** in `~/.local/share/warband-tools/keys.env` (set 2026-11-14, both tested with real calls). The
   ElevenLabs key **expires about 2027-02-12** (90-day key); free tier, 10k credits per month. New key: same file,
   then restart Claude Code.
+- **Animals and guns: real recordings first** (note 193: the owner refused the generated snakes, horses and cannons). When `freesound-get` answers 429 (daily limit), the preview `.ogg` of the search result is good enough for a short clip.
 - **Freesound search** matches every word, so use one or two words ("sword" finds 2164 sounds, "sword clash shield"
   finds none). Results give preview MP3s. Originals (WAV/FLAC): `~/.local/share/warband-tools/bin/freesound-get <id> ...`
   saves each to `audio_raw/freesound/` with a `.txt` licence note. Needs `FREESOUND_CLIENT_ID` and `FREESOUND_REDIRECT_URI`

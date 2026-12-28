@@ -54,6 +54,7 @@ Added 2026-12-24 ("do every note, in order"):
   **Answer (2026-12-28):** "better scouting no advatage through computer": they scout better, by the same rules and the same fog as a player; no rumours and no hidden knowledge. Built straight after 175.
   **Built 2026-12-28:** Hard hires a scout and wastes no marches: 2.6 attacks on the person a game instead of 1.8, level with Normal; even perfect knowledge would give only 2.65 (`docs/decisions.md`, "Better scouting"). Hard above Normal on the map would need bolder or bigger armies: his decision.
   **His answer, 2026-12-28: "183 yes":** Hard shall be bolder on the map, so that it presses him harder than Normal; still by decisions only, no extra gold, men or knowledge.
+  **Built 2026-12-28, the bolder Hard:** only a foe who would take the town calls a Hard army home. On 40 fresh maps he is attacked 3.4 times a game (Normal 2.3, Hard before 2.5); numbers in `docs/decisions.md`.
 - [x] **184. The serpent riders on spiders** (built 2026-12-28): the hips rest on a full coil on the saddle, the tail goes round the spider's waist with its tip up on the back.
 - [x] **189. The Hollow Host's summoned dead come out of the graveyard in one smooth motion** ("note on hoolow host undead the sunmmong shoudl move from grazeard and not ksip few step nad alredz the asset so it does not change")
   Read as: the dead who are called up climb out of a grave and walk on from it, without skipping steps of the motion, and are drawn from the first moment as the troop they will be, so the model does not change on the way.
@@ -68,10 +69,12 @@ Added 2026-12-24 ("do every note, in order"):
   Look-up: the right column of `ui/hero_panel.gd` lists only what level, items and traits add (`EFFECT_ICONS`, `EFFECT_WHO`), not his own numbers. Wanted: health, damage, armour, speed, range and so on as symbol and number, as he
   goes into battle with level and items counted, and the change while an item in the pack is pointed at.
   **Built 2026-12-28:** his numbers in battle stand under him in the panel, and pointing at an item shows what it would change, green or red (`UnitStats.hero_numbers`, the same sum as `BattleSim.spawn`).
-- [ ] **192. The Captain rides a horse** ("looks good just make the capitan mounted so it has an horse", on the heroes of 175)
+- [x] **192. The Captain rides a horse** ("looks good just make the capitan mounted so it has an horse", on the heroes of 175)
   Look-up: `GameData.UNITS.hero` has no `rig`, so he is a man on foot (speed 9.5; the riding Grand Lancer has `rig = "rider"` and 12.5). His pieces `hero_look.glb` are made for a standing man; every item, rank and mark must sit on a rider,
   the cloak over the horse's back, each weapon with a rider's blow; also the stone in the panel, the map figure, the card picture, ladders and stairs (a rider climbs none), and what a horse means for his numbers.
-- [ ] **193. Eight sounds made anew** ("music snakes loop needs to be redone aslos erpent 1 and 2 to some like serpensniake hrose die and 2 also canoon 1 and 2 adn 3", while listening with `tools/hear_new.sh`)
+  **Built 2026-12-28:** horse, saddle and blows from the saddle for sword, axe and glaive, in the panel, in battle, on the map and on his card; speed 12.0 (was 9.5) and a charge.
+- [x] **193. Eight sounds made anew** ("music snakes loop needs to be redone aslos erpent 1 and 2 to some like serpensniake hrose die and 2 also canoon 1 and 2 adn 3", while listening with `tools/hear_new.sh`)
   Read as: `snake_loop`; `serpent_1` and `serpent_2`, which shall sound like a real snake; `horse_die_1` and `horse_die_2`; `cannon_1`, `cannon_2` and `cannon_3`. "Music" is taken for the sound `snake_loop`, not the Throne's battle music (he found that fine on 2026-12-27).
   Look-up: all from Stable Audio 3 (`tools/make_sfx.py`, prompts in `assets/sounds/SOURCES.txt`); the serpents were ordered as "monster roars". The Freesound search is the other source for real snakes, horses and guns. Through `tools/gpu_guard.sh`.
   What he does not name among the clips up to there is not yet judged: he may still be listening.
+  **Built 2026-12-28 from real recordings** (rattlesnake, frightened horses, guns at reenactments), not generated; sources and licences in `assets/sounds/SOURCES.txt`. For him to hear: `tools/hear_new.sh "note 193"`.
