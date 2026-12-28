@@ -406,6 +406,6 @@ BUILDINGS = {
 }
 FOLK = [{"pic": "shroud", "pace": 0.7}, {"pic": "gravedigger", "pace": 0.8}, {"pic": "shroud", "pace": 0.6}, {"pic": "rat", "pace": 2.4}]
 SCENES = [  # what one sees them do (owner note 119)
-    {"do": "climb", "pic": "climb", "then": "shroud", "spots": [(x, y - .2) for x, y in OPEN], "every": 5},
+    {"do": "climb", "who": "swarm", "spots": [(x, y - .2) for x, y in OPEN], "every": 5},
     {"do": "act", "pic": "raiser", "at": (11.6, 1.6)},
 ]

@@ -98,7 +98,7 @@ static func use(sim: BattleSim, side: int, key: String, at: Vector2) -> bool:
 				return false
 			for i in mini(men.size(), a.count):
 				sim.risen[men[i].id] = true
-				sim._raises.append({ key = a.unit, side = side, rk = sim._raiser_key(h), pos = men[i].pos, at = sim.time + GameData.RAISE_DELAY * (0.5 + 0.04 * i) })
+				sim._raises.append({ key = a.unit, side = side, rk = sim._raiser_key(h), pos = men[i].pos, of = men[i].id, at = sim.time + GameData.RAISE_DELAY * (0.5 + 0.04 * i) })
 		"heal", "ward":
 			for i in sim._spell_ids(at, a.radius, side, 1):
 				var t := sim.units[i]

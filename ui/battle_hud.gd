@@ -1418,8 +1418,8 @@ static func _field_help2() -> String:
 		t += "of its men (scaled like every morale loss); undead troops, called troops and engines feel none. %s cause it.\n" % " and ".join(fearers)
 	if not raisers.is_empty():
 		t += "RAISING: a troop with `raise` turns men of either side that fall within its radius into a new regiment of its\n"
-		t += "side's risen troop, %d s later, with a %d %% chance, up to its max a battle. %s raise the fallen." % [
-			roundi(GameData.RAISE_DELAY),
+		t += "side's risen troop: he has climbed out of the ground %d s later, with a %d %% chance, up to its max a battle. %s raise the fallen." % [
+			roundi(GameData.RAISE_DELAY + GameData.RISE_TIME),
 			roundi(GameData.RAISE_CHANCE * 100.0),
 			" and ".join(raisers),
 		]

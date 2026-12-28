@@ -2036,6 +2036,10 @@ func state_hash() -> int:
 func _update(u: SimUnit) -> void:
 	u.cooldown -= STEP
 	u.rest -= STEP
+	if u.rise > 0.0:
+		u.rise -= STEP
+		u.knock = Vector2.ZERO # the earth holds him
+		return
 	var think := _rethink or (_step_index + u.id) % THINK_EVERY == 0 or (not _fresh.is_empty() and _fresh.has(u.side * BAND_KEY + u.band))
 	if u.target != null and u.target.dead:
 		u.target = null
@@ -5333,7 +5337,7 @@ func _raise_fallen(t: SimUnit) -> void:
 	if rng.randf() >= GameData.RAISE_CHANCE:
 		return
 	_raised_count[pick.key] = int(_raised_count.get(pick.key, 0)) + 1
-	_raises.append({ key = key, side = side, rk = pick.key, pos = t.pos, at = time + GameData.RAISE_DELAY })
+	_raises.append({ key = key, side = side, rk = pick.key, pos = t.pos, of = t.id, at = time + GameData.RAISE_DELAY })
 
 
 ## The living raiser (GameData.UNITS `raise`) with room under its `max` nearest `at`, or { } for none. A hero has no band:
@@ -5386,7 +5390,8 @@ func _spawn_raised(r: Dictionary) -> void:
 		_raise_band[r.rk] = b
 	var u := spawn(r.key, side, r.pos, b)
 	u.raised = true
-	events.append({ kind = "raise", id = u.id, at = r.pos })
+	u.rise = GameData.RISE_TIME
+	events.append({ kind = "raise", id = u.id, at = r.pos, of = r.get("of", -1) })
 
 
 ## True while a man of band `b` of `side` lives and does not run (HERO_BAND: its hero).

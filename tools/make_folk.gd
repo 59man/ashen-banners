@@ -4,6 +4,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tools/make_folk.gd [-- --only=a,b]     (then --import)
 ##     assets/ui/town/folk/<key>.webp       its walk, WALK moments
 ##     assets/ui/town/folk/<key>_post.webp  standing at its post, POST moments
+##     assets/ui/town/folk/<key>_rise.webp  out of its grave (the battle's clip `rise`), RISE moments: only the troop a faction raises
 ## A moment is a square cell of CELLS metres, TownPicture.CELL px for 2.4 m, the feet at 94 % of it; the smallest cell that holds the troop.
 
 ## The civilians of tools/blender/townsfolk.py, each with the troop whose body it shares.
@@ -14,8 +15,10 @@ const CIVIL := {
 const OUT := "res://assets/ui/town/folk/"
 const WALK := 16
 const POST := 8
+const RISE := 32 # more would be too wide for one picture (16384 px)
 const CELLS := [2.4, 3.0, 3.6, 4.5, 6.0]
 const PITCH := 20.0 # degrees the towns are looked down upon
+const GROUND := Color(1, 0, 1)
 const FINE := 3 # drawn so many times larger, then shrunk
 
 var _vp := SubViewport.new()
@@ -52,21 +55,25 @@ func _run() -> void:
 	for key: String in GameData.UNITS:
 		if TownPicture.walks(key) and (only.is_empty() or only.has(key)):
 			var model := GameData.model_path(GameData.model_of(key) + "_ss")
-			await _strip(key, key, model, false)
-			await _strip(key, key, model, true)
+			await _strip(key, key, model, "")
+			await _strip(key, key, model, "_post")
+			if GameData.FACTIONS[GameData.UNITS[key].faction].get("raise_key", "") == key:
+				await _strip(key, key, model, "_rise")
 			print("FOLK ", key)
 	for key: String in CIVIL:
 		if only.is_empty() or only.has(key):
-			await _strip(key, CIVIL[key], "res://assets/models/folk/%s_ss.glb" % key, false)
+			await _strip(key, CIVIL[key], "res://assets/models/folk/%s_ss.glb" % key, "")
 			print("FOLK ", key)
 	quit()
 
 
-## `body`: the troop whose rig and skeleton move the model.
-func _strip(key: String, body: String, model: String, post: bool) -> void:
+## `body`: the troop whose rig and skeleton move the model; `what`: "" its walk, or "_post", "_rise".
+func _strip(key: String, body: String, model: String, what: String) -> void:
+	var post := what == "_post"
+	var rise := what == "_rise"
 	var gaits: Array = GameData.GAITS[GameData.rig_of(body)]
-	var clip: Dictionary = GameData.ANIM[gaits[0 if post else 1][1]]
-	var n := POST if post else WALK
+	var clip: Dictionary = GameData.ANIM["rise" if rise else gaits[0 if post else 1][1]]
+	var n := POST if post else RISE if rise else WALK
 	var mesh: Mesh = load(model).instantiate().find_children("*", "MeshInstance3D", true, false)[0].mesh
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -84,13 +91,23 @@ func _strip(key: String, body: String, model: String, post: bool) -> void:
 	UnitRenderer.dress_bones(mat, body)
 	node.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)
 	_vp.add_child(node)
+	var ground := MeshInstance3D.new() # hides what is still in the earth, and is cut out of the picture afterwards
+	if rise:
+		ground.mesh = PlaneMesh.new()
+		ground.mesh.size = Vector2.ONE * 900.0
+		var plain := StandardMaterial3D.new()
+		plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		plain.albedo_color = GROUND
+		ground.material_override = plain
+		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_vp.add_child(ground)
 	var facing := Basis(Vector3.UP, deg_to_rad(35.0 if post else 72.0)) # a walker shows a little of his face, a guard looks out at us
 	for cell: float in CELLS:
 		for i in n:
 			mm.set_instance_transform(i, Transform3D(facing, Vector3((i + 0.5 - n / 2.0) * cell, 0, 0)))
 			mm.set_instance_color(i, Color.WHITE)
 			var roll := 16 * (i * UnitRenderer.ROLL_STEPS / n) if not post and GameData.CREEP.has(GameData.bones_of(body)) else 0
-			mm.set_instance_custom_data(i, Color(0, 2 + roll, clip.id, clip.length * i / n))
+			mm.set_instance_custom_data(i, Color(0, 2 + roll, clip.id, clip.length * i / (n - 1 if rise else n)))
 		var px := roundi(TownPicture.CELL * cell / 2.4)
 		_vp.size = Vector2i(px * n, px) * FINE
 		_cam.size = cell
@@ -100,13 +117,25 @@ func _strip(key: String, body: String, model: String, post: bool) -> void:
 		await RenderingServer.frame_post_draw
 		var img := _vp.get_texture().get_image()
 		img.convert(Image.FORMAT_RGBA8)
-		if cell != CELLS[-1] and _cut(img, n):
+		if rise:
+			_dig_out(img)
+		if cell != CELLS[-1] and _cut(img, n, not rise):
 			continue
 		img.resize(px * n, px, Image.INTERPOLATE_LANCZOS)
 		img.adjust_bcs(1.3, 0.78, 0.9) # as pale as the painted towns
-		img.save_webp(OUT + key + ("_post" if post else "") + ".webp", true, 0.8)
+		img.save_webp(OUT + key + what + ".webp", true, 0.8)
 		break
 	node.free()
+	ground.free()
+
+
+## The colour of the ground becomes clear.
+func _dig_out(img: Image) -> void:
+	for y in img.get_height():
+		for x in img.get_width():
+			var p := img.get_pixel(x, y)
+			if p.r > 0.95 and p.g < 0.05 and p.b > 0.95:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
 
 
 ## The gaits of peace in place of the battle's: a man strolls, in a gown with short steps, and carries a spear, a pole or a lance upright.
@@ -114,7 +143,7 @@ static func _town_gaits(key: String, gowned: bool) -> Dictionary:
 	var swing := 11.0 if gowned else 24.0
 	var knee := 12.0 if gowned else 38.0
 	var out := {
-		idle = GameData.ANIM.idle.duplicate(true), mount_idle = GameData.ANIM.mount_idle.duplicate(true), mount_walk = GameData.ANIM.mount_walk.duplicate(true),
+		idle = GameData.ANIM.idle.duplicate(true), rise = GameData.ANIM.rise, mount_idle = GameData.ANIM.mount_idle.duplicate(true), mount_walk = GameData.ANIM.mount_walk.duplicate(true),
 		walk = {
 			id = GameData.ANIM.walk.id, rig = "man", length = 1.0, loop = true, lean = 1.0, bob = [0.02, 2.0, 0.25],
 			swings = { leg_l = [swing, 0.0], leg_r = [swing, 0.5], arm_l = [14.0, 0.5], arm_r = [10.0, 0.0] },
@@ -137,12 +166,12 @@ static func _town_gaits(key: String, gowned: bool) -> Dictionary:
 	return out
 
 
-## Does a moment touch the edge of its cell?
-func _cut(img: Image, n: int) -> bool:
+## Does a moment touch the edge of its cell? (`below`: the lower one too; who is still in the earth may.)
+func _cut(img: Image, n: int, below: bool) -> bool:
 	var px := img.get_height()
 	for i in n:
 		for k in range(0, px, 2):
 			for p: Vector2i in [Vector2i(i * px, k), Vector2i((i + 1) * px - 1, k), Vector2i(i * px + k, 0), Vector2i(i * px + k, px - 1)]:
-				if img.get_pixelv(p).a > 0.05:
+				if img.get_pixelv(p).a > 0.05 and (below or p.y < px - 8):
 					return true
 	return false

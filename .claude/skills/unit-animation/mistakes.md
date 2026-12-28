@@ -19,6 +19,8 @@ If the same fault comes back, do not add a second line: the old one was not chec
 | 2026-12-23 | Javelin still in the hand after the throw, stone still in the cup, bow drawn without its string | What is loaded and what flies were not tied to the clip | Gone from the moment of release until it is loaded again; the same thing in the hand and in the air |
 | 2026-12-23 | A horse's face plate floats when it falls | Built outside the part that moves | What is worn is built inside the part that carries it |
 | 2026-12-23 | A blow made by the arm alone | Legs and hips had no keys | Start at the feet: step, hips, trunk, arm |
+| 2026-12-28 | The dead of the Hollow Host jumped out of their graves: few steps, another figure at the end, another place (owner, note 189) | A strip of 8 pictures of a drawn skeleton, swapped for a walker who began further on | Whoever arrives is drawn as himself from the first moment and leaves from the spot where he arrived; look at the change from one clip or strip to the next |
+| 2026-12-28 | A long motion stops halfway | Every key eases in and out, so a key in the middle of a rise is a halt | One key at each end of the long movement; only the limbs have keys in between |
 | 2026-12-24 | Mages shot crossbow bolts | They used a shooter's clip and missile | Check clip, missile and sound together for every new shooter |
 
 ## How it was built or checked

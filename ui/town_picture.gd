@@ -43,6 +43,7 @@ const WATCH := { humans = "spearman", crown = "sun_guard", throne = "scaleguard"
 const TALL := 1.2 # people are drawn this much larger than the houses' measure, to be made out
 const STRIDE := 1.9 # metres somebody covers in one round of his strip; short steps are the gowned ones' and the small animals'
 const SHORT_STRIDE := 0.8
+const RISE := 2.4 # seconds one of the dead takes out of his grave
 const SMALL := ["dog", "sheep", "rat"]
 
 ## Has the troop a picture of its own for the streets (tools/make_folk.gd)? Men, riders and beasts; no engines, giants and heroes.
@@ -469,6 +470,7 @@ func _dress(w: Dictionary) -> void:
 		var sorts: Array = _places.folk
 		sort = sorts[_rng.randi() % sorts.size()]
 	w.pic = sort.pic
+	w.risen = false
 	w.pace = float(sort.pace) * _rng.randf_range(0.85, 1.15)
 	w.night = w.late and sort.get("night", true)
 	w.indoors = pic == "" or GameData.rig_of(pic) == "man" # a rider goes from gate to gate, not into a house
@@ -479,7 +481,7 @@ func _dress(w: Dictionary) -> void:
 func _walker(i: int) -> void:
 	if _places.get("folk", []).is_empty():
 		return
-	var w := { node = _figure(_places.folk[0].pic, _gaps[-1]), side = _rng.randf_range(-0.8, 0.8), step = _rng.randf(), late = i % 3 == 0, wait = 0.0, way = [] }
+	var w := { node = _figure(_places.folk[0].pic, _gaps[-1]), side = _rng.randf_range(-0.8, 0.8), step = _rng.randf(), late = i % 3 == 0, wait = 0.0, way = [], up = 1.0, risen = false }
 	_errand(w)
 	if not w.way.is_empty(): # at the first look they are under way already
 		w.far = _rng.randf_range(0.0, w.way.size() - 1.01)
@@ -549,7 +551,14 @@ func _walk(w: Dictionary, dt: float, dark: bool) -> void:
 	if s.get_parent() != sheet:
 		s.reparent(sheet, false)
 	s.visible = true
-	s.modulate.a = clampf(minf(w.far, way.size() - 1 - w.far) * 1.6, 0.0, 1.0) # into the door, out of the door
+	s.modulate.a = clampf(minf(INF if w.risen else w.far, way.size() - 1 - w.far) * 1.6, 0.0, 1.0) # into the door, out of the door
+	if w.up < 1.0: # he stays where he is until he is out
+		w.up += dt / RISE
+		s.frame = mini(int(w.up * s.hframes), s.hframes - 1)
+		if w.up >= 1.0:
+			_wear(s, w.pic)
+			w.step = 0.0
+		return
 	w.far += w.pace * metre * dt / maxf(1.0, Vector2(way[i][0], way[i][1]).distance_to(Vector2(way[i + 1][0], way[i + 1][1])))
 	w.step = fposmod(w.step + dt * w.pace / _stride(w.pic), 1.0)
 	s.frame = int(w.step * s.hframes)
@@ -588,7 +597,7 @@ func _scene(a: Dictionary) -> void:
 					gone = float(i) / n if on_ring else -float(a.gap) * (i / 2), side = 0.0 if on_ring else (i % 2 - 0.5) * 1.5,
 				})
 		"climb":
-			_acts.append({ do = "climb", node = _figure(a.pic, _gaps[-1]), then = a.then, spots = a.spots, every = float(a.every), t = 0.0, spot = 0 })
+			_acts.append({ do = "climb", node = null, who = a.who, spots = a.spots, every = float(a.every), t = 0.0 })
 		"puff":
 			var smoke := puffs(Vector2(a.at[0], a.at[1]), a.at[2])
 			smoke.one_shot = true
@@ -658,17 +667,8 @@ func _play(a: Dictionary, dt: float) -> void:
 				n.frame = int(a.step * n.hframes)
 		"climb": # one after another out of the graves, then off into the town
 			a.t += dt
-			var up: float = a.t / 2.6
-			n.visible = up < 1.0
-			var p: Array = a.spots[a.spot]
-			n.position = Vector2(p[0], p[1])
-			n.scale = Vector2.ONE * p[2] * TALL * 2.4 / CELL
-			n.frame = clampi(int(up * n.hframes), 0, n.hframes - 1)
-			if up >= 1.0 and a.t - dt < 2.6:
-				_risen(a.then, p)
-			if a.t > a.every:
+			if a.t > a.every and _climb_out(a.who, a.spots[_rng.randi() % a.spots.size()]):
 				a.t = 0.0
-				a.spot = _rng.randi() % a.spots.size()
 		"puff":
 			var due: bool = fposmod(_clock, a.every) > a.when
 			if due and not a.shot:
@@ -676,26 +676,24 @@ func _play(a: Dictionary, dt: float) -> void:
 			a.shot = due
 
 
-## A skeleton that has left its grave walks to a door or out of the town and is seen no more: a walker whose turn has come takes its part.
-func _risen(pic: String, p: Array) -> void:
+## One of the dead climbs out of the grave `p` and walks to a door or out of the town, the same figure all the way: a walker who is out of sight
+## takes the part. False when nobody is, or no way leads there.
+func _climb_out(pic: String, p: Array) -> bool:
 	for w in _walkers:
 		if w.wait > 0.0:
 			var to := _goal()
-			var near := int(_roads.get_closest_point(Vector2(p[0], p[1])))
-			w.to = to
-			w.way = [p]
-			for id in _roads.get_id_path(near, to.node):
-				w.way.append(_places.net.at[id])
+			var way := [p]
+			for id in _roads.get_id_path(int(_roads.get_closest_point(Vector2(p[0], p[1]))), to.node):
+				way.append(_places.net.at[id])
 			var last: Array = to.at.duplicate()
 			last.reverse()
-			w.way.append_array(last)
-			if w.way.size() < 2:
-				return
-			w.far = 0.7 # he is there already, not fading in
-			w.wait = 0.0
-			w.pic = pic
-			_wear(w.node, pic)
-			return
+			way.append_array(last)
+			if way.size() < 2:
+				return false
+			w.merge({ to = to, way = way, far = 0.0, wait = 0.0, pic = pic, pace = 0.9, up = 0.0, risen = true }, true)
+			_wear(w.node, pic + "_rise")
+			return true
+	return false
 
 
 func _weather_nodes() -> void:

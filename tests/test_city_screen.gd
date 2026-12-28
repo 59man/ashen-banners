@@ -365,6 +365,42 @@ func test_people_come_and_go_and_guards_stay() -> void:
 		t.queue_free()
 
 
+## Owner note 189: a Ghoul climbs out of an open grave of the Hollow Host's town and walks off from that very spot, the same figure all the way.
+func test_the_dead_climb_out_of_the_graves_and_walk_off() -> void:
+	var t := TownPicture.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(t)
+	var all := { }
+	for key: String in CampaignData.buildings_of("dead"):
+		all[key] = CampaignData.building("dead", key).levels.size()
+	t.lay_out("dead", "city", all, { }, 0, true)
+	t.hour = 10.0
+	var him := { }
+	for i in 3000:
+		t._process(0.05)
+		for w in t._walkers:
+			if him.is_empty() and w.up < 1.0:
+				him = w
+		if not him.is_empty():
+			break
+	T.ok(not him.is_empty(), "somebody rises")
+	t._process(0.05)
+	var n: Sprite2D = him.node
+	var at := n.position
+	var frame := 0
+	while him.up < 1.0:
+		T.ok(n.visible and n.modulate.a == 1.0 and n.position == at, "in sight and on the spot")
+		T.ok(n.texture.resource_path.ends_with("swarm_rise.webp") and n.frame - frame in [0, 1], "every moment of the strip, none left out")
+		frame = n.frame
+		t._process(0.05)
+	T.eq(n.texture.resource_path.get_file(), "swarm.webp", "the same troop walks on")
+	for i in 40:
+		var was := n.position
+		t._process(0.05)
+		T.ok(n.visible and n.modulate.a == 1.0 and n.position.distance_to(was) < 4.0, "from there, without a jump")
+	T.ok(n.position != at, "he walks")
+	t.queue_free()
+
+
 ## What is being built rises behind a scaffold; when it is done the scaffold is gone.
 func test_a_building_goes_up_behind_a_scaffold() -> void:
 	var c := Campaign.create(1)
