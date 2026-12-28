@@ -68,6 +68,8 @@ const PIN_FIGURE := 9.0 # beside a figure this tall; it grows and shrinks with t
 const PIN_SIZE := 6.0
 const CAMP_TENT := Color("#3b342b") # a camp's tents
 const CAMP_MARK := Color("#8a2a22") # a camp's strength stakes
+const TREASURE_WOOD := Color("#5b3d22") # a treasure's chests
+const TREASURE_GOLD := Color("#c9a13b") # and the gold in them, and its banner
 const CAMP_SCALE := 2.0 # a camp drawn this many times its tents' size, so it reads beside a town
 const TOTEM_WOOD := Color("#5a4326") # an encamped horde's totem pole (phase 8 Part 3 Task 4)
 const TOTEM_BONE := Color("#cfc6a8") # the skull on a totem (phase 8 Part 3 Task 4)
@@ -476,7 +478,7 @@ func _add_army_camp(root: Node3D, cell: Vector2i) -> void:
 ## Places the neutral camps: {id: int, cell: Vector2i, strength: int}. `strength` is 0 (no mark shown, the camp is not yet
 ## sized up) to 3 marks. Each camp is a ring of dark tents (more with strength) round a plain grey banner
 ## (`CampaignData.CAMP_COLOUR`); the tents read the map fog like every prop, so a camp on land never seen is not drawn.
-## Replaces the earlier camps.
+## With `treasure` it is a heap of chests under a golden banner. Replaces the earlier camps.
 func set_camps(camps: Array[Dictionary]) -> void:
 	if _camps_root == null:
 		_camps_root = Node3D.new()
@@ -493,9 +495,9 @@ func set_camps(camps: Array[Dictionary]) -> void:
 		_camp_mark.size = Vector3(0.9, 1.6, 0.9)
 		var tent_mat := _matte(CAMP_TENT) as ShaderMaterial
 		var mark_mat := _matte(CAMP_MARK) as ShaderMaterial
-		_camp_mats.append_array([tent_mat, mark_mat])
-		_apply_fog(tent_mat)
-		_apply_fog(mark_mat)
+		_camp_mats.append_array([tent_mat, mark_mat, _matte(TREASURE_WOOD), _matte(TREASURE_GOLD)])
+		for m in _camp_mats:
+			_apply_fog(m)
 	var keep := { }
 	if grid != null:
 		for c: Dictionary in camps:
@@ -519,6 +521,20 @@ func _build_camp(c: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(centre.x, ground_height(cell), centre.y)
 	root.scale = Vector3.ONE * CAMP_SCALE
+	if c.get("treasure", false):
+		for i in 3: # three chests, each a wooden box with gold heaped above its rim
+			var at := Vector3([-1.6, 1.5, 0.0][i], 0.0, [0.4, 0.8, -1.2][i])
+			for part: Array in [[Vector3(2.2, 1.2, 1.4), 0.6, 2], [Vector3(1.8, 0.5, 1.0), 1.3, 3]]:
+				var box := BoxMesh.new()
+				box.size = part[0]
+				var chest := MeshInstance3D.new()
+				chest.mesh = box
+				chest.position = at + Vector3(0.0, part[1], 0.0)
+				chest.material_override = _camp_mats[part[2]]
+				chest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				root.add_child(chest)
+		root.add_child(_banner(TREASURE_GOLD, PIN_HEIGHT * 0.8 / CAMP_SCALE, PIN_SIZE / CAMP_SCALE))
+		return root
 	var rng := _cell_rng(cell)
 	var tents := 2 + strength
 	for i in tents:

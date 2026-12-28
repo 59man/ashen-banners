@@ -166,6 +166,28 @@ func test_win_takes_loot() -> void:
 	T.eq(c.known_camp(0, camp), { }, "and nothing more is known of it")
 
 
+## Owner note 176: a place without guards gives its treasure to the army that walks in, without a battle; the store is the finder's own.
+func test_treasure_is_taken_without_a_fight() -> void:
+	for kind: String in ["gold", "store"]:
+		var c := _made(7, "small", 2)
+		var place := -1
+		for i in c.state.camps.size():
+			if c.state.camps[i].regiments.is_empty():
+				place = i
+		T.ok(place >= 0, "a new map has a treasure")
+		c.state.camps[place].loot = { kind: 90 }
+		var id: int = c.state.armies[0].id
+		_stand_beside(c, id, place)
+		var key := "gold" if kind == "gold" else c.resource_key(0)
+		var before := int(c.state.factions[0].get(key, 0))
+		c.move_army(id, c.state.camps[place].cell)
+		T.ok(c.state.pending_battle.is_empty(), "no battle")
+		T.eq(int(c.state.factions[0].get(key, 0)) - before, 90, "the faction has the " + key)
+		T.eq(c.state.armies[c.army_index(id)].cell, c.state.camps[place].cell, "the army stands there")
+		T.eq(c.camp_at(c.state.camps[place].cell), -1, "and the treasure is gone")
+		T.eq(c.state.move_log[-1].found.size(), 1, "the player is told")
+
+
 ## Phase D2 review fix: a camp's loot goes to the first winning army with a hero, not the first army (a hero-less mover
 ## used to lose the experience and the item).
 func test_loot_goes_to_an_army_with_a_hero() -> void:

@@ -24,7 +24,8 @@ func test_camps_placed_away_from_towns() -> void:
 		for seed in [1, 2, 3]:
 			var m := _make(seed, size)
 			var tag := "%s seed %d" % [size, seed]
-			T.eq(m.camps.size(), CampaignData.CAMPS[size].count, tag + ": the size's camp count")
+			T.eq(m.camps.filter(func(x: Dictionary) -> bool: return _men(x.units) > 0).size(), CampaignData.CAMPS[size].count, tag + ": the guarded ones")
+			T.eq(m.camps.size(), CampaignData.CAMPS[size].count + CampaignData.CAMPS[size].treasures, tag + ": the size's camps and treasures")
 			var grid := MapGrid.of(m)
 			var town_cells: Array[Vector2i] = []
 			for n: Dictionary in m.nodes:
@@ -39,7 +40,12 @@ func test_camps_placed_away_from_towns() -> void:
 					var d := maxi(absi(c.x - t.x), absi(c.y - t.y))
 					T.ok(d >= gap, "%s: camp %s is %d cells from a town (gap %d)" % [tag, c, d, gap])
 				T.ok(not grid.has(c, MapGrid.RIVER), "%s: camp %s is off the river" % [tag, c])
-				T.ok(_men(camp.units) > 0, "%s: camp %s has guards" % [tag, c])
+				T.ok(m.nodes[camp.trail].city != "", "%s: camp %s has a side road from a town" % [tag, c])
+				var way := grid.path(grid.town_cell(m, camp.trail), c)
+				T.ok(way.slice(1).all(func(o: Vector2i) -> bool: return grid.has(o, MapGrid.ROAD) or grid.has(o, MapGrid.TOWN)), "%s: that road goes all the way" % tag)
+				if camp.units.is_empty():
+					T.ok(int(camp.loot.get("gold", 0)) + int(camp.loot.get("store", 0)) >= CampaignData.CAMPS[size].treasure[0], "%s: %s holds treasure" % [tag, c])
+					continue
 				var recruits: Dictionary = camp.loot.recruits
 				if not recruits.is_empty():
 					T.ok(GameData.UNITS.has(recruits.key), "%s: a camp recruit is a real troop" % tag)
@@ -70,7 +76,7 @@ func test_camps_stronger_farther_from_homes() -> void:
 			for h: int in m.homes:
 				home_cells.append(grid.cell_of(m.nodes[h].pos))
 			var rows: Array = []
-			for camp: Dictionary in m.camps:
+			for camp: Dictionary in m.camps.filter(func(x: Dictionary) -> bool: return not x.units.is_empty()):
 				var d := 1 << 30
 				for hc: Vector2i in home_cells:
 					d = mini(d, maxi(absi(camp.cell.x - hc.x), absi(camp.cell.y - hc.y)))

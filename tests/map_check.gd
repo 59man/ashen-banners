@@ -52,8 +52,8 @@ func _initialize() -> void:
 ## cell wide; a square alone is where roads meet, two side by side are a double road; a town's gate is left out); `spare`, a road cell on no linked pair's way; `off_road`, a cell of such a way that is no road; `dead_end`, a road cell with at most one road beside it that is no town.
 static func road_faults(g: MapGrid, map: Dictionary) -> Dictionary:
 	var used := { }
-	for link: Array in map.roads:
-		for c in g.path(g.town_cell(map, link[0]), g.town_cell(map, link[1])):
+	for way: Array in g.ways(map):
+		for c in g.path(way[0], way[1]):
 			used[c] = true
 	var towns := { }
 	for i: int in map.nodes.size():
@@ -79,7 +79,7 @@ static func road_faults(g: MapGrid, map: Dictionary) -> Dictionary:
 			for dy in range(-1, 2):
 				for dx in range(-1, 2):
 					n += int((dx != 0 or dy != 0) and g.has(c + Vector2i(dx, dy), MapGrid.ROAD))
-			if n <= 1 and not towns.has(c):
+			if n <= 1 and not towns.has(c) and not g.has(c, MapGrid.CAMP):
 				out.dead_end.append(c)
 	var squares: Array = out.wide
 	out.wide = squares.filter(
