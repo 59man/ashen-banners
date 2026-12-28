@@ -269,3 +269,35 @@ func _move(at: Vector2, by := Vector2.ZERO) -> void:
 	e.global_position = at
 	e.relative = by
 	vp.push_input(e, true)
+
+
+## The hero's own numbers in the panel (owner note 191) are those he has in the battle, with level, skills and items; pointing at an item of
+## the pack shows what it would change.
+func test_his_own_numbers_are_those_of_the_battle() -> void:
+	var c := Campaign.create(1)
+	var rec: Dictionary = c.state.armies[0].champion
+	rec.skills.append("blade_master")
+	Heroes.wear(rec, "grave_plate")
+	var st := BattleSetup.new()
+	st.sides = [
+		{ faction = "humans", controller = "ai", units = { spearman = 10 }, hero = rec.type, at = Vector2(20, 30), smithy = 1, bonus = c._hero_bonus(rec) },
+		{ faction = "dead", controller = "ai", units = { spearman = 10 }, hero = "", at = Vector2(60, 30) },
+	]
+	st.arena = Rect2(0, 0, 80, 60)
+	var hero: SimUnit = BattleSim.new(st).sides[0].hero
+	var by := { }
+	for r: Array in UnitStats.hero_numbers(rec.type, 1, Heroes.effect(rec)):
+		by[r[0]] = r[2]
+	T.eq([by.heart, by.sword, by.shield, by.boots], [hero.max_hp, hero.dmg, float(hero.armour), hero.speed], "health, damage, armour and speed as in the battle")
+	T.ok(by.heart > SimUnit.from_data(rec.type, 0, Vector2.ZERO, 0).max_hp or by.sword > SimUnit.from_data(rec.type, 0, Vector2.ZERO, 0).dmg, "his skill counts")
+	rec.gear.clear()
+	rec.pack = ["iron_wall"]
+	var p := _panel(c)
+	var armour := func() -> Label: return p._stats.get_children().filter(func(n: Control) -> bool: return n.tooltip_text == "Armour")[0].get_child(1)
+	var before := int(armour.call().text)
+	p._try_on(p.pack_button(0))
+	T.eq(int(armour.call().text), before + 1, "the shield in the pack would give one armour")
+	T.eq(armour.call().get_theme_color("font_color"), UnitCard.GOOD, "shown as a gain")
+	p._stand()
+	T.eq(int(armour.call().text), before, "and he is as he was")
+	p.free()

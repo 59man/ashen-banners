@@ -56,7 +56,7 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
   How a hero looks (note 175): `view/hero_look.gd` (`HeroLook`: `pieces(rec)` names the pieces, `mesh(rec)` puts them together, `clips(rec)` the clips by weapon and stance, `figure` / `pose` for one
   figure alone), pieces from `tools/blender/hero_looks.py` (`LOOKS`: a block for each hero) in `assets/models/<faction>/<key>_look.glb`; a hero without that file is drawn as his type. Into battle:
   `BattleSetup` side key `champion`, `SimSide.champion`, `UnitRenderer.champions`; onto the map: the army dictionary's `look`. Tests: `test_hero_look.gd`.
-  Screens: `ui/hero_panel.gd` (`HeroPanel`: slots round the hero, pack, level, xp, effects as symbol and number, skills, traits), `ui/hero_stage.gd` (`HeroStage`: the hero in 3D on a stone; drag turns
+  Screens: `ui/hero_panel.gd` (`HeroPanel`: slots round the hero, pack, level, xp, his own battle numbers (`UnitStats.hero_numbers` by `BattleSim.strengthen`, as at spawn; an item pointed at shows its change), effects as symbol and number, skills, traits), `ui/hero_stage.gd` (`HeroStage`: the hero in 3D on a stone; drag turns
   him, a click plays his blow), `ui/level_up_panel.gd`
   (`LevelUpPanel`), the hire choice in `city_screen.gd`, the camp panel in `map_screen.gd`, camps on the 3D map
   (`MapView.set_camps`). Battle controls (Task 9): Alt / Shift / Ctrl + right button orders (`BattleSim.move_route`,

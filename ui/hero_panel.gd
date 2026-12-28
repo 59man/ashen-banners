@@ -105,6 +105,7 @@ var _level: Label
 var _dot: LevelDot
 var _bar: XpBar
 var _xp: Label
+var _stats: GridContainer
 var _effect: VBoxContainer
 var _effect_words := ""
 var _stage: HeroStage
@@ -174,6 +175,12 @@ func _init() -> void:
 	_xp = UiTheme.label(words, "", 18, UiTheme.INK_DIM)
 	_wound = UiTheme.label(words, "", 20, UiTheme.BLOOD)
 	_wound.name = "Wound"
+	_stats = GridContainer.new() # his own numbers in battle (owner note 191)
+	_stats.name = "Stats"
+	_stats.columns = 3
+	_stats.add_theme_constant_override("h_separation", 8)
+	_stats.add_theme_constant_override("v_separation", 4)
+	words.add_child(_stats)
 	_effect = VBoxContainer.new()
 	_effect.add_theme_constant_override("separation", 4)
 	words.add_child(_effect)
@@ -463,6 +470,7 @@ func _stand() -> void:
 	var rec := _rec()
 	if not rec.is_empty():
 		_stage.show_hero(rec, c.faction_colour(c.state.armies[c.army_index(army)].faction))
+		_draw_stats(rec)
 
 
 ## He shows himself with the item of pack button `b` on.
@@ -472,6 +480,29 @@ func _try_on(b: GearButton) -> void:
 	var rec: Dictionary = _rec().duplicate(true)
 	rec.gear[GameData.ITEMS[b.item].slot] = b.item
 	_stage.show_hero(rec, c.faction_colour(c.state.armies[c.army_index(army)].faction))
+	_draw_stats(rec)
+
+
+## The hero's own numbers as `rec` goes into battle, a symbol and a number each. What `rec` changes against the hero as he stands now (an item
+## of the pack pointed at) is green when it is better for him and red when it is worse.
+func _draw_stats(rec: Dictionary) -> void:
+	for ch in _stats.get_children():
+		_stats.remove_child(ch)
+		ch.queue_free()
+	var smithy := c.armour(c.state.armies[c.army_index(army)].faction)
+	var now := UnitStats.hero_numbers(_rec().type, smithy, Heroes.effect(_rec()))
+	var then := UnitStats.hero_numbers(rec.type, smithy, Heroes.effect(rec))
+	for i in then.size():
+		var chip := HBoxContainer.new()
+		chip.add_theme_constant_override("separation", 5)
+		chip.custom_minimum_size.x = (TEXT_W - 16.0) / 3.0
+		chip.tooltip_text = then[i][1]
+		chip.mouse_filter = Control.MOUSE_FILTER_STOP
+		_stats.add_child(chip)
+		chip.add_child(Ink.Symbol.new(then[i][0], Ink.INK, 24.0))
+		var gain: float = (then[i][2] - now[i][2]) * (-1.0 if then[i][0] == "clock" else 1.0)
+		var colour: Color = UiTheme.INK if is_zero_approx(gain) else (UnitCard.GOOD if gain > 0.0 else UnitCard.RED)
+		UiTheme.label(chip, then[i][3], 22, colour).add_theme_font_override("font", UiTheme.font("bold"))
 
 
 func _refresh() -> void:

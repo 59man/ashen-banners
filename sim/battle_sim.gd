@@ -457,7 +457,7 @@ func step() -> void:
 
 
 ## Every blow of `u` (its dmg, a ranged unit's melee_dmg and a bursting shot's splash dmg) times `f` (BUG-26).
-func _scale_dmg(u: SimUnit, f: float) -> void:
+static func _scale_dmg(u: SimUnit, f: float) -> void:
 	u.dmg *= f
 	u.melee_dmg *= f
 	if not u.bow.is_empty():
@@ -465,6 +465,22 @@ func _scale_dmg(u: SimUnit, f: float) -> void:
 	if not u.splash.is_empty():
 		u.splash = u.splash.duplicate() # the data's block is shared: never scale it in place
 		u.splash.dmg = float(u.splash.dmg) * f
+
+
+## Gives `u` its side's smithy and what the hero's level, skills and items add (`bonus`, BattleSetup). The hero panel shows a hero's numbers by it too.
+static func strengthen(u: SimUnit, smithy: int, bonus: Dictionary) -> void:
+	u.armour += smithy + int(bonus.get("army_armour", 0))
+	if bonus.is_empty():
+		return
+	if u.cls == "hero":
+		u.max_hp *= 1.0 + float(bonus.get("hero_hp", 0.0))
+		u.hp = u.max_hp
+		_scale_dmg(u, 1.0 + float(bonus.get("hero_dmg", 0.0)))
+	else:
+		_scale_dmg(u, 1.0 + float(bonus.get("army_dmg", 0.0)))
+		if u.mage: # a mage's dmg is its spell's power (phase 8 Part 4 Task 2: the Ash Prophet)
+			u.dmg *= 1.0 + float(bonus.get("spell_power", 0.0))
+		u.speed *= 1.0 + float(bonus.get("army_speed", 0.0))
 
 
 ## A new unit `key` of `side` at `pos` (moved inside the arena and off blocked ground). A troop joins band `band` (its
@@ -477,18 +493,7 @@ func spawn(key: String, side: int, pos: Vector2, band := -1) -> SimUnit:
 	if u.engine:
 		u.gate_mult *= _size # the gate's hp is the campaign's times the size, so one ram takes as long at every size
 	if not u.structure and side < sides.size(): # its side's smithy and hero bonus armours every troop and the Captain, not a gate or tower
-		var bd: Dictionary = sides[side].bonus
-		u.armour += sides[side].smithy + int(bd.get("army_armour", 0))
-		if not bd.is_empty(): # the hero's effects, applied once at spawn (phase D Part 2 Task 3)
-			if u.cls == "hero":
-				u.max_hp *= 1.0 + float(bd.get("hero_hp", 0.0))
-				u.hp = u.max_hp
-				_scale_dmg(u, 1.0 + float(bd.get("hero_dmg", 0.0)))
-			else:
-				_scale_dmg(u, 1.0 + float(bd.get("army_dmg", 0.0)))
-				if u.mage: # a mage's dmg is its spell's power (phase 8 Part 4 Task 2: the Ash Prophet)
-					u.dmg *= 1.0 + float(bd.get("spell_power", 0.0))
-				u.speed *= 1.0 + float(bd.get("army_speed", 0.0))
+		strengthen(u, sides[side].smithy, sides[side].bonus) # once, at spawn (phase D Part 2 Task 3)
 	if side < sides.size() and sides[side].hungry: # a starving side's whole damage is cut, every later spawn too (BUG-26)
 		_scale_dmg(u, GameData.HUNGRY_DMG)
 	apply_weather(u)
