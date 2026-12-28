@@ -85,3 +85,6 @@ Added 2026-12-24 ("do every note, in order"):
 - [x] **195. `tools/hear_new.sh` remembers what he has heard** ("could zou edit shell taht would mark the music i lisetned so wehn the ni peopned again it oulf not star form begginig")
   Look-up: the script starts at the first clip every time. Wanted: a clip that was played or skipped with q is not played again until its file changes.
   **Built 2026-12-28:** kept in `~/.local/state/ashen-banners/heard`; `--again` starts from the beginning.
+- [ ] **196. Battle music: high and loud sounds, and Crown 3 anew** ("battle music crown 3 has weir backourn g lie honking varhasn and the end is bsliglty broke so change thistra ck compeltelet"; "battle music crown there is some uncontabel huig h osund decibel sound also too loud decibel for some aprts"; "cult music 3 battle also hugh pith high soundign sound htere"; "battle music dead 3 als ohuigh pitch osund or loud sounds there"; "battle music dead aslo hig hsound")
+  Read as: `battle_music_crown_3` is made anew (it sounds like honking cars, its end is broken); `battle_music_crown`, `battle_music_cult_3`, `battle_music_dead` and `battle_music_dead_3` lose their uncomfortable high tones and their too loud parts.
+  Pauses in the other tracks: he listens first and names the tracks ("i will listen ot toehr before removing so wait"). Nothing is taken out before that.
