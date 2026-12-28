@@ -28,7 +28,7 @@ func test_bonus_absent_is_todays_battle() -> void:
 	var s := BattleSim.new(Presets.make("field", 1, 1.0))
 	for i in 900:
 		s.step()
-	T.eq(s.state_hash(), 651456650, "the field preset, no bonus, is unchanged") # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 3839372332 (older changes: git log)
+	T.eq(s.state_hash(), 3314767194, "the field preset, no bonus, is unchanged") # the Captain rides (note 192, 2026-12-28) changed it on purpose, from 651456650 (older changes: git log)
 
 
 ## `army_dmg` multiplies every troop's damage, `hero_dmg` the hero's own; `army_speed` the troops' speed.
