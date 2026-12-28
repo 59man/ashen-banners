@@ -1493,7 +1493,7 @@ The list with pictures: `git show 08fc173:docs/plans/owner-notes-2026-12-23.md`.
 - **Campaign, 14 steps:** 2000 gold, an army of 120 spearmen, 60 archers and a ram, an empty village one turn away, a walled fort with 60 swarm one turn past it. The foe takes no turns.
 - The ram is there so the siege can be assaulted in the turn the army arrives; the last step says that without one you wait for ladders.
 - **Only "offered" is remembered** (`game/tutorial_offered`). A finished lesson needs no mark: nothing reads it.
-- The way in is a small oak button "Lessons" in the top right corner, not a new street sign: the menu pictures were being redrawn at the same time.
+- The way in is a sign of the main menu's picture (note 178, 2026-12-28): a straw practice dummy beside the way with the faction's own board hung from its arms and a wooden sword leaning on it. It stands past the first house door, on the ground, so it does not swing.
 
 ## Weapons that lead, bow or blade, morale signs (owner notes 17 to 19, 22, 23 and 33, 2026-12-24)
 
