@@ -578,10 +578,6 @@ static func _plan(c: Campaign, a: Dictionary) -> Vector2i:
 	if to >= 0:
 		return c.state.cities[to].cell
 	var ai: Dictionary = CampaignData.ai_level(c.state)
-	if ai.get("defend", false): # hard: an army turns home for a town a known foe can reach next turn
-		var home := _home_threat(c, a)
-		if home >= 0:
-			return c.state.cities[home].cell
 	if ai.get("gather", false): # hard: wait for a second army before a target stronger than one alone
 		var gather := _gather(c, a)
 		if gather != Campaign.NO_CELL:
@@ -965,37 +961,6 @@ static func _defend(c: Campaign, a: Dictionary) -> int:
 			best = ci
 			best_steps = steps
 	return best
-
-
-## Phase 8 Part 1 Task 3 (AI_LEVELS.defend): the own city nearest the army that a known foe army can reach next turn
-## (_threat_soon), whether or not the army can arrive in time, -1 when none. Where _defend is a race the army might win,
-## this is the hard computer's plain "get home": it moves even arriving a turn late.
-static func _home_threat(c: Campaign, a: Dictionary) -> int:
-	var best := -1
-	var best_steps := 1 << 30
-	for ci in c.state.cities.size():
-		if c.state.cities[ci].owner != a.faction or not _threat_soon(c, ci, a.faction):
-			continue
-		var steps := _turns(c, a.faction, a.cell, c.state.cities[ci].cell)
-		if steps >= 0 and steps < best_steps:
-			best = ci
-			best_steps = steps
-	return best
-
-
-## Whether a foe army `faction` knows (sees now or remembers) can reach city `city` next turn (one turn of march or
-## less, _turns).
-static func _threat_soon(c: Campaign, city: int, faction: int) -> bool:
-	for a: Dictionary in c.state.armies:
-		if a.faction == faction:
-			continue
-		var seen := _known_army(c, faction, a)
-		if seen.is_empty() or _too_far(seen.cell, c.state.cities[city].cell, 1):
-			continue
-		var steps := _turns(c, faction, seen.cell, c.state.cities[city].cell)
-		if steps >= 0 and steps <= 1:
-			return true
-	return false
 
 
 ## The nearest other army of the faction with troops in it (BUG-28: not the first listed), -1 for none.
@@ -1552,7 +1517,7 @@ static func sortie_odds(
 
 
 ## Road steps of the nearest foe army (any other faction) within AI.threat_steps of the city whose odds against it
-## (sortie_odds: the city's defence as it stands, armies in it included) are AI.threat_odds or better; -1 when none.
+## (sortie_odds: the city's defence as it stands, armies in it included) are the level's threat_odds or better; -1 when none.
 ## Fog: only a foe army the faction sees now or saw within AI_MEMORY turns counts, at the cell it was last seen on.
 static func _threat_steps(c: Campaign, city: int, faction: int) -> int:
 	var nearest := -1
@@ -1568,7 +1533,7 @@ static func _threat_steps(c: Campaign, city: int, faction: int) -> int:
 		var odds := sortie_odds(
 			c, a.faction, seen.get("units", { }), city, String(seen.get("hero", "")), faction, int(seen.get("armour", 0))
 		)
-		if odds >= CampaignData.AI.threat_odds:
+		if odds >= float(CampaignData.ai_level(c.state).threat_odds):
 			nearest = steps
 	return nearest
 

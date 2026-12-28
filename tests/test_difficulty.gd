@@ -138,26 +138,25 @@ func test_hard_battle_keeps_a_reserve() -> void:
 	T.eq(SideAI.knobs(s, 1).wedge, true, "and it decides at Hard's knobs")
 
 
-## Hard (AI_LEVELS.defend): a known foe army one turn from an own town turns the nearest army home, even when it cannot
-## arrive in time; at Normal it marches at a target of its own instead.
-func test_hard_defends() -> void:
+## Hard (AI_LEVELS.threat_odds) stays on the attack while a foe too weak to take a town stands near it, where Normal keeps its men home; one
+## who would take the town is a threat to both (note 183).
+func test_hard_goes_home_only_for_who_would_take_the_town() -> void:
 	var c := _made(1)
-	c.state.difficulty = "hard"
 	c.state.armies.clear()
 	var town := 2 # the Dead's Vellmoor (node 2)
-	var foe_cell := _cell_at_turns(c, town, 1) # a foe one turn west of it (it can reach it next turn)
-	var foe := c.add_army(0, 5, { recruit = 200 })
-	var mine := c.add_army(1, 7, { swarm = 300 }) # the Dead's army at node 7: two turns from the town, so it cannot arrive in time
-	c.state.armies[c.army_index(foe)].cell = foe_cell
-	c.state.armies[c.army_index(mine)].points = CampaignData.ARMY_POINTS * 10.0
-	T.ok(c.turns_between(c.node_cell(7), c.state.cities[town].cell) > 1, "setup: the army is over a turn away")
-	_reveal(c, 1) # the foe one turn out is what the Dead see now
-	CampaignAI.take_turn(c, 1)
-	T.eq(
-		c.state.armies[c.army_index(mine)].cell,
-		c.state.cities[town].cell,
-		"Hard: the army turns home for the town a foe can reach next turn",
-	)
+	c.state.cities[town].garrison_regiments = c.state.new_regiments({ swarm = 300 })
+	var weak := 0
+	while CampaignAI.sortie_odds(c, 0, { recruit = weak }, town, "", 1) < 0.5:
+		weak += 10
+	T.ok(CampaignAI.sortie_odds(c, 0, { recruit = weak }, town, "", 1) < 1.0, "setup: he would lose")
+	for men: int in [weak, weak * 3]:
+		c.state.armies.clear()
+		var foe := c.add_army(0, 5, { recruit = men })
+		c.state.armies[c.army_index(foe)].cell = _cell_at_turns(c, town, 1)
+		_reveal(c, 1)
+		for level: String in ["normal", "hard"]:
+			c.state.difficulty = level
+			T.eq(CampaignAI._threat_steps(c, town, 1) >= 0, level == "normal" or men > weak, "%s: %d recruits near the town" % [level, men])
 
 
 ## Hard (AI_LEVELS.gather): a seen town stronger than one army alone but weaker than two is no target for a single army,
