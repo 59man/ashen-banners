@@ -26,12 +26,12 @@ extends RefCounted
 ## last_stand and mirror by the stronger charge (CHARGE_MIGHT, note 65); with that factor at 1.0 last_stand gave its old number again.
 const HASHES := {
 	skirmish = 3502010540, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 833487192 (older changes: git log)
-	last_stand = 4279726495, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 2935758055 (older changes: git log)
+	last_stand = 3439286900, # the Captain rides (note 192, 2026-12-28) changed it on purpose, from 4279726495 (older changes: git log)
 	mirror = 4252782005, # riders start with the line and hunt the shooters (note 183, 2026-12-28) changed it on purpose, from 1079756078 (older changes: git log)
-	field = 1979213745, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 1792421880 (older changes: git log)
-	siege = 943245871, # nobody stands inside a house, foot pulls back, the rallied halt (2026-12-27) changed it on purpose, from 1259556982 (older changes: git log)
-	defence = 2945977533, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 2138728941 (older changes: git log)
-	crossing = 983856700, # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 299362928 (older changes: git log)
+	field = 2885861524, # the Captain rides (note 192, 2026-12-28) changed it on purpose, from 1979213745 (older changes: git log)
+	siege = 2737668854, # the Captain rides (note 192, 2026-12-28) changed it on purpose, from 943245871 (older changes: git log)
+	defence = 190415941, # the Captain rides (note 192, 2026-12-28) changed it on purpose, from 2945977533 (older changes: git log)
+	crossing = 1977283760, # the Captain rides (note 192, 2026-12-28) changed it on purpose, from 983856700 (older changes: git log)
 }
 
 

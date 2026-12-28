@@ -3,7 +3,7 @@ extends RefCounted
 ## keep each rule on its own; the stepped tests run the whole sim.
 
 const MORALE_STATE_SKIRMISH := 3916723241 # only regiments with a changed order think at once (note 167, 2026-12-27) changed it on purpose, from 1008116902 (older changes: git log)
-const MORALE_STATE_SIEGE := 2364620866 # nobody stands inside a house (2026-12-27) changed it on purpose, from 509049191 (older changes: git log)
+const MORALE_STATE_SIEGE := 1329030691 # the Captain rides (note 192, 2026-12-28) changed it on purpose, from 2364620866 (older changes: git log)
 
 
 func side(faction: String, units: Dictionary, at: Vector2, hero := "") -> Dictionary:

@@ -1932,6 +1932,12 @@ factions; `--first=N` splits a run over processes).
 - **Campaign against a person (played by the Normal AI, 20 maps, 40 turns): open.** Attacks on the person a game: Easy 3.2, Normal 3.9, Hard 3.6, so Hard does not press harder. The reason is
   the fog: at turn 40 only 7 of 26 computer factions knew a town of the person's, with 28 % of the land seen, so `person_bias` has nothing to act on (4.0 instead of 2.0 changed nothing).
   Without `gather`, `defend` or the home guard, or with heroes without men as scouts, the attacks stayed between 3.3 and 4.0. The owner decides how they may find him sooner.
+- **Hard is bolder on the map (owner's yes, 2026-12-28).** An army turned home, and a garrison stayed in, for every foe near a town with a quarter of the strength he needed; Hard even turned back when it would
+  arrive too late. Now only a foe who would take the town calls Hard home (`AI_LEVELS.threat_odds` 1.0, the others 0.25 as before); the knob `defend` (`_home_threat`) is gone. No extra gold, men or knowledge.
+  - 40 fresh medium maps, 40 turns, the person played by the Normal AI, attacks a game: on the person Normal 2.3, Hard before 2.5, **Hard now 3.4** (each about ±0.4); on anybody 10.0, 10.6, **14.5** (±0.6).
+  - One such faction among Normal ones (24 maps): men 1024, before 918, Normal 1008 (±175), towns 1.75, 1.46, 1.92: not weaker for it, nor clearly stronger.
+  - Tried on 20 maps, no gain: a lower bar against the person's towns, `person_bias` 4, no home guard, upkeep up to 0.8 of the income, sorties every turn. The limit that stays: 77 % of all army turns pass before
+    the faction knows any town of the person's.
 
 ## Side roads and treasures (note 176), 2026-12-28
 
@@ -1962,6 +1968,9 @@ factions; `--first=N` splits a run over processes).
 - Not in it: new items or rules, the small card pictures (still the type's).
 - The panel shows his own numbers in battle (note 191): health, damage, armour, reach, speed, time between blows, and armour pierced and charge where he has them, with smithy, level, skills and items
   counted. Pointing at an item of the pack shows the changed number green (better) or red (worse).
+- **The Captain rides (note 192, owner).** `rig = "rider"`, speed 12.0 (was 9.5), radius 0.7, `charge` 1.5 and `impact` 1.0 (the Grand Lancer 12.5 and 1.8). Against the other four Humans heroes he wins 7 of 24
+  battles, on foot 6 of 24. Both hands stay on sword, axe and glaive: the blows `rider_cleave` and `rider_chop` go down on the right beside the horse. The cloak lies over the croup from level 7 on. Mounted he
+  shows how he feels from the hips up only. He still goes up stairs to the wall-top, as the Grand Lancer does.
 
 ## Better scouting (note 183, the campaign half), 2026-12-28
 

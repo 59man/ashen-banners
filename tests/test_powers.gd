@@ -144,5 +144,5 @@ func test_the_computer_uses_them() -> void:
 func test_a_mounted_hero_charges() -> void:
 	var s := _sim("grand_lancer")
 	T.ok(Combat.charge_extra(s.sides[0].hero) > 0.0 and Combat.impact_weight(s.sides[0].hero) == 1.0, "the Grand Lancer")
-	s = _sim("hero")
+	s = _sim("marshal")
 	T.eq(Combat.impact_weight(s.sides[0].hero), 0.0, "a hero on foot has none")

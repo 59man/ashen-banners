@@ -3,7 +3,7 @@
 blender -b -P tools/blender/hero_looks.py -- [--only hero,marshal]
     assets/models/<faction>/<key>_look.glb   one mesh for each piece, named <slot>_<item>; view/hero_look.gd puts them together
 
-Pieces: head; armour_<a> (legs, trunk, shoulders), arms_<grip>_<a>; weapon_, helmet_, shield_, shieldback_, banner_, trinket_<item>, `own` in place of
+Pieces: horse (of a rider); head; armour_<a> (legs, trunk, shoulders), arms_<grip>_<a>; weapon_, helmet_, shield_, shieldback_, banner_, trinket_<item>, `own` in place of
 an item for what he starts with; keep_<grip> (what he goes on carrying beside an item's weapon of that grip: the lamp); rank_1 to rank_4; mark_<effect kind of Heroes.EFFECT_KEYS>, mark_wounded. A shooter (`bow`) has arms_bow_<a> too, and
 his weapon hangs on him until a foe is near (Model.gear). Built with the kit of units.py.
 """
@@ -23,6 +23,15 @@ from units import V, X, RZ, L, R, cos, sin, pi, rad, Matrix  # noqa: E402
 ARMOURS = ("own", "boiled_leather", "mail_brigandine", "grave_plate")
 SLEEVES = {"boiled_leather": ("padded", "leather", "leather"), "mail_brigandine": ("mail", "mail", "leather"), "grave_plate": ("char", "char", "steel")}
 WAIST = (.44, .28)  # the belt, the same under every armour: the marks hang on it
+SADDLE = .70  # how much higher than a standing man a mounted hero (LOOKS `mount`) sits: every piece but the horse is built as for a man on foot and lifted
+
+
+def legs(m, **k):
+    """The legs of an armour: a man's on foot, or round the barrel of his horse."""
+    if getattr(m, "rides", False):
+        seat(m, sx_leg=.40, foot_y=-.06, trousers=k["trousers"][0], boots=(k.get("shin") or k["boots"])[0], r=k["r"])
+    else:
+        U.legs(m, **k)
 
 
 # ---------------------------------------------------------------- armour
@@ -55,7 +64,7 @@ def boiled_leather(m):
 def mail_brigandine(m):
     legs(m, trousers=("mail", "mail"), shin=("steel", "leather"), boots=("leather", "leather"), stance=.18, fy=(-.13, .12), r=.083)
     torso(m, ["mail", "cloth_dark", "cloth_dark"], bulk=1.18, d=.14)
-    skirt(m, "mail", 1.02, .62, .19, .14, n=10, flare=1.32, mud=None, jit=(0, .03, .01, .04))
+    skirt(m, "mail", 1.02, .76 if getattr(m, "rides", False) else .62, .19, .14, n=10, flare=1.32, mud=None, jit=(0, .03, .01, .04))
     m.box((0, -.135, 1.25), (.34, .035, .36), "cloth_dark", rot=(.03, 0, 0), taper=1.08)  # the coat of plates, its rivets in rows
     rivets(m, ((1.12, .14, 6), (1.20, .145, 6), (1.28, .15, 6), (1.36, .155, 6)), -.157)
     for sx in (L, R):
@@ -270,6 +279,8 @@ def on_arm(m, build):
 
 def on_back(m, build, at=(.47, 1.18, -.27)):
     y, z, lean = at
+    if getattr(m, "rides", False):
+        z += .14  # clear of the horse
     build(m, X((0, y, z), (lean, 0, pi)))  # it leans on the cloak as that falls
     for sx in (L, R):
         m.limb((sx * .10, .42, 1.38), (sx * .17, .10, 1.51), .016, .016, "leather", n=4)
@@ -365,8 +376,24 @@ TRINKETS = {"bone_charm": bone_charm, "lodestone": lodestone, "raven_eye": raven
 
 
 # ---------------------------------------------------------------- rank: the cloak and what is on it, four steps
+def saddle_cloak(m, zb, wide, mats, torn):
+    """A rider's cloak: down his back, then over the cantle and the croup as far as its length reaches, its sides down the horse's flanks."""
+    zs = [(1.585, .17, .12, .02, 0), (1.53, .29, .20, .05, 0), (1.30, .33, .25, .08, 0), (1.08, .35, .28, .13, .03), (.97, .36, .32, .18, .08), (.88, .38, .42, .28, .20), (.81, .38, .54, .40, .28)]
+    if zb > .4:  # a short one ends on the cantle, with a narrow torn hem
+        zs = zs[:4] + ([(1.00, .355, .30, .155, .05)] if zb > .6 else [zs[4], (.90, .375, .39, .25, .15)]) + [(.95, .36, .32, .175, .08) if zb > .6 else (.86, .38, .42, .28, .20)]
+    jit = (.06, .0, .10, .03, .13, .02, .08, .05, .11, .02, .06, .0)
+    rings = []
+    for i, (z, rx, ry, cy, fall) in enumerate(reversed(zs)):
+        pts = crescent(0, cy, z, rx * wide, ry * wide, .040, rad(-10), rad(190), 9)
+        rings.append([p + V((0, 0, torn * jit[j % 12] * (i == 0) - fall * min(1.0, abs(p.x) / (rx * wide)) ** 2)) for j, p in enumerate(pts)])
+    m.foot = rings[0]
+    m.loft(rings, [mats[0]] + [mats[1]] * (len(rings) - 2))
+
+
 def cloak(m, zb, wide, mats, back=0.0, torn=1.0):
     """A cloak open in front, from the shoulders down to zb; mats: (hem, cloth)."""
+    if getattr(m, "rides", False):
+        return saddle_cloak(m, zb, wide, mats, torn)
     zs = [(1.585, .17, .12, .02), (1.53, .29, .20, .05), (1.30, .33, .25, .08), (.95, .36, .29, .12 + back), (.60, .40, .33, .15 + back), (.30, .44, .37, .18 + back), (.10, .46, .39, .20 + back)]
     if getattr(m, "slim", False):  # it lies close under the quivers
         zs[:5] = [(1.585, .16, .10, .0), (1.53, .27, .13, .01), (1.30, .30, .13, .01), (.95, .35, .175, .035), (.60, .40, .28, .12)]
@@ -381,6 +408,11 @@ def cloak(m, zb, wide, mats, back=0.0, torn=1.0):
 
 def hem(m, zb, wide, mat_, cy, rx, ry):
     """A trimmed edge along the foot of the cloak."""
+    if getattr(m, "rides", False):
+        edge = m.foot[:len(m.foot) // 2]
+        for a, b in zip(edge, edge[1:]):
+            m.limb(a, b, .030, .030, mat_, n=5)
+        return
     a = crescent(0, cy, zb, rx * wide * 1.02, ry * wide * 1.02, .060, rad(-10), rad(190), 7)
     m.loft([a, [p + V((0, 0, .055)) for p in a]], mat_)
 
@@ -447,6 +479,8 @@ def at_belt(deg, out=.045, z=.97):
 def hero_hp(m):  # a wound that healed: the cloth is still tied round his thigh
     hip, ank = V((.10, 0, .92)), V((.18, -.13, .11))
     knee, _ = ik(hip, ank, .46, .46, (0, -1, 0))
+    if getattr(m, "rides", False):
+        hip, knee = V((.11, .04, .92)), V((.43, -.20, .60))
     d = (knee - hip).normalized()
     with m.part(LEG_L, hip):
         c = hip + d * .24
@@ -485,7 +519,7 @@ def army_armour(m):  # a collar of rings over whatever he wears
 def army_speed(m):  # spurs
     for sx, y in ((L, -.13), (R, .12)):
         with m.part(LEG_L if sx == L else LEG_R, (sx * .10, 0, .92)):
-            a = V((sx * .185, y, .16))
+            a = V((sx * .40, -.06, .21)) if getattr(m, "rides", False) else V((sx * .185, y, .16))
             m.limb(a + V((0, .06, 0)), a + V((0, .17, .02)), .014, .011, "brass", n=5)
             m.limb(a + V((-.010, .185, .02)), a + V((.010, .185, .02)), .038, .038, "brass", n=6)
             m.lathe([(.098, -.018), (.098, .018)], 8, "leather", X(a))
@@ -583,7 +617,7 @@ def captain_armour(m):
     torso(m, ["mail", "steel", "steel"], bulk=1.22, d=.14)
     m.blob((0, -.12, 1.30), (.20, .06, .17), "steel", n=6)
     for i, x in enumerate((-.14, -.045, .045, .14)):  # tassets, uneven
-        m.box((x, -.15, .78 - (i % 2) * .04), (.085, .02, .26 - (i % 2) * .05), "steel", rot=(.12, 0, 0))
+        m.box((x, -.17, .87 - (i % 2) * .02), (.085, .02, .20 - (i % 2) * .04), "steel", rot=(-.35, 0, 0))
     m.blob((.37, 0, 1.46), (.20, .17, .13), "steel", n=6)  # the huge left pauldron
     m.blob((.37, 0, 1.62), (.05, .05, .16), "rust", n=5, flat=.3)
     m.blob((-.34, 0, 1.46), (.12, .12, .09), "cloth_dark", n=5)
@@ -593,8 +627,8 @@ def captain_armour(m):
 def captain_sword(m):
     with fist(m, "great") as (h, d, e):
         g = h - d * .26
-        great_blade(m, g + d * .43, d, e, 1.30, .22, .045, "steel")  # first: the wear of a face goes by its number, this one stays bright
         m.limb(g, g + d * .40, .022, .022, "leather", n=4)
+        great_blade(m, g + d * .43, d, e, 1.30, .22, .045, "steel")  # after the grip: the wear of a face goes by its number, these stay bright
         m.blob(g, .045, "rust", n=5)
         m.limb(g + d * .40 - e * .17, g + d * .40 + e * .17, .02, .02, "steel")
 
@@ -603,6 +637,17 @@ def captain_helm(m, z):
     m.lathe([(.135, -.08), (.145, .05), (.12, .13), (0, .19)], 6, "steel", X((0, -.01, z + .01)))  # a battered great bascinet with a crest
     m.box((0, -.136, z - .01), (.15, .02, .03), "mud")
     m.plate([(-.17, 0), (.17, 0), (.19, .20), (.08, .26), (-.04, .19), (-.12, .29), (-.19, .14)], .035, "team", X((0, 0, z + .15)) @ RZ)
+
+
+def warhorse(m):
+    """The Captain's: a trapper in his colours, a battered face plate, a crest as on his helmet."""
+    horse(m, "hide")
+    barrel_cloth(m, "team", .92, -.62, k=1.15, steps=8, drops=(.06, .24, .10, .28, .14, .26, .10, .18))
+    with neck(m):
+        m.limb((0, -1.10, 1.70), (0, -1.55, 1.50), .128, .078, "steel", n=4, wide=(.95, 1.0))
+        m.box((0, -.80, 1.76), (.20, .28, .10), "steel", rot=(-.5, 0, 0))
+        m.plate([(-.05, 0), (.05, 0), (.08, .22), (.02, .30), (-.05, .24)], .035, "team", X((0, -1.03, 1.90)) @ RZ)
+    m.box((0, .08, 1.55), (.36, .54, .10), "leather")
 
 
 def pauldrons(m, x, size):
@@ -782,7 +827,7 @@ def hung_spurs(m):  # and his heels
 LAMP = dict(one=lambda m: lamp_staff(m, L, (.24, -.34, 1.12), .30), pole=lamp_on_back, great=lamp_on_back)
 LOOKS = {  # scale, the height of the head, its own armour, sleeves, weapon with its grip, helmet; also shield, banner, kit (always on him), keep, marks of
     # his own in place of the common ones, bow (he shoots, and wears his weapon until a foe is near)
-    "hero": dict(scale=1.12, z=1.65, armour=captain_armour, sleeves=("steel", "cloth_dark", "steel"), grip="great", weapon=captain_sword, helmet=captain_helm, banner=pennon),
+    "hero": dict(scale=1.08, mount=warhorse, z=1.65, armour=captain_armour, sleeves=("steel", "cloth_dark", "steel"), grip="great", weapon=captain_sword, helmet=captain_helm, banner=pennon),
     "marshal": dict(scale=FOOT * 1.06, z=1.62, armour=marshal_armour, sleeves=("steel", "steel", "steel"), grip="one", weapon=marshal_sword, helmet=marshal_helm, shield=heater),
     "castellan": dict(scale=FOOT * 1.07, z=1.65, armour=castellan_armour, sleeves=("steel", "steel", "steel"), grip="one", weapon=war_hammer, helmet=castellan_helm,
                       shield=gate_shield, kit=keys),
@@ -817,6 +862,8 @@ def pieces(key):
     h = LOOKS[key]
     z = h["z"]
     bow = h.get("bow", False)
+    if "mount" in h:
+        yield "horse", h["mount"]
     yield "head", lambda m: (head(m, z), belt(m, "leather", w=WAIST[0], d=WAIST[1]), h.get("kit", lambda m: None)(m))
     for a in ARMOURS:
         sleeves = SLEEVES.get(a, h["sleeves"])
@@ -855,7 +902,11 @@ def main():
         for name, fn in pieces(key):
             m = Model(key, name, "player")
             m.scale, m.slim = h["scale"], h.get("bow", False)
-            fn(m)
+            m.rides = "mount" in h
+            if m.rides:
+                m.skeleton = "horse"  # every piece of him goes with the saddle
+            with m.at((0, 0, SADDLE if m.rides and name != "horse" else 0)):
+                fn(m)
             ob = m.finish(floor=0.0)
             tris += sum(len(p.vertices) - 2 for p in ob.data.polygons)
             ob.name = "raw"

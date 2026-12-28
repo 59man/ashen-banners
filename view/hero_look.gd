@@ -49,7 +49,7 @@ static func pieces(rec: Dictionary) -> Array[String]:
 	var rank := 0
 	while rank < RANKS.size() and rec.level >= RANKS[rank]:
 		rank += 1
-	var out: Array[String] = ["head", "armour_" + worn.armour, "arms_%s_%s" % [grip, worn.armour], "weapon_" + worn.weapon, "helmet_" + worn.helmet]
+	var out: Array[String] = ["horse", "head", "armour_" + worn.armour, "arms_%s_%s" % [grip, worn.armour], "weapon_" + worn.weapon, "helmet_" + worn.helmet]
 	if shoots(rec):
 		out.append("arms_bow_" + worn.armour)
 	var keep := "keep_" + grip if worn.weapon != "own" else "" # the lamp stays with him when he takes up a weapon
@@ -100,9 +100,10 @@ static func stance(rec: Dictionary) -> String:
 
 ## The clips he moves by: everybody's, with his stance in the place of `idle`.
 static func clips(rec: Dictionary) -> Texture2D:
-	var name := stance(rec) if GameData.rig_of(rec.type) == "man" else ""
+	var rides := GameData.rig_of(rec.type) == "rider"
+	var name := stance(rec) if rides or GameData.rig_of(rec.type) == "man" else ""
 	var arm: String = "bow" if shoots(rec) else GameData.ANIM[clip(rec)].get("arm", "") if name != "" else ""
-	var key := name + "/" + arm
+	var key := "%s/%s/%s" % [name, arm, rides]
 	if not _clips.has(key):
 		var over := { }
 		if name != "":
@@ -117,6 +118,16 @@ static func clips(rec: Dictionary) -> Texture2D:
 				idle.keys.erase("arm_l")
 				idle.keys.merge(s.grips.get(arm, { }))
 			over.idle = idle
+			if rides: # the horse stands as always; he shows it from the hips up, and plants no weapon through its back
+				var seat: Dictionary = GameData.ANIM.mount_idle.duplicate()
+				seat.keys = seat.keys.duplicate()
+				for part: String in ["arm_r", "arm_l", "hand_r", "pole"]:
+					if idle.keys.has(part) and not (part in ["hand_r", "pole"] and name != "shoulder"):
+						seat.keys[part] = idle.keys[part]
+				seat.keys.body = idle.keys.body.map(func(k: Array) -> Array: return [k[0], 0, k[2], k[3]])
+				if arm != "":
+					seat.arm = arm
+				over.mount_idle = seat
 		_clips[key] = UnitRenderer._pack(over).texture
 	return _clips[key]
 

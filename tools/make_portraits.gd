@@ -14,7 +14,7 @@ const COLUMN := 0.55 # ... and a giant's, x its radius
 const BY_HAND := {
 	"ash_prophet": [1.95, 0.55], "corpse_candle": [2.05, 0.55], "dream_speaker": [2.1, 0.55], "first_priestess": [2.15, 0.55], "fiend_caller": [2.2, 0.55],
 	"lamp_bearer": [2.15, 0.55], "lamp_sister": [1.9, 0.55], "powder_master": [2.0, 0.55], "pyre_priest": [1.95, 0.55], "shooter": [1.9, 0.55],
-	"pale_herald": [2.3, 0.55], "sky_reader": [2.5, 0.6], "stampede_lord": [3.1, 0.5], "swarm": [1.25, 1.0], "colossus": [4.6, 0.75],
+	"pale_herald": [2.3, 0.55], "hero": [3.05, 0.45], "sky_reader": [2.5, 0.6], "stampede_lord": [3.1, 0.5], "swarm": [1.25, 1.0], "colossus": [4.6, 0.75],
 }
 const MOUNT_L := 1.3 # m: feet farther apart than this from front to back are a mount's: the rider does not sit over their middle
 const LONG := 1.6 # a low model wider than this many times its height in the picture is shown by its front end

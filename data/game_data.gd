@@ -27,20 +27,23 @@ class_name GameData
 const UNITS := {
 	"hero": {
 		attack_clip = "cleave",
+		rig = "rider", # owner note 192
 		name = "Captain",
 		icon = "crown",
 		faction = "humans",
 		cls = "hero",
 		vs = { inf = 1.25, cav = 0.8 },
 		abilities = ["war_cry"],
+		charge = 1.5, # he rides in, less hard than the Grand Lancer with his lance
+		impact = 1.0,
 		start = { hero_dmg = 0.15 },
 		skill_weights = { whirling_blow = 3, challenge = 3, blade_master = 3, iron_swing = 3, hardened = 2, banner_of_war = 2, forced_march = 1, hard_to_kill = 1 },
 		hp = 700.0,
 		dmg = 31.0,
 		reach = 6.5,
 		attack_time = 0.4,
-		speed = 9.5,
-		radius = 0.65,
+		speed = 12.0,
+		radius = 0.7,
 	},
 	"marshal": {
 		name = "Marshal",
@@ -3959,6 +3962,21 @@ const ANIM := {
 		keys = {
 			arm_r = [[0.26, 30, 75, 0.0], [0.5, 25, -85, 0.1], [0.66, 20, -70, 0.05]], arm_l = [[0.26, 15]], neck = [[0.3, 8], [0.5, -6]],
 			body = [[0.26, 0, 38, 20], [0.5, 0, -42, 14], [0.66, 0, -34, 10]], mount_fr = [[0.4, 14, 0, 0, 24]],
+		},
+	},
+	rider_chop = { # a long weapon in both hands, up on the right and down beside the horse's shoulder
+		id = 119, rig = "rider", length = 0.8, land = 0.48, loop = false, arm = "pole", swings = {},
+		keys = {
+			hand_r = [[0.3, 0.36, 0.04, 0.02], [0.48, 0.19, 0.2, 0.14], [0.62, 0.15, 0.2, 0.13]], pole = [[0.3, 48, -45], [0.48, -72, -48], [0.62, -80, -46], [0.84, -16, -10]],
+			grip_l = [[0.3, -0.18], [0.48, -0.24], [0.62, -0.24]], neck = [[0.3, -8], [0.48, 10]],
+			body = [[0.3, 0, -24, -10], [0.48, 0, 16, 18], [0.62, 0, 13, 16]],
+		},
+	},
+	rider_cleave = { # a great sword from behind the right shoulder, down past the stirrup
+		id = 120, rig = "rider", length = 0.65, land = 0.48, loop = false, arm = "great", swings = {},
+		keys = {
+			hand_r = [[0.3, 0.42, -0.12, -0.18], [0.48, 0.02, -0.1, 0.14], [0.62, -0.06, -0.1, 0.1]], pole = [[0.3, 44, 32], [0.48, -88, -42], [0.62, -104, -40], [0.84, -20, -10]],
+			neck = [[0.3, -8], [0.48, 10]], body = [[0.3, 0, -26, -10], [0.48, 0, 16, 18], [0.62, 0, 13, 16]],
 		},
 	},
 	rider_die = { # thrown back in the saddle as the horse goes down
