@@ -181,5 +181,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 191 (built 2026-12-28). The hero's own stats in the hero panel (belongs to 175). Next after 183, before 189.
 - [x] 192 (built 2026-12-28). The Captain rides a horse (belongs to 175). After 183, before the heroes of the other factions.
 - [x] 193 (built 2026-12-28). Eight sounds anew: snake loop, two serpents, two dying horses, three cannons. After 192.
-- [ ] 194. Battle music 2 and 3 without stops. Next.
-- [ ] 195. `tools/hear_new.sh` remembers what he has heard. With 194.
+- [x] 194 (built 2026-12-28). Battle music 2 and 3 without stops.
+- [x] 195 (built 2026-12-28). `tools/hear_new.sh` remembers what he has heard.

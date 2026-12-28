@@ -74,7 +74,8 @@ Full request reference: `$A/docs/ARCHITECTURE.md`. A browser UI: `$A/build/ace-s
 
 `~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/make_sfx.py tools/sfx_orders.json <folder> [key,key]` (2026-12-27): loads Stable Audio 3 Small-SFX once, makes eight takes or so for each order, ranks
 them with the CLAP model, trims, loops and sets the loudness. About 20 s an effect on the processor; no graphics memory. `sure` near 0 means that the sound is not what was ordered: word it more plainly and try again.
-`tools/hear_new.sh [part of a name]` plays what the owner has not heard yet.
+`tools/hear_new.sh [part of a name]` plays what the owner has not heard yet, `--music [part of a name]` the music; it remembers what was played (`--again` starts anew).
+`tools/mend_music.py` takes the stops out of a music track (`--stops` counts them, `--even` evens the loudness); `make_music.sh` runs it on every new track.
 
 ## midi-render
 
