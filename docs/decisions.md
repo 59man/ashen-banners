@@ -1960,3 +1960,5 @@ factions; `--first=N` splits a run over processes).
 - The strongest of his kinds chooses how he stands in the panel (`GameData.HERO_STANCES`): at ease, weapon on the shoulder, proud; a wounded one leans and wears a bandage.
 - Size: 57 to 60 pieces and 11,500 to 13,000 triangles in a file of 1.4 MB for a hero; a figure wears 10 to 15 of the pieces, and there is one hero a side.
 - Not in it: new items or rules, the small card pictures (still the type's).
+- The panel shows his own numbers in battle (note 191): health, damage, armour, reach, speed, time between blows, and armour pierced and charge where he has them, with smithy, level, skills and items
+  counted. Pointing at an item of the pack shows the changed number green (better) or red (worse).
