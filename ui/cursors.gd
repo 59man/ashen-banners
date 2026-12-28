@@ -27,6 +27,8 @@ static func use(kind: String) -> void:
 	var key := "%s %.2f" % [kind, s]
 	if key == now:
 		return
+	if now == "": # the engine keeps the pointer's picture longer than the graphics live: hand it back when the game closes (owner note 190)
+		(Engine.get_main_loop() as SceneTree).root.tree_exiting.connect(Input.set_custom_mouse_cursor.bind(null))
 	now = key
 	Input.set_custom_mouse_cursor(texture(kind, s), Input.CURSOR_ARROW, HOT[kind] * s)
 
