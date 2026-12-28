@@ -767,9 +767,9 @@ def war_axe(m, hand, s=1.0, lean=.10, iron="char"):
 
 
 @held
-def cult_shield(m, c, w=.27, h=.44, yaw=0.0):
+def cult_shield(m, c, w=.27, h=.44, yaw=0.0, M=None):
     """A tall iron-bound plank shield, scorched along the foot, a burning sun of the Cult nailed on the band's cloth."""
-    M = X(c, (0, 0, yaw))
+    M = M or X(c, (0, 0, yaw))
     m.plate([(-w, h * .8), (0, h), (w, h * .8), (w, -h * .55), (0, -h), (-w, -h * .55)], .045, ("team", "wood", "char"), M)
     for sx in (L, R):
         m.plate([(sx * (w + .004), h * .8), (sx * (w - .045), h * .8), (sx * (w - .045), -h * .55), (sx * (w + .004), -h * .55)][::sx], .06, "char", M)
@@ -1930,9 +1930,10 @@ def weathered(me, mats):
     return out
 
 
-def single_surface(ob, name):
+def single_surface(ob, name, boned=False):
     """The object `name`: ob as one surface, material colours baked to vertex colour with wear (see weathered); alpha
-    is 0 on every face that is not team/team_red and between .45 and 1 on those that are."""
+    is 0 on every face that is not team/team_red and between .45 and 1 on those that are. boned: a piece of a figure with a
+    skeleton carries the layer of the bones even if none moves it, for the shader reads a missing one as "bone 0 moves this"."""
     me = ob.data.copy()
     cols = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     for p, corners in zip(me.polygons, weathered(me, ob.data.materials)):
@@ -1949,7 +1950,8 @@ def single_surface(ob, name):
             uv1.data[li].uv = (at["piv_z"].data[vi].value, 1.0 + at["piv_y"].data[vi].value)
     grip = [[d.value for d in at["grip_" + c].data] for c in "xyzts"]
     bones = [[d.value for d in at["bone_" + c].data] for c in "abuw"]
-    if any(any(g) for g in grip) or any(bones[3]):  # only the few models with a sling, a javelin, a centaur's trunk or bones carry these two layers
+    boned = boned or any(bones[3])
+    if any(any(g) for g in grip) or boned:  # only the few models with a sling, a javelin, a centaur's trunk or bones carry these two layers
         uv2, uv3 = me.uv_layers.new(name="grip"), me.uv_layers.new(name="trunk")
         half = any(grip[3])  # a centaur: what is not of the man's half must not turn with it
         for q in me.polygons:
@@ -1957,7 +1959,7 @@ def single_surface(ob, name):
                 x, y, z, t, sh = (g[vi] for g in grip)
                 uv2.data[li].uv = (x, 1.0 - z)
                 uv3.data[li].uv = (-y, 1.0 - (10.0 + sh if sh else 2.0 - t if t or not half else -1.0))
-    if any(bones[3]):  # an animal: CUSTOM1 of the game, see to_bones
+    if boned:  # an animal: CUSTOM1 of the game, see to_bones
         uv4, uv5 = me.uv_layers.new(name="bones"), me.uv_layers.new(name="shares")
         for q in me.polygons:
             for li, vi in zip(q.loop_indices, q.vertices):
@@ -3133,14 +3135,14 @@ def beast_torso(m, mats, bulk=1.0, lean=0.0, d=.14):
     m.loft([ring(0, cy, z, rx, ry, 6) for z, rx, ry, cy in zs], mats)
 
 
-def hoof_legs(m, mat_="pelt", hoof="horn", stance=.17, fy=(-.12, .10), r=.085, hip_z=.95):
+def hoof_legs(m, mat_="pelt", hoof="horn", stance=.17, fy=(-.12, .10), r=.085, hip_z=.95, shank=None):
     """Digitigrade legs: the hock bends backward, a cloven hoof wedge at the bottom."""
     for i, sx in enumerate((L, R)):
         hip, ank = V((sx * .10, 0, hip_z)), V((sx * stance, fy[i], .20))
         knee, _ = ik(hip, ank, .44, .44, (0, 1, 0))
         with m.part(LEG_L if sx == L else LEG_R, hip):
             m.limb(hip, knee, r * 1.2, r * .8, mat_)
-            m.limb(knee, ank, r * .8, r * .55, mat_)
+            m.limb(knee, ank, r * .8, r * .55, shank or mat_)
             m.limb(ank, ank + V((0, -.09, -.20)), r * .6, r * .78, hoof, n=4)
 
 
@@ -3666,10 +3668,23 @@ def cairn_lord(m):
     m.blob((.23, -.16, .93), (.055, .05, .06), "bone", n=5)
 
 
+def bone_crown(m, z):
+    """A band of rusted iron with a fan of long bones standing in it, the tallest over the brow."""
+    m.lathe([(.108, -.03), (.128, -.02), (.136, .025), (.125, .055), (.09, .10), (0, .125)], 9, ["rust", "rust", "rust", "bone", "bone"], X((0, -.01, z + .05)))
+    for k in range(-3, 4):
+        a = rad(-90 + 27 * k)
+        f = V((.128 * cos(a), -.01 + .128 * sin(a), z + .06))
+        t = f + V((.055 * k, -.02 + .02 * abs(k), .44 - .075 * abs(k)))
+        m.limb(f, t, .019, .015, "bone", n=5)
+        for q in (-1, 1):  # the two knuckles of the end
+            m.blob(t + V((q * .013, 0, .006)), (.019, .019, .020), "bone", n=5)
+    m.blob((0, -.150, z + .075), (.030, .018, .030), "team", n=6)
+
+
 @unit("pale_herald", "Pale Herald", "enemy")
 def pale_herald(m):
     m.scale = FOOT * 1.06
-    # a gaunt herald of the grave: a long pale gown, a tall bone mitre, a lantern pole held high that calls the dead
+    # a gaunt herald of the grave: a long pale gown, a crown of upright bones, a lantern pole held high that calls the dead
     n = 8
     jit = (0, .12, .04, .18, .06, .14, .0, .09)
     bot = [p + V((0, 0, jit[i])) for i, p in enumerate(ring(0, .02, .0, .36, .32, n))]
@@ -3682,8 +3697,7 @@ def pale_herald(m):
     skirt(m, "team", 1.46, 1.10, .22, .16, cy=-.06, n=8, flare=1.6, mud=None, jit=(0, .09, .02, .12, .05, .1, .0, .07))  # mantle
     head(m, 1.60, "bone")
     m.box((0, -.118, 1.58), (.11, .02, .035), "mud")
-    m.lathe([(.135, 0), (.12, .12), (.07, .36), (.02, .56), (0, .62)], 6, "bone", X((0, -.14, 1.67), (-.18, 0, 0)))  # taller mitre
-    m.box((0, -.21, 1.84), (.06, .02, .20), "team", rot=(-.18, 0, 0))
+    bone_crown(m, 1.60)
     hr = arm(m, R, (-.28, -.36, 1.42), "bone", "bone", "bone", r=.048, hint=(-.5, .4, -1))
     lantern_pole(m, hr, V((0, -.05, 1)), back=1.0, front=1.05)
     arm(m, L, (.22, -.34, 1.18), "bone", "bone", "bone", r=.048, hint=(.5, .4, -1))

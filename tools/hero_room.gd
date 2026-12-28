@@ -36,7 +36,11 @@ func _run() -> void:
 	all.add_child(_panel)
 	var side := VBoxContainer.new()
 	side.add_theme_constant_override("separation", 6)
-	all.add_child(side)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = minf(root.get_visible_rect().size.y - 60.0, 1100.0)
+	all.add_child(scroll)
+	scroll.add_child(side)
 	_row(side, "Hero", GameData.UNITS.keys().filter(func(k: String) -> bool: return GameData.UNITS[k].cls == "hero" and HeroLook.has(k)),
 		func(k: String) -> String: return GameData.UNITS[k].name, func(k: String) -> bool: return _rec().type == k, _show)
 	_row(side, "Level", HeroLook.RANKS, func(l: int) -> String: return str(l), func(l: int) -> bool: return _rec().level == l,

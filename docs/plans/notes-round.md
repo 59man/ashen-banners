@@ -162,7 +162,7 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 172 (built 2026-12-27). Hiring cards show the price of a full regiment also when the gold pays for a part only. After 171; his meaning to be confirmed.
 - [x] 173 (built 2026-12-27). A right click forms the regiments up properly: rebuild the picture first. After 172.
 - [x] 174 (built 2026-12-27). Leaving a campaign battle calculates the rest from the men still standing. After 173.
-- [ ] 175. The hero panel anew with a 3D hero who changes with level, traits and items, also in battle. Design and plan: `docs/plans/hero-looks.md`. The Humans are built (2026-12-28); the other five factions wait for his judgement.
+- [x] 175 (built 2026-12-28, all 25 heroes). The hero panel anew with a 3D hero who changes with level, traits and items, also in battle.
 - [x] 176 (built 2026-12-28). Side roads to neutral camps and into the wild on the generated map. After 177.
 - [x] 177 (checked 2026-12-27). His save in slot 2: what the computer factions do and if they fight one another. After 174, a check only.
 - [x] 178 (built 2026-12-28). The lessons button as a painted sign of its own in every main menu picture. After 176.
@@ -179,5 +179,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 189 (built 2026-12-28). The Hollow Host's summoned dead climb out of the graveyard smoothly, in their final model from the start. After 183; battle, town or both to be confirmed.
 - [x] 190 (built 2026-12-28). No error lines when the game closes: let go of the picture kept in a static variable. After 189.
 - [x] 191 (built 2026-12-28). The hero's own stats in the hero panel (belongs to 175). Next after 183, before 189.
-- [x] 192 (built 2026-12-28). The Captain rides a horse (belongs to 175, `hero-looks.md` step 8). After 183, before the heroes of the other factions.
+- [x] 192 (built 2026-12-28). The Captain rides a horse (belongs to 175). After 183, before the heroes of the other factions.
 - [x] 193 (built 2026-12-28). Eight sounds anew: snake loop, two serpents, two dying horses, three cannons. After 192.

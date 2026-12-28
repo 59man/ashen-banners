@@ -32,11 +32,11 @@ Added 2026-12-24 ("do every note, in order"):
 
 - [x] **143 to 156. Music: he has heard it, "music for now is fine"** (2026-12-27). Left for later, only if he asks: battle music for the Throne that is mysterious, a second organ piece for the Dead.
 - [ ] **157 to 162. Sound effects: he has to listen** (`tools/hear_new.sh`; `docs/decisions.md`, "Sounds of their own"). What he does not like is remade.
-- [ ] **175. The hero panel redone, with the hero as a real 3D model that changes** ("coudl you note do redo poprely the menu of the hero panel to look bettwer like coudl there real blender hero whihc could change with the traits and experecinece and aslo wit hthe newly itesm added - notthiscoudl be also be seen on baatlefiedl"). Look-up: `HeroPanel` shows a small picture, texts and gear slots;
+- [x] **175. The hero panel redone, with the hero as a real 3D model that changes** ("coudl you note do redo poprely the menu of the hero panel to look bettwer like coudl there real blender hero whihc could change with the traits and experecinece and aslo wit hthe newly itesm added - notthiscoudl be also be seen on baatlefiedl"). Look-up: `HeroPanel` shows a small picture, texts and gear slots;
   each of the 25 hero types has one fixed model (`tools/blender/units.py`), the item slots are weapon, armour, helmet, shield, banner and trinket (`GameData.ITEMS`). Wanted: the hero standing in the panel, his look changing with level, traits and worn items, and the same look on the battlefield. Too big for a note task: a short design with his answers first (what is seen of an item, how many steps
   of experience, all factions at once or one first), then its own plan, by the skills `blender-asset-check` and `unit-animation`.
   His answers, 2026-12-27: **every** item shows on the 3D hero, not only the big ones, and traits and experience also show, by something one sees or by other animations ("3d evetyrihng even there could something visible or differnent animations with the added traits and experince about hero"). Start with one faction so he can judge it.
-  Answer (2026-12-27): start with the Humans. Design and plan: `docs/plans/hero-looks.md`.
+  Answer (2026-12-27): start with the Humans. All 25 heroes built 2026-12-28 (`docs/decisions.md`, "The hero one can see").
   **State 2026-12-28: the five heroes of the Humans are built and on `main`** (panel, battle, map). Open: his judgement, then the other five factions.
   To judge them: `tools/hero_room.sh` (2026-12-28; he asked where he can see it properly).
   **His word on the Humans, 2026-12-28: "looks good".** So the other five factions follow (plan step 9), after 192.

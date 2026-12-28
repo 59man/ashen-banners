@@ -45,7 +45,7 @@ static func pieces(rec: Dictionary) -> Array[String]:
 	var worn := { }
 	for slot in Heroes.SLOTS:
 		worn[slot] = rec.gear.get(slot, "own")
-	var grip: String = GameData.ANIM[clip(rec)].get("arm", "one")
+	var grip: String = GameData.ANIM[_clip_name(rec, "blow")].get("arm", "one") # a rider's lance is in one fist, a footman's spear leads both
 	var rank := 0
 	while rank < RANKS.size() and rec.level >= RANKS[rank]:
 		rank += 1
@@ -102,8 +102,8 @@ static func stance(rec: Dictionary) -> String:
 static func clips(rec: Dictionary) -> Texture2D:
 	var rides := GameData.rig_of(rec.type) == "rider"
 	var name := stance(rec) if rides or GameData.rig_of(rec.type) == "man" else ""
-	var arm: String = "bow" if shoots(rec) else GameData.ANIM[clip(rec)].get("arm", "") if name != "" else ""
-	var key := "%s/%s/%s" % [name, arm, rides]
+	var arm: String = GameData.ANIM[GameData.attack_clip_of(rec.type)].arm if shoots(rec) else GameData.ANIM[_clip_name(rec, "blow")].get("arm", "") if name != "" else ""
+	var key := "%s/%s/%s/%s" % [name, arm, clip(rec), rides]
 	if not _clips.has(key):
 		var over := { }
 		if name != "":
@@ -116,7 +116,7 @@ static func clips(rec: Dictionary) -> Texture2D:
 				idle.arm = arm
 				idle.keys.erase("arm_r") # the weapon leads the arms
 				idle.keys.erase("arm_l")
-				idle.keys.merge(s.grips.get(arm, { }))
+				idle.keys.merge(s.grips.get(clip(rec), s.grips.get(arm, { }))) # a great sword is held otherwise than a short axe
 			over.idle = idle
 			if rides: # the horse stands as always; he shows it from the hips up, and plants no weapon through its back
 				var seat: Dictionary = GameData.ANIM.mount_idle.duplicate()
@@ -125,6 +125,8 @@ static func clips(rec: Dictionary) -> Texture2D:
 					if idle.keys.has(part) and not (part in ["hand_r", "pole"] and name != "shoulder"):
 						seat.keys[part] = idle.keys[part]
 				seat.keys.body = idle.keys.body.map(func(k: Array) -> Array: return [k[0], 0, k[2], k[3]])
+				if clip(rec) == "thrust": # a lance stands upright, whatever his mood: lowered it would plough the ground
+					seat.keys.arm_r = GameData.HERO_STANCES.shoulder.keys.arm_r
 				if arm != "":
 					seat.arm = arm
 				over.mount_idle = seat
