@@ -21,11 +21,12 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 - **2026-12-28: note 178 (the Lessons sign) is built and on `main`** (full self-check: exit 0; not pushed).
 - **2026-12-28: notes 179 (people in the towns) and 184 (serpent riders) are built and on `main`** (full self-check: 2160 passed; one timing test failed at 23.61 ms while pictures were being rendered beside it, limit 23; repeated alone three times 18.6 to 19.9 ms, `main` 19.3 to 19.4 ms; not pushed).
 - **2026-12-28: note 175 (the hero panel anew, a 3D hero who shows items, rank and traits) is built for the Humans and on `main`** (full self-check: 2166 passed, 3 failed; two corrected after it and passed, the third a time limit that ran beside
-  measurements, alone 234 ms of 300; not pushed). He judges the Humans, then the other five factions follow.
+  measurements, alone 234 ms of 300; not pushed).
 - **2026-12-28: note 183 (better scouting) is built and on `main`** (full self-check: 2170 passed, 0 failed; not pushed).
 - **2026-12-28: notes 189 (the dead climb out of their graves, battle and town), 190 (no error lines at the end) and 191 (the hero's numbers in his panel) are built and on `main`** (full self-check: 2173 passed, 0 failed; not pushed).
 - **2026-12-28: notes 183 (bolder Hard), 192 (the Captain rides) and 193 (eight sounds from real recordings) are built** (branch `mounted`, merged to `main` after a passing self-check; not pushed: he has not answered whether to push).
-- **Open notes, in this order:** 175 step 9 (the heroes of the other five factions, `docs/plans/hero-looks.md`; he likes the Humans). The rest of 157 to 162 wait until he has listened (`tools/hear_new.sh`); 182 (Rust core) later.
+- **2026-12-28: note 175 is complete and on `main`: all 25 heroes show items, rank and marks** (full self-check: 2175 passed, 0 failed; not pushed). `tools/hero_room.sh` shows every one of them.
+- **Open notes:** the rest of 157 to 162 wait until he has listened (`tools/hear_new.sh`); 182 (Rust core) later.
 - **The rewrite of the men's core is kept for later (owner, 2026-12-27).** Rust or C++: he asked. Rust works (godot-rust 0.4 and newer; an extension for an older 4.x runs in every newer Godot), is as fast and makes threads safer; no Rust compiler is installed yet. Recommended: Rust.
 - **NEXT:** the music is fine for now (owner, 2026-12-27); he still has to judge the sound effects; what he does not like is remade. No other note is open but the two bits in `docs/notes.md`. Pushed to GitHub on 2026-12-27 with his yes; the next push needs a new one.
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.
