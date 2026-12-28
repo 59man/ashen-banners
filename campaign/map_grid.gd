@@ -365,10 +365,10 @@ func _rasterise_rivers(rivers: Array) -> Array:
 func _roads(map: Dictionary) -> void:
 	var probe := _make_astar(true)
 	var strict := _make_astar(false)
-	for link: Array in map.roads:
-		var a := cell_of(map.nodes[link[0]].pos)
-		var b := cell_of(map.nodes[link[1]].pos)
-		if _bridge_crossings(map, map.nodes[link[0]].pos, map.nodes[link[1]].pos, strict):
+	for way: Array in ways(map):
+		var a: Vector2i = way[0]
+		var b: Vector2i = way[1]
+		if _bridge_crossings(map, way[2], way[3], strict):
 			strict.update()
 		var cells := _search(strict, a, b)
 		if cells.is_empty(): # a river corner the straight line missed: bridge where the probe crosses
@@ -403,6 +403,18 @@ func _roads(map: Dictionary) -> void:
 	_settle_roads(map)
 
 
+## Every way that is a road, as [cell, cell, place, place] in map units: the links between towns, then the side road of each camp from its
+## town (`trail`, a node; not in a save from before the side roads, owner note 176).
+func ways(map: Dictionary) -> Array:
+	var out := []
+	for link: Array in map.roads:
+		out.append([town_cell(map, link[0]), town_cell(map, link[1]), map.nodes[link[0]].pos, map.nodes[link[1]].pos])
+	for camp: Dictionary in map.get("camps", []):
+		if camp.has("trail"):
+			out.append([town_cell(map, camp.trail), camp.cell, map.nodes[camp.trail].pos, origin + (Vector2(camp.cell) + Vector2(0.5, 0.5)) * CampaignData.MAP_CELL])
+	return out
+
+
 ## Marks the cheapest cells between each linked pair as road until every link's own path is all road, so a road is the
 ## cheapest way between the towns it joins (a later road can make part of an earlier one skip a bend). The cells no link's
 ## way uses any more are land again: left as road they lay beside the new way, a road several cells wide (owner note 61).
@@ -412,10 +424,8 @@ func _settle_roads(map: Dictionary) -> void:
 	for round in 8:
 		var changed := false
 		used.clear()
-		for link: Array in map.roads:
-			var a := cell_of(map.nodes[link[0]].pos)
-			var b := cell_of(map.nodes[link[1]].pos)
-			for c: Vector2i in _search(walk, a, b):
+		for way: Array in ways(map):
+			for c: Vector2i in _search(walk, way[0], way[1]):
 				used[c] = true
 				if has(c, ROAD):
 					continue
@@ -437,8 +447,8 @@ func _settle_roads(map: Dictionary) -> void:
 func slips(map: Dictionary) -> Array:
 	var out := []
 	var walk := _make_astar(false)
-	for link: Array in map.roads:
-		var cells := _search(walk, town_cell(map, link[0]), town_cell(map, link[1]))
+	for way: Array in ways(map):
+		var cells := _search(walk, way[0], way[1])
 		for i in range(1, cells.size()):
 			var a := Vector2i(cells[i - 1].x, cells[i].y)
 			var b := Vector2i(cells[i].x, cells[i - 1].y)
@@ -487,9 +497,9 @@ func idle_bridges() -> Array[Vector2i]:
 
 ## Every link's way is on roads all along.
 func _on_roads(map: Dictionary, walk: AStarGrid2D) -> bool:
-	return map.roads.all(
-		func(link: Array) -> bool:
-			return _search(walk, town_cell(map, link[0]), town_cell(map, link[1])).all(
+	return ways(map).all(
+		func(way: Array) -> bool:
+			return _search(walk, way[0], way[1]).all(
 				func(c: Vector2i) -> bool: return has(c, ROAD) or has(c, TOWN),
 			),
 	)

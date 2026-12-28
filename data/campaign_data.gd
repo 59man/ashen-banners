@@ -208,21 +208,31 @@ const HERO_DEATH_CHANCE := 0.1 # a beaten hero dies with this chance (Campaign.h
 ## Neutral camps (phase D Part 2, Task 4): per map size, how many are placed, the guards' total men (`strength`, [min, max]:
 ## stronger farther from every home) and the cells kept free of a town (`gap`). `loot` is the odds each kind of loot is
 ## rolled when the map is made: an item, gold (x the beaten camp's strength), experience and a recruit regiment.
+## `treasures`: places without guards that hold `treasure` ([min, max]) gold, or as much of the finder's own resource (owner note 176), at least `treasure_gap` cells from a town: in the wild, not at a gate.
 const CAMPS := {
 	"small": {
 		count = 3,
+		treasures = 2,
+		treasure = [60, 120],
+		treasure_gap = 9,
 		strength = [30, 90],
 		gap = 4,
 		loot = { item = 0.5, gold = 0.9, xp = 0.7, recruits = 0.3 },
 	},
 	"medium": {
 		count = 4,
+		treasures = 3,
+		treasure = [80, 160],
+		treasure_gap = 9,
 		strength = [40, 120],
 		gap = 4,
 		loot = { item = 0.55, gold = 0.9, xp = 0.75, recruits = 0.35 },
 	},
 	"large": {
 		count = 6,
+		treasures = 4,
+		treasure = [100, 200],
+		treasure_gap = 10,
 		strength = [50, 160],
 		gap = 5,
 		loot = { item = 0.6, gold = 0.95, xp = 0.8, recruits = 0.4 },
@@ -1242,7 +1252,7 @@ const AI := {
 	## Heroes and camps (phase D Part 2 Task 5). camp_worth: what each kind of loot a seen camp is known to guard is
 	## worth to the computer (CampaignAI.best_camp), on the scale of city_value; hire_weights: what the computer wants
 	## of a hero type's `start` effect (CampaignAI.pick_hire), an effect kind to its weight.
-	camp_worth = { gold = 1.5, xp = 1.8, item = 2.5, recruits = 3.0 }, # PLAY-13: item was 4.5, above a city (3.0)
+	camp_worth = { gold = 1.5, store = 1.5, xp = 1.8, item = 2.5, recruits = 3.0 }, # PLAY-13: item was 4.5, above a city (3.0)
 	hire_weights = {
 		hero_dmg = 1.0,
 		hero_hp = 1.0,

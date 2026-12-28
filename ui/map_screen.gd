@@ -379,6 +379,8 @@ func play(moves: Array) -> void:
 	for m: Dictionary in moves:
 		if m.get("end", "") == "sighted" and int(m.get("faction", -1)) == c.state.current:
 			_say_after_play = "A foe came into sight, so the army stopped. March on goes on."
+		if not m.get("found", []).is_empty() and int(m.get("faction", -1)) == c.state.current:
+			_say_after_play = "Your army found a treasure. " + ", ".join(m.found)
 	if _playing:
 		_play_queue.append_array(moves)
 		return
@@ -1229,7 +1231,7 @@ func _refresh_view() -> void:
 		var known := c.known_camp(v, i)
 		if known.is_empty():
 			continue # a camp never seen (or already beaten) is not drawn
-		camps.append({ id = i, cell = known.cell, strength = _camp_strength(known) })
+		camps.append({ id = i, cell = known.cell, strength = _camp_strength(known), treasure = known.guards.is_empty() })
 	_view.set_camps(camps)
 
 

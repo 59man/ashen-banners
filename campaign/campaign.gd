@@ -1515,7 +1515,7 @@ func camp_at(cell: Vector2i) -> int:
 
 
 ## What `faction` knows of the camp `camp`: { } when it has never seen it or it is beaten, else {cell, guards (troop key ->
-## men, as last seen), loot_kinds (which of "item", "gold", "xp", "recruits" the camp guards, never the item's key)}.
+## men, as last seen), loot_kinds (which of "item", "gold", "store" (the finder's own resource), "xp", "recruits" the camp guards, never the item's key)}.
 ## A camp in sight now is known live; one out of sight as last seen.
 func known_camp(faction: int, camp: int) -> Dictionary:
 	if faction < 0 or camp < 0 or camp >= state.camps.size():
@@ -1540,13 +1540,15 @@ func camp_seen(ct: Dictionary) -> Dictionary:
 	}
 
 
-## The kinds of loot a camp guards, as their names, in a fixed order: "item", "gold", "xp", "recruits".
+## The kinds of loot a camp guards, as their names, in a fixed order: "item", "gold", "store", "xp", "recruits".
 static func _loot_kinds(loot: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	if String(loot.get("item", "")) != "":
 		out.append("item")
 	if int(loot.get("gold", 0)) > 0:
 		out.append("gold")
+	if int(loot.get("store", 0)) > 0:
+		out.append("store")
 	if int(loot.get("xp", 0)) > 0:
 		out.append("xp")
 	if not (loot.get("recruits", { }) as Dictionary).is_empty():
@@ -1794,6 +1796,7 @@ func _walk(army: int, to: Vector2i, foe: int) -> Dictionary:
 	var walked: Array[Vector2i] = [a.cell]
 	var budget: float = a.points
 	var end := ""
+	var found: Array[String] = [] # the lines of the treasure taken on the way
 	var took := false
 	var out := { }
 	while true:
@@ -1874,7 +1877,7 @@ func _walk(army: int, to: Vector2i, foe: int) -> Dictionary:
 			break
 		if not follow and cell == to: # a camp ordered onto: its guards hold the spot (phase D Part 2 Task 4)
 			var camp := camp_at(cell)
-			if camp >= 0:
+			if camp >= 0 and not state.camps[camp].regiments.is_empty():
 				a.cell = cell
 				a.points = budget
 				a.target = NO_CELL
@@ -1897,6 +1900,9 @@ func _walk(army: int, to: Vector2i, foe: int) -> Dictionary:
 				rec.took = int(rec.get("took", 0)) + 1 # his army took a town
 		if a.cell != from or took:
 			_sight_step(a.faction)
+		var place := camp_at(cell)
+		if place >= 0 and state.camps[place].regiments.is_empty(): # treasure without guards: whoever comes by takes it (owner note 176)
+			found.append_array(_camp_loot([{ armies = [a.id], faction = a.faction }], place, 0, false))
 		if at:
 			break
 		var now := _seen_foes(a.faction)
@@ -1918,7 +1924,7 @@ func _walk(army: int, to: Vector2i, foe: int) -> Dictionary:
 		end = "taken"
 	if (walked.size() > 1 or end == "battle") and a.has("camp") and not a.camp.is_empty():
 		a.camp.encamped = false # a march breaks a horde camp's stay (phase 8 Part 3); an order with no step does not
-	state.move_log.append({ army = a.id, faction = a.faction, cells = walked, end = end })
+	state.move_log.append({ army = a.id, faction = a.faction, cells = walked, end = end, found = found })
 	_sync_sieges()
 	return out
 
@@ -2784,8 +2790,9 @@ func _add_raised(pool: Array, key: String, n: int, limit: int) -> void:
 
 ## Phase D Part 2 Task 4: a won camp's loot. The camp is beaten; its rolled loot goes to the winning army: gold to its
 ## faction (times `1 + loot`), experience and the item to its hero (Heroes.wear), the recruits as new regiments while the
-## army has room (CampaignData.ARMY_CAP; the rest are lost). A camp that held keeps its loot (nothing happens).
-func _camp_loot(parts: Array[Dictionary], camp: int, winner: int) -> Array[String]:
+## army has room (CampaignData.ARMY_CAP; the rest are lost). A camp that held keeps its loot (nothing happens). `guarded` false: a treasure
+## found on the way, no camp whose herd a horde drives off.
+func _camp_loot(parts: Array[Dictionary], camp: int, winner: int, guarded := true) -> Array[String]:
 	var lines: Array[String] = []
 	if winner != 0:
 		return lines
@@ -2810,7 +2817,11 @@ func _camp_loot(parts: Array[Dictionary], camp: int, winner: int) -> Array[Strin
 	if gold > 0 and parts[0].faction >= 0:
 		state.factions[parts[0].faction].gold += gold
 		lines.append("Gold: +%d" % gold)
-	if parts[0].faction >= 0 and CampaignData.economy(faction_kind(parts[0].faction)).get("meat", false):
+	var goods := resource_key(parts[0].faction)
+	if goods != "" and int(loot.get("store", 0)) > 0:
+		state.factions[parts[0].faction][goods] = store(parts[0].faction) + int(loot.store)
+		lines.append("%s: +%d" % [goods.capitalize(), loot.store])
+	if guarded and parts[0].faction >= 0 and CampaignData.economy(faction_kind(parts[0].faction)).get("meat", false):
 		state.factions[parts[0].faction].meat = meat(parts[0].faction) + CampaignData.CAMP_MEAT # a horde takes the camp's meat too
 		lines.append("Meat: +%d" % CampaignData.CAMP_MEAT)
 	if not rec.is_empty():
@@ -3209,7 +3220,7 @@ func battle_options() -> Array[Dictionary]:
 				_try_battle(out, "army", a.id, f.id, f.cell)
 		for i in state.camps.size():
 			var cell: Vector2i = state.camps[i].cell
-			if camp_at(cell) == i and sees_cell(me, cell) and _may_reach(a, cell):
+			if camp_at(cell) == i and not state.camps[i].regiments.is_empty() and sees_cell(me, cell) and _may_reach(a, cell):
 				_try_battle(out, "camp", a.id, i, cell)
 		for i in state.cities.size():
 			var ct: Dictionary = state.cities[i]

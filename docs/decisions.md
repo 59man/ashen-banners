@@ -1931,3 +1931,12 @@ factions; `--first=N` splits a run over processes).
 - **Campaign against a person (played by the Normal AI, 20 maps, 40 turns): open.** Attacks on the person a game: Easy 3.2, Normal 3.9, Hard 3.6, so Hard does not press harder. The reason is
   the fog: at turn 40 only 7 of 26 computer factions knew a town of the person's, with 28 % of the land seen, so `person_bias` has nothing to act on (4.0 instead of 2.0 changed nothing).
   Without `gather`, `defend` or the home guard, or with heroes without men as scouts, the attacks stayed between 3.3 and 4.0. The owner decides how they may find him sooner.
+
+## Side roads and treasures (note 176), 2026-12-28
+
+- Every camp of a **new** map has a side road from the nearest town on its side of the rivers (`trail` in the map's camp, `MapGrid.ways`). A save from before keeps its map.
+- New: places without guards (`CAMPS.treasures` 2 / 3 / 4 on small / medium / large) that hold `treasure` gold (60 to 120, 80 to 160, 100 to 200) or, half of the time, as much of the finder's
+  own resource. An army that walks in takes it without a battle. They lie at least `treasure_gap` 9 / 9 / 10 cells from a town: with the camps' gap of 4 one lay at a castle's gate.
+- The way to a treasure is 10 cells at least, 14 to 16 in the middle, 39 at most.
+- `tests/map_check.gd`, 20 maps of each size: 0 faults before and after; road cells 4409 / 4551 / 9423 before, 5191 / 5599 / 11083 after.
+- The computer goes for them as for camps (`AI.camp_worth.store` 1.5): in 30 turns on three medium maps it took 7 of 9 on Normal, 2 of 9 on Easy (which raids no camps and only comes by).
