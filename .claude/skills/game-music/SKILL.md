@@ -66,5 +66,6 @@ Each one becomes a line here at once, in the commit that queues his note.
 - The music is there from the first second and stays even: no start that is almost silent (note 154), no lone loud flute at the start (note 153).
 - No stop in the middle of a battle track: a hole of half a second or more, other music after it, or a sudden jump in loudness (note 194). `tools/mend_music.py --stops <files>` finds them, without `--stops` it joins the music.
 - No background that sounds like car horns: blaring, out-of-tune brass (note 196). No broken end.
-- No part much louder than the rest, no high whistling tone, also when the measured share of high tones is small (note 196: four tracks passed the check of 2026-12-27).
+- No part much louder than the rest, no high whistling tone, also when the measured share of high tones is small (note 196: four tracks passed the check of 2026-12-27). What hurt him: single held notes at 900 to 1800 Hz, 5 to 15 dB over the middle loudness; `tools/mend_music.py --soft` turns them down, `make_music.sh` runs it.
+- No single note held for ten seconds or more at the start (note 197).
 - What he calls great, as a measure for new ones: `campaign_music_2`, `campaign_music_3`, `campaign_music_throne`, `campaign_music_dead_2`.

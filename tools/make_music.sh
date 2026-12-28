@@ -4,7 +4,7 @@
 # -20 LUFS, and with --loop a 3 s crossfade of the tail onto the head so a single track loops. Prints the length, the
 # gaps left (silencedetect -45 dB, 0.7 s) and the loudness; look at a spectrogram before keeping it.
 # Makes TAKES takes (default 4) and keeps the one tools/listen_music.py finds most fitting (`fits` + `worst`): the same order gave 0.38
-# to 0.91; shrill takes and quiet starts lose points (tools/measure_music.py). LYRICS="..." has a choir sing words. Write the caption in whole sentences, as the skill `game-music` says. OUT=<folder> writes elsewhere, to compare first.
+# to 0.91; shrill takes and quiet starts lose points (tools/measure_music.py). LYRICS="..." has a choir sing words. Write the caption in whole sentences, as the skill `game-music` says. OUT=<folder> writes elsewhere, to compare first, and keeps every take there as <key>_r0.wav, _r1.wav ...
 set -euo pipefail
 key=$1; secs=$2; caption=$3; loop=${4:-}
 A=~/.local/share/warband-tools/acestep.cpp
@@ -26,15 +26,16 @@ done
 ~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/listen_music.py "$tmp"/r*.wav 2> "$tmp/listen.log" | tee "$tmp/scores"
 ~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/measure_music.py "$tmp"/r*.wav | tee "$tmp/shrill"
 ~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/mend_music.py --stops "$tmp"/r*.wav | tee "$tmp/stops"
-# fits + worst, less what is shrill (`top` over 0.12, twice) and a start far quieter than the rest (over 3 dB, 0.1 a dB), what is clipped (over 8000 samples) and 0.05 for each stop
+# fits + worst, less what is shrill (`top` over 0.12, twice) and a start far quieter than the rest (over 3 dB, 0.1 a dB, at most 0.3: it is cut off anyway), long silences (`even` over 20 dB, 0.03 a dB), what is clipped (over 8000 samples) and 0.05 for each stop
 best=$(cat "$tmp/scores" "$tmp/shrill" "$tmp/stops" | awk '/^STOPS/ { s[$2] -= 0.05 * substr($3, 3) }
 	/^LISTEN/ { split($3, a, "="); split($4, b, "="); s[$2] += a[2] + b[2] }
-	/^MEASURE/ { for (i = 3; i <= NF; i++) { if ($i ~ /^top=/) t = substr($i, 5); if ($i ~ /^start=/) q = substr($i, 7); if ($i ~ /^clip=/) c = substr($i, 6) }; s[$2] -= c > 20000 ? 0.4 : c > 8000 ? 0.2 : 0; if (t > 0.12) s[$2] -= 2 * (t - 0.12); if (q < -3) s[$2] -= 0.1 * (-3 - q) }
+	/^MEASURE/ { for (i = 3; i <= NF; i++) { if ($i ~ /^top=/) t = substr($i, 5); if ($i ~ /^start=/) q = substr($i, 7); if ($i ~ /^even=/) e = substr($i, 6); if ($i ~ /^clip=/) c = substr($i, 6) }; s[$2] -= c > 20000 ? 0.4 : c > 8000 ? 0.2 : 0; if (t > 0.12) s[$2] -= 2 * (t - 0.12); if (q < -3) s[$2] -= q < -6 ? 0.3 : 0.1 * (-3 - q); if (e > 20) s[$2] -= 0.03 * (e - 20) }
 	END { for (k in s) if (n == "" || s[k] > m) { m = s[k]; n = k }; print n, m }')
 echo "KEPT $best"
+[ "$OUT" = "assets/sounds/music/$dir" ] || for f in "$tmp"/r*.wav; do cp "$f" "$OUT/${key}_$(basename "$f")"; done
 best=${best% *}
 ffmpeg -v error -y -i "$tmp/$best" -af "silenceremove=start_periods=1:start_threshold=-45dB" "$tmp/s.wav"
-~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/mend_music.py "$tmp/s.wav" "$tmp/t.wav"
+~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/mend_music.py "$tmp/s.wav" "$tmp/t.wav" --soft
 from=$(~/.local/share/warband-tools/stable-audio-3/.venv/bin/python tools/measure_music.py --start "$tmp/t.wav") # there from the first second, and even (note 154)
 ffmpeg -v error -y -ss "$from" -i "$tmp/t.wav" -af "dynaudnorm=f=1500:g=21:m=2,afade=t=in:d=0.5" "$tmp/u.wav" && mv "$tmp/u.wav" "$tmp/t.wav"
 L=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$tmp/t.wav" | cut -d. -f1)
