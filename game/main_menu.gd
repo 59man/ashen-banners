@@ -80,13 +80,13 @@ func _ready() -> void:
 	_add(places.signs.load, "load", "Load", _open_load)
 	_add(places.signs.quick, "quick", "Quick battle", change_scene.bind(QUICK_SCENE))
 	_add(places.signs.options, "options", "Options", _open_options)
+	_add(places.signs.lessons, "lessons", "Lessons", _open_lessons)
 	_add(places.signs.quit, "quit", "Quit", get_tree().quit)
 	_buttons.continue.visible = _newest_slot() != ""
 	_buttons.new.grab_focus()
 	for key in _buttons:
-		if key != "quit": # it stands on a post
+		if key not in ["quit", "lessons"]: # they stand on the ground
 			_buttons[key].focus_entered.connect(_swing.bind(_buttons[key]))
-	_add_lessons_button() # after the loop: it is no sign and does not swing
 	_show_panel()
 	resized.connect(_fit)
 	_fit()
@@ -124,24 +124,6 @@ func _unhandled_input(e: InputEvent) -> void:
 	if _slots.visible and e.is_action_pressed(&"ui_cancel", false):
 		_close_load()
 		get_viewport().set_input_as_handled()
-
-
-## The Lessons button stands in the top right corner of the window, over the street.
-func _add_lessons_button() -> void:
-	var b := UiTheme.button(
-		self,
-		"Lessons",
-		Vector2(170, 52),
-		"Learn the battle and the campaign by playing",
-	)
-	move_child(b, _panel.get_parent().get_index()) # under the parchment
-	b.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	b.offset_left = -186.0
-	b.offset_right = -16.0
-	b.offset_top = 16.0
-	b.offset_bottom = 68.0
-	b.pressed.connect(_open_lessons)
-	_buttons["lessons"] = b
 
 
 ## The very first start asks whether to take a lesson (not on a dev run, nor in a test's own menu).
@@ -365,10 +347,6 @@ func _show_panel() -> void:
 	_street.modulate = Color(0.42, 0.42, 0.48) if _slots.visible else Color.WHITE
 	_main.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if _slots.visible else Control.FOCUS_BEHAVIOR_INHERITED
 	_main.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if _slots.visible else Control.MOUSE_BEHAVIOR_INHERITED
-	var lessons: Button = _buttons.get("lessons") # not on the street, so it is locked by itself
-	if lessons != null:
-		lessons.focus_behavior_recursive = _main.focus_behavior_recursive
-		lessons.mouse_behavior_recursive = _main.mouse_behavior_recursive
 
 
 func change_scene(path: String) -> void:

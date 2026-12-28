@@ -18,7 +18,8 @@ Commands, files and rules: `CLAUDE.md`. Where each document is: `docs/README.md`
 - **2026-12-27, night: notes 170 to 174 are built and on `main`** (full self-check: 2150 passed, 0 failed; not pushed), 177 (his save) checked.
 - **2026-12-28: note 183 (does harder play better?) is on `main` for battles** (full self-check: 2158 passed, 0 failed; not pushed). The campaign half waits for his answer: how may the computer find the person's towns sooner?
 - **2026-12-28: note 176 (side roads, treasures) is built and on `main`** (full self-check: 2160 passed, 0 failed; not pushed).
-- **Open notes, in this order:** 178 (a sign for the lessons: built on the branch `lessons-sign`, in its self-check), 179 with 184 (people in the towns, serpent riders), 175 (hero panel with a 3D hero, Humans first).
+- **2026-12-28: note 178 (the Lessons sign) is built and on `main`** (full self-check: exit 0; not pushed).
+- **Open notes, in this order:** (on the branch `throne-riders`: 184 is built and tested there, 179 is being built) 179 with 184 (people in the towns, serpent riders), 175 (hero panel with a 3D hero, Humans first).
 - **The rewrite of the men's core is kept for later (owner, 2026-12-27).** Rust or C++: he asked. Rust works (godot-rust 0.4 and newer; an extension for an older 4.x runs in every newer Godot), is as fast and makes threads safer; no Rust compiler is installed yet. Recommended: Rust.
 - **NEXT:** the music is fine for now (owner, 2026-12-27); he still has to judge the sound effects; what he does not like is remade. No other note is open but the two bits in `docs/notes.md`. Pushed to GitHub on 2026-12-27 with his yes; the next push needs a new one.
 - **Rules of the round:** only Claude agents; new notes from the chat are written down, not built; every further push to GitHub needs his yes; one full self-check on the merged branch.

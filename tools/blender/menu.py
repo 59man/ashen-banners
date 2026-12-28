@@ -8,12 +8,13 @@ blender -b -P tools/blender/menu.py -- <kind> --check   (scene_check.py: things 
 blender -b -P tools/blender/menu.py -- oak [--samples 64]
     assets/ui/oak_<state>.png and oak_tall_<state>.png, 2.5 pixels for one unit (ui/oak_plate.gd)
 
-The six signs hang at the same places in every picture (SIGNS), so one menu layout serves all.
+The signs hang at the same places in every picture (SIGNS, the signpost and the practice dummy in signs()), so one menu layout serves all.
 """
 import json
 import os
 import sys
 from math import atan2, cos, pi, radians as rad, sin
+from random import Random
 
 import bpy
 from bpy_extras.object_utils import world_to_camera_view
@@ -327,7 +328,68 @@ def signs():
         rivet(p + V((.1 + q * .32, -.05, 0)), .022, ST["stud"])
     lamp(p + V((0, -1.5, .7)), 36, N["lamp"], .35)
     out["quit"] = (set(bpy.data.objects) - old, rect(p + V((.03, 0, 0)), .6, .26), pixel(p + V((.1, .1, -1.2))))
+    # the lessons: a dummy for sword practice beside the way, its board hung from the arms
+    old = set(bpy.data.objects)
+    p = at(.33, .8, 9.4)
+    dummy(p)
+    lamp(p + V((.2, -1.3, .75)), 60, N["lamp"], .35)
+    out["lessons"] = (set(bpy.data.objects) - old, rect(p, .9, .3), pixel(V((p.x, p.y + .2, 0))))
     return out
+
+
+def dummy(p):
+    """A practice dummy: a post in the ground, a cross-bar for arms, a body of straw bound with rope, a sack for a head; the board at `p` hangs
+    from the arms on two chains, a wooden sword leans on it."""
+    straw = mat("dummy straw", (.5, .34, .11), .95, scale=14, var=.6, stretch=(7, 7, 1), bump=1.4)
+    sack = mat("dummy sack", (.36, .28, .17), .95, scale=14, var=.35, bump=.6)
+    rope = mat("dummy rope", (.17, .11, .055), .95, scale=20, var=.4, bump=.8)
+    ash = mat("dummy ash wood", (.34, .22, .11), .8, scale=6, var=.4, stretch=(6, 6, 1), bump=.5)
+    x, y = p.x, p.y + .2
+    bpy.context.view_layer.update()
+    hit, loc = S.ray_cast(bpy.context.evaluated_depsgraph_get(), V((x, y, .6)), V((0, 0, -1)))[:2]
+    g = loc.z if hit else 0  # the ground: the Beasts' grass lies higher than a street
+    arm = p.z + .36
+    cyl((x, y, g), (x, y, arm + .3), .05, WOOD, .045, 10)
+    for w in ((.8, .1, .1), (.1, .8, .08)):  # its foot: two beams across each other on the stones
+        box((x, y, g + w[2] / 2), w, WOOD)
+    for q in (-1, 1):
+        cyl((x + q * .3, y, g + .08), (x, y, g + .36), .028, WOOD, n=8)
+    cyl((x - .56, y, arm), (x + .56, y, arm + .02), .036, WOOD, n=10)
+    prof = [(-.86, .2), (-.8, .21), (-.6, .185), (-.42, .15), (-.2, .18), (.02, .2), (.1, .15), (.13, .05)]  # height over the arms, half width
+    for (z0, r0), (z1, r1) in zip(prof, prof[1:]):
+        cyl((x, y, arm + z0), (x, y, arm + z1), r0, straw, r1, 18)
+    for z, r in ((-.74, .205), (-.42, .155), (.05, .185)):
+        ring(V((x, y, arm + z)), r, .014, rope, (0, 0, 0))
+    for q in (-1, 1):
+        cyl((x + q * .2, y, arm), (x + q * .5, y, arm + .01), .07, straw, .06, 12)
+        cyl((x + q * .2, y, arm), (x + q * .23, y, arm), .078, rope, n=12)
+        cyl((x + q * .47, y, arm), (x + q * .5, y, arm), .07, rope, n=12)
+        chain(V((x + q * .3, p.y - .02, arm)), p + V((q * .3, 0, .13)))
+    rnd = Random(7)  # loose straws at the hem, the hands and the neck
+    for k in range(70):
+        a, l = rnd.uniform(0, 2 * pi), rnd.uniform(.06, .15)
+        cyl((x + cos(a) * .17, y + sin(a) * .17, arm - .84), (x + cos(a) * (.17 + l * .5), y + sin(a) * (.17 + l * .5), arm - .84 - l), .006, straw, .003, 4)
+        for q in (-1, 1):
+            if k % 3 == 0:
+                o = V((0, cos(a) * .045, sin(a) * .045))
+                cyl(V((x + q * .49, y, arm)) + o, V((x + q * (.5 + l * .8), y, arm)) + o * 2, .005, straw, .003, 4)
+        if k % 4 == 0:
+            cyl((x + cos(a) * .07, y + sin(a) * .07, arm + .15), (x + cos(a) * .15, y + sin(a) * .15, arm + .11), .005, straw, .003, 4)
+    for k in range(260):  # trodden straw on the ground: the foot stands in it, it does not hover (the sign's picture has no shadow)
+        a, l, w = rnd.uniform(0, 2 * pi), .5 * rnd.random() ** .5, rnd.uniform(0, pi)
+        o = V((x + cos(a) * l, y + sin(a) * l * 1.1, g + rnd.uniform(.006, .03)))
+        cyl(o, o + V((cos(w) * .1, sin(w) * .1, 0)), .006, straw, .004, 4)
+    ball((x, y, arm + .28), .125, sack)
+    cyl((x, y, arm + .13), (x, y, arm + .19), .075, rope, .07, 12)
+    board(p, 1.2, .3)
+    a, b = V((x + .5, y - .42, g + .01)), V((x + .2, y - .235, .84))  # a wooden sword leans on the straw, its point on the stones
+    d = (b - a).normalized()
+    guard = a + d * .66
+    side = d.cross(V((0, -1, 0))).normalized() * .11
+    cyl(a, guard, .02, ash, .032, 8)
+    cyl(guard - side, guard + side, .02, ash, n=8)
+    cyl(guard, b, .019, LEATHER, n=8)
+    ball(b, .032, ash)
 
 
 def rect(p, w, h):
