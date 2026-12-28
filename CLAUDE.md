@@ -70,6 +70,7 @@ and `docs/design.md` (the approved design) when a task needs the why.
   alone writes only the plain one, and nothing changes in the game. Look at one: `tools/view_model.sh <key>`.
 - Heroes in pieces (what a hero wears, his rank and marks): `blender -b -P tools/blender/hero_looks.py` writes `assets/models/humans/<key>_look.glb` (20 s), then `--import`. Look at them:
   `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_hero_look.gd -- --out=build/shots/look.png --type=ranger --show=items|ranks|marks|stances|blows [--clip=blow]`
+- Hero room, for the owner to judge the heroes: `tools/hero_room.sh [--type=ranger]` (the real hero panel, every rank, item, mark and wound by a click; `--shot=<file>` saves a picture).
 - GDScript language server for Claude Code: `tools/godot-lsp.sh` (headless editor on port 6005, about 0.65 GB RAM),
   started by the project SessionStart hook. If the editor stops mid-session, the LSP tool fails until Claude Code restarts.
 - Format: `gdscript-formatter <files>` (0.24.0). Its output can flip between two layouts on a second run; check the
