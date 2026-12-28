@@ -1122,7 +1122,9 @@ static func _flank(
 				var gap: float = sim.units[id].pos.distance_to(t.pos) - sim.units[id].radius - t.radius
 				touching += 1 if gap <= GameData.AI_ENGAGED_GAP else 0
 		plan.flank = touching >= GameData.AI_FLANK_ENGAGED * inf.size() or _foe_near(sim, side, cav)
-		if hunts and plan.stance == "engage": # with the line, not after it: riders who waited for the contact came 10 s late (note 183)
+		# after shooters they go with the line: waiting for the contact they came 10 s late; a foe without shooters is
+		# better struck in the flank once it fights (waiting won 57 of 72 battles, note 183)
+		if hunts and plan.stance == "engage" and _prey(sim, side) != LINE:
 			plan.flank = true
 	if plan.flank: # into the foe's line (its end band, from the wing: a flank), or the foe riders that came at them
 		var busy := engaged_riders(sim, side, _centre(sim, cav))
@@ -1134,7 +1136,7 @@ static func _flank(
 	if rest != Vector2.INF: # a river: no wing across the water, the riders wait where they are told
 		_hold_ids(sim, side, cav, rest, plan.axis)
 		return
-	if not hunts or _prey(sim, side) == LINE: # easy, or a foe without shooters to ride round to: no wing point, the riders hold behind the line (they still charge when the foe is on them, above)
+	if not hunts: # easy: no wing point, the riders hold behind the line (they still charge when the foe is on them, above)
 		plan.wing = Vector2.INF
 		if plan.stance == "engage":
 			_aim(sim, side, cav, LINE)

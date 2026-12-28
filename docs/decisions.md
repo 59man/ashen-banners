@@ -1918,8 +1918,10 @@ Owner: no extra gold or men; harder is smarter, more aggressive and leans more t
 factions; `--first=N` splits a run over processes).
 
 - **Before:** Hard was no better than Normal in the field (13:11 with three times the men, 11:13 with mixed armies).
-- **`wedge` (Hard):** riders who can form a wedge do so from the start. Alone on top of Normal it won 27:9, and 21:3 with three times the men. Hard now beats Normal 27:9 and Easy 33:3;
+- **`wedge` (Hard):** riders who can form a wedge do so from the start. Alone on top of Normal it won 27:9, and 21:3 with three times the men. Hard now beats Normal 27:9 and Easy 36:0;
   `test_hard_beats_normal_mirror` 7 of 10 (4 of 10 without it).
+- **Riders (Normal and Hard, `flank`):** against a foe with shooters they start with the line and hunt the shooters; against one without they wait at the wing until the foot fights, as before
+  (waiting won 37:11 on Normal and 20:4 on Hard against going with the line).
 - **Removed:** `focus` (two bands on one foe, or each on a foe it beats: 13:11 with and without), `flank_engaged` (could not act: with `flank` the riders start with the line), `patient`
   (lost most large battles).
 - **Tried and left out:** charging at once 15:21, all shooters on one band 19:17, foot in a shield wall 19:17 (the Cult gains, the Throne loses).

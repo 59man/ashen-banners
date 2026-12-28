@@ -146,7 +146,7 @@ func test_attack_schedule_and_first_sortie() -> void:
 	var armies := dead_armies(c)
 	T.eq(armies.size(), 1, "one dead army on the first attack turn")
 	var a: Dictionary = armies[0]
-	T.eq(a.target, c.node_cell(1), "the empty ruin: the best odds there are")
+	T.eq(a.target, c.node_cell(0), "the person's town before the empty ruin (person_bias, note 183)")
 	T.eq(a.cell, Vector2i(66, 11), "measured: 9 points of road (the Bone Reeve's one more) from Vellmoor (was node 6 in two road steps)")
 	T.eq(_counts(a.regiments).get("swarm", 0), sent.get("swarm", 0), "all but keep_home in whole swarm regiments")
 	T.eq(_counts(c.state.cities[2].garrison_regiments).get("swarm", 0), 600 - sent.get("swarm", 0), "garrison dropped by the whole regiments")

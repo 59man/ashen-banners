@@ -111,17 +111,14 @@ func test_normal_matches_today() -> void:
 	T.eq(a.state.to_dict(), b.state.to_dict(), "Normal after 10 turns is the campaign that ran before this task")
 
 
-const WITH_BOWS := { spearman = 60, archer = 30, rider = 12 }
-
-
 ## Easy (AI_LEVELS.flank false): the battle computer lays out no flank plan, so its riders keep no wing point. Normal
-## does, against a foe with shooters to ride round to (note 183; the knob is what turns it off).
+## does (the knob is what turns it off).
 func test_easy_no_flank() -> void:
-	var easy := duel("easy", WITH_BOWS)
+	var easy := duel("easy")
 	run_to(easy, 20.0)
 	T.ok(not easy.sides[1].plan.is_empty(), "Easy side 1 still has a plan")
 	T.eq(easy.sides[1].plan.get("wing", Vector2.INF), Vector2.INF, "Easy: the riders have no wing point")
-	var normal := duel("normal", WITH_BOWS)
+	var normal := duel()
 	run_to(normal, 20.0)
 	T.ok(
 		normal.sides[1].plan.get("wing", Vector2.INF) != Vector2.INF,
