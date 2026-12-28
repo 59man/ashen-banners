@@ -628,6 +628,10 @@ func _lay_out() -> void:
 			if CampaignData.needs_place(key, kind) and (ct.buildings.get(key, 0) > 0 or ct.building.get("key", "") == key):
 				taken += 1
 		plots = taken < CityLayouts.BY_SIZE[ct.size].places.size()
+	var lying: Array = [] if is_camp() else ct.garrison_regiments.duplicate() # the garrison and who camps here: they walk the streets
+	for id: int in [camp_army] if is_camp() else _armies_here():
+		lying += c.state.armies[c.army_index(id)].regiments
+	_picture.troops = Regiments.counts(lying)
 	var now := str([kind, size_class, ct.buildings, ct.building, plots])
 	if now != _drawn:
 		_drawn = now

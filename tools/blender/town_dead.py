@@ -404,8 +404,8 @@ BUILDINGS = {
     "range": (25, -8, -6, (15, 10, 5), 1, range_),
     "graveyard": (-22, -8, 5, (19, 13, 6), 3, graveyard),
 }
-FOLK = [{"pic": "shroud", "pace": .7}, {"pic": "bones", "pace": 1.0}, {"pic": "gravedigger", "pace": .8}, {"pic": "bones", "pace": .9}, {"pic": "rat", "pace": 2.4}]
+FOLK = [{"pic": "shroud", "pace": 0.7}, {"pic": "gravedigger", "pace": 0.8}, {"pic": "shroud", "pace": 0.6}, {"pic": "rat", "pace": 2.4}]
 SCENES = [  # what one sees them do (owner note 119)
-    {"do": "climb", "pic": "climb", "then": "bones", "spots": [(x, y - .2) for x, y in OPEN], "every": 5},
+    {"do": "climb", "pic": "climb", "then": "shroud", "spots": [(x, y - .2) for x, y in OPEN], "every": 5},
     {"do": "act", "pic": "raiser", "at": (11.6, 1.6)},
 ]

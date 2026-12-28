@@ -1,6 +1,7 @@
-"""The people and animals that walk through the painted towns: eight drawings of one walk, side by side, looking right.
+"""The animals and the people with a craft of their own (dancer, drummer, gun crew) in the painted towns: eight drawings of one move, side by side, looking right.
+The troops and the townspeople come from the game's models: tools/make_folk.gd.
 
-blender -b -P tools/blender/folk.py -- [--only guard,dog] [--samples 24]
+blender -b -P tools/blender/folk.py -- [--only drummer,dog] [--samples 24]
     assets/ui/town/folk/<name>.webp   8 x 128 px wide, 128 px high; 2.4 m is the whole cell, the feet at 94 % of it
 """
 import argparse
@@ -233,40 +234,6 @@ def pose(coat="brown", legs="black", skirt=0.0, hood=None, skin="skin", k=1.0, l
     turned(old, turn, dz)
 
 
-def pike(l, r):
-    """A spear with its butt on the ground, upright in the hand."""
-    cyl((r.x, r.y, .03), (r.x, r.y, 2.05), .022, WOOD, n=6)
-    cyl((r.x, r.y, 2.05), (r.x, r.y, 2.32), .05, STEEL, .004, 6)
-
-
-def shield(l, r):
-    pike(l, r)
-    cyl(l + V((.05, 0, .05)), l + V((.1, 0, .05)), .26, C["blue"], .24, 14)
-    ball(l + V((.1, 0, .05)), .06, STEEL, 8, 6)
-
-
-def guard(t, **k):
-    """Stands at his post, breathes, shifts his weight and looks to both sides."""
-    w = sin(2 * pi * t)
-    pose(right=(.2, .1, -.3 + .008 * w), turn=-90 + 14 * w, **k)
-
-
-def rod_of(a, b, r, m, r2=None):
-    cyl(a, b, r, m, r2, 8)
-
-
-def torch_of(at, h=.5):
-    cyl(at + V((0, 0, -.12)), at + V((0, 0, h)), .025, WOOD, n=6)
-    cyl(at + V((0, 0, h - .02)), at + V((0, 0, h + .24)), .07, TORCH, .004, 8)
-
-
-def lantern(l, r):
-    cyl(r + V((0, 0, .5)), r + V((0, 0, -.45)), .02, WOOD, n=6)  # a staff with a lamp hung on it
-    cyl(r + V((0, 0, .5)), r + V((.24, 0, .54)), .016, WOOD, n=6)
-    cyl(r + V((.24, 0, .3)), r + V((.24, 0, .46)), .075, TORCH, .06, 8)
-    cyl(r + V((.24, 0, .46)), r + V((.24, 0, .54)), .085, IRON, .01, 8)
-
-
 def kneeler(t):
     """Down to the earth before the idol and up again."""
     b = (1 - cos(2 * pi * t)) / 2
@@ -362,15 +329,6 @@ def lighter(t):
     pose("blue", "grey", .5, "grey", lean=-.05, left=(.26, .12, -.02 + .1 * b), right=(.22, -.1, -.26 + .1 * b), hold=pole_)
 
 
-def lampbearer(t):
-    man(t, "wool", "grey", .82, "blue", k=.97)
-    w = 2 * pi * t
-    neck = V((0, 0, .92 * .97 + .025 * cos(2 * w) + .54))
-    hand = neck + V((.34, .14, -.12))
-    limb(neck + V((0, .2, -.06)), hand, .052, C["wool"], .042)
-    lantern(None, hand)
-
-
 def snake_priest(t):
     """Lifts a bowl to the god in the pool, her back to us."""
     b = (1 - cos(2 * pi * t)) / 2
@@ -388,38 +346,16 @@ def scaled_kneeler(t):
 
 GREEN = mat("corpse light", (.10, 1, .32), var=.3, emit=2.0)
 STILL = {  # those who stay in one place
-    "scaleguard_post": lambda t: guard(t, coat="jade", legs="scale", skin="scale", skirt=.28, k=1.06, hold=pike, snake="feather"),
-    "scaleguard": lambda t: man(t, "jade", "scale", .28, None, "scale", hold="spear", k=1.06, snake="feather"),
     "snake_priest": snake_priest, "scaled_kneeler": scaled_kneeler,
-    "guard_post": lambda t: guard(t, coat="blue", legs="grey", skirt=.24, hood="grey", k=1.04, left=(.2, 0, -.3), hold=shield),
-    "crownguard_post": lambda t: guard(t, coat="ochre", legs="rust", skirt=.3, hood="grey", k=1.04, hold=pike),
-    "bones_post": lambda t: guard(t, coat="bone", legs="bone", skin="bone", thin=.55, hold=pike),
-    "zealot_post": lambda t: guard(t, coat="red", legs="black", skirt=.5, hood="red", hold=pike),
-    "goatman_post": lambda t: guard(t, coat="fur", legs="fur", skirt=.2, skin="fur", horns=True, k=1.08, hold=pike),
     "kneeler": kneeler, "priest": priest, "raiser": raiser, "climb": climb, "dancer": dancer, "drummer": drummer,
-    "rammer": rammer, "gunner": gunner, "matchman": matchman, "lighter": lighter, "lampbearer": lampbearer,
-    "crownguard": lambda t: man(t, "ochre", "rust", .3, "grey", hold="spear", k=1.04),
+    "rammer": rammer, "gunner": gunner, "matchman": matchman, "lighter": lighter,
 }
 
 FOLK = {
-    "scaled": lambda t: man(t, "scale", "scale", .25, None, "scale", snake="jade", lean=.12),
-    "scaled_jar": lambda t: man(t, "ochre", "scale", .6, None, "scale", hold="basket", snake="feather", k=.95, lean=.08),
-    "hunting_cat": lambda t: beast(t, .72, .52, .20, "spotted", .15, .13, .12, .12, sabre=True),
-    "townsman": lambda t: man(t, "ochre", "brown", .22, "brown", hold="sack"),
-    "townswoman": lambda t: man(t, "green", "brown", .78, "wool", hold="basket", k=.94),
-    "guard": lambda t: man(t, "blue", "grey", .24, "grey", hold="spear", k=1.04),
     "dog": lambda t: beast(t),
     "sheep": lambda t: beast(t, .62, .52, .2, "wool", .1, .12, .06, .1, woolly=True),
-    "bones": lambda t: man(t, "bone", "bone", skin="bone", thin=.55, lean=.12, hold="spear"),
-    "shroud": lambda t: man(t, "ash", "black", .82, "black", "bone", lean=.2),
     "gravedigger": lambda t: man(t, "black", "black", .3, "black", "bone", hold="sack", lean=.3),
     "rat": lambda t: beast(t, .34, .16, .09, "grey", .06, .04, .4, .07),
-    "penitent": lambda t: man(t, "ash", "black", .8, "ash", lean=.28, hold="torch"),
-    "zealot": lambda t: man(t, "red", "black", .5, "red", hold="spear"),
-    "pilgrim": lambda t: man(t, "rust", "brown", .7, "black", hold="sack", lean=.2, k=.96),
-    "goatman": lambda t: man(t, "fur", "fur", .2, skin="fur", horns=True, hold="spear", k=1.05, lean=.12),
-    "goatling": lambda t: man(t, "hog", "fur", .15, skin="hog", horns=True, hold="sack", k=.82, lean=.2),
-    "boar": lambda t: beast(t, .8, .52, .26, "hog", .17, .06, .16, .2, tusk=True),
 }
 
 

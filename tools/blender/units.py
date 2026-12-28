@@ -5522,10 +5522,10 @@ def fine(path, radii, step):
 def snake_body(m, path, radii, mats, n=8, squash=1.0, step=.17):
     """A round body along path, one radius for each point; mats: a name for each stretch of `step` metres, gone round."""
     pts, radii = fine(path, radii, step)
-    rings = []
+    rings, u = [], V((1, 0, 0))
     for i, (p, r) in enumerate(zip(pts, radii)):
         t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-        u = V((1, 0, 0))
+        u = (u - t * u.dot(t)).normalized()  # carried along the body, so it may coil to any side
         w = u.cross(t).normalized()  # the way its back faces
         rings.append([p + u * r * cos(a) + w * r * squash * sin(a) for a in (2 * pi * k / n for k in range(n))])
     m.loft(rings, [mats[i % len(mats)] for i in range(len(rings) - 1)])
@@ -5551,6 +5551,29 @@ def naga(m, big=1.0, mats=BANDS, belly="belly", ring_mat=None):
         if ring_mat:
             for i in (6, 7):  # rings of metal round the tail
                 m.lathe([(radii[i] * 1.16, -.028), (radii[i] * 1.16, .028)], 8, ring_mat, X(NAGA[i], (pi / 2 - .05, 0, 0)))
+
+
+def coil_seat(m, big=1.0, mats=BANDS, ring_mat=None):
+    """A snake-bodied rider on a spider (note 184), relative to a standing figure raised by COIL_SEAT: the hips rise out of one coil on the saddle, from
+    there the tail goes back, once round the spider's narrow waist, which is its hold, and the tip curls up on the spider's back."""
+    path, radii = [V((0, 0, 1.03)), V((0, .015, .97))], [.160, .160]
+    for k in range(11):  # the coil, from the back round by the left side and out a little
+        a = pi / 2 - 2 * pi * k / 10
+        q = .16 + .125 * min(1, k / 3)
+        path.append(V((cos(a) * q, sin(a) * q * 1.05, .925 - .028 * min(1, k / 4))))
+        radii.append(.145 - .0045 * k)
+    dy, dz = -COIL_SEAT[1], -COIL_SEAT[2]
+    for x, y, z, q in ((.10, .30, 1.40, .088), (.175, .315, 1.20, .078), (.12, .315, 1.00, .070), (-.03, .315, .945, .064), (-.165, .315, 1.05, .058),
+                       (-.185, .325, 1.24, .052), (-.13, .36, 1.44, .046), (-.10, .45, 1.60, .038), (-.17, .55, 1.70, .026), (-.27, .56, 1.735, .010)):
+        path.append(V((x, y + dy, z + dz)))
+        radii.append(q)
+    with m.part(LEG_L, (0, .04, .92)):  # it stays on the saddle when the trunk leans
+        snake_body(m, path, [q * big for q in radii], mats, step=.125)
+        if ring_mat:
+            m.lathe([(.056, -.022), (.056, .022)], 8, ring_mat, X(path[-4], (-.45, 0, 0)))
+
+
+COIL_SEAT = (0, -.12, .62)  # where the figure on the coil stands
 
 
 SERPENT = [(0, -.62, 1.30), (0, -.44, .98), (0, -.40, .66), (0, -.26, .38), (0, .10, .27), (0, .70, .27), (0, 1.35, .27), (0, 2.05, .25), (0, 2.75, .21), (0, 3.45, .155), (0, 4.10, .10), (0, 4.70, .05)]
@@ -5697,8 +5720,8 @@ def spider_rider(m):
     spider(m)
     m.box((0, -.10, 1.40), (.50, .50, .045), "leather")  # saddle cloth and girth
     m.loft([ring_xz(y, 1.12, .335, .285, 8) for y in (-.14, -.04)], "leather")
-    with m.at((0, -.12, .56)):
-        seat(m, sx_leg=.33, trousers="scale", boots="scale_dark", r=.062)
+    with m.at(COIL_SEAT):
+        coil_seat(m)
         scaled_torso(m, .92)
         loin(m, w=.16, drop=.26)
         fang_collar(m)
@@ -5894,8 +5917,8 @@ def brood_rider(m):
         m.blob((x, y, z), (r, r, r * .85), "bone", n=7)
     m.box((0, -.10, 1.40), (.50, .50, .045), "leather")
     m.loft([ring_xz(y, 1.12, .335, .285, 8) for y in (-.14, -.04)], "leather")
-    with m.at((0, -.12, .56)):
-        seat(m, sx_leg=.33, trousers="scale_dark", boots="scale_dark", r=.062)
+    with m.at(COIL_SEAT):
+        coil_seat(m)
         scaled_torso(m, .94)
         loin(m, w=.16, drop=.26)
         feather_cape(m)
@@ -6168,8 +6191,8 @@ def brood_matron(m):
     spider(m, shell="bone", hair="chitin_red", mark="team")
     m.box((0, -.10, 1.40), (.54, .54, .050), "team")
     m.loft([ring_xz(y, 1.12, .338, .288, 8) for y in (-.16, -.02)], "gold")
-    with m.at((0, -.12, .56)):
-        seat(m, sx_leg=.33, trousers="scale_dark", boots="gold", r=.062)
+    with m.at(COIL_SEAT):
+        coil_seat(m, 1.06, ring_mat="gold")
         scaled_torso(m, .96)
         loin(m, w=.17, drop=.26)
         hero_sash(m)

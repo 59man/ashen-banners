@@ -344,7 +344,7 @@ BUILDINGS = {
     "run": (26, -2, -8, (17, 11, 5), 2, run),
     "pens": (-26, -1, 8, (16, 12, 6), 3, pens),
 }
-FOLK = [{"pic": "goatman", "pace": 1.2}, {"pic": "goatling", "pace": 1.4}, {"pic": "goatman", "pace": 1.0}, {"pic": "boar", "pace": .9}, {"pic": "goatling", "pace": 1.2}]
+FOLK = [{"pic": "goatling", "pace": 1.4}, {"pic": "boar_pack", "pace": 0.9}, {"pic": "goatling", "pace": 1.2}]
 SCENES = [  # what one sees them do (owner note 119)
     {"do": "ring", "pic": "dancer", "pace": 1.5, "n": 9, "at": [(cos(2 * pi * i / 16) * 4.5, 13 + sin(2 * pi * i / 16) * 4.0) for i in range(17)]},
     {"do": "act", "pic": "drummer", "at": (-7.6, 15.2)},

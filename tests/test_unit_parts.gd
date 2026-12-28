@@ -69,9 +69,9 @@ const EXACT := {
 	"flayer": [3, 4, 12],
 	"dartman": [3, 4, 12],
 	"venom_spitter": [3, 4, 12],
-	"brood_matron": [1, 2, 3, 13, 14],
-	"spider_rider": [1, 2, 3, 13, 14],
-	"brood_rider": [1, 2, 3, 4, 13, 14],
+	"brood_matron": [1, 3, 13, 14], # 1 = the tail coiled on the saddle (note 184), it has no legs
+	"spider_rider": [1, 3, 13, 14],
+	"brood_rider": [1, 3, 4, 13, 14],
 	"hunting_cat": [5, 6, 7, 8, 9],
 	"great_serpent": [9, 12],
 	"ape_ram": [1, 2, 3, 4],

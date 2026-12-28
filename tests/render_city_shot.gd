@@ -69,6 +69,13 @@ func _initialize() -> void:
 	if opt.work != "":
 		ct.buildings[opt.work] = ct.buildings.get(opt.work, 1) - 1
 		ct.building = { key = opt.work, turns_left = 2 }
+	if opt.kind != "": # its own troops
+		var own := { }
+		for k: String in GameData.UNITS:
+			if TownPicture.walks(k) and GameData.UNITS[k].faction == opt.kind:
+				own[k] = 60
+		camp.state.armies[0].regiments = camp.state.new_regiments(own)
+		camp.state.cities[idx].garrison_regiments = camp.state.new_regiments(own)
 	if gold >= 0:
 		camp.state.factions[owner].gold = gold
 	if full:

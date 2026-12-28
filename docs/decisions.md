@@ -1784,6 +1784,7 @@ Every line troop met seven common foes at equal whole price from both sides (`te
 ## Snakes, not lizards, and a sabre-toothed cat (notes 141, 142), 2026-12-27
 
 - Nobody of the Coiled Throne has legs any more: all are snakes from the hips down, on the one skeleton `snake` (the skeleton `tail` is gone), without spines on back and head, with a flat broad
+- The three spider riders (Spider Rider, Brood Rider, Brood Matron) too since 2026-12-28 (note 184): hips on one full coil on the saddle, the tail round the narrow waist of the spider, its tip up on the back (`coil_seat` in `units.py`). The tail is the left-leg part, so it stays on the saddle when the trunk leans. About 620 vertices more each.
   viper's head on a thin neck. The owner chose the mix of three colour sets (2026-12-27).
 - Colours by kind, `Model.skin` in `tools/blender/units.py`: sand and brown bands for the common ones, black with red rings (`coral_`) for who spits, flays or kills with blood, bone white with
   black and rust (`ivory_`) for the elite. The town's walkers and the regiment signs follow; the painted town itself is unchanged.
@@ -1940,3 +1941,11 @@ factions; `--first=N` splits a run over processes).
 - The way to a treasure is 10 cells at least, 14 to 16 in the middle, 39 at most.
 - `tests/map_check.gd`, 20 maps of each size: 0 faults before and after; road cells 4409 / 4551 / 9423 before, 5191 / 5599 / 11083 after.
 - The computer goes for them as for camps (`AI.camp_worth.store` 1.5): in 30 turns on three medium maps it took 7 of 9 on Normal, 2 of 9 on Easy (which raids no camps and only comes by).
+
+## The people of the towns (note 179), 2026-12-28
+
+- The soldiers in a town are the troops that lie in it: the garrison, the owner's armies standing there, in a camp the horde. The more of a kind, the oftener it is met; 15 % of the walkers are soldiers in a nearly empty town, 45 % from 270 men up.
+  The guards at the gate, the keep and on the wall are one of the garrison's foot troops (the faction's `WATCH` troop when nobody lies there). A rider goes from gate to gate and never into a house. No engines, giants or heroes in the streets.
+- They are drawn from the battle models as strips (16 steps walking, 8 standing), with a gait of peace: a stroll with a 24 degree swing (battle 32), spear, pole and lance carried upright. People in gowns take short steps, so no leg comes through the cloth.
+- Townspeople (townsman, townswoman, shroud, penitent, pilgrim, goatling, two scaled) are new models built from the same parts as the troops. Animals, dancers, drummers, gun crews, priests and the gravedigger stay as they were.
+- People are drawn 1.2 times the houses' measure, or a man is 25 px high on a 1920 screen and cannot be made out. All strips together take 8.4 MB on disk; a town loads only those it shows.
