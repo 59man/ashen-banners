@@ -767,9 +767,9 @@ def war_axe(m, hand, s=1.0, lean=.10, iron="char"):
 
 
 @held
-def cult_shield(m, c, w=.27, h=.44, yaw=0.0):
+def cult_shield(m, c, w=.27, h=.44, yaw=0.0, M=None):
     """A tall iron-bound plank shield, scorched along the foot, a burning sun of the Cult nailed on the band's cloth."""
-    M = X(c, (0, 0, yaw))
+    M = M or X(c, (0, 0, yaw))
     m.plate([(-w, h * .8), (0, h), (w, h * .8), (w, -h * .55), (0, -h), (-w, -h * .55)], .045, ("team", "wood", "char"), M)
     for sx in (L, R):
         m.plate([(sx * (w + .004), h * .8), (sx * (w - .045), h * .8), (sx * (w - .045), -h * .55), (sx * (w + .004), -h * .55)][::sx], .06, "char", M)
