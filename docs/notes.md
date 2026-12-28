@@ -50,3 +50,7 @@ Added 2026-12-24 ("do every note, in order"):
   not attack the person more often than Normal** (3.6 against 3.9 attacks in 40 turns): most computer factions never find his towns in the fog. Asked him how they may find him sooner.
   **Answer (2026-12-28):** "better scouting no advatage through computer": they scout better, by the same rules and the same fog as a player; no rumours and no hidden knowledge. Built straight after 175.
 - [x] **184. The serpent riders on spiders** (built 2026-12-28): the hips rest on a full coil on the saddle, the tail goes round the spider's waist with its tip up on the back.
+- [ ] **189. The Hollow Host's summoned dead come out of the graveyard in one smooth motion** ("note on hoolow host undead the sunmmong shoudl move from grazeard and not ksip few step nad alredz the asset so it does not change")
+  Read as: the dead who are called up climb out of a grave and walk on from it, without skipping steps of the motion, and are drawn from the first moment as the troop they will be, so the model does not change on the way.
+  Look-up: in battle a raised man simply appears at the spot (`BattleSim._spawn_raised`, event `raise`) and the view only draws a ring and removes the body near it (`UnitRenderer.BODY_NEAR`). The town has a graveyard too
+  (`CampaignData`, building `graveyard`). To be confirmed: battle, the town picture, or both. By the skill `unit-animation`.
