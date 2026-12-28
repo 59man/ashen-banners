@@ -1932,6 +1932,12 @@ factions; `--first=N` splits a run over processes).
 - **Campaign against a person (played by the Normal AI, 20 maps, 40 turns): open.** Attacks on the person a game: Easy 3.2, Normal 3.9, Hard 3.6, so Hard does not press harder. The reason is
   the fog: at turn 40 only 7 of 26 computer factions knew a town of the person's, with 28 % of the land seen, so `person_bias` has nothing to act on (4.0 instead of 2.0 changed nothing).
   Without `gather`, `defend` or the home guard, or with heroes without men as scouts, the attacks stayed between 3.3 and 4.0. The owner decides how they may find him sooner.
+- **Hard is bolder on the map (owner's yes, 2026-12-28).** An army turned home, and a garrison stayed in, for every foe near a town with a quarter of the strength he needed; Hard even turned back when it would
+  arrive too late. Now only a foe who would take the town calls Hard home (`AI_LEVELS.threat_odds` 1.0, the others 0.25 as before); the knob `defend` (`_home_threat`) is gone. No extra gold, men or knowledge.
+  - 40 fresh medium maps, 40 turns, the person played by the Normal AI, attacks a game: on the person Normal 2.3, Hard before 2.5, **Hard now 3.4** (each about ±0.4); on anybody 10.0, 10.6, **14.5** (±0.6).
+  - One such faction among Normal ones (24 maps): men 1024, before 918, Normal 1008 (±175), towns 1.75, 1.46, 1.92: not weaker for it, nor clearly stronger.
+  - Tried on 20 maps, no gain: a lower bar against the person's towns, `person_bias` 4, no home guard, upkeep up to 0.8 of the income, sorties every turn. The limit that stays: 77 % of all army turns pass before
+    the faction knows any town of the person's.
 
 ## Side roads and treasures (note 176), 2026-12-28
 

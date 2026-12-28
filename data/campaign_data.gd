@@ -1278,8 +1278,8 @@ const AI := {
 ## `siege_fronts`: on how many sides of a town the battle AI attacks at once (SideAI.deploy_siege).
 ## `attack_odds`: odds the campaign AI needs to attack (easy attacks at 0.8 x normal, a lower bar: at worse odds).
 ## `camp_raids`: whether it raids seen camps (easy false). `flank`: the battle AI's flank plan (easy false).
-## `gather`: wait for a second army before a target stronger than one army (hard). `defend`: send the nearest army home
-## when a known foe can reach an own town next turn (hard). `reserve`: share of front bands held behind the line in a
+## `gather`: wait for a second army before a target stronger than one army (hard). `threat_odds`: the odds from which
+## a known foe near an own town keeps its garrison in and calls the armies home (hard 1: only one who would take it; the others stay on the attack, note 183). `reserve`: share of front bands held behind the line in a
 ## field battle (hard 0.15). `fit_skills`: skill and
 ## item picks weighted by the army's needs, not only the hero type (hard). `retreat_hero`: a hero of level 3 or higher
 ## refuses an attack under these odds (hard 1.2; 0 keeps today's charge). Phase 8 Part 5 Task 3: `weak_bias`: the odds
@@ -1301,7 +1301,7 @@ const AI_LEVELS := {
 		flank = false,
 		scout = false,
 		gather = false,
-		defend = false,
+		threat_odds = AI.threat_odds,
 		reserve = 0.0,
 		fit_skills = false,
 		retreat_hero = 0.0,
@@ -1322,7 +1322,7 @@ const AI_LEVELS := {
 		flank = true,
 		scout = false,
 		gather = false,
-		defend = false,
+		threat_odds = AI.threat_odds,
 		reserve = 0.0,
 		fit_skills = false,
 		retreat_hero = 0.0,
@@ -1343,7 +1343,7 @@ const AI_LEVELS := {
 		flank = true,
 		scout = true,
 		gather = true,
-		defend = true,
+		threat_odds = 1.0,
 		reserve = 0.15,
 		fit_skills = true,
 		retreat_hero = 1.2,
