@@ -58,3 +58,6 @@ Added 2026-12-24 ("do every note, in order"):
 - [ ] **190. Error lines in the terminal when the game closes** (he pasted them: "1 RID allocations of type Texture were leaked at exit", "Texture with GL ID of 22: leaked 5460 bytes", "Parameter RenderingServer::get_singleton() is null").
   Look-up: harmless, they come only after the game has ended. One picture of 32 x 32 pixels (5460 bytes with its smaller copies) is kept in a static variable and freed after the graphics have shut down; the likely one is
   the mouse pointer (`ui/cursors.gd`, `_made`). To do: let go of such pictures when the game closes, and check that the lines are gone.
+- [ ] **191. The hero panel shows the hero's own stats too** ("in thea panel tehers hould aslo hist stats", said on seeing the new panel of note 175)
+  Look-up: the right column of `ui/hero_panel.gd` lists only what level, items and traits add (`EFFECT_ICONS`, `EFFECT_WHO`), not his own numbers. Wanted: health, damage, armour, speed, range and so on as symbol and number, as he
+  goes into battle with level and items counted, and the change while an item in the pack is pointed at.
