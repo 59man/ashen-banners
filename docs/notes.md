@@ -90,5 +90,6 @@ Added 2026-12-24 ("do every note, in order"):
   Pauses in the other tracks: he listens first and names the tracks ("i will listen ot toehr before removing so wait"). Nothing is taken out before that.
   Added the same day ("alsaprt of the musics has some weird sound or sound whihc are relaly almost uncorfotable for hearing porbably some hug hdecibe lsound could you finmd it and remove it"): look through all tracks for it, not only the four.
   Also named: `campaign_music_cult_2` ("campaign_music_cult_2 aslo weird hgh sund").
+  `campaign_music_throne_2` is made anew ("campaign_music_throne_2 aslo bad sounding and huig hpith music").
 - [ ] **197. Beasts' campaign music: stops, and one long note at the beginning** ("campoain music betas stops and long music one on note at begging")
   Look-up: `campaign_music_beasts` stops at 2.8, 27.4 and 39.0 s, `_2` at 26.2, 51.0 and 67.2 s, `_3` at 12.3 and 56.2 s. The stops go out, the long held note at the start is cut or shortened.
