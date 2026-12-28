@@ -6,7 +6,7 @@ func _types() -> Array:
 
 
 func test_every_item_rank_and_mark_has_a_piece() -> void:
-	for faction: String in ["humans", "dead"]:
+	for faction: String in ["humans", "dead", "beasts"]:
 		for type: String in GameData.FACTIONS[faction].heroes:
 			T.ok(type in _types(), type + " is made of pieces")
 	for type: String in _types():

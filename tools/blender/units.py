@@ -3133,14 +3133,14 @@ def beast_torso(m, mats, bulk=1.0, lean=0.0, d=.14):
     m.loft([ring(0, cy, z, rx, ry, 6) for z, rx, ry, cy in zs], mats)
 
 
-def hoof_legs(m, mat_="pelt", hoof="horn", stance=.17, fy=(-.12, .10), r=.085, hip_z=.95):
+def hoof_legs(m, mat_="pelt", hoof="horn", stance=.17, fy=(-.12, .10), r=.085, hip_z=.95, shank=None):
     """Digitigrade legs: the hock bends backward, a cloven hoof wedge at the bottom."""
     for i, sx in enumerate((L, R)):
         hip, ank = V((sx * .10, 0, hip_z)), V((sx * stance, fy[i], .20))
         knee, _ = ik(hip, ank, .44, .44, (0, 1, 0))
         with m.part(LEG_L if sx == L else LEG_R, hip):
             m.limb(hip, knee, r * 1.2, r * .8, mat_)
-            m.limb(knee, ank, r * .8, r * .55, mat_)
+            m.limb(knee, ank, r * .8, r * .55, shank or mat_)
             m.limb(ank, ank + V((0, -.09, -.20)), r * .6, r * .78, hoof, n=4)
 
 

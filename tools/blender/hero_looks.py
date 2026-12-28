@@ -27,7 +27,11 @@ SADDLE = .70  # how much higher than a standing man a mounted hero (LOOKS `mount
 
 
 def legs(m, **k):
-    """The legs of an armour: a man's on foot, or round the barrel of his horse."""
+    """The legs of an armour: a man's on foot, or round the barrel of his horse; hoofed for a beast, none for a centaur (his are his `mount`)."""
+    if m.legs == "none":
+        return
+    if m.legs == "hoofed":
+        return hoof_legs(m, k["trousers"][0], stance=k["stance"], fy=k["fy"], r=k["r"], shank=(k.get("shin") or k["boots"])[0])
     if getattr(m, "rides", False):
         seat(m, sx_leg=.40, foot_y=-.06, trousers=k["trousers"][0], boots=(k.get("shin") or k["boots"])[0], r=k["r"])
     else:
@@ -147,7 +151,7 @@ def rusted_falchion(m):
 
 def warden_glaive(m):
     with fist(m, "pole") as (g, d, e):
-        a, b = g - d * .75, g + d * 1.15
+        a, b = g - d * .50, g + d * 1.15  # its end stays under a long cloak
         m.limb(a, b, .024, .021, "wood", n=6)
         m.limb(a, a + d * .12, .032, .020, "steel", n=6)
         for k in (.28, .62):
@@ -183,10 +187,18 @@ WEAPONS = {"rusted_falchion": rusted_falchion, "warden_glaive": warden_glaive, "
 
 
 # ---------------------------------------------------------------- helmets, on a head at z (its middle)
+def over_muzzle(m, z, mat_, k=1.22):
+    """The front of a closed helmet drawn out over a beast's muzzle (Model.muzzle: how far it reaches, how thick it is). Returns its end."""
+    end, r = V((0, -m.muzzle[0] - .035, z - .062)), m.muzzle[1]
+    m.limb((0, -.08, z - .018), end, r * k * 1.15, r * k, mat_, n=4)
+    return end
+
+
 def iron_helm(m, z):
     m.lathe([(.122, -.05), (.130, .02), (.112, .11), (.055, .19), (0, .235)], 8, "steel", X((0, -.01, z)))
     m.lathe([(.136, .0), (.140, .02), (.134, .045)], 8, "rust", X((0, -.01, z)))
-    m.box((0, -.137, z - .005), (.032, .026, .13), "steel", taper=1.3)  # the nasal
+    if not m.muzzle:
+        m.box((0, -.137, z - .005), (.032, .026, .13), "steel", taper=1.3)  # the nasal
     a, b = (crescent(0, cy, h, rx, ry, .022, rad(-28), rad(208), 7) for h, cy, rx, ry in ((z - .18, .03, .150, .145), (z + .02, .0, .128, .125)))
     m.loft([a, b], "mail")  # mail over the neck and the ears, the face is free
 
@@ -194,10 +206,16 @@ def iron_helm(m, z):
 def crowned_helm(m, z):
     m.lathe([(.128, -.13), (.142, .0), (.138, .11), (.085, .175), (0, .195)], 8, "steel", X((0, -.01, z)))
     m.box((0, -.140, z + .03), (.19, .03, .022), "char")  # the slit
-    m.box((0, -.146, z - .045), (.024, .024, .13), "brass")
-    for sx in (L, R):
+    if m.muzzle:
+        e = over_muzzle(m, z, "steel")
+        m.limb((0, -.150, z + .070), e + V((0, .02, .064)), .014, .012, "brass", n=4)
+        for sx in (L, R):
+            m.blob(e + V((sx * .022, -.002, .012)), (.012, .010, .014), "char", n=5)
+    for sx in () if m.muzzle else (L, R):
         for k in range(3):
             m.box((sx * .055, -.134, z - .035 - .032 * k), (.034, .02, .009), "char")
+    if not m.muzzle:
+        m.box((0, -.146, z - .045), (.024, .024, .13), "brass")
     m.lathe([(.143, .07), (.150, .08), (.150, .115), (.143, .125)], 8, "brass", X((0, -.01, z)))
     for k in range(8):  # the crown's points
         a = k * pi / 4 + pi / 8
@@ -213,8 +231,16 @@ def death_mask(m, z):
     m.blob((0, -.075, z + .050), (.098, .075, .085), "bone", n=8)  # brow
     m.box((0, -.128, z + .037), (.165, .035, .022), "bone", rot=(-.15, 0, 0))  # the ridge over the eyes
     for sx in (L, R):
-        m.blob((sx * .042, -.128, z + .004), (.027, .022, .023), "char", n=6)  # deep sockets
+        m.blob((sx * (.062 if m.muzzle else .042), -.128, z + (.012 if m.muzzle else .004)), (.027, .022, .023), "char", n=6)  # deep sockets
         m.blob((sx * .066, -.108, z - .036), (.030, .030, .019), "bone", n=5)  # cheekbones
+    if m.muzzle:  # the skull of a beast like him: a long muzzle, its nose hole at the end, teeth along both sides
+        e = over_muzzle(m, z, "bone", 1.16)
+        m.blob(e + V((0, -.002, .014)), (.026, .012, .018), "char", n=5)
+        for sx in (L, R):
+            for k in range(4):
+                c = V((sx * m.muzzle[1] * .80, -.135 - .032 * k, z - .070 - .010 * k))
+                m.limb(c, c - V((0, 0, .034)), .012, 0, "bone", n=4)
+        return
     m.limb((0, -.144, z + .008), (0, -.150, z - .030), .010, .015, "char", n=3)  # the hole of the nose
     m.box((0, -.100, z - .052), (.090, .07, .050), "bone", taper=1.35)
     m.box((0, -.140, z - .074), (.075, .012, .034), "char")
@@ -986,10 +1012,215 @@ def hung_spurs(m):  # and his heels
         m.limb(c - V((.010, 0, .095)), c - V((-.010, 0, .095)), .036, .036, "brass", n=6)
 
 
+# ---------------------------------------------------------------- the Beasts
+def boar_hide(m):  # a chief's: the hide of a boar over the shoulders, his colours under it
+    legs(m)
+    beast_torso(m, ["pelt", "hide", "pelt"], bulk=1.30, lean=.04, d=.15)
+    skirt(m, "team", 1.53, 1.14, .235, .16, flare=1.34, mud=None, jit=(0, .09, .02, .11, .04, .1, .0, .07))
+    for sx in (L, R):
+        m.blob((sx * .37, 0, 1.47), (.18, .16, .11), "hide", n=6)
+        for k in range(3):  # the bristles of its back stand up on them
+            c = V((sx * (.30 + .07 * k), .02, 1.555 - .02 * k))
+            m.limb(c, c + V((sx * .05, .03, .12)), .030, 0, "hair", n=4)
+    collar(m, "pelt", .18)
+
+
+def centaur(m):  # what is a horse in him, with his trophies along the flank
+    centaur_body(m, "hide", "pelt", ridge=False)  # no bristles through his cloak
+    barrel_cloth(m, "team", .78, -.20, k=1.12, steps=5, drops=(.03, .18, .06, .22, .10))
+    for k in range(2):
+        m.limb((.20, .30 + .24 * k, 1.38), (.35, .30 + .24 * k, 1.06), .012, .012, "leather", n=3)
+        m.blob((.37, .30 + .24 * k, 1.04), .045, "bone", n=5)
+
+
+def beard(m, z):
+    m.limb((0, -.125, z - .11), (0, -.150, z - .27), .042, 0, "pelt", n=4)
+
+
+def bone_glaive(m):  # carried level, as a lance: a long blade of bone lashed to its shaft
+    g, d, e = V((-.27, -.32, 1.20)), V((0, -.97, .20)).normalized(), V((0, -.20, -.97)).normalized()
+    with m.part(ARM_R, (-.25, 0, 1.40)):
+        a, b = g - d * .55, g + d * 1.25
+        m.limb(a, b, .027, .023, "wood", n=6)
+        m.limb(a, a + d * .10, .036, .024, "bone", n=5)
+        m.limb(b - d * .20, b + d * .06, .037, .037, "hide", n=6)
+        blade(m, b, d, e, [(-.030, -.02), (.034, -.02), (.085, .08), (.105, .24), (.070, .42), (-.035, .60), (-.022, .36), (-.040, .16)], .026, "bone")
+        for k in range(3):
+            m.limb(b - d * (.12 + .035 * k), b - d * (.16 + .035 * k) + V((.03 * (k - 1), 0, -.20)), .018, .006, "team", n=4)
+
+
+def boar_cap(m, z):  # a cap of boar's hide with the ridge of bristles left on
+    m.lathe([(.120, .02), (.126, .055), (.095, .120), (0, .150)], 8, "hide", X((0, -.01, z)))
+    m.lathe([(.128, .02), (.134, .035), (.128, .055)], 8, "team", X((0, -.01, z)))
+    m.plate([(-.115, .07), (-.10, .17), (-.05, .155), (-.01, .23), (.04, .175), (.08, .20), (.12, .10), (.125, .02)], .030, "hair", X((0, 0, z)) @ RZ)
+
+
+def torn_banner(m):
+    pole(m, 2.66)
+    cloth(m, [(0, 0), (.68, -.06), (.52, -.34), (.66, -.66), (.30, -.60), (0, -.72)], "team", 2.62)
+    for k in range(3):
+        m.limb((-.02, .27, 2.60 - .30 * k), (.03, .27, 2.60 - .30 * k), .034, .034, "leather", n=5)
+    m.limb((0, .27, 2.64), (0, .27, 2.86), .038, 0, "bone", n=5)
+
+
+def seer_robe(m):  # a heavy hide robe over hooves, his colours as a mantle
+    legs(m, trousers=("pelt", "pelt"), shin=("pelt", "pelt"), stance=.16, fy=(-.10, .10), r=.078)
+    beast_torso(m, ["hide", "hide", "pelt"], bulk=1.06, d=.14)
+    skirt(m, "pelt", 1.04, .36, .205, .150, flare=1.45, jit=(0, .1, .02, .12, .05, .09, .11, .03))
+    skirt(m, "team", 1.52, 1.10, .235, .155, flare=1.30, mud=None, jit=(0, .08, .02, .1, .0, .06, .09, .03))
+    for k in range(5):  # flat stones laced along its hem
+        a = rad(-150 + 30 * k)
+        m.blob((.262 * cos(a), .182 * sin(a), 1.195), (.036, .030, .044), "stone", n=5)
+    collar(m, "pelt", .18)
+
+
+def stone_top(m, b, d):  # a stone that was thrown at him once, held by four roots
+    c = b + d * .14
+    boulder(m, c, .135)
+    m.limb(b - d * .10, b + d * .03, .036, .050, "wood", n=6)
+    for k in range(4):
+        a = k * pi / 2 + .5
+        o = V((cos(a), sin(a), 0))
+        m.limb(b - d * .02 + o * .03, c + o * .135 - d * .02, .022, .018, "wood", n=4)
+        m.limb(c + o * .135 - d * .02, c + o * .085 + d * .115, .018, .006, "wood", n=4)
+
+
+def pebble_fillet(m, z):  # a band with river stones, one great one over the brow
+    m.lathe([(.116, .015), (.124, .035), (.116, .060)], 8, "team", X((0, -.01, z)))
+    for k in range(7):
+        a = rad(-90 + (k - 3) * 30)
+        m.blob((.122 * cos(a), -.01 + .126 * sin(a), z + .040), (.026, .026, .024) if k != 3 else (.034, .030, .040), "stone" if k % 2 else "grey", n=5)
+
+
+def slung_stone(m):  # the next one, in a net at his belt
+    m.limb((.15, -.14, .98), (.17, -.225, .83), .012, .012, "leather", n=3)
+    c = V((.17, -.235, .755))
+    boulder(m, c, .075)
+    for a in (.3, 1.35, 2.4):
+        o = V((cos(a), sin(a), 0)) * .080
+        m.limb(c + o + V((0, 0, .0)), c + V((0, 0, .085)), .008, .008, "leather", n=3)
+        m.limb(c - o, c + V((0, 0, .085)), .008, .008, "leather", n=3)
+
+
+def wolf_pelts(m):  # the mother of the pack: a broad beast in a pale wolf's hide
+    legs(m, trousers=("pelt", "pelt"), shin=("pelt", "pelt"), stance=.17, fy=(-.11, .11), r=.084)
+    beast_torso(m, ["pelt", "hide", "pelt"], bulk=1.20, lean=.04, d=.15)
+    skirt(m, "pelt", 1.04, .54, .20, .150, flare=1.34, jit=(0, .09, .02, .12, .05, .1))
+    m.box((0, -.200, .78), (.16, .02, .34), "team", rot=(.16, 0, 0))
+    skirt(m, "fur_pale", 1.54, 1.10, .245, .165, flare=1.32, mud=None, jit=(0, .1, .03, .14, .06, .12, .0, .08))
+    for sx in (L, R):  # its paws hang over her shoulders
+        m.blob((sx * .345, 0, 1.47), (.16, .145, .095), "fur_pale", n=6)
+        a, b = V((sx * .155, -.185, 1.40)), V((sx * .150, -.235, 1.13))
+        m.limb(a, b, .040, .032, "fur_pale", n=5)
+        m.blob(b, (.046, .042, .036), "pelt", n=5)
+        for k in (-1, 0, 1):
+            m.limb(b + V((k * .022, -.030, -.012)), b + V((k * .026, -.052, -.048)), .011, 0, "bone", n=3)
+    collar(m, "fur_pale", .18)
+
+
+def jaw_axe(m):  # the jaw of something large, bound to a haft: it bites with its teeth
+    with fist(m, "one") as (g, d, e):
+        a, b = g - d * .24, g + d * .66
+        m.limb(a, b, .027, .027, "wood", n=6)
+        m.limb(g - d * .07, g + d * .07, .033, .033, "leather", n=6)
+        m.limb(a - d * .03, a + d * .03, .036, .036, "bone", n=6)
+        c = b - d * .12
+        blade(m, c, d, e, [(-.05, .055), (.10, .075), (.20, .17), (.265, .19), (.300, .02), (.270, -.17), (.205, -.19), (.12, -.075), (-.05, -.060)], .040, "bone")
+        x = d.cross(e).normalized()
+        for k in range(6):
+            p = c + d * (-.150 + .062 * k) + e * (.272 + .022 * (k in (2, 3)))
+            m.limb(p - e * .02, p + e * .062, .019, 0, "horn", n=4)
+        blade(m, c, d, e, [(-.04, .035), (-.17, .02), (-.19, -.01), (-.04, -.035)], .032, "bone")  # the hinge of the jaw, behind
+        for s in (-1, 1):  # the lashing, crossed over it
+            m.limb(c + d * .10 * s + e * .035 + x * .026, c - d * .10 * s - e * .030 + x * .026, .012, .012, "hide", n=4)
+            m.limb(c + d * .10 * s + e * .035 - x * .026, c - d * .10 * s - e * .030 - x * .026, .012, .012, "hide", n=4)
+        for k in (-.10, .10):
+            m.limb(c + d * (k - .025), c + d * (k + .025), .038, .038, "hide", n=6)
+
+
+def wolf_scalp(m, z):  # a wolf's scalp over her brow, its ears still up; wraps in her colours at the roots of the horns
+    m.lathe([(.122, .00), (.130, .045), (.100, .115), (0, .150)], 8, "fur_pale", X((0, .0, z)))
+    m.limb((0, -.075, z + .100), (0, -.185, z + .072), .058, .036, "fur_pale", n=5)  # its snout, on hers
+    m.blob((0, -.196, z + .074), (.020, .016, .016), "char", n=5)
+    for sx in (L, R):
+        m.limb((sx * .062, .035, z + .095), (sx * .092, .050, z + .225), .040, 0, "fur_pale", n=4, wide=(1, .5))
+        m.blob((sx * .040, -.112, z + .118), (.014, .012, .012), "char", n=5)
+        m.limb((sx * .052, -.105, z + .078), (sx * .060, -.145, z + .025), .012, 0, "bone", n=4)
+        d = V((sx * m.horns[0], 0, m.horns[1])).normalized()
+        r = V((sx * .044, -.02, z + .061))
+        m.limb(r + d * .150, r + d * .235, .046, .043, "team", n=6)
+
+
+def feather_mantle(m):  # a lean beast in feathers, two rows of them round the shoulders
+    legs(m, trousers=("fur_pale", "fur_pale"), shin=("fur_pale", "fur_pale"), stance=.17, fy=(-.13, .13), r=.074)
+    beast_torso(m, ["fur_pale", "pelt", "fur_pale"], bulk=1.06, lean=.04)
+    skirt(m, "pelt", 1.02, .60, .185, .140, flare=1.3, jit=(0, .1, .02, .13, .05, .1))
+    m.box((0, -.185, .80), (.14, .02, .36), "team", rot=(.14, 0, 0))
+    for row, (z0, k0, l) in enumerate(((1.47, 1.16, .27), (1.54, 1.0, .22))):  # the upper row lies over the lower
+        for j in range(16):
+            a = j * pi / 8 + row * pi / 16
+            c = V((.225 * k0 * cos(a), .135 * k0 * sin(a), z0))
+            tip = c + V((.115 * cos(a), .050 * sin(a), -l))
+            m.limb(c, tip, .062, .014, ("team", "grey", "fur_pale")[(j + row) % 3], wide=(1, .34), n=4)
+    collar(m, "fur_pale", .175)
+
+
+def antlers(m, z):
+    for sx in (L, R):  # tall, rooted in the skull
+        a, b, c = V((sx * .045, -.02, z + .06)), V((sx * .22, .02, z + .37)), V((sx * .20, -.06, z + .65))
+        m.limb(a, b, .034, .024, "bone", n=5)
+        m.limb(b, c, .024, .006, "bone", n=5)
+        m.limb(b, b + V((sx * .17, -.04, .12)), .018, .004, "bone", n=4)
+        m.limb((b + c) / 2, (b + c) / 2 + V((sx * .13, -.03, .10)), .015, .004, "bone", n=4)
+
+
+def feather_crest(m, z):  # a band with a fan of feathers between the antlers
+    m.lathe([(.112, .015), (.120, .035), (.112, .060)], 8, "team", X((0, -.01, z)))
+    m.blob((0, -.132, z + .040), (.024, .016, .024), "bone", n=6)
+    for k in range(5):
+        a = rad(90 + (k - 2) * 15)
+        c = V((.09 * cos(a) * 1.4, .085, z + .045))
+        m.limb(c, c + V((.30 * cos(a), .07, .30 * sin(a))), .036, .012, ("grey", "fur_pale", "team")[abs(k - 2)], n=4, wide=(1, .35))
+
+
+def wind_hoop(m, b, d):  # it hums before the weather turns
+    c = b + V((0, 0, .155))
+    m.limb(b - d * .05, b + d * .02, .032, .028, "leather", n=6)
+    for k in range(8):
+        u, v = k * pi / 4, (k + 1) * pi / 4
+        m.limb(c + V((.16 * cos(u), 0, .16 * sin(u))), c + V((.16 * cos(v), 0, .16 * sin(v))), .017, .017, "bone", n=5)
+    for a in (.35, 1.4, 2.45):
+        o = V((cos(a), 0, sin(a))) * .155
+        m.limb(c - o, c + o, .006, .006, "leather", n=3)
+    m.blob(c, (.026, .016, .026), "team", n=6)
+    for k, x in enumerate((-.115, 0, .115)):  # feathers hang under it
+        p = c + V((x, -.012, -.155 + .045 * abs(k - 1)))
+        m.limb(p, p + V((x * .25, -.035, -.21)), .028, .006, ("grey", "team", "fur_pale")[k], n=4, wide=(1, .35))
+
+
+def weather_bones(m):  # the bones he throws to read the sky, on a ring at his belt
+    c = V((.17, -.225, .84))
+    m.limb((.15, -.14, .98), c + V((0, 0, .03)), .011, .011, "leather", n=3)
+    m.lathe([(.040, -.008), (.046, 0), (.040, .008)], 8, "leather", X(c, (.3, 0, 0)))
+    for k in range(4):
+        a = k * pi / 2 + .4
+        p = c + V((.040 * cos(a), .030 * sin(a) - .005, 0))
+        m.limb(p, p + V((.012 * cos(a), .008 * sin(a), -.13 - .025 * (k % 2))), .012, .010, "bone", n=5)
+
+
+def hung_feathers(m):  # a beast needs no spurs: the wing feathers of something quicker
+    for k in range(3):
+        c = at_belt(10 + 14 * k, .035, .955)
+        o = at_belt(10 + 14 * k, .095, .955)
+        m.limb(at_belt(10 + 14 * k, .0, .985), c, .012, .014, "leather", n=4)
+        m.limb(c, V((o.x, o.y, .71 - .03 * (k == 1))), .030, .006, ("grey", "fur_pale", "grey")[k], n=4, wide=(1, .4))
+
+
+BEAST = dict(hero_hp=bound_arm, army_speed=hung_feathers)
 ROBED = dict(hero_hp=bound_arm, army_speed=hung_spurs)  # a robe hides thighs and heels
 LOOKS = {  # scale, the height of the head, its own armour, sleeves, weapon with its grip, helmet; also shield, banner, kit (always on him), keep, marks of
     # his own in place of the common ones, bow (he shoots, and wears his weapon until a foe is near), skin, face (more on the head), slim (his cloak lies close under
-    # what he carries on his back)
+    # what he carries on his back), beast (beast_head in place of a man's), legs ("hoofed", "none"), at (where a centaur's upper body begins)
     "hero": dict(scale=1.08, mount=warhorse, z=1.65, armour=captain_armour, sleeves=("steel", "cloth_dark", "steel"), grip="great", weapon=great_sword, helmet=captain_helm, banner=pennon),
     "marshal": dict(scale=FOOT * 1.06, z=1.62, armour=marshal_armour, sleeves=("steel", "steel", "steel"), grip="one", weapon=marshal_sword, helmet=marshal_helm, shield=heater),
     "castellan": dict(scale=FOOT * 1.07, z=1.65, armour=castellan_armour, sleeves=("steel", "steel", "steel"), grip="one", weapon=war_hammer, helmet=castellan_helm,
@@ -1006,6 +1237,14 @@ LOOKS = {  # scale, the height of the head, its own armour, sleeves, weapon with
                          helmet=lambda m, z: hood(m, "cloth_dark", z + .01), shield=tomb_lid),
     "bone_reeve": dict(scale=FOOT * 1.05, z=1.61, skin="bone", face=ember_eyes, armour=reeve_coat, sleeves=("rot", "bone", "bone"), grip="one", weapon=lambda m: staff(m, rake_head),
                        helmet=broad_hat, kit=pannier, slim=True, marks=ROBED | dict(points=map_cases_left)),
+    "brood_chief": dict(scale=1.12, mount=centaur, skeleton="centaur", legs="none", at=(0, -.64, .56), z=1.62, beast=dict(s=1.12, mat_="skin", snout=.11, tusks=True, horns=(.20, .18, .24)), face=beard,
+                        armour=boar_hide, sleeves=("pelt", "hide", "horn"), grip="one", weapon=bone_glaive, helmet=boar_cap, banner=torn_banner, marks=BEAST),
+    "stone_seer": dict(scale=FOOT * 1.04, legs="hoofed", z=1.61, beast=dict(s=1.05, mat_="hide", snout=.10, horns=(.18, .24, -.16)), face=beard, armour=seer_robe,
+                       sleeves=("hide", "hide", "horn"), grip="one", weapon=lambda m: staff(m, stone_top), helmet=pebble_fillet, kit=slung_stone, keep=kept(stone_top), marks=BEAST),
+    "howl_mother": dict(scale=FOOT * 1.06, legs="hoofed", z=1.61, beast=dict(s=1.08, mat_="hide", snout=.11, tusks=True, horns=(.30, .10, .10)), armour=wolf_pelts,
+                        sleeves=("pelt", "hide", "horn"), grip="one", weapon=jaw_axe, helmet=wolf_scalp, marks=BEAST),
+    "sky_reader": dict(scale=FOOT * 1.05, legs="hoofed", z=1.61, beast=dict(s=1.0, mat_="fur_pale", snout=.12, horns=None), face=antlers, armour=feather_mantle,
+                       sleeves=("fur_pale", "pelt", "horn"), grip="one", weapon=lambda m: staff(m, wind_hoop), helmet=feather_crest, kit=weather_bones, keep=kept(wind_hoop), marks=BEAST),
 }
 
 
@@ -1035,7 +1274,7 @@ def pieces(key):
     bow = h.get("bow", False)
     if "mount" in h:
         yield "horse", h["mount"]
-    yield "head", lambda m: (head(m, z, h.get("skin", "skin")), h.get("face", lambda m, z: None)(m, z), belt(m, "leather", w=WAIST[0], d=WAIST[1]), h.get("kit", lambda m: None)(m))
+    yield "head", lambda m: (beast_head(m, z, -.02, **h["beast"]) if "beast" in h else head(m, z, h.get("skin", "skin")), h.get("face", lambda m, z: None)(m, z), belt(m, "leather", w=WAIST[0], d=WAIST[1]), h.get("kit", lambda m: None)(m))
     for a in ARMOURS:
         sleeves = SLEEVES.get(a, h["sleeves"])
         yield "armour_" + a, BODIES.get(a, h["armour"])
@@ -1073,10 +1312,12 @@ def main():
         for name, fn in pieces(key):
             m = Model(key, name, "player")
             m.scale, m.slim, m.face_mat = h["scale"], h.get("slim", h.get("bow", False)), h.get("skin", "skin")
-            m.rides = "mount" in h
+            m.rides, m.legs = "mount" in h, h.get("legs", "man")
+            b = h.get("beast")
+            m.muzzle, m.horns = b and (.02 + (.07 + b["snout"]) * b["s"], .058 * b["s"]), b and b["horns"]
             if m.rides:
-                m.skeleton = "horse"  # every piece of him goes with the saddle
-            with m.at((0, 0, SADDLE if m.rides and name != "horse" else 0)):
+                m.skeleton = h.get("skeleton", "horse")  # every piece of him goes with the saddle
+            with m.at((0, 0, 0) if not m.rides or name == "horse" else h.get("at", (0, 0, SADDLE)), trunk="at" in h and name != "horse"):
                 fn(m)
             ob = m.finish(floor=0.0)
             tris += sum(len(p.vertices) - 2 for p in ob.data.polygons)
