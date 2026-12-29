@@ -506,8 +506,9 @@ func order_units(
 	if own.is_empty():
 		return
 	var men := { } # band id to its men in this order
-	for id in own:
-		men[units[id].band] = men.get(units[id].band, 0) + 1
+	var by := crowd.by_band(own)
+	for b: int in by:
+		men[b] = by[b][1]
 	var bs: Array[int] = []
 	bs.assign(men.keys())
 	bs.sort()
@@ -515,12 +516,10 @@ func order_units(
 		var same := true
 		for b in bs:
 			same = same and s.bands[b].order == order
-		for id in own:
-			var u := units[id]
-			same = same and u.column < 0 and not _batters(u) and not u.wall_post and u.up_to == Vector2.INF and (u.door < 0 or u.stair > 0.0)
+		same = same and not crowd.any_errand(own) and (_aimed.is_empty() or not own.any(func(id: int) -> bool: return _batters(units[id])))
 		if same:
 			return
-	for id in own: # nobody of them waits in a ladder column any more, heads up the stairs or keeps a wall post
+	for id in (own if defender >= 0 or not _aimed.is_empty() else [] as Array[int]): # nobody of them waits in a ladder column any more, heads up the stairs or keeps a wall post
 		var u: SimUnit = units[id]
 		if u.column >= 0:
 			_leave_ladder_place(u)
@@ -563,9 +562,7 @@ func order_units(
 				crowd.set_width(band, stood[b])
 			if time > 0.0:
 				Formations.turn_to(self, band, band.goal_facing)
-	for id in own:
-		crowd.reshape(units[id])
-		crowd.set_mods(units[id])
+	crowd.refit(own)
 	for b in bs:
 		s.bands[b].away = 0
 		if order == Order.HOLD:
@@ -644,20 +641,7 @@ func _still_away(side: int, band: Band) -> bool:
 ## `own` (own ids, sorted) and every other living, unrouted man on the ground (not on a wall or a ladder) of their bands,
 ## sorted, each once: the men a band order reaches.
 func _band_members(side: int, own: Array[int]) -> Array[int]:
-	if own.is_empty():
-		return own
-	var bs := { }
-	var mine := { }
-	for id in own:
-		bs[units[id].band] = true
-		mine[id] = true
-	var out: Array[int] = []
-	for b: int in bs: # the bands' own lists: a walk through every unit for each order was most of the computer's thinking (note 167)
-		for u: SimUnit in sides[side].bands[b].men:
-			if mine.has(u.id) or (not u.dead and not u.routed and crowd.wall(u.id) == 0):
-				out.append(u.id)
-	out.sort()
-	return out
+	return crowd.band_members(side, own)
 
 
 ## Phase E Task 3: the whole bands of the units `ids` of `side` attack the foe band `foe_band_key` (a band_key): they
@@ -1278,17 +1262,7 @@ func morale_counts(side: int, group: String) -> Dictionary:
 
 ## `ids` that are living units of `side` in a band, sorted, each once.
 func _own_ids(side: int, ids: Array[int]) -> Array[int]:
-	var out: Array[int] = []
-	for id in ids:
-		if id >= 0 and id < units.size():
-			var u := units[id]
-			if u.side == side and not u.dead and not u.routed and u.band != -1 and crowd.wall(id) != 2: # a routed or climbing unit takes no order
-				out.append(id)
-	out.sort()
-	for i in range(out.size() - 1, 0, -1):
-		if out[i] == out[i - 1]:
-			out.remove_at(i)
-	return out
+	return crowd.own_ids(side, ids)
 
 
 ## A new band (regiment) of `side` for troop `key`, campaign regiment `rid` (-1 none), with no men yet: under `order`, its

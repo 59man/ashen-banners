@@ -8,6 +8,7 @@ mod fear;
 mod ground;
 mod men;
 mod nav;
+mod orders;
 mod plan;
 mod ranks;
 mod side;

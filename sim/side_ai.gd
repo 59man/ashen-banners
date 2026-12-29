@@ -35,15 +35,7 @@ static func think(sim: BattleSim, side: int) -> void:
 
 ## Bow or blade for each regiment of shooters on the ground (GameData.BLADES_CLOSE, BLADES_FAR).
 static func _blades(sim: BattleSim, side: int) -> void:
-	var bands := { } # band to {ids, shots, close, blades}
-	for u in sim.units:
-		if u.side == side and not u.dead and not u.routed and not u.on_wall and BattleSim.has_blade(u):
-			var b: Dictionary = bands.get_or_add(u.band, { ids = [] as Array[int], shots = false, close = 0, blades = false, sum = Vector2.ZERO })
-			b.ids.append(u.id)
-			b.shots = b.shots or u.ammo != 0
-			b.close += 1 if u.ranged and u.brawl else 0
-			b.blades = not u.ranged
-			b.sum += u.pos
+	var bands := sim.crowd.bladed(side) # band to {ids, shots, close, blades, sum}
 	for k: int in bands:
 		var b: Dictionary = bands[k]
 		if not b.blades:
@@ -735,15 +727,7 @@ static func _aim(sim: BattleSim, side: int, ids: Array[int], places: Array) -> v
 	if foes.is_empty():
 		sim.order_units(side, ids, BattleSim.Order.CHARGE)
 		return
-	var mine := { } # own band to [centre sum, men, ids]
-	for id in ids:
-		var b := sim.units[id].band
-		if not mine.has(b):
-			var none: Array[int] = []
-			mine[b] = [Vector2.ZERO, 0, none]
-		mine[b][0] += sim.units[id].pos
-		mine[b][1] += 1
-		mine[b][2].append(id)
+	var mine := sim.crowd.by_band(ids) # own band to [centre sum, men, ids]
 	var order: Array = mine.keys()
 	order.sort()
 	var bands := sim.sides[side].bands

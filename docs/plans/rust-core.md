@@ -164,7 +164,8 @@ Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools
   Then what the computer counts before it plans (`rust/src/plan.rs`, ten loops over every man): the longest step of a field battle with 1200 men 22 to 14 ms, the slowest 1 % 18 to 10 ms.
   Then ranks and files (`rust/src/block.rs`), the fear of the Dead (`rust/src/fear.rs`) and the counts behind `BattleSim._aim` (`Crowd.tally`): field 0.88 to 0.66 ms a step, all troops 1.55 to 1.21 ms, siege 1.48 to 1.25 ms.
   First piece of task 5 (`rust/src/siege.rs`): men of a siege without an errand at a ladder, a gate or a mark think in Rust, and so do shooters at their place on the wall: siege 1.48 to 0.76 ms a step, defence 1.61 to 0.87 ms.
-  Left in task 4: `order_units` and `lay_bands`, `_march`, the blows.
+  Then the men an order goes to (`rust/src/orders.rs`): the slowest 1 % of a field battle's steps 8.0 to 5.6 ms, the longest 12 to 9 ms.
+  Left in task 4: `lay_bands`, `_march`, the blows. Each is worth about 0.1 ms a step, and the graphics card takes 4 to 6 ms of a frame: move one only where a measurement shows it.
   Trap: Rust's `atan2` ties the library to a new glibc (2.43); use Godot's `angle_to`. `tools/build_rust.sh` stops at that.
   How the data is shared (settled 2026-12-29 after counting who writes what outside the core):
   - A man is one Rust object, `SimUnit` (`rust/src/unit.rs`), with today's 117 field names as properties; the core works on the fields directly. Texts and lists the damage

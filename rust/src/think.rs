@@ -72,13 +72,13 @@ impl Crowd {
 
     /// (no note)
     #[func]
-    fn set_mods(&mut self, mut u: Gd<SimUnit>) {
+    pub fn set_mods(&mut self, mut u: Gd<SimUnit>) {
         self.fit(&mut u.bind_mut());
     }
 
     /// The shape `u` stands in: its band's when its class takes it, else "line" (always "line" on the wall-top).
     #[func]
-    fn reshape(&self, mut u: Gd<SimUnit>) {
+    pub fn reshape(&self, mut u: Gd<SimUnit>) {
         self.shape(&mut u.bind_mut());
     }
 
