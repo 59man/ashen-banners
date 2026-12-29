@@ -5,6 +5,7 @@ mod data;
 mod ground;
 mod men;
 mod nav;
+mod side;
 mod unit;
 
 use godot::prelude::*;

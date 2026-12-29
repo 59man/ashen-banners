@@ -124,7 +124,7 @@ Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools
   best shown to GDScript is settled here.
   Done: `nav_grid` (`rust/src/nav.rs`, class `NavGrid`, made with `NavGrid.over(arena)`): 60,000 questions on 24 maps, the same answers as before; all siege, ladder and river tests pass.
   Done: the man and the damage rules (`rust/src/combat.rs`): eleven battles of all six factions the same as on `main`, every man compared once a second; 40 test files pass.
-  Done: the regiment. The same eleven battles again the same; all 107 test files that touch battles pass (the three long ones test by test, 154 tests).
+  Done: the regiment, and the side (`rust/src/side.rs`). The same eleven battles again the same; all 107 test files that touch battles pass (the three long ones test by test, 154 tests).
   **Not for `main` before task 4 is done:** the step is still GDScript and reads the men through Rust, which makes it 15 to 40 % slower for now.
   How the data is shared (settled 2026-12-29 after counting who writes what outside the core):
   - A man is one Rust object, `SimUnit` (`rust/src/unit.rs`), with today's 117 field names as properties; the core works on the fields directly. Texts and lists the damage
