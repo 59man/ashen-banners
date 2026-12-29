@@ -565,6 +565,7 @@ func order_units(
 	crowd.refit(own)
 	for b in bs:
 		s.bands[b].away = 0
+		s.bands[b].stays = false
 		if order == Order.HOLD:
 			_break_off(side, b, s.bands[b].goal)
 	_orders_dirty = true
@@ -590,8 +591,9 @@ func _hold_spot(side: int, point: Vector2, facing: Vector2) -> Array[Vector2]:
 	return [p, f]
 
 
-## Owner 2026-12-24: a regiment of riders in a melee that is sent off (its new place `to` is BREAK_OFF_R or more from it) breaks off: its men let
-## go of the foe and ride out through him (`away`, _rank_target, _march, _update) until no foe is near them (_still_away). Foot told to hold
+## Owner 2026-12-24: a regiment of riders in a melee that is sent off (its new place `to` is RIDE_OFF_R or more from it) breaks off: its men let
+## go of the foe and ride out through him (`away`, _rank_target, _march, _update) until no foe is near them (_still_away).
+## Sent to a place, they keep it until the next order (`stays`, note 198): they rode back to whoever followed them. Foot told to hold
 ## elsewhere pulls back too (owner 2026-12-27), at a walk and without a blow of its own while the foe who follows strikes; sent at another
 ## regiment it fights on. Only men in ranks: in a town's streets nobody pulls back.
 func _break_off(side: int, b: int, to: Vector2) -> void:
@@ -609,15 +611,17 @@ func _break_off(side: int, b: int, to: Vector2) -> void:
 		men.append(u)
 		mid += u.pos
 		fights = fights or (u.target != null and not u.target.dead and u.in_contact(u.target))
-	if not fights or (mid / men.size()).distance_to(to) < GameData.BREAK_OFF_R:
+	if not fights or (mid / men.size()).distance_to(to) < (GameData.RIDE_OFF_R if rides else GameData.BREAK_OFF_R):
 		return
 	band.away = _step_index + roundi((GameData.BREAK_OFF_TIME if rides else GameData.PULL_BACK_TIME) / STEP)
+	band.stays = rides and band.order == Order.HOLD
 	for u in men:
 		u.target = null
 		u.brawl = false
 
 
-## True while `band` still gets out of a melee. Riders: a foe is near one of them, and BREAK_OFF_TIME is not over (riders shut in fight on).
+## True while `band` still gets out of a melee. Riders: a foe is near one of them, or they have not met the regiment they are sent at, and
+## BREAK_OFF_TIME is not over (riders shut in fight on).
 ## Foot: until it is there; with a foe at its heels for PULL_BACK_TIME it halts where it is and fights.
 func _still_away(side: int, band: Band) -> bool:
 	var rides: bool = GameData.UNITS[band.key].cls == "cav"
@@ -625,6 +629,8 @@ func _still_away(side: int, band: Band) -> bool:
 		return false
 	if rides and (_step_index >= band.away or (band.target >= 0 and band.burst == band.target)): # or they have met the regiment they are sent at
 		return false
+	if rides and band.target >= 0: # on to that regiment, past everybody else (note 198: the foe they left caught them again)
+		return not band.ranks.any(func(id: int) -> bool: return units[id].target != null and units[id].in_contact(units[id].target))
 	for id: int in band.ranks:
 		if not units[id].dead and crowd.foe_cell_within(side, units[id].pos, GameData.BREAK_OFF_CLEAR):
 			if not rides and _step_index >= band.away:

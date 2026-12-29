@@ -84,6 +84,9 @@ pub struct Band {
     /// the step until which it breaks off from a melee at most (_break_off); 0: it does not
     #[var]
     pub away: i64,
+    /// riders who broke off and were sent to a place: until the next order they fight only who comes to their ranks (_break_off)
+    #[var]
+    pub stays: bool,
     /// the places in a town its men last asked for, and `spots`, those they got (Formations._off_houses)
     #[var]
     pub spots_of: PackedVector2Array,
@@ -189,6 +192,7 @@ impl Band {
             burst: self.burst,
             over: self.over,
             away: self.away,
+            stays: self.stays,
             spots_of: self.spots_of.clone(),
             spots: self.spots.clone(),
             shot: self.shot,

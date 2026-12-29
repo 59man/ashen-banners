@@ -238,7 +238,7 @@ impl Crowd {
                 mine.fight += t.pos - u.pos; // his band halts towards the fight (_march)
                 mine.melee = self.step;
                 let key = key_of(t);
-                if u.cls_name == r.cav && u.brawl && t.band >= 0 && mine.burst != key && (key == mine.target || (mine.target < 0 && mine.burst < 0)) {
+                if u.cls_name == r.cav && u.brawl && !mine.stays && t.band >= 0 && mine.burst != key && (key == mine.target || (mine.target < 0 && mine.burst < 0)) {
                     mine.burst = key;
                     mine.over = Vector2::ZERO; // until the next _aim
                 }

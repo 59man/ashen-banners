@@ -106,3 +106,69 @@ func test_riders_sent_at_the_next_regiment_go_there() -> void:
 	s.attack(0, r, other)
 	run(s, 6.0, r)
 	T.ok(fighting(s, r, other) > 0.9, "all at the regiment they were sent at")
+
+
+## Owner note 198: riders in a melee with one big foe or a captain who comes after them, sent `off` metres back. [the battle, their ids, where they were sent]
+func sent_off(foes: Dictionary, hero: String, off: float) -> Array:
+	var st := BattleSetup.new()
+	st.seed = 5
+	st.arena = Rect2(0, 0, 400, 260)
+	st.sides = [
+		{ faction = "humans", controller = "human", hero = "", units = { rider = 24 }, at = Vector2(150, 130) },
+		{ faction = "humans" if hero != "" else GameData.UNITS[foes.keys()[0]].faction, controller = "ai", hero = hero, units = foes, at = Vector2(200, 130) },
+	]
+	var s := BattleSim.new(st)
+	s.morale_on = false
+	var r := ids(s, 0, "rider")
+	var foe: SimUnit = s.sides[1].hero if hero != "" else s.units[ids(s, 1, foes.keys()[0])[0]]
+	foe.hp = 1.0e6 # he lives through the charge
+	s.attack(0, r, s.band_key(foe))
+	run(s, 6.0, r)
+	T.ok(r.any(func(id: int) -> bool: return s.units[id].in_contact(foe)), "in the melee")
+	var to := middle(s, r) + foe.pos.direction_to(middle(s, r)) * off
+	s.order_units(0, r, BattleSim.Order.HOLD, to)
+	return [s, r, to]
+
+
+func test_riders_do_not_ride_back_to_a_foe_who_follows() -> void:
+	for who: Array in [[{ }, "hero"], [{ bone_giant = 1 }, ""], [{ great_serpent = 1 }, ""]]:
+		var a := sent_off(who[0], who[1], 25.0)
+		var far := 0.0
+		run(a[0], 3.0, a[1])
+		for i in 9:
+			run(a[0], 1.0, a[1])
+			far = maxf(far, middle(a[0], a[1]).distance_to(a[2]))
+		T.ok(far < 7.0, "%s: they stay where they were sent, at most %.1f m off" % [who, far])
+
+
+func test_riders_sent_a_short_way_off_leave_too() -> void:
+	var a := sent_off({ bone_giant = 1 }, "", 9.0)
+	run(a[0], 2.5, a[1])
+	T.ok(middle(a[0], a[1]).distance_to(a[2]) < 4.0, "there after 2.5 s: %.1f m off" % middle(a[0], a[1]).distance_to(a[2]))
+
+
+## Owner note 198: on the way to the regiment they are sent at, riders do not turn on the big foe they left. Whether he caught them hung on the
+## moment of the order: these two are ones at which he did.
+func test_riders_sent_at_another_regiment_are_not_caught_again() -> void:
+	for wait: float in [5.0, 6.0]:
+		var st := BattleSetup.new()
+		st.seed = 5
+		st.arena = Rect2(0, 0, 400, 300)
+		st.sides = [
+			{ faction = "humans", controller = "human", hero = "", units = { knight = 24 }, at = Vector2(150, 200) },
+			{ faction = "dead", controller = "ai", hero = "", units = { bone_giant = 1 }, at = Vector2(200, 200) },
+			{ faction = "humans", controller = "human", hero = "", units = { spearman = 40 }, at = Vector2(190, 120) },
+		]
+		var s := BattleSim.new(st)
+		s.morale_on = false
+		var r := ids(s, 0, "knight")
+		var giant := s.units[ids(s, 1, "bone_giant")[0]]
+		giant.hp = 1.0e6
+		s.attack(0, r, s.band_key(giant))
+		while s.time < wait:
+			s.step()
+		s.attack(0, r, s.band_key(s.units[ids(s, 2, "spearman")[0]]))
+		while s.time < wait + 8.0:
+			s.step()
+		var there := r.filter(func(id: int) -> bool: return s.units[id].target != null and s.units[id].target.side == 2).size()
+		T.ok(there >= 20, "sent after %.0f s: %d of 24 at the spearmen 8 s later" % [wait, there])

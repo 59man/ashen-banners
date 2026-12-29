@@ -237,7 +237,7 @@ impl Crowd {
         if u.shape_name != r.line_name && b.order != CHARGE && shape_of(u).engage.is_some() {
             return None; // a wall does not run after the fight
         }
-        if b.melee < 0 || (self.step - b.melee) as f64 * STEP > r.melee_join_time {
+        if b.stays || b.melee < 0 || (self.step - b.melee) as f64 * STEP > r.melee_join_time {
             return None;
         }
         let stands = |t: &Gd<SimUnit>| !t.bind().routed;

@@ -2004,3 +2004,13 @@ The owner: "better scouting, no advantage through the computer". So they scout a
   The fallen man sinks away under him, earth flies and an open grave stays (40 dark spots at most, shared with the blasts). Struck down on the way he falls back into it.
 - **Town of the Hollow Host:** the drawn skeleton (8 steps, then swapped for a shrouded figure that began some way off, or for nobody) is gone. A Ghoul now climbs out in 32 steps and walks off from that spot; he is one of the town's walkers who was out of sight, so the streets get no fuller.
 - The Covenant's called creatures keep their own arrival: they come from below by a spell and leave no grave.
+
+## Riders get out of a melee and stay out (note 198), 2026-12-29
+
+The cause was not the way out: within 2 s they were free. They rode back. Every man of the struck regiment within `CAV_BURST_R` (40 m) drew them out of their ranks again, and a captain or a giant always follows.
+
+- **Sent to a place, riders keep it until the next order** (`Band.stays`): they fight whoever comes to their ranks, but leave them for nobody. Before, sent 15 to 60 m away from a captain, a giant or a great serpent, they stood 12 to 14 m off their place after 14 s (21 at most); now 2 m at most.
+- **5 m are enough to be sent off** (`RIDE_OFF_R`, was 12 m; foot keeps 12 m, `BREAK_OFF_R`). An order nearer than 12 m did nothing at all.
+- **Sent at another regiment, they turn on nobody on the way** until they meet it or `BREAK_OFF_TIME` (8 s) is over: the big foe they left caught them again in 6 of 60 measured cases, now in none.
+- The price: riders sent only 8 to 11 m away from foot that follows are still in reach of it and now lose men (16 of 144 against swordsmen, 21 of 144 against a captain with spearmen; 0 and 8 before, when they fought on). To be free of foot, send them farther.
+- Tests: `tests/test_cavalry_orders.gd`.
