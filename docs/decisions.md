@@ -2014,3 +2014,15 @@ The cause was not the way out: within 2 s they were free. They rode back. Every 
 - **Sent at another regiment, they turn on nobody on the way** until they meet it or `BREAK_OFF_TIME` (8 s) is over: the big foe they left caught them again in 6 of 60 measured cases, now in none.
 - The price: riders sent only 8 to 11 m away from foot that follows are still in reach of it and now lose men (16 of 144 against swordsmen, 21 of 144 against a captain with spearmen; 0 and 8 before, when they fought on). To be free of foot, send them farther.
 - Tests: `tests/test_cavalry_orders.gd`.
+
+## A regiment goes on from where it fought (note 199), 2026-12-29
+
+The owner saw Ghouls led by the computer move oddly and sort themselves anew, "probably several order movement commands". The orders were not the fault. A regiment's place (`band.anchor`) stands still while its men fight, and they drift 10 to 13 m
+from it, up to 32. When the foe was gone they all walked back to the old place, and only then on to the next foe; the computer gives a new one after every fight, so it happened again and again.
+
+- **0.2 s after its last blow a regiment that has somewhere to go lines up where its men stand, with its front to where it goes** (`Formations.line_up`, `AFTER_MELEE`). One that holds its place still goes back to it, that is its order.
+- Metres a man walks away from his goal in the 5 s after a melee, 12 battles: foot 5.9 to 1.6, Ghouls 2.8 to 2.0, riders 3.0 to 2.2, shooters 1.6 to 2.4 (13 cases only). In the battle of the test 8.5 to 1.8.
+- What is left is men gathering out of a scattered fight, or a new foe chosen while they do.
+- Balance, 16 battles each, both sides played by the computer, before and after: `field` 16 to 16 wins for the Humans, `roster` 0 and 0, `mirror` 8 and 9 of 16; `roster` is decided after 122 s instead of 150.
+- **Not changed, measured on the way:** men in a melee walk on the spot (foot 2.5 m/s, riders 5.4), shoved by their neighbours at a full 3 m/s however little they overlap (`Crowd::push_of`). A softer shove, standing still at contact and both together were tried:
+  foot came down to 1.3 m/s, but the men stood deeper in one another (mean overlap 0.20 to 0.29) and the riders kept their speed. Only if he sees it.

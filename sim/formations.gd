@@ -118,6 +118,15 @@ static func via(sim: BattleSim, side: int, band: Band) -> Vector2:
 	return g.waypoint(band.anchor, band.goal)
 
 
+## A regiment out of a melee goes on from where its men stand, towards its goal. Its anchor stood still while they fought, and they walked back to
+## it first (owner note 199).
+static func line_up(sim: BattleSim, band: Band) -> void:
+	var sh := _spacing(band)
+	if sh.get("figure", "") == "":
+		sim.crowd.turn_about(band, band.goal_facing, sh.row, TURN_SKEW)
+		band.via = via(sim, sim.units[band.ranks[0]].side, band)
+
+
 ## A regiment told to face another way takes its new front at once, each man the nearest place in it, where it would else swing round its middle like
 ## a gate: a line of 60 took 17 s to turn about, its last man walked 160 m (owner note 173). Only for a turn over TURN_ABOUT.
 static func turn_to(sim: BattleSim, band: Band, facing: Vector2) -> void:

@@ -33,6 +33,7 @@ const SHOOT_STILL := 1.0 # m/s: a shooter on foot who moves faster does not fire
 const MARCH_SPEED := 0.4 # m/s: a man faster than this is on the move (band_banners)
 const BAND_KEY := 100000 # BUG-56: a band key is side * BAND_KEY + band (more bands than this on one side never happen)
 const HERO_BAND := BAND_KEY - 1 # the band part of a hero's key (note 128): he is in no band, but a regiment can be sent at him
+const AFTER_MELEE := 6 # steps after its last blow at which a regiment that has somewhere to go lines up where its men stand (note 199)
 const THINK_EVERY := 6 # steps between re-thinks (0.2 s), staggered by unit id
 const STILL_MOVE := 0.05 # hero_move at most this long, or a Captain moving at most this share of his speed, counts as standing still (_enter_door, set_hero_move)
 const CELL := 2.4 # crowd grid cell, >= 2 x biggest unit radius
@@ -1567,6 +1568,8 @@ func _march(side: int, b: int) -> void:
 	if band.then > 0 and band.route.is_empty() and band.anchor.distance_to(band.goal) <= GameData.REFORM_R:
 		crowd.set_width(band, band.then)
 		band.then = 0
+	if band.melee >= 0 and _step_index - band.melee == AFTER_MELEE and band.away == 0 and band.anchor != band.goal:
+		Formations.line_up(self, band)
 	var rides: bool = GameData.UNITS[band.key].cls == "cav"
 	var turn: bool = band.facing != band.goal_facing
 	var walk: bool = band.anchor != band.goal
