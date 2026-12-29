@@ -1,0 +1,120 @@
+# Plan: the men's core in Rust (note 182)
+
+Asked for by the owner on 2026-12-28 and started at his word on 2026-12-29. Built on the branch `rust` (`.claude/worktrees/rust`).
+
+## What costs the time today
+
+Measured on 2026-12-29 with `tools/fps_test.py` (label `gdscript 2026-12-29`, the middle of three runs). Milliseconds are processor time a frame.
+
+| Chip | Battle | fps | Slowest 1 % | Speed | Battle ms | Men drawn ms | All scripts ms | Graphics ms | One step ms |
+|---|---|---|---|---|---|---|---|---|---|
+| RX 9060 XT, 1440p, High | field 1000 | 78 | 32 | 1.00 | 4.3 | 6.8 | 11.4 | 6.7 | 11.2 |
+| RX 9060 XT, 1440p, High | field 2000 | 16 | 9 | 1.01 | 43.3 | 16.4 | 62.6 | 9.7 | 22.4 |
+| RX 9060 XT, 1440p, High | field 3000 | 6 | 5 | 0.82 | 124.4 | 25.2 | 158.7 | 11.7 | 31.4 |
+| RX 9060 XT, 1440p, High | siege 1500 | 28 | 16 | 1.00 | 19.0 | 13.3 | 33.8 | 7.7 | 17.8 |
+| RX 9060 XT, 1440p, High | all troops 2000 | 18 | 8 | 1.00 | 34.4 | 16.0 | 53.2 | 10.5 | 20.7 |
+| small chip, 1080p, Low | field 1000 | 52 | 24 | 1.00 | 6.8 | 5.4 | 12.7 | 17.7 | 11.7 |
+| small chip, 1080p, Low | field 2000 | 22 | 11 | 1.00 | 30.2 | 11.6 | 43.8 | 26.4 | 22.3 |
+
+How to read it: the battle is worked out 30 times a second (`BattleSim.STEP`), whatever the frame rate. One step with 2000 men takes about 22 ms, so the steps
+alone fill two thirds of every second; the pictures share the rest. With 3000 men the steps need more time than there is, and the battle runs in slow motion.
+
+Where a step goes (profile of `--preset=field --size=1`, own time of each function, 2026-12-29):
+
+| Part | Share |
+|---|---|
+| `BattleSim`: each man's step, thinking, crowding, finding a foe, morale | 88 % |
+| `Formations`: places in the ranks | 5 % |
+| `SideAI`: the computer's orders | 2 % |
+| all else | 5 % |
+
+No single function carries it: `_update` has 30 %, `_crowd_push` 10 %, the next thirty share the rest. Moving only the two or three
+worst functions would leave most of the time where it is, and each call between GDScript and Rust costs time too.
+
+## What moves and what stays
+
+| | Lines | Why |
+|---|---|---|
+| **1. Poses of the men** (`view/unit_renderer.gd`: `sync`, `_pose`, `_advance`, `_write`) | part of 1345 | The same work for every man in every frame, few outside readers, changes no rule |
+| **2. The battle itself** (`battle_sim`, `sim_unit`, `sim_side`, `formations`, `combat`, `powers`, `nav_grid`, `battle_land`, `terrain_shape`) | about 7850 | 90 % of a step; needed for 2000 men and more |
+| Stays: `side_ai`, `battle_setup`, `order_preview`, `game/`, `ui/`, the rest of `view/`, `campaign/` | | Small share of a battle frame; changes most often. Turn times of the campaign were not measured for this plan |
+| Stays: `data/*.gd` | | Balance is changed there, as now. Rust reads the blocks once when a battle starts |
+
+The poses come first although the battle costs more: they are a small, closed piece that shows on real numbers whether Rust brings what we expect, before
+the big piece is begun.
+
+## What to expect
+
+An estimate, not a measurement: it takes Rust to be ten times as fast as GDScript for this kind of work and leaves the other scripts and the graphics
+card as they are. Task 2 replaces the guess with a measured number.
+
+| Chip | Battle | fps now | after task 2 (poses) | after task 6 (all) | the graphics allow |
+|---|---|---|---|---|---|
+| RX 9060 XT, 1440p, High | field 1000 | 78 | 150 | 150 | 150 |
+| RX 9060 XT, 1440p, High | field 2000 | 16 | 51 | 103 | 103 |
+| RX 9060 XT, 1440p, High | field 3000 | 6 | 6 | 64 | 85 |
+| RX 9060 XT, 1440p, High | siege 1500 | 28 | 100 | 130 | 130 |
+| RX 9060 XT, 1440p, High | all troops 2000 | 18 | 56 | 96 | 96 |
+| small chip, 1080p, Low | field 1000 | 52 | 57 | 57 | 57 |
+| small chip, 1080p, Low | field 2000 | 22 | 38 | 38 | 38 |
+
+On the small chip the graphics become the limit after the rewrite, so Rust alone cannot lift it above the last column.
+
+## Rules for the whole rewrite
+
+- **Same battle, bit for bit.** The old and the new code fight the same battles side by side; after every step `BattleSim.state_hash()`, extended by
+  target, morale, facing and ammunition, must be equal. So balance does not change and needs no new judging. To get there: `Vector2` stays 32-bit and
+  single numbers 64-bit as in GDScript, chance comes from Godot's own `RandomNumberGenerator` with calls in the same order, dictionaries keep their order of entry, and
+  sorting with equal keys gives the same order (28 places sort).
+- **One thread for the battle.** Each man sees where the man before him has just stepped; several threads would change the results. The poses do not depend on
+  one another and may be split over the cores later, if a measurement asks for it.
+- **The same names outside.** `sim.units`, `u.pos`, `sim.sides` and the rest keep their names, so the view, the screens and the 107 test files
+  that use them stay as they are wherever possible.
+- **No two versions for good.** The old code of a part stays until the new one has passed, then goes in the same commit that switches over. The way back is `git revert`.
+- **Playing must not need a Rust compiler.** The finished libraries for Linux and Windows are in the repository (`bin/`), so the steps in `README.md` stay
+  the same. Only who changes the core needs Rust.
+
+## Tasks
+
+Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools/fps_test.py compare`.
+
+- [x] **0. Frame-rate test and the numbers before** (`tools/fps_test.py`, `docs/perf/fps.tsv`).
+- [ ] **1. Tools.** Install Rust with rustup; crate in `rust/` with godot-rust 0.5 (0.5.6 of November 2026, needs Rust 1.94 or newer, has Godot 4.7);
+  `tools/build_rust.sh` writes `bin/libashen.so` and `bin/ashen.dll`; `bin/ashen.gdextension`.
+  Done when: a function in Rust answers in the game here, in Windows' build under Wine, and on the laptop. The laptop's Linux Mint has an older C library than this
+  computer, so the Linux library must be built for that older one, or it will not load there. Also `cargo test` in `tools/selfcheck.sh`, and a clear message when the library is missing.
+- [ ] **2. Poses.** `MenView` in Rust holds the state of all men drawn (`Slot`) and fills the buffers of the MultiMeshes (20 numbers a man). As long as the battle is in GDScript, it hands the men's
+  state over once a step in one packed array, never man by man.
+  Done when: the buffers equal the old ones for whole battles of every faction (old and new side by side in a test), the animation tests and the 21 test files
+  that use the renderer pass, and film strips and battle pictures look the same.
+  **Then stop and look at the numbers:** if the poses are not at least five times as fast, the plan is wrong and is changed before task 3.
+- [ ] **3. Battle, the ground.** Rust classes for a man, a side and a regiment with today's field names; reading of `GameData`; land, terrain, paths (`nav_grid`),
+  grids and damage (`combat`). Each piece is tested against the old one on the same questions. Regiments are dictionaries today, read in more than ten files outside the core: how they are
+  best shown to GDScript is settled here.
+- [ ] **4. Battle in the field.** Step, thinking, ranks, orders, morale, blows and shots, spells and powers. Done when `skirmish`, `field`, `mirror`, `crossing`, `last_stand`
+  and `roster`, ten seeds each, stay equal in every step.
+- [ ] **5. Sieges.** Walls, stairs, ladders, gates, towers, keep, breaches. Done when `siege` and `defence` on village, town and city, ten seeds each, stay equal in every step.
+- [ ] **6. Switch over.** The game uses the new core, the old files go, full self-check, a fresh clone started on Linux, the frame-rate test here and on the laptop.
+  The code map, `CLAUDE.md` and `README.md` say how the core is built and changed.
+- [ ] **7. What is left.** Profile again. Candidates: the other scripts of a frame (heads-up display, sound, missiles), poses over several cores, `Settings.recommended` and
+  `SCRIPT_BUDGET_MS` with the new speeds, larger battles as a choice.
+
+While tasks 3 to 5 run, new battle rules would have to be written twice. Best build open battle notes before task 3 or after task 6; everything else can go on.
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| The battles drift apart and nobody finds where | Compare after every step, not at the end: the first step and the first man that differ are printed |
+| Reading a man's fields from GDScript gets slower than today | Only the small parts outside read them; measured in task 4, and lists are handed over whole where it shows |
+| A mistake in Rust ends the game instead of printing an error | Checks stay on in the builds for tests; the shipped build catches a panic and reports it |
+| The libraries make the repository larger with every build | Only built for a merge to `main`, stripped of debug data; size is checked in task 1 |
+| A new Godot version | A library built for 4.7 also runs in later 4.x versions (godot-rust's own promise) |
+
+## The frame-rate test
+
+- `tools/fps_test.py run "<name>"`: the same fights with the same seed, camera and settings, once on the graphics card at High (2560x1440), once on the small chip
+  at Low (1920x1080, stands in for the laptop). Nothing opens on the desktop. Close other heavy programs first.
+- `tools/fps_test.py compare`: before and after side by side, with the gain.
+- On the laptop itself the same two commands work; it opens a window there. Its numbers have not been taken yet.
+- Runs of the same code differ by up to 5 %, on the small chip with 2000 men up to 10 %, so a smaller gain means nothing.
