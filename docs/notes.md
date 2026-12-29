@@ -103,5 +103,7 @@ Added 2026-12-24 ("do every note, in order"):
   46 troop types share the `strike` clips; 88 of 128 clip ids are used. Holding the answer back until `land` is the base of anything that shall fit together.
   **His answer (2026-12-30):** "when two units go against each other, or multiple against one, it should be more synchronized: the unit is responding to the enemy's attacks and the attacker to the defender's; and this should be across all variations; the
   variations is a possible goal but don't know if possible" (spelling mended). Read as: every man of every kind, not only heroes; blow and answer fit together, one against one and several against one; more different motions as far as it can be done.
+  He added: "it's like reactions to attacks and defense, the animations also" (spelling mended): attacks and defences each have motions of their own, and each man reacts to what the other does.
+  Proposed to him, waiting for his yes: the view shows the blows as exchanges in which fighters take turns, looks only; first timing and turns for every kind, then defences and reactions, then new attacks.
   **Measured (four battles of 1200 men and fewer, melee only):** a man strikes every 0.8 s and is struck every 0.10 to 0.13 s (median; sweeping blows count for each man they reach); in 3 s nearly half are struck by three or more; 32 to 43 % are in their own swing when a blow
   lands; only 5 to 21 % of the blows go to a man who aims at the striker; 1 to 2 % kill in the open field. So not every blow can be shown with its answer.
