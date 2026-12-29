@@ -188,3 +188,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 198. Riders get out of a melee, also from captains, giants and special troops. First of the three.
 - [ ] 199. Odd movement and formations that sort themselves anew. With 198.
 - [ ] 200. The gold prices of the Undead in quick battles. After 198 and 199.
+- [ ] 201. More different animations, and pairs whose animations fit together. Large: a plan of its own after 200, questions to him first.
