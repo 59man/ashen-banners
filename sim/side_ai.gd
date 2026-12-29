@@ -457,33 +457,7 @@ static func _hold_back(sim: BattleSim, side: int, point: Vector2, facing: Vector
 ## Lanchester strength of `side` (the class weights GameData.AI_CLASS_DPS): summed damage per second
 ## times summed hit points of its fighting units (not dead, routed, fled, a structure or an engine). 0 with none.
 static func power(sim: BattleSim, side: int) -> float:
-	var dps := 0.0
-	var hp := 0.0
-	var like: SimUnit = null # the man counted before: his comrades of the same regiment deal what he does (note 167)
-	var one := 0.0
-	for u in sim.units:
-		if u.side == side and not u.dead and not u.routed and not u.structure and not u.engine:
-			if like == null or u.key != like.key or u.dmg != like.dmg or u.attack_time != like.attack_time or u.ranged != like.ranged:
-				one = _dps(u)
-				like = u
-			dps += one
-			hp += u.hp
-	return dps * hp
-
-
-## One unit's damage per second times its class weight (GameData.AI_CLASS_DPS); a mage counts its spell's `ai_dps`, a
-## mounted shooter the ranged weight.
-static func _dps(u: SimUnit) -> float:
-	var dps: float = GameData.SPELLS[u.spell].ai_dps if u.mage else u.dmg * GameData.shots_weight(u.volley, u.salvo) / u.attack_time
-	var cls := u.cls
-	if u.ranged and not u.mage and GameData.place_of(cls) == "flank":
-		cls = "rng" # a mounted shooter (a centaur) counts as the shooter it is
-	return dps * GameData.AI_CLASS_DPS.get(cls, 1.0)
-
-
-## One unit's ranged damage per second for the outshot rule: a heal or a buff (BattleSim.OWN_SPELLS) hurts nobody.
-static func _shots(u: SimUnit) -> float:
-	return 0.0 if u.mage and GameData.SPELLS[u.spell].kind in BattleSim.OWN_SPELLS else _dps(u)
+	return sim.crowd.power(side)
 
 
 ## `side`'s power over every other side's; INF against nobody (0 for a side with no power).
@@ -512,36 +486,17 @@ static func odds(sim: BattleSim, side: int) -> float:
 ## With a river between the sides and a crossing in it, the river plan replaces all this: its stances are hold, force and
 ## charge (see _river_stance and _river).
 static func _field(sim: BattleSim, side: int) -> void:
-	var own_n := 0
-	var own_c := Vector2.ZERO
-	var melee := 0
-	var own_reach := 0.0
-	var own_shots := 0.0 # ranged damage per second, the auto-resolve weights (as in power)
-	var guns := 0.0 # the part of it that is powder
-	var foe_n := 0
-	var foe_c := Vector2.ZERO
-	var foe_reach := 0.0
-	var foe_shots := 0.0
-	for u in sim.units:
-		if u.dead or u.routed or u.structure or u.engine: # engines are no line and no target of the plan (Ruling 12)
-			continue
-		if u.side == side:
-			if u.cls in GameData.GROUPS:
-				own_n += 1
-				own_c += u.pos
-				if u.ranged:
-					own_reach = maxf(own_reach, u.reach)
-					var shots := _shots(u)
-					own_shots += shots
-					guns += shots if u.powder else 0.0
-				elif GameData.place_of(u.cls) == "front": # riders alone cannot hold a line: with no infantry the side charges
-					melee += 1
-		else:
-			foe_n += 1
-			foe_c += u.pos
-			if u.ranged and u.cls in GameData.GROUPS: # troops only, as on the own side: one hero with a long gun outshoots no line
-				foe_reach = maxf(foe_reach, u.reach)
-				foe_shots += _shots(u)
+	var men := sim.crowd.census(side)
+	var own_n: int = men.own_n
+	var own_c: Vector2 = men.own_c
+	var melee: int = men.melee
+	var own_reach: float = men.own_reach
+	var own_shots: float = men.own_shots # ranged damage per second, the auto-resolve weights (as in power)
+	var guns: float = men.guns # the part of it that is powder
+	var foe_n: int = men.foe_n
+	var foe_c: Vector2 = men.foe_c
+	var foe_reach: float = men.foe_reach # troops only: one hero with a long gun outshoots no line
+	var foe_shots: float = men.foe_shots
 	if own_n == 0:
 		return # nobody to steer (the hero is not)
 	var ai := knobs(sim, side)
@@ -701,13 +656,10 @@ static func use_abilities(sim: BattleSim, side: int, bands: int, powers := true)
 	var h := sim.sides[side].hero
 	if h == null or h.dead:
 		return
-	var near := { }
-	for u in sim.units:
-		if u.side != side and not u.dead and u.band >= 0 and u.pos.distance_to(h.pos) <= GameData.AI_ABILITY_NEAR:
-			near[BattleSim.band_key(u)] = true
+	var near := sim.crowd.bands_near(side, h.pos, GameData.AI_ABILITY_NEAR) if bands > 0 else 0
 	var keys := sim.hero_abilities(side)
 	for k in keys.size():
-		if powers if GameData.ABILITIES[keys[k]].has("kind") else (bands > 0 and near.size() >= bands):
+		if powers if GameData.ABILITIES[keys[k]].has("kind") else (bands > 0 and near >= bands):
 			sim.use_ability(side, k)
 
 
@@ -735,22 +687,7 @@ static func _reserve_ids(sim: BattleSim, line: Array[int], share: float) -> Arra
 ## The foe nearest `p` that is not a rider (a foe's riders wait on its wings for the flank charge and are no reason to
 ## march at them or to close with the line); a rider only when the foe has nothing else.
 static func _nearest_line(sim: BattleSim, side: int, p: Vector2) -> SimUnit:
-	var best: SimUnit = null
-	var best_d := INF
-	var rider: SimUnit = null
-	var rider_d := INF
-	for u in sim.units:
-		if u.dead or u.side == side or u.structure or u.engine:
-			continue
-		var d := p.distance_squared_to(u.pos)
-		if GameData.place_of(u.cls) == "flank":
-			if d < rider_d:
-				rider = u
-				rider_d = d
-		elif d < best_d:
-			best = u
-			best_d = d
-	return best if best != null else rider
+	return sim.crowd.nearest_line(side, p)
 
 
 ## The charge stance: every melee regiment attacks a band of the foe's line (_aim); shooters, mages and engines charge as a
@@ -779,11 +716,7 @@ static func _charge_all(sim: BattleSim, side: int) -> void:
 ## Whom riders go for: the foe's shooters behind the line, with none left the line (easy: always the line). Riders who rode round the
 ## wing and then struck the front line from there lost to riders who simply charged (note 183).
 static func _prey(sim: BattleSim, side: int) -> Array:
-	if bool(knobs(sim, side).get("flank", true)):
-		for u in sim.units:
-			if u.side != side and not u.dead and not u.routed and u.band >= 0 and not u.structure and not u.engine and not u.summoned and GameData.place_of(u.cls) == "back":
-				return ["back"]
-	return LINE
+	return ["back"] if bool(knobs(sim, side).get("flank", true)) and sim.crowd.foe_back(side) else LINE
 
 
 ## Each band of `ids` attacks one foe band (BattleSim.attack), as a person picks a target per regiment. A band keeps a target
@@ -794,16 +727,11 @@ static func _prey(sim: BattleSim, side: int) -> Array:
 static func _aim(sim: BattleSim, side: int, ids: Array[int], places: Array) -> void:
 	if ids.is_empty():
 		return
-	var foes := { } # band_key to [centre sum, men, of `places`], in unit id order
+	var foes := sim.crowd.foe_bands(side, false) # band_key to [centre sum, men, place, ranged], in unit id order; called troops are no regiment to aim at
 	var preferred := false
-	for u in sim.units:
-		if u.side != side and not u.dead and not u.routed and u.band >= 0 and not u.structure and not u.engine and not u.summoned: # called troops are no regiment to aim at (phase E Task 11)
-			var k := BattleSim.band_key(u)
-			if not foes.has(k):
-				foes[k] = [Vector2.ZERO, 0, places.is_empty() or GameData.place_of(u.cls) in places]
-				preferred = preferred or foes[k][2]
-			foes[k][0] += u.pos
-			foes[k][1] += 1
+	for k: int in foes:
+		foes[k][2] = places.is_empty() or foes[k][2] in places
+		preferred = preferred or foes[k][2]
 	if foes.is_empty():
 		sim.order_units(side, ids, BattleSim.Order.CHARGE)
 		return
@@ -851,16 +779,9 @@ static func _aim(sim: BattleSim, side: int, ids: Array[int], places: Array) -> v
 static func _brace(sim: BattleSim, side: int, plan: Dictionary, inf: Array[int]) -> Array[int]:
 	var riders: Array[Vector2] = []
 	var others: Array[Vector2] = []
-	var sum := { } # foe band_key to [centre sum, men, riders]
-	for u in sim.units:
-		if u.side != side and not u.dead and not u.routed and u.band >= 0 and not u.structure and not u.engine:
-			var k := BattleSim.band_key(u)
-			if not sum.has(k):
-				sum[k] = [Vector2.ZERO, 0, not u.ranged and GameData.place_of(u.cls) == "flank"]
-			sum[k][0] += u.pos
-			sum[k][1] += 1
+	var sum := sim.crowd.foe_bands(side, true) # foe band_key to [centre sum, men, place, ranged]
 	for k: int in sum:
-		(riders if sum[k][2] else others).append(sum[k][0] / sum[k][1])
+		(riders if sum[k][2] == "flank" and not sum[k][3] else others).append(sum[k][0] / sum[k][1])
 	var braced: Dictionary = plan.get("braced", { })
 	plan.braced = braced
 	if riders.is_empty() and braced.is_empty():
@@ -972,7 +893,7 @@ static func _centre(sim: BattleSim, ids: Array[int]) -> Vector2:
 ## The holding foot `inf` in its formations: spears a spear wall while foe riders are on the field, the rest `shape`; who
 ## cannot take his stands in line. A band is told only what is new to it.
 static func _shape_line(sim: BattleSim, side: int, inf: Array[int], shape: String) -> void:
-	var riders := sim.units.any(func(u: SimUnit) -> bool: return u.side != side and u.cls == "cav" and not u.dead and not u.routed and not u.ranged)
+	var riders := sim.crowd.foe_rides(side)
 	var of := { } # shape to the ids that change to it
 	for id in inf:
 		var u := sim.units[id]
@@ -1002,88 +923,8 @@ static func _depth(n: int, shape: String) -> float:
 ## Of two free wings the one with fewer foe riders within AI_FLANK_FOE_CAV wins; a tie keeps the wing the riders already
 ## hold (`plan.wing`), else the lower y. Vector2.INF when neither wing is free.
 static func _wing_point(sim: BattleSim, side: int) -> Vector2:
-	var own := Vector2.ZERO
-	var own_n := 0
-	var foe_inf: Array[Vector2] = []
-	var foe_all: Array[Vector2] = []
-	var foe_rng: Array[SimUnit] = []
-	var foe_cav: Array[Vector2] = []
-	var reach := 0.0
-	for u in sim.units:
-		if u.dead or u.routed or u.structure or u.engine:
-			continue
-		if u.side == side:
-			var own_place := GameData.place_of(u.cls)
-			if own_place != "" and own_place != "flank":
-				own += u.pos
-				own_n += 1
-			continue
-		foe_all.append(u.pos)
-		var place := GameData.place_of(u.cls)
-		if place == "front":
-			foe_inf.append(u.pos)
-		elif place == "flank":
-			foe_cav.append(u.pos)
-		if u.ranged:
-			foe_rng.append(u)
-			reach = maxf(reach, u.reach)
-	if foe_all.is_empty() or own_n == 0:
-		return Vector2.INF
-	var line := foe_inf if not foe_inf.is_empty() else foe_all
-	var mid := Vector2.ZERO
-	for p in line:
-		mid += p
-	mid /= line.size()
-	var from := own / own_n
-	var axis := from.direction_to(mid) # from our side to theirs
-	if axis == Vector2.ZERO:
-		axis = Vector2.RIGHT
-	var across := axis.orthogonal()
-	var front := INF
-	var lo := INF
-	var hi := -INF
-	for p in line:
-		front = minf(front, p.dot(axis))
-		lo = minf(lo, p.dot(across))
-		hi = maxf(hi, p.dot(across))
-	var centre := axis * front + across * (lo + hi) * 0.5
 	var m := Vector2(GameData.HOLD_MARGIN, GameData.HOLD_MARGIN)
-	var plan := sim.sides[side].plan
-	var prev: Vector2 = plan.get("wing", Vector2.INF)
-	var best := Vector2.INF
-	var best_cav := 0
-	for sg in [-1.0, 1.0]:
-		var out := (hi - lo) * 0.5 + GameData.AI_FLANK_MARGIN
-		for f in foe_rng: # no foe archer may reach the wing
-			var along := absf((f.pos - centre).dot(axis))
-			if along < reach:
-				out = maxf(
-					out,
-					sg * (f.pos - centre).dot(across) + sqrt(reach * reach - along * along),
-				)
-		var w: Vector2 = (centre + across * sg * out).clamp(
-			sim.arena.position + m,
-			sim.arena.end - m,
-		)
-		if sim.terrain_at(w) != "" or (sim.nav != null and not sim.nav.line_clear(from, w)):
-			continue # (a river between is no wing either: the riders would cross alone, ahead of the line)
-		var shot := false
-		for f in foe_rng:
-			shot = shot or f.pos.distance_to(w) < reach - 0.5 # a wing squeezed against the edge may still be in reach
-		if shot:
-			continue
-		var cav := 0
-		for c in foe_cav:
-			cav += 1 if c.distance_to(w) <= GameData.AI_FLANK_FOE_CAV else 0
-		var tie := best_cav == cav and best != Vector2.INF
-		var better := best == Vector2.INF or cav < best_cav
-		if tie: # keep the wing the riders hold (a first choice: the lower y)
-			better = prev != Vector2.INF and w.distance_to(prev) < best.distance_to(prev)
-			better = better or (prev == Vector2.INF and w.y < best.y)
-		if better:
-			best = w
-			best_cav = cav
-	return best
+	return sim.crowd.wing_point(side, sim.sides[side].plan.get("wing", Vector2.INF), sim.nav, sim.arena.position + m, sim.arena.end - m)
 
 
 ## True when the nearest foe to the riders' centre is within AI_FLANK_CONTACT plus their spread (one scan; a loose bound on
@@ -1172,58 +1013,15 @@ static func _flank(
 ## the one nearest `from`; -1 with none. Our riders charge it before the foe's line: it is busy, so their blow lands in its
 ## flank or rear. The person's flank plan of tests/exit_test_e.gd asks the same.
 static func engaged_riders(sim: BattleSim, side: int, from: Vector2) -> int:
-	var best := -1
-	var best_d := INF
-	for u in sim.units:
-		if u.side == side or u.dead or u.routed or u.band < 0 or u.ranged or GameData.place_of(u.cls) != "flank":
-			continue
-		var t := u.target
-		if t == null or t.dead or t.side != side or u.pos.distance_to(t.pos) - u.radius - t.radius > GameData.AI_ENGAGED_GAP:
-			continue
-		var d := u.pos.distance_to(from)
-		if d < best_d:
-			best_d = d
-			best = BattleSim.band_key(u)
-	return best
+	return sim.crowd.engaged_riders(side, from)
 
 
 ## A waypoint round the foe band nearest the straight way from `from` to `to` when one of its men stands within
 ## AI_ROUND_CLEAR of that way: its centre moved off the way, on the side the way passes it, by its spread plus
 ## AI_ROUND_CLEAR (kept HOLD_MARGIN inside the arena); Vector2.INF when the way is clear.
 static func _ride_round(sim: BattleSim, side: int, from: Vector2, to: Vector2) -> Vector2:
-	var seg := to - from
-	var len2 := seg.length_squared()
-	if len2 < 1.0:
-		return Vector2.INF
-	var near := GameData.AI_ROUND_CLEAR
-	var hit: SimUnit = null
-	for u in sim.units:
-		if u.side == side or u.dead or u.routed or u.band < 0 or u.structure:
-			continue
-		var q := from + seg * clampf((u.pos - from).dot(seg) / len2, 0.0, 1.0)
-		var d := u.pos.distance_to(q)
-		if d < near:
-			near = d
-			hit = u
-	if hit == null:
-		return Vector2.INF
-	var c := Vector2.ZERO
-	var n := 0
-	for u in sim.units:
-		if u.side == hit.side and u.band == hit.band and not u.dead and not u.routed:
-			c += u.pos
-			n += 1
-	c /= n
-	var spread := 0.0
-	for u in sim.units:
-		if u.side == hit.side and u.band == hit.band and not u.dead and not u.routed:
-			spread = maxf(spread, u.pos.distance_to(c))
-	var q := from + seg * clampf((c - from).dot(seg) / len2, 0.0, 1.0)
-	var off := c.direction_to(q)
-	if off == Vector2.ZERO:
-		off = seg.normalized().orthogonal()
 	var m := Vector2(GameData.HOLD_MARGIN, GameData.HOLD_MARGIN)
-	return (c + off * (spread + GameData.AI_ROUND_CLEAR)).clamp(sim.arena.position + m, sim.arena.end - m)
+	return sim.crowd.ride_round(side, from, to, sim.arena.position + m, sim.arena.end - m)
 
 
 ## Mounted shooters (ranged troops of the flank place: centaurs) do not wait at the wing: they charge from the first second,

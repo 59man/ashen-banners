@@ -149,7 +149,8 @@ Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools
   still ask `BattleSim._think`, which calls the same pieces. The eleven battles the same, 1448 tests pass; field 2.2 to 1.1 ms a step, 3000 men 9.9 to 4.3 ms.
   Then the slots of a marching block and two counts over all men (`rust/src/ranks.rs`): field 1.1 to 1.0 ms, all troops 2.0 to 1.75 ms.
   An old fault found while looking for the stutter: `apply_effect` sorted the list of carriers again for every man, so a war cry over 600 men was one step of 70 ms; now 2 ms.
-  Left in task 4: `SideAI.think` (7 to 23 ms at once every 15th step: the cause of the stutter), `formations`, `_march`, the blows.
+  Then what the computer counts before it plans (`rust/src/plan.rs`, ten loops over every man): the longest step of a field battle with 1200 men 22 to 14 ms, the slowest 1 % 18 to 10 ms.
+  Left in task 4: `Formations.assign` and `lay_bands`, `order_units`, `BattleSim._aim`, `_march`, the blows.
   Trap: Rust's `atan2` ties the library to a new glibc (2.43); use Godot's `angle_to`. `tools/build_rust.sh` stops at that.
   How the data is shared (settled 2026-12-29 after counting who writes what outside the core):
   - A man is one Rust object, `SimUnit` (`rust/src/unit.rs`), with today's 117 field names as properties; the core works on the fields directly. Texts and lists the damage

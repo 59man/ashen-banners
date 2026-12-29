@@ -312,7 +312,7 @@ func test_cavalry_hunts_mages() -> void:
 func test_the_computer_counts_a_mage_by_its_spell() -> void:
 	var s := _sim()
 	var m := _at(s, "corpse_candle", 1, 100)
-	T.near(SideAI._dps(m), GameData.SPELLS.grave_fire.ai_dps * GameData.AI_CLASS_DPS.mage, 0.0001, "ai_dps")
+	T.near(s.crowd.dps(m), GameData.SPELLS.grave_fire.ai_dps * GameData.AI_CLASS_DPS.mage, 0.0001, "ai_dps")
 
 
 ## Review Focus 1: mages of all four kinds and the war cry in one battle, the same seed twice, the same state.

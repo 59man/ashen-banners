@@ -103,7 +103,7 @@ impl Crowd {
 }
 
 impl Crowd {
-    fn feature_at(&self, p: Vector2) -> Option<Name> {
+    pub fn feature_at(&self, p: Vector2) -> Option<Name> {
         let inside = |f: &&Feature| {
             let d = d2(p, f.pos);
             if d >= f.r2 {

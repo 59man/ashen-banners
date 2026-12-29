@@ -175,6 +175,18 @@ pub struct Rules {
     pub walk_mult: f64,
     pub knock_fade: f64,
     pub rout_speed: f64,
+    pub volley_hits: f64,
+    pub salvo_share: f64,
+    pub ai_engaged_gap: f64,
+    pub ai_round_clear: f64,
+    pub ai_flank_margin: f64,
+    pub ai_flank_foe_cav: f64,
+    pub front: Name, // the places of a class in the line
+    pub flank: Name,
+    pub back: Name,
+    pub class_place: Table<Name>,
+    pub class_dps: Table<f64>,
+    pub spell_dps: Table<(f64, bool)>, // a spell's `ai_dps`; is it for the mage's own side (BattleSim.OWN_SPELLS)
     pub rank_slack_max: f64,
     pub outnumber_min: f64,
     pub outnumber_ratio: f64,
@@ -192,6 +204,18 @@ pub struct Rules {
 }
 
 impl Rules {
+    pub fn place_text(&self, p: Name) -> &'static str {
+        if p == self.front {
+            "front"
+        } else if p == self.flank {
+            "flank"
+        } else if p == self.back {
+            "back"
+        } else {
+            "other"
+        }
+    }
+
     fn read() -> Self {
         let all: VarDictionary = load::<Script>("res://data/game_data.gd").get_script_constant_map().upcast_any_dictionary().to_variant().to();
         let block = |key: &str| all.get(key).unwrap_or_else(|| panic!("GameData.{key} is missing")).to::<VarDictionary>();
@@ -266,6 +290,18 @@ impl Rules {
             walk_mult: n("WALK_MULT"),
             knock_fade: n("KNOCK_FADE"),
             rank_slack_max: n("RANK_SLACK_MAX"),
+            volley_hits: n("VOLLEY_HITS"),
+            salvo_share: n("SALVO_SHARE"),
+            ai_engaged_gap: n("AI_ENGAGED_GAP"),
+            ai_round_clear: n("AI_ROUND_CLEAR"),
+            ai_flank_margin: n("AI_FLANK_MARGIN"),
+            ai_flank_foe_cav: n("AI_FLANK_FOE_CAV"),
+            front: name(&"front".into()),
+            flank: name(&"flank".into()),
+            back: name(&"back".into()),
+            class_place: Table::of(&classes, |d| Some(name(&text(d, "place")))),
+            class_dps: Table::each(&block("AI_CLASS_DPS"), |v| Some(number(v))),
+            spell_dps: Table::of(&block("SPELLS"), |d| Some((num(d, "ai_dps", 0.0), ["heal", "buff"].contains(&text(d, "kind").to_string().as_str())))),
             rout_speed: num(&block("MORALE"), "rout_speed", 1.0),
             outnumber_min: num(&block("MORALE"), "outnumber_min", 0.0),
             outnumber_ratio: num(&block("MORALE"), "outnumber_ratio", 0.0),
