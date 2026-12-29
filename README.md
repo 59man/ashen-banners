@@ -1,7 +1,8 @@
 # Ashen Banners
 
 A single-player medieval grimdark fantasy strategy game: a turn-based campaign on a 3D map, with real-time battles
-and sieges between regiments. Six playable factions. Made with Godot 4.7 in GDScript, without addons.
+and sieges between regiments. Six playable factions. Made with Godot 4.7 in GDScript, without addons; the men's
+movement and thinking in battle are in Rust (`rust/`), and the built library is included in `bin/`.
 
 There is no installer. You need two things: the free Godot engine (one file, nothing to install) and this folder.
 

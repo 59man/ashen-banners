@@ -1,7 +1,7 @@
 # Ashen Banners
 
 Single-player game made for its owner to play, on a CachyOS desktop (dedicated AMD Radeon RX 9060 XT 16 GB since 2026-12-21; no integrated-GPU limits any more). Desktop only: no Steam Deck port, gamepad or 1280x800 rules (owner, 2026-12-21).
-Godot 4.7, GDScript, no addons; the men's poses are in Rust (`rust/`, note 182).
+Godot 4.7, GDScript, no addons; the men's poses, movement and thinking in battle are in Rust (`rust/`, note 182).
 
 **Start here, in this order:** `tasks/todo.md` (handoff and next action), `docs/notes.md` (what the owner asked for and is not built yet, with his answers; new notes from the chat go there), `docs/plan.md` (status table,
 how sessions run), the plan of the current work in `docs/plans/` if there is one, `docs/decisions.md` (dated decisions with their numbers),
