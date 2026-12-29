@@ -1,4 +1,5 @@
 //! A regiment ("band") of a battle: made once at spawn or by a summon cast, never split or merged by an order (BattleSim._new_band).
+use crate::data::{Name, name};
 use crate::unit::{NOWHERE, SimUnit};
 use godot::prelude::*;
 
@@ -34,8 +35,10 @@ pub struct Band {
     #[var]
     pub then: i64,
     #[init(val = GString::from("line"))]
-    #[var]
+    #[var(set = set_shape)]
     pub shape: GString,
+    #[init(val = name(&GString::from("line")))]
+    pub shape_name: Name, // the same for the core
     #[var]
     pub ranks: Array<i64>,
     #[var]
@@ -146,6 +149,12 @@ pub struct Band {
 
 #[godot_api]
 impl Band {
+    #[func]
+    fn set_shape(&mut self, v: GString) {
+        self.shape_name = name(&v);
+        self.shape = v;
+    }
+
     /// A stand-in to lay out an order on without touching the regiment (OrderPreview). It shares `ranks` and `men` with it.
     #[func]
     fn copy(&self) -> Gd<Band> {
@@ -163,6 +172,7 @@ impl Band {
             width: self.width,
             then: self.then,
             shape: self.shape.clone(),
+            shape_name: self.shape_name,
             ranks: self.ranks.clone(),
             offs: self.offs.clone(),
             pace: self.pace,

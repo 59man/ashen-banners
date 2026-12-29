@@ -65,7 +65,10 @@ var units: Array[SimUnit] = []
 var sides: Array[SimSide] = []
 var arena: Rect2
 var terrain: Array[Dictionary] = []
-var time := 0.0
+var time := 0.0:
+	set(v):
+		time = v
+		crowd.time = v
 var crowd: Crowd # where every man stands, and the grids that find who is near (rust/src/crowd.rs)
 var rng := RandomNumberGenerator.new()
 var weather_key := "clear" # its key (the view and the sound pick the weather's look by it)
@@ -174,10 +177,6 @@ var _cut_off := false # _way found no path to the unit's target at all
 var _ground := { } # unit id to where it stood before _put_on_wall, for _take_off_wall
 # Per unit id, from its terrain mods, recomputed whenever they change (spawn, think): speed, reach, and the corners
 # of the arena its centre stays between.
-var _ter_pos := PackedVector2Array() # terrain, as packed arrays for terrain_at
-var _ter_r2 := PackedFloat64Array()
-var _ter_edge: Array[PackedFloat32Array] = [] # TerrainShape.outline of each
-var _ter_kind := PackedStringArray()
 var _waves: Array[Dictionary] = [] # {side, angle, next_t, gap, keys: Array of regiments (pop_back order)}
 var _nav_own: NavGrid # the defender's grid while its gate stands: every block but the gate; null otherwise
 var _ladder_places := PackedVector2Array() # every place a ladder can stand
@@ -192,8 +191,6 @@ var _ladder_of := { } # climbing unit id to its ladder
 var _open_hold := PackedFloat32Array() # per gate, seconds the attacker's climbers have stood unopposed at its inner point (_gate_phase)
 var ground := { } # the setup's `land`: the CampaignData.GROUND block it is fought on, for the view
 var land: BattleLand # the height of the ground (rules: GameData.SLOPE)
-var _high_of := PackedFloat32Array() # per side, _foe_high
-var _high_next := 0.0
 var _band_men := { } # band_key to the ids of its living men, filed by _aim each think cycle while a band charges or one is `_marked`
 var _marked := { } # id of a shooter on its own wall to the band_key it was sent at (attack)
 
@@ -229,11 +226,7 @@ func _init(setup: BattleSetup) -> void:
 		terrain = _with_fords(terrain)
 	ground = setup.land
 	land = BattleLand.new(setup.seed, setup.land, arena, terrain, river, blocks)
-	for f in terrain:
-		_ter_pos.append(f.pos)
-		_ter_r2.append(f.r * f.r)
-		_ter_edge.append(TerrainShape.outline(f))
-		_ter_kind.append(f.kind)
+	crowd.set_ground(land, terrain, terrain.map(TerrainShape.outline))
 	for i in setup.sides.size():
 		var d: Dictionary = setup.sides[i]
 		var s := SimSide.new()
@@ -251,6 +244,7 @@ func _init(setup: BattleSetup) -> void:
 		s.morale_keep = 1.0 - float(s.bonus.get("army_morale", 0.0))
 		s.abilities.assign(d.get("abilities", []))
 		sides.append(s)
+		crowd.add_side(s)
 		var at: Vector2 = d.get("at", arena.get_center())
 		s.start = at
 		_edge_dir.append(_nearest_edge(at))
@@ -449,7 +443,7 @@ func spawn(key: String, side: int, pos: Vector2, band := -1) -> SimUnit:
 	if u.structure:
 		u.terrain = terrain_at(u.pos)
 	else:
-		_stand(u)
+		crowd.stand(u)
 	if not (GameData.UNITS[key].get("raise", { }) as Dictionary).is_empty(): # phase 8 Part 2: _die looks only while one is here
 		_raisers = true
 		_raiser_ids.append(u.id) # OPT-05: _raiser_at looks at these only
@@ -461,8 +455,8 @@ func spawn(key: String, side: int, pos: Vector2, band := -1) -> SimUnit:
 		_has_fear = true # OPT-02: _fear_step does nothing until one is here
 	units.append(u)
 	_free_bounds(u)
-	_set_mods(u)
 	crowd.add(u)
+	crowd.set_mods(u)
 	if u.cls in GameData.GROUPS:
 		if band < 0:
 			band = _new_band(side, key, -1, Order.FOLLOW, u.pos, sides[side].facing, Formations.rank_width(1))
@@ -568,8 +562,8 @@ func order_units(
 			if time > 0.0:
 				Formations.turn_to(self, band, band.goal_facing)
 	for id in own:
-		units[id].shape = _unit_shape(units[id])
-		_set_mods(units[id])
+		crowd.reshape(units[id])
+		crowd.set_mods(units[id])
 	for b in bs:
 		s.bands[b].away = 0
 		if order == Order.HOLD:
@@ -968,7 +962,7 @@ func _take_arms(u: SimUnit, on: bool) -> void:
 	u.brawl = false
 	u.target = null
 	u.cooldown = minf(u.cooldown, u.attack_time)
-	_set_mods(u)
+	crowd.set_mods(u)
 
 
 ## A hero with a bow (note 163) changes arms by himself, whoever steers him: the blade when a foe is within HERO_BLADE_R or no shot is
@@ -1037,8 +1031,8 @@ func halt_units(side: int, ids: Array[int]) -> void:
 		band.goal = band.anchor if not band.ranks.is_empty() else c
 		band.point = band.goal
 	for id in own:
-		units[id].shape = _unit_shape(units[id])
-		_set_mods(units[id])
+		crowd.reshape(units[id])
+		crowd.set_mods(units[id])
 	_orders_dirty = true
 
 
@@ -1120,8 +1114,8 @@ func set_shape(side: int, ids: Array[int], shape: String) -> void:
 		s.bands[b].shape = shape if GameData.takes_shape(s.bands[b].key, shape) else "line"
 		s.bands[b].dirty = true
 	for id in own:
-		units[id].shape = _unit_shape(units[id])
-		_set_mods(units[id])
+		crowd.reshape(units[id])
+		crowd.set_mods(units[id])
 	_orders_dirty = true
 
 
@@ -1134,16 +1128,6 @@ func shape_of(side: int, group: String) -> String:
 			return ""
 		out = k
 	return out
-
-
-## The shape `u` stands in: its band's when its class takes it, else "line" (always "line" on the wall-top).
-func _unit_shape(u: SimUnit) -> String:
-	if u.band == -1 or u.on_wall: # the wall-top has its own guard (WALL_TOP); shapes do not stack on it
-		return "line"
-	var k: String = sides[u.side].bands[u.band].shape
-	if k == "line":
-		return k # most units, most of the time: no further lookups
-	return k if GameData.takes_shape(u.key, k) else "line"
 
 
 ## True when `u` wavers: a living, unrouted troop of a WAVERING band. One test for the marks and the order menu counts.
@@ -1392,7 +1376,7 @@ func apply_effect(u: SimUnit, key: String, machines := false) -> void:
 			_fx_units.sort_custom(func(a: SimUnit, b: SimUnit) -> bool: return a.id < b.id)
 	u.fx[key] = GameData.EFFECTS[key].time
 	u.refresh_fx()
-	_set_mods(u)
+	crowd.set_mods(u)
 
 
 ## Every man of a side within the `aura` of a standing man of it gets that effect again (owner note 107: the Horn-Caller). The effect lasts
@@ -1439,7 +1423,7 @@ func _fx_step() -> void:
 			ended = true
 		if ended:
 			u.refresh_fx()
-			_set_mods(u)
+			crowd.set_mods(u)
 		if not u.fx.is_empty():
 			live.append(u)
 	_fx_units = live
@@ -1710,14 +1694,7 @@ func way_along(points: PackedVector2Array) -> PackedVector2Array:
 
 
 func terrain_at(p: Vector2) -> String:
-	for i in _ter_r2.size():
-		var d2 := p.distance_squared_to(_ter_pos[i])
-		if d2 >= _ter_r2[i]:
-			continue
-		var e := TerrainShape.radius(_ter_edge[i], p - _ter_pos[i])
-		if d2 < e * e:
-			return _ter_kind[i]
-	return ""
+	return crowd.terrain_at(p)
 
 
 func alive(side: int) -> Array[SimUnit]:
@@ -1919,7 +1896,7 @@ func state_hash() -> int:
 
 ## One step of the men from id `from` to before `to`. The core moves them (Crowd.advance) and stops at each one who needs a decision made here.
 func _advance(from: int, to: int) -> void:
-	crowd.begin(from, to, _rethink, _fresh, sides, nav, _nav_own, defender)
+	crowd.begin(from, to, _rethink, _fresh, nav, _nav_own, defender, morale_on)
 	var foe: SimUnit = null
 	while true:
 		var id := crowd.advance(foe)
@@ -2134,57 +2111,6 @@ func apply_weather(u: SimUnit) -> void:
 	if u.engine:
 		u.speed *= w.engine_speed_mult
 	u.impact_k = w.impact_mult
-
-
-## The ground under `u`: its terrain, its height and how it rises the way he goes.
-func _stand(u: SimUnit) -> void:
-	u.terrain = terrain_at(u.pos)
-	u.mods = GameData.TERRAIN.get(u.terrain, { })
-	var at := land.stand(u.pos, u.flee_dir if u.routed else u.facing)
-	u.high = at.x
-	u.grade = at.y
-
-
-## Mean height of the foes of `side` who stand on the ground, looked up once a second: what a shooter without a mark compares his own with.
-func _foe_high(side: int) -> float:
-	if time >= _high_next:
-		_high_next = time + 1.0
-		var sum := PackedFloat32Array()
-		var n := PackedInt32Array()
-		sum.resize(sides.size())
-		n.resize(sides.size())
-		for o in units:
-			if not o.dead and not o.structure and not o.on_wall:
-				sum[o.side] += o.high
-				n[o.side] += 1
-		_high_of.resize(sides.size())
-		for i in sides.size():
-			var all := 0.0
-			var men := 0
-			for k in sides.size():
-				if k != i:
-					all += sum[k]
-					men += n[k]
-			_high_of[i] = all / maxi(men, 1)
-	return _high_of[side] if side < _high_of.size() else 0.0
-
-
-func _set_mods(u: SimUnit) -> void:
-	var m := u.mods # locals and one write each: this runs at every think of every unit
-	var sp: float = u.speed if u.sure_foot else u.speed * m.get("speed", 1.0) * (m.get("cav_speed", 1.0) if u.cls == "cav" else 1.0)
-	if u.shape != "line":
-		sp *= GameData.SHAPES[u.shape].get("speed", 1.0)
-	if u.grade != 0.0:
-		var k := clampf(u.grade / GameData.SLOPE.steep, -1.0, 1.0)
-		sp *= 1.0 - k * (GameData.SLOPE.uphill if k > 0.0 else GameData.SLOPE.downhill)
-	u.pace = sp * u.fx_speed
-	u.high_range = 1.0
-	if u.ranged and u.high > 0.0 and not u.on_wall and not (u.target != null and (u.target.structure or u.target.on_wall)):
-		var under := u.target.high if u.target != null else _foe_high(u.side)
-		u.high_range += GameData.SLOPE.range * clampf((u.high - under) / GameData.SLOPE.drop, 0.0, 1.0)
-	u.reach_now = u.reach * (m.get("range", 1.0) if u.ranged else 1.0) * u.high_range * u.fx_reach
-	if u.ammo == 0 and u.ranged: # out of arrows: only the blow of a man at min_reach is left (PLAY-07)
-		u.reach_now = u.min_reach
 
 
 ## A shot is ready but its line is blocked by a wall: aim at the nearest enemy it can shoot instead (fires next step), or,
@@ -2798,21 +2724,10 @@ func _spread_rout(side: int, b: int) -> void:
 ## outnumber_min foes in its 3x3 crowd cells, outnumber_ratio times its friends there; the counts Crowd.push has just
 ## made), a foe within calm_r, near its living hero. A crumbling troop loses its hit points (_crumble).
 func _morale_step(u: SimUnit) -> void:
-	if u.band < 0:
-		return
-	var bd: Band = sides[u.side].bands[u.band]
-	bd.seen += 1
-	if crowd.near_foes >= GameData.MORALE.outnumber_min and crowd.near_foes >= GameData.MORALE.outnumber_ratio * crowd.near_friends:
-		bd.hard += u.fx_morale
-	if bd.morale < bd.max_morale:
-		if not bd.hot and not _calm(u):
-			bd.hot = true
-		var h := sides[u.side].hero
-		var ar: float = GameData.MORALE.hero_aura_radius
-		if h != null and not h.dead and u.pos.distance_squared_to(h.pos) <= ar * ar:
-			bd.aura += 1
-	if u.crumbling:
-		_crumble(u)
+	if u.band >= 0:
+		crowd.count_morale(u)
+		if u.crumbling:
+			_crumble(u)
 
 
 ## Every band's morale step, once every THINK_EVERY steps (each man has thought once since the last): a fighting band
@@ -2866,16 +2781,6 @@ func _crumble(u: SimUnit) -> void:
 		_die(u)
 
 
-## No foe within calm_r of `u`.
-func _calm(u: SimUnit) -> bool:
-	var r: float = GameData.MORALE.calm_r
-	var t := u.target
-	if t != null and u.pos.distance_squared_to(t.pos) <= r * r:
-		return false
-	var f := crowd.nearest_foe(u, u.pos, r)
-	return f == null or u.pos.distance_squared_to(f.pos) > r * r
-
-
 ## `u` starts to run (its band broke, _break_band): no target, no shape, no order.
 func _rout(u: SimUnit) -> void:
 	u.routed = true
@@ -2925,8 +2830,8 @@ func _rally(u: SimUnit) -> void:
 ## a unit boxed in with no path stays where it is, routed, until it is cut down or rallies; it never blocks the end
 ## (only fighting units count) and never loops.
 func _run_from_foe(u: SimUnit) -> bool:
-	_stand(u) # the ground's slowing counts for a runner too
-	_set_mods(u)
+	crowd.stand(u) # the ground's slowing counts for a runner too
+	crowd.set_mods(u)
 	var look: float = GameData.MORALE.rout_look
 	var safe: float = GameData.MORALE.rally_safe
 	var foe := crowd.nearest_foe(u, u.pos, maxf(look, safe))
@@ -3300,7 +3205,7 @@ func _start_climb(u: SimUnit, k: int) -> void:
 	u.mods = { }
 	u.high = 0.0
 	u.grade = 0.0
-	_set_mods(u)
+	crowd.set_mods(u)
 	u.push = Vector2.ZERO
 	u.via = Vector2.INF
 	_climb_place(u)
@@ -3922,8 +3827,8 @@ func _deploy_point(p: Vector2, zone: Rect2, hole := Rect2()) -> Vector2:
 func _teleport(u: SimUnit, p: Vector2) -> void:
 	u.pos = p
 	u.slot = p
-	_stand(u)
-	_set_mods(u)
+	crowd.stand(u)
+	crowd.set_mods(u)
 	crowd.set_pos(u.id, p)
 
 
@@ -3952,7 +3857,7 @@ func _put_on_wall(u: SimUnit, p: Vector2) -> void:
 	u.high = 0.0
 	u.grade = 0.0
 	u.shape = "line"
-	_set_mods(u)
+	crowd.set_mods(u)
 	crowd.set_pos(u.id, p)
 	u.push = Vector2.ZERO
 	crowd.set_wall(u.id, 1)
@@ -4156,9 +4061,9 @@ func _think(u: SimUnit) -> void:
 		):
 			_start_stair(u)
 			return
-	_stand(u)
-	u.shape = _unit_shape(u)
-	_set_mods(u)
+	crowd.stand(u)
+	crowd.reshape(u)
+	crowd.set_mods(u)
 	var s := sides[u.side]
 	var rch := u.reach_now
 	if steered or (u == s.hero and u.up_to != Vector2.INF):
@@ -4205,28 +4110,7 @@ func _think(u: SimUnit) -> void:
 			u.mode = Mode.FORMATION
 			u.slot = p
 	elif u.band != -1 and (u.column >= 0 or u.rank >= 0 or s.bands[u.band].order != Order.CHARGE):
-		u.mode = Mode.FORMATION
-		var lim := maxf(rch, GameData.HOLD_ENGAGE)
-		var t := u.target
-		if u.rank >= 0: # phase E Task 3: in ranks he strikes from his slot (_rank_target), or breaks out to fight (brawl)
-			u.target = crowd.rank_target(u, s.bands[u.band])
-			u.brawl = u.target != null and not crowd.keeps_ranks(u, s.bands[u.band])
-			if u.brawl and u.ranged: # a shooter leaves his slot only for a foe too near to shoot at; a mage and a mounted shooter never do
-				u.brawl = (
-					not u.mage and u.kite <= 0.0 and crowd.hits_melee(u, u.target)
-					and u.slot.distance_to(u.target.pos) <= GameData.MELEE_ENGAGE_R + u.target.radius
-				)
-			if u.brawl and u.rank > 0 and u.cls != "cav":
-				u.run = 0.0 # a man who comes up from behind the front rank brings no charge (Combat.impact): the charge was the front's
-		elif ( # a melee man fighting a foe in his reach keeps it: a newcomer at his flank or rear is not met (shooters take the nearest)
-			u.ranged or t == null or t.dead or t.routed or u.pos.distance_to(t.pos) > rch + t.radius
-			or u.slot.distance_squared_to(t.pos) > lim * lim
-		):
-			t = crowd.nearest(u, u.slot, lim)
-			u.target = t if t != null and u.slot.distance_squared_to(t.pos) <= lim * lim else null
-		if u.turn == 0.0 and u.target == null and u.pos.distance_to(u.slot) <= GameData.SLOT_TOLERANCE:
-			var b: Band = s.bands[u.band] # at its slot with nothing to fight: faces the way its formation does
-			u.facing = -out_at(u.pos) if u.column >= 0 else b.facing
+		crowd.in_ranks(u, -out_at(u.pos) if u.column >= 0 else s.bands[u.band].facing)
 	else:
 		u.mode = Mode.FREE
 		u.target = crowd.nearest(u, u.pos)

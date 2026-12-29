@@ -618,9 +618,9 @@ func test_a_rider_with_a_spearman_within_calm_r_is_not_calm() -> void:
 	var near := GameData.MORALE.calm_r - 1.0
 	var far := GameData.MORALE.calm_r + 3.0
 	var s := rider_with_foes(Vector2(100 + near, 150), Vector2(100, 150 + far))
-	T.ok(not s._calm(s.units[0]), "a foe within calm_r, whatever the cavalry preference")
+	T.ok(not s.crowd.calm(s.units[0]), "a foe within calm_r, whatever the cavalry preference")
 	var s2 := rider_with_foes(Vector2(100 + far + 20.0, 150), Vector2(100, 150 + far + 20.0))
-	T.ok(s2._calm(s2.units[0]), "calm with every foe beyond calm_r")
+	T.ok(s2.crowd.calm(s2.units[0]), "calm with every foe beyond calm_r")
 
 
 func test_a_unit_that_routs_in_a_crush_runs_straight_away() -> void:

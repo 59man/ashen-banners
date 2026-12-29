@@ -8,6 +8,7 @@ mod men;
 mod nav;
 mod side;
 mod target;
+mod think;
 mod unit;
 mod walk;
 

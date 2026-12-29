@@ -120,10 +120,10 @@ func test_slopes_change_pace_and_reach() -> void:
 	T.ok(up < u.speed and down > u.speed, "%.2f uphill, %.2f level, %.2f down" % [up, u.speed, down])
 	u.target = sim.units.filter(func(x: SimUnit) -> bool: return x.side != u.side)[0]
 	u.target.high = u.high - GameData.SLOPE.drop
-	sim._set_mods(u)
+	sim.crowd.set_mods(u)
 	T.near(u.reach_now, u.reach * (1.0 + GameData.SLOPE.range), 0.01, "the full reach over a foe far below")
 	u.target.high = u.high + 1.0
-	sim._set_mods(u)
+	sim.crowd.set_mods(u)
 	T.near(u.reach_now, u.reach, 0.01, "none against a higher one")
 
 

@@ -5,13 +5,12 @@ use crate::combat::towards;
 use crate::crowd::*;
 use crate::data::*;
 use crate::nav::NavGrid;
-use crate::side::SimSide;
 use crate::target::{BAND_KEY, CHARGE, STEP, key_of};
 use crate::unit::{NOWHERE, SimUnit};
 use godot::prelude::*;
 use std::collections::HashSet;
 
-const THINK_EVERY: i64 = 6; // steps between two thoughts (BattleSim.THINK_EVERY)
+pub const THINK_EVERY: i64 = 6; // steps between two thoughts (BattleSim.THINK_EVERY)
 const PUSH: f32 = 3.0; // metres per second per overlapping neighbour of his side
 const STOP_AT: f64 = 0.9; // he stops at reach x this from his target (BattleSim.STOP_AT)
 const DRIVE_ARC: f64 = 1.05; // radians: a machine on wheels rolls while it turns up to this
@@ -31,14 +30,15 @@ enum Stage {
 
 #[derive(Default)]
 pub struct Walk {
+    pub siege: bool, // somebody defends a town: every man asks the script
+    pub morale_on: bool,
     at: usize,
     end: usize,
     stage: Stage,
     vel: Vector2, // of the man at the cursor, while he strikes
     rethink: bool,
     fresh: HashSet<i64>,
-    sides: Vec<Gd<SimSide>>,
-    nav: Vec<Option<Gd<NavGrid>>>, // for each side
+    pub nav: Vec<Option<Gd<NavGrid>>>, // for each side
 }
 
 fn unit(d: Vector2) -> Vector2 {
@@ -65,7 +65,7 @@ impl Crowd {
     /// Starts a step of the men from id `from` to before `to`. `rethink`: everybody thinks in it; `fresh`: the men of these band keys do.
     #[func]
     #[allow(clippy::too_many_arguments)]
-    fn begin(&mut self, from: i64, to: i64, rethink: bool, fresh: VarDictionary, sides: Array<Gd<SimSide>>, nav: Option<Gd<NavGrid>>, own: Option<Gd<NavGrid>>, defender: i64) {
+    fn begin(&mut self, from: i64, to: i64, rethink: bool, fresh: VarDictionary, nav: Option<Gd<NavGrid>>, own: Option<Gd<NavGrid>>, defender: i64, morale_on: bool) {
         let of = |s: usize| if s as i64 == defender && own.is_some() { own.clone() } else { nav.clone() };
         self.walk = Walk {
             at: from as usize,
@@ -74,8 +74,9 @@ impl Crowd {
             vel: Vector2::ZERO,
             rethink,
             fresh: fresh.iter_shared().map(|(k, _)| k.to()).collect(),
-            nav: (0..sides.len()).map(of).collect(),
-            sides: sides.iter_shared().collect(),
+            nav: (0..self.sides.len()).map(of).collect(),
+            siege: defender >= 0,
+            morale_on,
         };
     }
 
@@ -130,7 +131,10 @@ impl Crowd {
             }
             self.walk.stage = Stage::Thought;
             if think {
-                return Some(Crowd::THINK);
+                if !self.plain(u) {
+                    return Some(Crowd::THINK);
+                }
+                self.think(u);
             }
         }
         if self.walk.stage == Stage::Thought {
@@ -168,15 +172,11 @@ impl Crowd {
 
     /// Does the person at the keys lead this hero now (BattleSim._steered)?
     fn steered(&self, u: &SimUnit) -> bool {
-        let s = self.walk.sides[u.side as usize].bind();
+        let s = self.sides[u.side as usize].bind();
         u.up_to == NOWHERE
             && (!s.hero_auto || s.hero_move != Vector2::ZERO)
             && s.hero.as_ref().is_some_and(|h| h.instance_id() == self.units[u.id as usize].instance_id())
             && s.controller == GString::from("human")
-    }
-
-    fn band(&self, u: &SimUnit) -> Gd<Band> {
-        self.band_of[&(u.side * BAND_KEY + u.band)].clone()
     }
 
     /// Where he wants to go, in metres a second, and whether his weapon is ready with something for it to do.
@@ -190,7 +190,7 @@ impl Crowd {
         if u.routed {
             vel = u.flee_dir * speed as f32 * r.rout_speed as f32;
         } else if u.mode == HERO {
-            vel = self.walk.sides[u.side as usize].bind().hero_move * speed as f32;
+            vel = self.sides[u.side as usize].bind().hero_move * speed as f32;
         } else if u.mode == FORMATION && (foe.is_none() || (u.ranged && !u.brawl) || (u.rank >= 0 && !u.brawl) || to_door) {
             // shooters and men in ranks keep their slot
             let to_slot = (if straight { u.slot } else { u.via }) - u.pos;

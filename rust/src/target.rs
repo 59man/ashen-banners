@@ -115,25 +115,38 @@ impl Crowd {
     /// In a figure shape (wedge, hollow square, ring) every man strikes from his slot.
     #[func]
     fn rank_target(&self, u: Gd<SimUnit>, b: Gd<Band>) -> Man {
+        self.rank_foe(&u.bind(), b)
+    }
+}
+
+fn shape_of(u: &SimUnit) -> &'static Shape {
+    rules().shapes.get(u.shape_name).unwrap_or(&rules().line)
+}
+
+pub fn holds(u: &SimUnit, b: &Band) -> bool {
+    b.order != CHARGE && shape_of(u).holds_ranks
+}
+
+impl Crowd {
+    pub fn rank_foe(&self, u: &SimUnit, b: Gd<Band>) -> Man {
         let r = rules();
-        let u = u.bind();
         let rch = u.reach_now;
         let sent = |band: &Band| if band.target >= 0 { self.band_man(band.target, u.pos, rch) } else { None };
         if u.ranged {
-            return self.close_foe(&u).or_else(|| sent(&b.bind())).or_else(|| {
+            return self.close_foe(u).or_else(|| sent(&b.bind())).or_else(|| {
                 let lim = rch.max(r.hold_engage);
-                self.foe_by(&u, u.slot, lim).filter(|t| d2(u.slot, t.bind().pos) <= lim * lim)
+                self.foe_by(u, u.slot, lim).filter(|t| d2(u.slot, t.bind().pos) <= lim * lim)
             });
         }
         if b.bind().away > 0 {
             return sent(&b.bind()); // breaking off: no foe holds him but one of the regiment he is sent at
         }
-        if !holds(&u, &b.bind()) {
-            return self.brawl_target(&u, b.clone()).or_else(|| self.join_target(&u, &b.bind()));
+        if !holds(u, &b.bind()) {
+            return self.brawl_target(u, b.clone()).or_else(|| self.join_target(u, &b.bind()));
         }
         let b = b.bind();
         let mut out = 0.0; // the side of the band an outer file's man may strike to: -1 file 0, 1 the last file, 0 any
-        if !shape_of(&u).figure && (u.rank > 1 || (u.rank == 1 && u.reach < r.second_rank_reach)) { // a wedge: no files
+        if !shape_of(u).figure && (u.rank > 1 || (u.rank == 1 && u.reach < r.second_rank_reach)) { // a wedge: no files
             let (n, w) = (b.ranks.len() as i64, b.width);
             let last = (n - 1) / w;
             let count = if u.rank < last { w } else { n - last * w };
@@ -151,24 +164,14 @@ impl Crowd {
         let lim = rch + r.slot_slack;
         let near = |t: &Gd<SimUnit>| { let t = t.bind(); far(u.slot, t.pos) <= lim + t.radius };
         let keeps = u.target.clone().filter(|t| { let m = t.bind(); !m.dead && !m.routed } && near(t));
-        let t = keeps.or_else(|| self.foe_by(&u, u.slot, lim + CELL * 0.5).filter(near))?;
+        let t = keeps.or_else(|| self.foe_by(u, u.slot, lim + CELL * 0.5).filter(near))?;
         if u.rank >= 1 && out != 0.0 && (t.bind().pos - u.slot).dot(b.facing.orthogonal()) as f64 * out <= 0.0 {
             return None; // an outer file's man turns only to his own side
         }
         Some(t)
     }
-}
 
-fn shape_of(u: &SimUnit) -> &'static Shape {
-    rules().shapes.get(u.shape_name).unwrap_or(&rules().line)
-}
-
-fn holds(u: &SimUnit, b: &Band) -> bool {
-    b.order != CHARGE && shape_of(u).holds_ranks
-}
-
-impl Crowd {
-    fn stabs(&self, u: &SimUnit, t: &SimUnit) -> bool {
+    pub fn stabs(&self, u: &SimUnit, t: &SimUnit) -> bool {
         u.ranged && u.min_reach > 0.0 && !t.structure && self.spots[u.id as usize].wall == 0 && self.spots[t.id as usize].wall == 0
             && far(u.pos, t.pos) <= u.min_reach + t.radius
     }

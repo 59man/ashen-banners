@@ -40,7 +40,7 @@ func test_shots_run_out() -> void:
 	a.ammo = 1
 	s._hit(a, t)
 	T.eq(a.ammo, 0, "last arrow")
-	s._set_mods(a)
+	s.crowd.set_mods(a)
 	T.eq(a.reach_now, a.min_reach, "empty: only melee reach is left")
 
 

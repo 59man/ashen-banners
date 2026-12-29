@@ -6,7 +6,11 @@ use godot::prelude::*;
 pub const NOWHERE: Vector2 = Vector2::new(f32::INFINITY, f32::INFINITY);
 
 /// What the ground he stands on does to him (GameData.TERRAIN, WALL_TOP), as far as the damage rules read it.
+#[derive(Clone)]
 pub struct Ground {
+    pub speed: f64,
+    pub cav_speed: f64,
+    pub range: f64,
     pub cav_dmg: f64,
     pub cav_in: f64,
     pub ranged_in: f64,
@@ -16,7 +20,22 @@ pub struct Ground {
 
 impl Default for Ground {
     fn default() -> Self {
-        Self { cav_dmg: 1.0, cav_in: 1.0, ranged_in: 1.0, dmg_out: 1.0, no_charge: false }
+        Self { speed: 1.0, cav_speed: 1.0, range: 1.0, cav_dmg: 1.0, cav_in: 1.0, ranged_in: 1.0, dmg_out: 1.0, no_charge: false }
+    }
+}
+
+impl Ground {
+    pub fn read(v: &VarDictionary) -> Self {
+        Self {
+            speed: num(v, "speed", 1.0),
+            cav_speed: num(v, "cav_speed", 1.0),
+            range: num(v, "range", 1.0),
+            cav_dmg: num(v, "cav_dmg", 1.0),
+            cav_in: num(v, "cav_in", 1.0),
+            ranged_in: num(v, "ranged_in", 1.0),
+            dmg_out: num(v, "dmg_out", 1.0),
+            no_charge: v.contains_key("no_charge"),
+        }
     }
 }
 
@@ -418,20 +437,14 @@ impl SimUnit {
     }
 
     #[func]
-    fn set_shape(&mut self, v: GString) {
+    pub fn set_shape(&mut self, v: GString) {
         self.shape_name = name(&v);
         self.shape = v;
     }
 
     #[func]
     fn set_mods(&mut self, v: VarDictionary) {
-        self.ground = Ground {
-            cav_dmg: num(&v, "cav_dmg", 1.0),
-            cav_in: num(&v, "cav_in", 1.0),
-            ranged_in: num(&v, "ranged_in", 1.0),
-            dmg_out: num(&v, "dmg_out", 1.0),
-            no_charge: v.contains_key("no_charge"),
-        };
+        self.ground = Ground::read(&v);
         self.mods = v;
     }
 

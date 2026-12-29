@@ -3,7 +3,9 @@
 use crate::band::Band;
 use crate::data::*;
 use crate::nav::NavGrid;
+use crate::side::SimSide;
 use crate::target::Filed;
+use crate::think::Field;
 use crate::unit::SimUnit;
 use crate::walk::Walk;
 use godot::classes::RandomNumberGenerator;
@@ -101,6 +103,11 @@ pub struct Crowd {
     #[var]
     pub asks: i64, // what `advance` stopped for
     pub walk: Walk,
+    pub field: Field,
+    pub sides: Vec<Gd<SimSide>>,
+    /// The time of the battle in seconds (BattleSim.time).
+    #[var]
+    pub time: f64,
     pub band_of: HashMap<i64, Gd<Band>>, // every regiment by its band key
     #[var]
     pub moved2: f64,
@@ -109,9 +116,9 @@ pub struct Crowd {
     pub step: i64,
     /// The last push: foes and friends (not himself) in the 3x3 crowd cells round the man.
     #[var]
-    near_foes: i64,
+    pub near_foes: i64,
     #[var]
-    near_friends: i64,
+    pub near_friends: i64,
 }
 
 pub fn d2(a: Vector2, b: Vector2) -> f64 {
@@ -158,6 +165,9 @@ impl Crowd {
             step: 0,
             asks: 0,
             walk: Walk::default(),
+            field: Field::default(),
+            sides: Vec::new(),
+            time: 0.0,
             band_of: HashMap::new(),
             tw,
             th,
@@ -312,57 +322,7 @@ impl Crowd {
     /// it make way: they are pushed off it, it rolls on.
     #[func]
     fn push(&mut self, u: Gd<SimUnit>) -> Vector2 {
-        let u = u.bind();
-        let id = u.id as usize;
-        let ranked = u.rank >= 0 && !u.engine;
-        let own = if u.engine { u.radius } else { self.spots[id].elbow };
-        let level = self.spots[id].wall;
-        let (cx, cy) = self.cell(u.pos, CELL);
-        let (mut push, mut out) = (Vector2::ZERO, Vector2::ZERO);
-        let (mut foes, mut friends) = (0, 0);
-        for x in (cx - 1).max(0)..(cx + 2).min(self.gw) {
-            for y in (cy - 1).max(0)..(cy + 2).min(self.gh) {
-                let mut i = self.ghead[(y * self.gw + x) as usize];
-                while i != NOBODY {
-                    let o = i as usize;
-                    i = self.gnext[o];
-                    let s = &self.spots[o];
-                    if o == id || s.dead || (self.walled && s.wall != level) {
-                        continue;
-                    }
-                    let d = u.pos - s.pos;
-                    let apart = len2(d);
-                    if s.side != u.side {
-                        foes += 1;
-                        // a man in ranks collides with foes (phase E Ruling 5): blocks stop each other
-                        let m = u.radius + s.rad + FOE_MARGIN;
-                        if ranked && apart < m * m && d != Vector2::ZERO {
-                            out += unit(d);
-                            if apart < (m - FOE_MARGIN) * (m - FOE_MARGIN) {
-                                push += unit(d); // overlapping a foe: pushed off him like off a friend
-                            }
-                        }
-                        continue;
-                    }
-                    friends += 1;
-                    let m = own + if u.engine { s.rad } else { s.elbow };
-                    if apart < m * m && (!u.engine || s.rad >= u.radius) {
-                        push += if d != Vector2::ZERO {
-                            unit(d)
-                        } else {
-                            let a = (self.rng.randf() as f64 * std::f64::consts::TAU) as f32;
-                            Vector2::new(a.cos(), a.sin())
-                        };
-                    }
-                }
-            }
-        }
-        self.near_foes = foes;
-        self.near_friends = friends;
-        if !u.engine {
-            self.spots[id].out = unit(out);
-        }
-        push
+        self.push_of(&u.bind())
     }
 
     /// Nearest living enemy to `from`, null when there is none; cavalry counts shooters as closer. A melee man on the
@@ -422,6 +382,64 @@ impl Crowd {
 
     pub fn cell_near(&self, side: i64, from: Vector2, r: f64) -> bool {
         self.any_cell_within(side, from, r, self.layer.get())
+    }
+
+    pub fn push_of(&mut self, u: &SimUnit) -> Vector2 {
+        let id = u.id as usize;
+        let ranked = u.rank >= 0 && !u.engine;
+        let own = if u.engine { u.radius } else { self.spots[id].elbow };
+        let level = self.spots[id].wall;
+        let (cx, cy) = self.cell(u.pos, CELL);
+        let (mut push, mut out) = (Vector2::ZERO, Vector2::ZERO);
+        let (mut foes, mut friends) = (0, 0);
+        for x in (cx - 1).max(0)..(cx + 2).min(self.gw) {
+            for y in (cy - 1).max(0)..(cy + 2).min(self.gh) {
+                let mut i = self.ghead[(y * self.gw + x) as usize];
+                while i != NOBODY {
+                    let o = i as usize;
+                    i = self.gnext[o];
+                    let s = &self.spots[o];
+                    if o == id || s.dead || (self.walled && s.wall != level) {
+                        continue;
+                    }
+                    let d = u.pos - s.pos;
+                    let apart = len2(d);
+                    if s.side != u.side {
+                        foes += 1;
+                        // a man in ranks collides with foes (phase E Ruling 5): blocks stop each other
+                        let m = u.radius + s.rad + FOE_MARGIN;
+                        if ranked && apart < m * m && d != Vector2::ZERO {
+                            out += unit(d);
+                            if apart < (m - FOE_MARGIN) * (m - FOE_MARGIN) {
+                                push += unit(d); // overlapping a foe: pushed off him like off a friend
+                            }
+                        }
+                        continue;
+                    }
+                    friends += 1;
+                    let m = own + if u.engine { s.rad } else { s.elbow };
+                    if apart < m * m && (!u.engine || s.rad >= u.radius) {
+                        push += if d != Vector2::ZERO {
+                            unit(d)
+                        } else {
+                            let a = (self.rng.randf() as f64 * std::f64::consts::TAU) as f32;
+                            Vector2::new(a.cos(), a.sin())
+                        };
+                    }
+                }
+            }
+        }
+        self.near_foes = foes;
+        self.near_friends = friends;
+        if !u.engine {
+            self.spots[id].out = unit(out);
+        }
+        push
+    }
+
+    /// `nearest_foe` for the core.
+    pub fn any_foe(&self, u: &SimUnit, from: Vector2, lim: f64) -> Option<Gd<SimUnit>> {
+        self.search(u, lim, Search { from, cav: false, top_only: false, sees: None, best: NOBODY, best_d: f64::INFINITY })
     }
 
     /// `nearest` for the core's own questions.

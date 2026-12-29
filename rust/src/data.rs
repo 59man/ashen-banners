@@ -58,6 +58,17 @@ pub fn list(d: &VarDictionary, key: &str) -> VarArray {
     d.get(key).map(|v| v.to()).unwrap_or_default()
 }
 
+fn names(d: &VarDictionary, key: &str) -> Vec<Name> {
+    list(d, key).iter_shared().map(|c| name_of(&c)).collect()
+}
+
+/// GameData.TERRAIN: what a kind of ground does.
+pub struct Terrain {
+    pub kind: GString,
+    pub mods: VarDictionary,
+    pub ground: crate::unit::Ground,
+}
+
 /// One value for each name, `or` for a name without one.
 pub struct Table<T>(Vec<Option<T>>);
 
@@ -78,6 +89,18 @@ impl<T> Table<T> {
         Table(out)
     }
 
+    fn entries(d: &VarDictionary, read: impl Fn(&Variant, &VarDictionary) -> T) -> Self {
+        let mut out = Table(Vec::new());
+        for (k, v) in d.iter_shared() {
+            let i = name_of(&k).0 as usize;
+            if out.0.len() <= i {
+                out.0.resize_with(i + 1, || None);
+            }
+            out.0[i] = Some(read(&k, &v.to()));
+        }
+        out
+    }
+
     pub fn get(&self, n: Name) -> Option<&T> {
         self.0.get(n.0 as usize)?.as_ref()
     }
@@ -96,6 +119,8 @@ pub struct Shape {
     pub row: f64,
     pub engage: Option<f64>, // its own MELEE_ENGAGE_R
     pub holds_ranks: bool,
+    pub speed: f64,
+    pub classes: Vec<Name>, // who can take it
     pub figure: bool, // no files: a wedge
 }
 
@@ -150,6 +175,16 @@ pub struct Rules {
     pub walk_mult: f64,
     pub knock_fade: f64,
     pub rout_speed: f64,
+    pub outnumber_min: f64,
+    pub outnumber_ratio: f64,
+    pub calm_r: f64,
+    pub hero_aura_radius: f64,
+    pub slope_uphill: f64,
+    pub slope_downhill: f64,
+    pub slope_range: f64,
+    pub terrain: Table<Terrain>,
+    pub open_ground: VarDictionary, // the mods of a man who stands on none
+    pub unit_forms: Table<Vec<Name>>, // shapes a troop takes beside those of its class
     pub hero: Name,
     pub class_engage: Table<f64>,
     pub unit_room: Table<Vector2>, // how much wider and deeper a troop stands (`room` of its block, else of its class)
@@ -172,6 +207,8 @@ impl Rules {
             row: num(d, "row", 1.0),
             engage: d.get("engage").map(|v| number(&v)),
             holds_ranks: yes(d, "holds_ranks"),
+            speed: num(d, "speed", 1.0),
+            classes: names(d, "classes"),
             figure: d.contains_key("figure"),
         };
         let slope = block("SLOPE");
@@ -228,6 +265,16 @@ impl Rules {
             walk_mult: n("WALK_MULT"),
             knock_fade: n("KNOCK_FADE"),
             rout_speed: num(&block("MORALE"), "rout_speed", 1.0),
+            outnumber_min: num(&block("MORALE"), "outnumber_min", 0.0),
+            outnumber_ratio: num(&block("MORALE"), "outnumber_ratio", 0.0),
+            calm_r: num(&block("MORALE"), "calm_r", 0.0),
+            hero_aura_radius: num(&block("MORALE"), "hero_aura_radius", 0.0),
+            slope_uphill: num(&slope, "uphill", 0.0),
+            slope_downhill: num(&slope, "downhill", 0.0),
+            slope_range: num(&slope, "range", 0.0),
+            terrain: Table::entries(&block("TERRAIN"), |k, d| Terrain { kind: k.stringify(), mods: d.clone(), ground: crate::unit::Ground::read(d) }),
+            open_ground: VarDictionary::new(),
+            unit_forms: Table::of(&block("UNITS"), |d| Some(names(d, "forms"))),
             hero: name(&"hero".into()),
             class_engage: Table::of(&block("CLASSES"), |d| d.get("engage").map(|v| number(&v))),
             unit_room: Table::of(&block("UNITS"), |d| d.get("room").or_else(|| dict(&classes, &text(d, "cls").to_string()).get("room")).map(|v| v.to())),

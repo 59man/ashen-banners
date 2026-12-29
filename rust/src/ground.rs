@@ -75,6 +75,34 @@ impl Ground {
         self.land(p)
     }
 
+    /// BattleLand.stand: the height at `p` and how the ground rises along `way`; None off the field.
+    pub fn lean(&self, p: Vector2, way: Vector2) -> Option<Vector2> {
+        if self.flat {
+            return Some(Vector2::ZERO);
+        }
+        let (nx, ny) = self.size;
+        let (sx, sy) = (self.step.x as f64, self.step.y as f64);
+        let x = (p.x as f64 - self.origin.x as f64) / sx;
+        let y = (p.y as f64 - self.origin.y as f64) / sy;
+        if self.heights.is_empty() || !(x >= 0.0 && y >= 0.0 && x <= nx as f64 && y <= ny as f64) {
+            return None;
+        }
+        let (ix, iy) = ((x as usize).min(nx - 1), (y as usize).min(ny - 1));
+        let (x, y) = (x - ix as f64, y - iy as f64);
+        let i = iy * (nx + 1) + ix;
+        let h = |k: usize| self.heights[k] as f64;
+        let (b, c) = (h(i + 1), h(i + nx + 1));
+        let (wx, wy) = (way.x as f64, way.y as f64);
+        let (high, rise) = if x + y < 1.0 {
+            let a = h(i);
+            (a + x * (b - a) + y * (c - a), wx * (b - a) / sx + wy * (c - a) / sy)
+        } else {
+            let d = h(i + nx + 2);
+            (d + (1.0 - x) * (c - d) + (1.0 - y) * (b - d), wx * (d - c) / sx + wy * (d - b) / sy)
+        };
+        Some(Vector2::new(high as f32, rise as f32))
+    }
+
     /// BattleLand.at: exactly the drawn triangle's height.
     fn land(&self, p: Vector2) -> Option<f64> {
         if self.flat {

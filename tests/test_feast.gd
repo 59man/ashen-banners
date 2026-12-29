@@ -96,7 +96,7 @@ func test_a_spider_does_not_mind_the_marsh() -> void:
 	var s := _field({ spider_rider = 1 }, { rider = 1 }, 30.0)
 	for u: SimUnit in s.units:
 		u.mods = GameData.TERRAIN.marsh
-		s._set_mods(u)
+		s.crowd.set_mods(u)
 	var sp := _of(s, "spider_rider")[0]
 	var r := _of(s, "rider")[0]
 	T.near(sp.pace, sp.speed, 0.001, "as fast as on grass")
