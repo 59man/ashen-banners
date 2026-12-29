@@ -102,6 +102,18 @@ With the step in Rust as far as the men's walking (label `rust step`, 2026-12-29
 | The laptop, 1080p Low | field 1000 | 30 | 62 | 20 > 20 |
 | | field 2000 | 6 (slow motion 0.77) | 36 (full speed) | 5 > 12 |
 
+With the thinking and the counting for the plan in Rust too (label `rust think`, same day, one run each; `strong` is the RX 9060 XT at 1440p High, `weak` the small chip):
+
+| Chip | Battle | fps before the rewrite | fps `rust step` | fps now | Slowest 1 % |
+|---|---|---|---|---|---|
+| strong | field 1000 | 78 | 211 | 229 | 32 > 58 > 84 |
+| strong | field 2000 | 16 | 95 | 163 | 9 > 21 > 44 |
+| strong | field 3000 | 6 | 63 | 113 | 5 > 13 > 28 |
+| strong | siege 1500 | 28 | 117 | 144 | 16 > 34 > 41 |
+| strong | all troops 2000 | 18 | 84 | 137 | 8 > 18 > 26 |
+| weak | field 1000 | 52 | 56 | 57 | 24 > 26 > 36 |
+| weak | field 2000 | 22 | 38 | 39 | 11 > 16 > 21 |
+
 The slowest 1 % is what is left to do: single long steps (an order, a decision of the computer, many deaths at once), and the thinking that is still in the script.
 
 For task 3, measured with a small trial: GDScript reads a field of an object held in Rust in about 35 ns, of a script's own object in 21 ns; writing 35 against 12.
