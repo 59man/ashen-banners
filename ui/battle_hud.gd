@@ -1114,8 +1114,8 @@ static func _counters_help() -> String:
 	o += "A golden mark over a regiment's banner and a heavy crash tell that its charge has landed.\n"
 	o += "No bonus against spears hit from the front, or in forest or marsh. Pull back, then charge again.\n"
 	o += "Riders whose charge lands throw men back, break ranks and spread over the whole foe regiment.\n"
-	o += "Riders in a melee break off when you send them away (%d m or more) or at another regiment.\n" % roundi(GameData.BREAK_OFF_R)
-	o += "Foot in a melee pulls back too when you send it that far, except in a town: at a walk, and a foe that follows strikes it on the way.\n"
+	o += "Riders in a melee break off when you send them away (%d m or more) or at another regiment. Sent to a place, they stay there and follow nobody.\n" % roundi(GameData.RIDE_OFF_R)
+	o += "Foot in a melee pulls back too when you send it %d m or more, except in a town: at a walk, and a foe that follows strikes it on the way.\n" % roundi(GameData.BREAK_OFF_R)
 	o += "BEFORE THE BATTLE: it starts paused, the zone where you may stand is outlined. Select troops, then right click to place\n"
 	o += "them at the point or right drag a line to place them along it (marks show each man's place); the formation keys and plates work too (with nothing\n"
 	o += "selected they shape the whole army). Start begins the battle. Defending a town: a line that starts on a wall or tower\n"
