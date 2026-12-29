@@ -3,6 +3,7 @@ use crate::band::Band;
 use crate::crowd::*;
 use crate::data::*;
 use crate::nav::NavGrid;
+use crate::unit::SimUnit;
 use crate::walk::within;
 use godot::prelude::*;
 
@@ -48,6 +49,16 @@ impl Crowd {
             }
         }
         out
+    }
+
+    /// The dead within `r` of `at` whose body can be raised (no gate, machine, called troop, giant or hero, and not raised before), in id order.
+    #[func]
+    fn fallen(&self, at: Vector2, r: f64) -> Array<Gd<SimUnit>> {
+        let lies = |g: &&Gd<SimUnit>| {
+            let u = g.bind();
+            u.dead && !(u.structure || u.machine || u.summoned || u.raised || u.giant || u.cls_name == rules().hero) && u.pos.distance_to(at) as f64 <= r
+        };
+        self.units.iter().filter(lies).cloned().collect()
     }
 
     /// Living, unrouted men of `side` of the classes `of`, in id order; those on walls and ladders only `with_wall`.

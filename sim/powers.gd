@@ -220,10 +220,7 @@ static func _foe_hero(sim: BattleSim, h: SimUnit, r: float) -> SimUnit:
 
 ## The fallen within `r` of `at` that nothing has raised yet, the nearest first.
 static func _fallen(sim: BattleSim, at: Vector2, r: float) -> Array[SimUnit]:
-	var out: Array[SimUnit] = []
-	for u in sim.units:
-		if u.dead and not (u.structure or u.machine or u.summoned or u.raised or u.giant or u.cls == "hero") and u.pos.distance_to(at) <= r and not sim.risen.has(u.id):
-			out.append(u)
+	var out := sim.crowd.fallen(at, r).filter(func(u: SimUnit) -> bool: return not sim.risen.has(u.id))
 	out.sort_custom(func(x: SimUnit, y: SimUnit) -> bool: return x.pos.distance_squared_to(at) < y.pos.distance_squared_to(at))
 	return out
 

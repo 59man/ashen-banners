@@ -1367,9 +1367,10 @@ func apply_effect(u: SimUnit, key: String, machines := false) -> void:
 	if u.dead or (u.machine and not machines) or u.structure: # machines and gates are never buffed (the war cry, a mage's spell, a rot) but by the Powder Master
 		return
 	if u.fx.is_empty():
-		_fx_units.append(u)
-		if _fx_units.size() > 1 and _fx_units[-2].id > u.id:
-			_fx_units.sort_custom(func(a: SimUnit, b: SimUnit) -> bool: return a.id < b.id)
+		if _fx_units.is_empty() or _fx_units[-1].id <= u.id:
+			_fx_units.append(u)
+		else: # into his place: sorting the list again for every man made a war cry over 600 men a step of 70 ms
+			_fx_units.insert(_fx_units.bsearch_custom(u, func(a: SimUnit, b: SimUnit) -> bool: return a.id < b.id, false), u)
 	u.fx[key] = GameData.EFFECTS[key].time
 	u.refresh_fx()
 	crowd.set_mods(u)
