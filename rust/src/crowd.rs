@@ -105,7 +105,7 @@ pub struct Crowd {
     pub walk: Walk,
     pub field: Field,
     pub sides: Vec<Gd<SimSide>>,
-    pub town: Vec<Rect2>, // of a siege: inside the walls, the gateways, the breaches
+    pub town: crate::siege::Town,
     /// The time of the battle in seconds (BattleSim.time).
     #[var]
     pub time: f64,
@@ -150,6 +150,8 @@ impl Crowd {
     pub const STAIR: i64 = 4;
     #[constant]
     pub const FLEE: i64 = 5;
+    #[constant]
+    pub const LOST: i64 = 6;
 
     #[func]
     fn over(arena: Rect2, sides: i64, rng: Gd<RandomNumberGenerator>) -> Gd<Self> {
@@ -168,7 +170,7 @@ impl Crowd {
             walk: Walk::default(),
             field: Field::default(),
             sides: Vec::new(),
-            town: Vec::new(),
+            town: Default::default(),
             time: 0.0,
             band_of: HashMap::new(),
             tw,

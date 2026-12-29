@@ -8,11 +8,11 @@ use crate::ground::Ground as Land;
 use crate::side::SimSide;
 use crate::target::{BAND_KEY, CHARGE, holds};
 use crate::unit::{NOWHERE, SimUnit};
+use crate::walk::FREE;
 use crate::walk::THINK_EVERY;
 use godot::prelude::*;
 use std::cell::OnceCell;
 
-const FREE: i64 = 0; // BattleSim.Mode
 const FORMATION: i64 = 1;
 const OUTLINE: usize = 96; // TerrainShape.STEPS
 
@@ -273,10 +273,10 @@ impl Crowd {
         }
     }
 
-    /// May the core think for him alone? Not in a siege, not for a hero, an engine, a runner, one who is crumbling, or a loose mage or empty shooter.
+    /// May the core think for him alone? Not on a siege errand, not for a hero, an engine, a runner, one who is crumbling, or a loose mage or empty shooter.
     pub fn plain(&self, u: &SimUnit) -> bool {
-        !self.walk.siege
-            && u.band >= 0
+        u.band >= 0
+            && (!self.walk.siege || self.no_errand(u))
             && !(u.routed || u.engine || u.crumbling || u.went_down || u.stair > 0.0 || u.on_wall)
             && u.cls_name != rules().hero
             && u.up_to == NOWHERE
@@ -285,8 +285,8 @@ impl Crowd {
             && (u.rank >= 0 || self.band(u).bind().order != CHARGE || !(u.mage || (u.ranged && u.ammo == 0)))
     }
 
-    /// The whole think of such a man.
-    pub fn think(&mut self, u: &mut SimUnit) {
+    /// The whole think of such a man. True for a besieger who finds no way to a foe: the script sends him to a ladder or the gate.
+    pub fn think(&mut self, u: &mut SimUnit) -> bool {
         u.brawl = false;
         self.stands(u);
         self.shape(u);
@@ -308,8 +308,14 @@ impl Crowd {
         }
         if let Some(mut nav) = self.walk.nav[u.side as usize].clone() {
             let to = if u.mode == FORMATION && (u.target.is_none() || u.ranged) { Some(u.slot) } else { u.target.as_ref().map(|t| t.bind().pos) };
-            u.via = to.map_or(NOWHERE, |to| Some(nav.bind_mut().waypoint(u.pos, to)).filter(|&w| w != to).unwrap_or(NOWHERE));
+            let way = to.map(|to| (to, nav.bind_mut().waypoint(u.pos, to)));
+            u.via = way.map_or(NOWHERE, |(to, w)| if w == to { NOWHERE } else { w });
+            if self.walk.siege && u.side != self.walk.defender && !u.ranged {
+                let cut = u.target.as_ref().is_some_and(|t| way == Some((t.bind().pos, NOWHERE)));
+                return cut || (u.target.is_none() && u.mode == FREE);
+            }
         }
+        false
     }
 
     pub fn band(&self, u: &SimUnit) -> Gd<Band> {

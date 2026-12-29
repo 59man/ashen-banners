@@ -37,17 +37,6 @@ fn write(band: &mut Band, ids: &[i64]) {
 
 #[godot_api(secondary)]
 impl Crowd {
-    /// The rectangles of a siege's town: inside the walls, the gateways, the breaches. None in a field battle.
-    #[func]
-    fn set_town(&mut self, rects: Array<Rect2>) {
-        self.town = rects.iter_shared().collect();
-    }
-
-    #[func]
-    pub fn in_town(&self, p: Vector2) -> bool {
-        crate::ground::inside(&self.town, p)
-    }
-
     /// Does he stand in the ranks of `band`? (Formations.in_ranks)
     #[func]
     fn in_block(&self, u: Gd<SimUnit>, band: Gd<Band>) -> bool {
@@ -61,8 +50,8 @@ impl Crowd {
             && u.stair <= 0.0
             && u.up_to == NOWHERE
             && u.column < 0
-            && !self.in_town(u.pos)
-            && !self.in_town(band.goal)
+            && !self.town.holds(u.pos)
+            && !self.town.holds(band.goal)
     }
 
     /// How many of the band's men stand in its ranks.

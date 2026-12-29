@@ -176,6 +176,9 @@ pub struct Rules {
     pub knock_fade: f64,
     pub rout_speed: f64,
     pub fear_radius: f64,
+    pub ladder_r: f64,
+    pub class_climbs: Table<()>, // GameData.CLIMB_GROUPS
+    pub class_gate: Table<()>, // a besieger's who goes for the standing gate first
     pub unit_fear: Table<f64>,
     pub unit_fearless: Table<()>, // GameData.fear_immune
     pub volley_hits: f64,
@@ -305,6 +308,9 @@ impl Rules {
             class_place: Table::of(&classes, |d| Some(name(&text(d, "place")))),
             class_dps: Table::each(&block("AI_CLASS_DPS"), |v| Some(number(v))),
             spell_dps: Table::of(&block("SPELLS"), |d| Some((num(d, "ai_dps", 0.0), ["heal", "buff"].contains(&text(d, "kind").to_string().as_str())))),
+            ladder_r: n("LADDER_R"),
+            class_climbs: Table::of(&classes, |d| yes(d, "climbs").then_some(())),
+            class_gate: Table::of(&classes, |d| yes(d, "gate_first").then_some(())),
             fear_radius: n("FEAR_RADIUS"),
             unit_fear: Table::of(&block("UNITS"), |d| Some(num(d, "fear", 0.0))),
             unit_fearless: Table::of(&block("UNITS"), |d| {

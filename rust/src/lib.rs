@@ -11,6 +11,7 @@ mod nav;
 mod plan;
 mod ranks;
 mod side;
+mod siege;
 mod target;
 mod think;
 mod unit;

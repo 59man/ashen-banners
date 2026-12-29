@@ -17,6 +17,7 @@ const DRIVE_ARC: f64 = 1.05; // radians: a machine on wheels rolls while it turn
 const DRIVE_NEAR: f64 = 1.2; // m from its place at which it stops
 const FORMATION: i64 = 1; // BattleSim.Mode
 const HERO: i64 = 2;
+pub const FREE: i64 = 0;
 
 /// Where in his step the man at the cursor is.
 #[derive(Clone, Copy, PartialEq, Default)]
@@ -30,7 +31,8 @@ enum Stage {
 
 #[derive(Default)]
 pub struct Walk {
-    pub siege: bool, // somebody defends a town: every man asks the script
+    pub siege: bool, // somebody defends a town
+    pub defender: i64,
     pub morale_on: bool,
     at: usize,
     end: usize,
@@ -82,6 +84,7 @@ impl Crowd {
             fresh: fresh.iter_shared().map(|(k, _)| k.to()).collect(),
             nav: (0..self.sides.len()).map(of).collect(),
             siege: defender >= 0,
+            defender,
             morale_on,
         };
     }
@@ -137,10 +140,13 @@ impl Crowd {
             }
             self.walk.stage = Stage::Thought;
             if think {
-                if !self.plain(u) {
+                if self.plain(u) {
+                    if self.think(u) {
+                        return Some(Crowd::LOST);
+                    }
+                } else if !self.posted(u) {
                     return Some(Crowd::THINK);
                 }
-                self.think(u);
             }
         }
         if self.walk.stage == Stage::Thought {
@@ -159,7 +165,7 @@ impl Crowd {
         }
         if self.walk.stage == Stage::AtDoor {
             if self.spots[id].wall != 0 {
-                return self.last(Crowd::WALL);
+                return if self.watches(u) { None } else { self.last(Crowd::WALL) };
             }
             let (vel, strikes) = self.heads(u);
             self.walk.vel = vel;

@@ -529,6 +529,7 @@ func order_units(
 		_marked.erase(id)
 		if _batters(u):
 			_aimed.erase(id)
+		u.picked = _aimed.has(id)
 		u.up_to = Vector2.INF # a new order ends a way up the stairs (wall_order sets it again)
 		if u.stair <= 0.0: # one already on the stairs finishes them (_stair_end)
 			u.door = -1
@@ -678,6 +679,7 @@ func attack(side: int, ids: Array[int], foe_band_key: int) -> bool:
 		own = own.filter(func(id: int) -> bool: return not id in posted)
 		for id: int in posted:
 			_marked[id] = foe_band_key
+			units[id].picked = true
 		if own.is_empty():
 			return true
 	order_units(side, own, Order.CHARGE)
@@ -1765,7 +1767,7 @@ func _own_gate(p: Vector2) -> int:
 
 ## The way out over the wall at `p` (the side of the town it is at); zero without walls.
 func out_at(p: Vector2) -> Vector2:
-	return Vector2.ZERO if gates.is_empty() else CityLayouts.OUT[CityLayouts.side_at(inner, p)]
+	return crowd.out_at(p)
 
 
 ## `d` metres outside gate `k`; the main square when the town has no gate.
@@ -1886,6 +1888,8 @@ func _advance(from: int, to: int) -> void:
 				_enter_door(u)
 			Crowd.STAIR:
 				_stair_end(u)
+			Crowd.LOST:
+				_seek_way(u)
 			Crowd.FLEE:
 				_flee_field(u)
 
@@ -2521,13 +2525,13 @@ func in_town(p: Vector2) -> bool:
 	return crowd.in_town(p)
 
 
-## Tells the men's core where the town is, after every change of its gateways and breaches.
+## Tells the men's core where the town is, after every change of its gateways, breaches and ladders.
 func _know_town() -> void:
 	if kind == "siege":
 		var town: Array[Rect2] = [inner]
 		town.append_array(gate_rects)
 		town.append_array(breaches)
-		crowd.set_town(town)
+		crowd.set_town(town, PackedVector2Array(range(ladder_spots.size()).map(_foot)), not gates.is_empty(), not breaches.is_empty())
 
 
 ## True while the town is shut: every gate stands and no wall section is broken. Without walls false.
@@ -2872,6 +2876,7 @@ func _place_ladders() -> void:
 				best = s
 		given[best] += 1
 		ladder_spots.append(free[best].pop_front())
+	_know_town()
 
 
 ## Siege, at the start: the defender's groups take GameData.DEFAULT_POSTS. Units of a WALL_GROUPS group posted on
@@ -4122,24 +4127,25 @@ func _think(u: SimUnit) -> void:
 	if morale_on and u.max_morale > 0.0 and (_step_index + u.id) % THINK_EVERY == 0:
 		_morale_step(u)
 	if nav != null:
-		var w := _way(u)
-		# A target no path leads to, or none at all for a charging melee attacker (only wall units left, which melee
-		# cannot reach): a charging climber goes to its ladder (_ladder_for), the others batter the standing gate
-		# (never a ranged unit: it shoots over the wall or waits)
-		var t := u.target
-		if u.side != defender and not u.ranged and (_cut_off or (t == null and u.mode == Mode.FREE)):
-			var k := _ladder_for(u) if u.mode == Mode.FREE else -1
-			if k >= 0: # walks to the ladder's foot as to a slot; climbs when it gets there (above)
-				u.ladder = k
-				_ladder_want[k] += 1
-				u.target = null
-				u.mode = Mode.FORMATION
-				u.slot = _foot(k)
-				w = _way(u)
-			elif gate_near(u.pos) >= 0:
-				u.target = gates[gate_near(u.pos)]
-				w = _way(u)
-		u.via = w
+		u.via = _way(u)
+		if u.side != defender and not u.ranged and (_cut_off or (u.target == null and u.mode == Mode.FREE)):
+			_seek_way(u)
+
+
+## A target no path leads to, or none at all for a charging melee attacker (only wall units left, which melee cannot reach): a charging climber
+## goes to its ladder (_ladder_for), the others batter the standing gate (never a ranged unit: it shoots over the wall or waits).
+func _seek_way(u: SimUnit) -> void:
+	var k := _ladder_for(u) if u.mode == Mode.FREE else -1
+	if k >= 0: # walks to the ladder's foot as to a slot; climbs when it gets there (_think)
+		_take_ladder_place(u, k)
+		u.target = null
+		u.mode = Mode.FORMATION
+		u.slot = _foot(k)
+	elif gate_near(u.pos) >= 0:
+		u.target = gates[gate_near(u.pos)]
+	else:
+		return
+	u.via = _way(u)
 
 
 ## A charging band's goal from the foe man it marked (_aim): `a` (its anchor, or its centre out of ranks) moved along its
@@ -4239,6 +4245,7 @@ func aim(side: int, ids: Array[int], structure: SimUnit) -> bool:
 	for id: int in own:
 		if units[id].ranged:
 			_aimed[id] = structure
+			units[id].picked = true
 		else:
 			men.append(id)
 	men.assign(_band_members(side, men).filter(func(id: int) -> bool: return can_strike(units[id], structure)))
@@ -4251,6 +4258,7 @@ func aim(side: int, ids: Array[int], structure: SimUnit) -> bool:
 		band.run = true
 	for id in men:
 		_aimed[id] = structure
+		units[id].picked = true
 	_orders_dirty = true
 	return true
 

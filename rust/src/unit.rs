@@ -297,6 +297,9 @@ pub struct SimUnit {
     /// its place is on the wall-top (BattleSim._wants_wall): a wall order, a post or a halt up there
     #[var]
     pub wall_post: bool,
+    /// he was sent at a mark of his own (BattleSim._marked, _aimed); may stay true after it is gone
+    #[var]
+    pub picked: bool,
     #[var]
     pub terrain: GString,
     #[var(set = set_mods)]
