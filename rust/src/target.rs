@@ -46,15 +46,69 @@ impl SimUnit {
 
 #[godot_api(secondary)]
 impl Crowd {
-    /// Takes over the living men of every band: band key to their ids.
+    /// Files the living men of every band, if `any` band needs them, and gives for each band key [the middle of its men, how many, how many of
+    /// them stand (not routed)], in the order of its first man's number.
     #[func]
-    fn file_bands(&mut self, bands: VarDictionary) {
-        let all = self.bands.get_mut();
-        all.clear();
-        for (k, ids) in bands.iter_shared() {
-            let men = ids.to::<VarArray>().iter_shared().map(|i| i.to::<i64>() as usize).collect();
-            all.insert(k.to(), Filed { men, boxed: None });
+    fn tally(&mut self, any: bool) -> VarDictionary {
+        let mut all: Vec<(i64, Vector2, i64, Filed)> = Vec::new();
+        let mut at = std::collections::HashMap::new();
+        for u in self.units.iter().filter(|_| any) {
+            let u = u.bind();
+            if u.dead || (u.band == -1 && u.cls_name != rules().hero) {
+                continue;
+            }
+            let key = key_of(&u);
+            let i = *at.entry(key).or_insert_with(|| {
+                all.push((key, Vector2::ZERO, 0, Filed::default()));
+                all.len() - 1
+            });
+            all[i].1 += u.pos;
+            all[i].2 += !u.routed as i64;
+            all[i].3.men.push(u.id as usize);
         }
+        let mut out = VarDictionary::new();
+        let bands = self.bands.get_mut();
+        bands.clear();
+        for (key, sum, stand, filed) in all {
+            let n = filed.men.len();
+            out.set(key, &varray![sum / n as f32, n as i64, stand]);
+            bands.insert(key, filed);
+        }
+        out
+    }
+
+    /// The number of the living man of band `key` nearest `from`, the first of equals.
+    #[func]
+    fn nearest_of(&self, key: i64, from: Vector2) -> i64 {
+        let (mut best, mut best_d) = (-1, f64::INFINITY);
+        for &i in &self.bands.borrow()[&key].men {
+            let d = d2(from, self.units[i].bind().pos);
+            if d < best_d {
+                (best, best_d) = (i as i64, d);
+            }
+        }
+        best
+    }
+
+    /// The middle of the slots of band `key`.
+    #[func]
+    fn slots_middle(&self, key: i64) -> Vector2 {
+        let bands = self.bands.borrow();
+        let men = &bands[&key].men;
+        men.iter().fold(Vector2::ZERO, |a, &i| a + self.units[i].bind().slot) / men.len() as f32
+    }
+
+    /// How far every living man of the band who has a shot left and his bow in hand can shoot now (BattleSim._shot_reach); 0 when none can.
+    #[func]
+    fn shot_reach(&self, band: Gd<Band>) -> f64 {
+        let mut out = f64::INFINITY;
+        for u in band.bind().men.iter_shared() {
+            let u = u.bind();
+            if u.ammo != 0 && u.ranged && !u.dead {
+                out = out.min(u.reach * (u.ground.range * u.fx_reach).min(1.0));
+            }
+        }
+        if out < f64::INFINITY { out } else { 0.0 }
     }
 
     /// The living man of band `key` (a band_key; filed by _aim) nearest `from` with his edge within `r` of it; null if none.

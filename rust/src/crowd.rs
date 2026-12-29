@@ -105,6 +105,7 @@ pub struct Crowd {
     pub walk: Walk,
     pub field: Field,
     pub sides: Vec<Gd<SimSide>>,
+    pub town: Vec<Rect2>, // of a siege: inside the walls, the gateways, the breaches
     /// The time of the battle in seconds (BattleSim.time).
     #[var]
     pub time: f64,
@@ -167,6 +168,7 @@ impl Crowd {
             walk: Walk::default(),
             field: Field::default(),
             sides: Vec::new(),
+            town: Vec::new(),
             time: 0.0,
             band_of: HashMap::new(),
             tw,

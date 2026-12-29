@@ -141,12 +141,12 @@ func test_play07_archers_out_of_arrows_close_in() -> void:
 	band.goal_facing = Vector2.RIGHT
 	var a := m.pos - Vector2(100.0, 0.0)
 	var men: Array = s.units.filter(func(u: SimUnit) -> bool: return u.side == 0).map(func(u: SimUnit) -> int: return u.id)
-	band.shot = s._shot_reach(band, men)
+	band.shot = s._shot_reach(band)
 	s._close_in(band, a)
 	T.near(band.goal.x, a.x + 100.0 - GameData.UNITS.archer.reach * BattleSim.STOP_AT, 0.001, "with arrows: bow range")
 	for id: int in men:
 		s.units[id].ammo = 0
-	band.shot = s._shot_reach(band, men)
+	band.shot = s._shot_reach(band)
 	s._close_in(band, a)
 	T.near(band.goal.x, a.x + 100.0 - GameData.CONTACT_GAP, 0.001, "out of arrows: the contact gap")
 

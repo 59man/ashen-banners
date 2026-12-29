@@ -17,7 +17,7 @@ pub struct Ground {
 }
 
 /// Rect2.has_point of Godot: the far edges are outside.
-fn inside(rects: &[Rect2], p: Vector2) -> bool {
+pub fn inside(rects: &[Rect2], p: Vector2) -> bool {
     rects.iter().any(|r| {
         p.x >= r.position.x && p.y >= r.position.y && p.x < r.position.x + r.size.x && p.y < r.position.y + r.size.y
     })

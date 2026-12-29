@@ -191,7 +191,6 @@ var _ladder_of := { } # climbing unit id to its ladder
 var _open_hold := PackedFloat32Array() # per gate, seconds the attacker's climbers have stood unopposed at its inner point (_gate_phase)
 var ground := { } # the setup's `land`: the CampaignData.GROUND block it is fought on, for the view
 var land: BattleLand # the height of the ground (rules: GameData.SLOPE)
-var _band_men := { } # band_key to the ids of its living men, filed by _aim each think cycle while a band charges or one is `_marked`
 var _marked := { } # id of a shooter on its own wall to the band_key it was sent at (attack)
 
 
@@ -227,6 +226,7 @@ func _init(setup: BattleSetup) -> void:
 	ground = setup.land
 	land = BattleLand.new(setup.seed, setup.land, arena, terrain, river, blocks)
 	crowd.set_ground(land, terrain, terrain.map(TerrainShape.outline))
+	_know_town()
 	for i in setup.sides.size():
 		var d: Dictionary = setup.sides[i]
 		var s := SimSide.new()
@@ -274,6 +274,7 @@ func _init(setup: BattleSetup) -> void:
 			nav.set_blocked(d.rect, false)
 		gates.append(g)
 		gate_rects.append(d.rect)
+		_know_town()
 	gate_opened.resize(gates.size())
 	_open_hold.resize(gates.size())
 	for p in setup.towers:
@@ -468,9 +469,9 @@ func spawn(key: String, side: int, pos: Vector2, band := -1) -> SimUnit:
 			bd.breaks = u.breaks
 		bd.men0 += 1
 		bd.men.append(u)
-		if Formations.in_ranks(self, u, bd):
+		if crowd.in_block(u, bd):
 			bd.ranks.append(u.id)
-			Formations._set_index(u, bd.ranks.size() - 1, bd.width)
+			u.set_place(bd.ranks.size() - 1, bd.width)
 			bd.dirty = true
 	if u.summoned:
 		_summoned_alive += 1
@@ -542,7 +543,7 @@ func order_units(
 		var band: Band = s.bands[b]
 		stood[b] = band.width
 		if band.then > 0 and order == Order.HOLD:
-			Formations.set_width(self, band, band.then)
+			crowd.set_width(band, band.then)
 		band.then = 0
 		band.route = PackedVector2Array() # a new order ends a route
 		if order != Order.CHARGE or band.order != Order.CHARGE: # a charge already under way keeps its target band
@@ -558,7 +559,7 @@ func order_units(
 			var band: Band = s.bands[b]
 			if time > 0.0 and band.width != stood[b] and not band.ranks.is_empty() and band.anchor.distance_to(band.goal) > GameData.REFORM_R:
 				band.then = band.width
-				Formations.set_width(self, band, stood[b])
+				crowd.set_width(band, stood[b])
 			if time > 0.0:
 				Formations.turn_to(self, band, band.goal_facing)
 	for id in own:
@@ -1020,9 +1021,7 @@ func halt_units(side: int, ids: Array[int]) -> void:
 		for u: SimUnit in by[b]:
 			c += u.pos / by[b].size()
 		band.goal = c # a loose band (in a town) holds round it; one in ranks forms up afresh there
-		for id: int in band.ranks:
-			Formations._loose(units[id])
-		band.ranks.clear()
+		crowd.loosen(band)
 		Formations.sync(self, s, b, by[b])
 		band.goal = band.anchor if not band.ranks.is_empty() else c
 		band.point = band.goal
@@ -1497,7 +1496,7 @@ func _orders_phase() -> void:
 ## that routs (no living, unrouted man) or dies is re-chosen: the standing foe band whose centre (of its living men) is
 ## nearest the band's, the first of equals in side and band id order; with none standing the nearest routing one (the
 ## chase); -1 with none. It faces the target's centre (_square_to), and marks the target's living man nearest its anchor
-## (`mark`): its goal is CONTACT_GAP short of him (_close_in). Also files every band's living men (`_band_men`) for the shooters'
+## (`mark`): its goal is CONTACT_GAP short of him (_close_in). Also files every band's living men (Crowd.tally) for the shooters'
 ## search (_band_man).
 func _aim() -> void:
 	var any := not _marked.is_empty()
@@ -1507,39 +1506,24 @@ func _aim() -> void:
 			if band.away > 0 and not _still_away(s.index, band):
 				band.away = 0
 			any = any or band.order == Order.CHARGE or band.burst >= 0
-	crowd.file_bands({ })
+	var men := crowd.tally(any) # band_key to [the middle of its living men, how many, how many stand (not routed)]
 	if not any:
 		return
-	_band_men.clear()
-	var sum := { }
-	var stand := { } # band_key to its living, unrouted men
-	for u in units:
-		if u.dead or (u.band == -1 and u.cls != "hero"):
-			continue
-		var k := band_key(u)
-		if not _band_men.has(k):
-			_band_men[k] = []
-			sum[k] = Vector2.ZERO
-			stand[k] = 0
-		_band_men[k].append(u.id)
-		sum[k] += u.pos
-		stand[k] += 0 if u.routed else 1
-	crowd.file_bands(_band_men)
 	for s in sides:
 		for b: int in s.bands:
 			var band: Band = s.bands[b]
 			var own := s.index * BAND_KEY + b
-			if not _band_men.has(own):
+			if not men.has(own):
 				continue
 			if band.order != Order.CHARGE:
 				if band.burst >= 0: # riders who met a foe on a move, or were met: they fight him as after a charge, until he is gone
-					if stand.get(band.burst, 0) == 0 or band.anchor.distance_to(sum[band.burst] / _band_men[band.burst].size()) > GameData.CAV_BURST_R:
+					if not men.has(band.burst) or men[band.burst][2] == 0 or band.anchor.distance_to(men[band.burst][0]) > GameData.CAV_BURST_R:
 						band.burst = -1
 					else:
-						_lay_over(band, own, sum[band.burst] / _band_men[band.burst].size())
+						band.over = men[band.burst][0] - crowd.slots_middle(own)
 				continue
-			var c: Vector2 = sum[own] / _band_men[own].size()
-			if stand.get(band.target, 0) == 0:
+			var c: Vector2 = men[own][0]
+			if not men.has(band.target) or men[band.target][2] == 0:
 				band.target = -1
 				var best := INF
 				var standing := false
@@ -1548,43 +1532,32 @@ func _aim() -> void:
 						continue
 					for fb: int in o.bands:
 						var k := o.index * BAND_KEY + fb
-						if not _band_men.has(k) or (standing and stand[k] == 0):
+						if not men.has(k) or (standing and men[k][2] == 0):
 							continue
-						var d := c.distance_squared_to(sum[k] / _band_men[k].size())
-						if (stand[k] > 0 and not standing) or d < best:
+						var d := c.distance_squared_to(men[k][0])
+						if (men[k][2] > 0 and not standing) or d < best:
 							best = d
 							band.target = k
-							standing = stand[k] > 0
+							standing = men[k][2] > 0
 			band.rigid = false
 			if band.target < 0:
 				continue
 			var a: Vector2 = c if band.ranks.is_empty() else band.anchor
-			var q := Vector2.INF
-			for id: int in _band_men[band.target]:
-				if a.distance_squared_to(units[id].pos) < a.distance_squared_to(q):
-					q = units[id].pos
-					band.mark = id
+			band.mark = crowd.nearest_of(band.target, a)
+			var q := units[band.mark].pos
 			var d: Dictionary = GameData.UNITS[band.key]
 			band.rigid = (
 				kind != "siege" and d.get("spell", "") == "" and not d.get("engine", false)
 				and (not river.has_area() or bank_of(c) == bank_of(q))
 				and (nav_for(s.index) == null or nav_for(s.index).line_clear(c, q))
 			)
-			var tc: Vector2 = sum[band.target] / _band_men[band.target].size()
-			if band.burst == band.target: # its charge has landed: its block laid over the foe's (_brawl_target)
-				_lay_over(band, own, tc)
+			var tc: Vector2 = men[band.target][0]
+			if band.burst == band.target: # its charge has landed: its block laid over the foe's (_brawl_target), the middle of its slots on the middle of the foe's men
+				band.over = tc - crowd.slots_middle(own)
 			if a != tc:
 				band.goal_facing = _square_to(band.target, a.direction_to(tc), band.goal_facing)
-			band.shot = _shot_reach(band, _band_men[own])
+			band.shot = _shot_reach(band)
 			_close_in(band, a)
-
-
-## `over` of band `band` (band_key `own`): what moves the middle of its slots onto `at`, the middle of the foe's block.
-func _lay_over(band: Band, own: int, at: Vector2) -> void:
-	var mid := Vector2.ZERO
-	for id: int in _band_men[own]:
-		mid += units[id].slot
-	band.over = at - mid / _band_men[own].size()
 
 
 ## Phase E Ruling 4, once per step per band in id order: band `b` of `side` wheels its facing towards goal_facing at
@@ -1610,7 +1583,7 @@ func _march(side: int, b: int) -> void:
 		band.point = next
 		band.via = Formations.via(self, side, band)
 	if band.then > 0 and band.route.is_empty() and band.anchor.distance_to(band.goal) <= GameData.REFORM_R:
-		Formations.set_width(self, band, band.then)
+		crowd.set_width(band, band.then)
 		band.then = 0
 	var rides: bool = GameData.UNITS[band.key].cls == "cav"
 	var turn: bool = band.facing != band.goal_facing
@@ -2498,7 +2471,7 @@ func _die(t: SimUnit) -> void:
 			_bodies[cell] = []
 		_bodies[cell].append(t.id)
 	if t.rank >= 0:
-		Formations.step_up(self, t.side, t.band)
+		crowd.step_up(sides[t.side].bands[t.band])
 	if t.summoned:
 		_unsummoned(t)
 	if morale_on:
@@ -2545,7 +2518,16 @@ func _columns_charge() -> void:
 ## True when `p` is in a siege's town: inside the walls, in the gateway or in a breach. Men there stand loose (phase E,
 ## Formations.in_ranks).
 func in_town(p: Vector2) -> bool:
-	return kind == "siege" and (inner.has_point(p) or gate_at(p) >= 0 or (not breaches.is_empty() and _in_breach(p)))
+	return crowd.in_town(p)
+
+
+## Tells the men's core where the town is, after every change of its gateways and breaches.
+func _know_town() -> void:
+	if kind == "siege":
+		var town: Array[Rect2] = [inner]
+		town.append_array(gate_rects)
+		town.append_array(breaches)
+		crowd.set_town(town)
 
 
 ## True while the town is shut: every gate stands and no wall section is broken. Without walls false.
@@ -2563,6 +2545,7 @@ func town_shut() -> bool:
 func _breach(w: SimUnit) -> void:
 	var r := section_rects[sections.find(w)]
 	breaches.append(r)
+	_know_town()
 	nav.set_blocked(r, false)
 	if _nav_own != null:
 		_nav_own.set_blocked(r, false)
@@ -2691,7 +2674,7 @@ func _break_band(side: int, b: int) -> void:
 	bd.calm_t = 0.0
 	bd.rout_t = 0.0
 	bd.hunted = false
-	Formations.step_up(self, side, b) # out of the ranks at once (rank_face off)
+	crowd.step_up(sides[side].bands[b]) # out of the ranks at once (rank_face off)
 	_spread_rout(side, b)
 
 
@@ -3773,7 +3756,7 @@ func _widen(s: SimSide, bs: Array[int], men: Dictionary, ranks: int, mid: Vector
 	for bid in bs:
 		var band: Band = s.bands[bid]
 		if band.width * ranks < men[bid]:
-			Formations.set_width(self, band, ceili(men[bid] / float(ranks)))
+			crowd.set_width(band, ceili(men[bid] / float(ranks)))
 			wider = true
 	if wider:
 		Formations.lay_bands(self, s, bs, men, mid, f)
@@ -4193,18 +4176,13 @@ func _waits_at(u: SimUnit) -> float:
 	return 0.0 if is_dry(band) else _true_reach(u) * STOP_AT
 
 
-## How far every man of `men` (unit ids) who has a shot left (ammo -1 is no limit) and his bow in hand can shoot now: weather, trees and
-## spells shorten it (_true_reach), high ground does not count, so a band never stops where only some can shoot. 0.0 when none of band
-## `band` can: with blades drawn or no arrows it closes in.
-func _shot_reach(band: Band, men: Array) -> float:
+## How far every man of the band who has a shot left (ammo -1 is no limit) and his bow in hand can shoot now: weather, trees and
+## spells shorten it (_true_reach), high ground does not count, so a band never stops where only some can shoot. 0.0 when none
+## of them can: with blades drawn or no arrows it closes in.
+func _shot_reach(band: Band) -> float:
 	if GameData.UNITS[band.key].reach < GameData.RANGED_REACH:
 		return 0.0
-	var out := INF
-	for id: int in men:
-		var u := units[id]
-		if u.ammo != 0 and u.ranged and not u.dead:
-			out = minf(out, _true_reach(u))
-	return out if out < INF else 0.0
+	return crowd.shot_reach(band)
 
 
 ## The reach of shooter `u` under the weather, on his ground and under spells, whether he has a shot left or not.
@@ -4693,89 +4671,11 @@ func _fear_step() -> void:
 	if not _has_fear:
 		return
 	var dt := THINK_EVERY * STEP
-	var r: float = GameData.FEAR_RADIUS
-	var bands := { } # band key (side x BAND_KEY + band) -> {side, band, key, men, c, rad, fear}
-	for u in units:
-		if u.dead or u.band < 0:
-			continue
-		var k := u.side * BAND_KEY + u.band
-		if not bands.has(k):
-			bands[k] = {
-				side = u.side,
-				band = u.band,
-				key = u.key,
-				men = [] as Array[Vector2],
-				sum = Vector2.ZERO,
-				n = 0,
-				fear = float(GameData.UNITS[u.key].get("fear", 0.0)),
-			}
-		var d: Dictionary = bands[k]
-		d.sum += u.pos
-		d.n += 1
-		d.men.append(u.pos)
-	for k: int in bands:
-		var d: Dictionary = bands[k]
-		d.c = d.sum / d.n
-		var rad := 0.0
-		for p: Vector2 in d.men:
-			rad = maxf(rad, p.distance_to(d.c))
-		d.rad = rad
-	var drains := { } # target band key -> fear to take this step
-	for sk: int in bands: # band auras
-		var sd: Dictionary = bands[sk]
-		if sd.fear > 0.0:
-			_fear_spread(bands, drains, sk, sd.side, sd.c, sd.rad, sd.men, sd.fear, r)
-	for s in sides: # a hero's aura (a hero is in no band)
-		var h := s.hero
-		if h == null or h.dead:
-			continue
-		var f: float = GameData.UNITS[h.key].get("fear", 0.0)
-		if f > 0.0:
-			_fear_spread(bands, drains, -1 - h.id, s.index, h.pos, 0.0, [h.pos], f, r)
+	var drains := crowd.fears() # target band key -> fear a second
 	for tk: int in drains:
 		var side := tk / BAND_KEY
 		var b := tk % BAND_KEY
 		_shake_band(side, b, drains[tk] * dt) # x MORALE.loss_scale x morale_keep like every other loss; nothing for a band that runs
-
-
-## One source's aura (its side, centre, radius, men and fear) over every foe band: a band-centre broad pass, then the
-## exact man-to-man check (FEAR_RADIUS); the drain lands once a foe band whatever the number of men near.
-func _fear_spread(
-	bands: Dictionary,
-	drains: Dictionary,
-	sk: int,
-	side: int,
-	c: Vector2,
-	rad: float,
-	men: Array,
-	fear: float,
-	r: float,
-) -> void:
-	for tk: int in bands:
-		if tk == sk:
-			continue
-		var td: Dictionary = bands[tk]
-		if td.side == side:
-			continue
-		if c.distance_to(td.c) > r + rad + td.rad:
-			continue
-		var bd: Band = sides[td.side].bands[td.band]
-		if bd.max_morale <= 0.0 or bd.state == Morale.ROUTING or bd.state == Morale.SHATTERED:
-			continue
-		if GameData.fear_immune(GameData.UNITS[td.key]):
-			continue
-		if _men_within(men, td.men, r):
-			drains[tk] = drains.get(tk, 0.0) + fear
-
-
-## True when a man of `a` stands within `r` of a man of `b`.
-func _men_within(a: Array, b: Array, r: float) -> bool:
-	var r2 := r * r
-	for pa: Vector2 in a:
-		for pb: Vector2 in b:
-			if pa.distance_squared_to(pb) <= r2:
-				return true
-	return false
 
 
 ## A man `t` died (BattleSim._die): if a living raiser of either side has him within its `raise.radius` and has men left

@@ -175,6 +175,9 @@ pub struct Rules {
     pub walk_mult: f64,
     pub knock_fade: f64,
     pub rout_speed: f64,
+    pub fear_radius: f64,
+    pub unit_fear: Table<f64>,
+    pub unit_fearless: Table<()>, // GameData.fear_immune
     pub volley_hits: f64,
     pub salvo_share: f64,
     pub ai_engaged_gap: f64,
@@ -302,6 +305,11 @@ impl Rules {
             class_place: Table::of(&classes, |d| Some(name(&text(d, "place")))),
             class_dps: Table::each(&block("AI_CLASS_DPS"), |v| Some(number(v))),
             spell_dps: Table::of(&block("SPELLS"), |d| Some((num(d, "ai_dps", 0.0), ["heal", "buff"].contains(&text(d, "kind").to_string().as_str())))),
+            fear_radius: n("FEAR_RADIUS"),
+            unit_fear: Table::of(&block("UNITS"), |d| Some(num(d, "fear", 0.0))),
+            unit_fearless: Table::of(&block("UNITS"), |d| {
+                ["undead", "summoned", "engine", "machine"].iter().any(|k| d.get(*k).is_some_and(|v| v.booleanize())).then_some(())
+            }),
             rout_speed: num(&block("MORALE"), "rout_speed", 1.0),
             outnumber_min: num(&block("MORALE"), "outnumber_min", 0.0),
             outnumber_ratio: num(&block("MORALE"), "outnumber_ratio", 0.0),

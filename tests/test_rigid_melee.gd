@@ -64,7 +64,7 @@ func test_flank_by_band() -> void:
 		0.001,
 		"flank damage = front x FLANK_DMG",
 	)
-	Formations._loose(man) # out of ranks his own facing counts again
+	man.leave_ranks() # out of ranks his own facing counts again
 	T.eq(Combat.hit_side(att, man), Combat.FRONT, "a loose man facing his attacker takes it in front")
 
 
