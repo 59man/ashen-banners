@@ -21,7 +21,7 @@ func _at(s: BattleSim, key: String, side: int, x: float, y := 50.0, share := 1.0
 
 ## The grids the spell search reads, as a step builds them first.
 func _cast(s: BattleSim, m: SimUnit) -> bool:
-	s._build_grids()
+	s.crowd.file()
 	return s._cast(m)
 
 
@@ -185,7 +185,7 @@ func test_grave_fire_hits_only_the_level_of_its_centre() -> void:
 	var m := _at(s, "corpse_candle", 1, 100)
 	var ground := _at(s, "spearman", 0, 70)
 	var up := _at(s, "spearman", 0, 69) # stands on a wall-top above the blast (farther from the mage: not the centre)
-	s._wall[up.id] = 1
+	s.crowd.set_wall(up.id, 1)
 	var before := up.hp
 	T.ok(_cast(s, m), "cast")
 	T.ok(ground.hp < ground.max_hp, "the ground burns")
@@ -259,7 +259,7 @@ func test_a_routed_mage_does_not_cast() -> void:
 	var m := _at(s, "lamp_sister", 0, 50)
 	_at(s, "spearman", 0, 55, 50.0, 0.2)
 	_at(s, "swarm", 1, 120)
-	s._build_grids()
+	s.crowd.file()
 	s._rout(m)
 	for i in 60:
 		s.step()
@@ -305,8 +305,8 @@ func test_cavalry_hunts_mages() -> void:
 	var s := _sim()
 	var m := _at(s, "lamp_sister", 0, 50)
 	var sp := _at(s, "spearman", 0, 50, 60.0)
-	T.eq(s._is_rng[m.id], 1, "a mage counts as a shooter for the riders' preference")
-	T.eq(s._is_rng[sp.id], 0, "a spearman does not")
+	T.ok(s.crowd.shoots(m.id), "a mage counts as a shooter for the riders' preference")
+	T.ok(not s.crowd.shoots(sp.id), "a spearman does not")
 
 
 func test_the_computer_counts_a_mage_by_its_spell() -> void:

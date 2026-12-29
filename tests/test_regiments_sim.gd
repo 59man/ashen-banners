@@ -286,7 +286,7 @@ func test_split_by_wall() -> void:
 		s.step()
 		up = 0
 		for id in all:
-			up += 1 if s._wall[id] != 0 else 0
+			up += 1 if s.crowd.wall(id) != 0 else 0
 	T.ok(up >= 6, "men went up the ladders (%d)" % up)
 	T.eq(s.band_ids(0, all[0]).size(), 40, "still one regiment: climbing splits nothing")
 	s.order_units(0, [all[39]] as Array[int], BattleSim.Order.HOLD, s.gate_outside(30.0))
@@ -300,7 +300,7 @@ func test_split_by_wall() -> void:
 		var u := s.units[id]
 		if u.dead:
 			continue
-		if s._wall[id] != 0:
+		if s.crowd.wall(id) != 0:
 			T.eq(u.rank, -1, "a man on the wall or a ladder stands loose (man %d)" % id)
 		elif not s.in_town(u.pos):
 			T.ok(u.rank >= 0, "a man below outside the walls stands in ranks (man %d)" % id)

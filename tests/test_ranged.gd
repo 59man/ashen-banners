@@ -30,7 +30,7 @@ func pair(s: BattleSim, gap: float, facing: Vector2) -> Array[SimUnit]:
 	s._teleport(t, Vector2(80 + gap, 50))
 	t.facing = facing
 	a.facing = Vector2.RIGHT
-	s._build_grids()
+	s.crowd.file()
 	return [a, t]
 
 

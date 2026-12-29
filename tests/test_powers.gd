@@ -13,7 +13,7 @@ func _sim(hero: String, units := { }, foes := { recruit = 40 }) -> BattleSim:
 		{ faction = "humans", controller = "human", hero = "", units = foes, at = Vector2(90, 100) },
 	]
 	var s := BattleSim.new(st)
-	s._build_grids()
+	s.crowd.file()
 	return s
 
 
@@ -67,7 +67,7 @@ func test_every_power_of_every_hero_works() -> void:
 				at = _mid(s, 0)
 				for u in s.units:
 					u.hp *= 0.5 if u.side == 0 else 1.0
-			s._build_grids()
+			s.crowd.file()
 			var foe := _hp(s, 1)
 			var own := _hp(s, 0)
 			var n := s.units.size()

@@ -50,7 +50,7 @@ func extent(s: BattleSim, ids: Array[int]) -> Vector2:
 
 
 func speed_of(s: BattleSim, u: SimUnit) -> float:
-	s._build_grids()
+	s.crowd.file()
 	s._think(u)
 	return s._speed[u.id]
 

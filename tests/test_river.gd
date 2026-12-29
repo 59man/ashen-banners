@@ -260,7 +260,7 @@ func test_a_routed_unit_with_the_river_behind_it_neither_loops_nor_blocks_the_en
 	s._teleport(u, Vector2(s.river.position.x - 3.0, 20))
 	for i in 3:
 		s._teleport(s.units[1 + i], Vector2(s.river.position.x - 30.0 + i, 20 + i))
-	s._build_grids()
+	s.crowd.file()
 	s._shake(u, 1000000.0)
 	T.ok(u.routed, "routed")
 	T.ok(s.over(), "its side has nobody fighting: over")

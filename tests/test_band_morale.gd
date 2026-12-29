@@ -16,7 +16,7 @@ func battle(units: Dictionary, at := Vector2(200, 200), foes := { }, hero := "")
 	st.sides = [side(units, at, hero), side(foes, Vector2(390, 390))]
 	var s := BattleSim.new(st)
 	T.ok(s.morale_on, "a field battle without waves has morale")
-	s._build_grids()
+	s.crowd.file()
 	return s
 
 
@@ -69,7 +69,7 @@ func kill(s: BattleSim, u: SimUnit) -> void:
 
 ## One think of `u` on its own schedule (its morale step runs only then).
 func think_now(s: BattleSim, u: SimUnit) -> void:
-	s._build_grids()
+	s.crowd.file()
 	s._step_index = (BattleSim.THINK_EVERY - u.id % BattleSim.THINK_EVERY) % BattleSim.THINK_EVERY
 	s._think(u)
 

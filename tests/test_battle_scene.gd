@@ -1383,7 +1383,7 @@ func test_morale_markers_and_hud_counts_follow_the_sim():
 				n += 1
 			else:
 				w += 1
-	b.sim._build_grids()
+	b.sim.crowd.file()
 	for i in inf.size():
 		var bd: Band = b.sim.sides[0].bands[inf[i]]
 		b.sim._set_morale(0, inf[i], 0.0 if i == 0 else bd.max_morale * 0.3)

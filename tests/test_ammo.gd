@@ -33,7 +33,7 @@ func test_shots_run_out() -> void:
 	var t := of(s, "spearman", 1)
 	s._teleport(a, Vector2(60, 50))
 	s._teleport(t, Vector2(100, 50))
-	s._build_grids()
+	s.crowd.file()
 	T.eq(a.ammo, GameData.UNITS.archer.ammo, "full quiver")
 	s._hit(a, t)
 	T.eq(a.ammo, GameData.UNITS.archer.ammo - 1, "one shot used")
@@ -59,14 +59,14 @@ func test_friendly_fire() -> void:
 	var t := of(s, "spearman", 1)
 	s._teleport(a, Vector2(60, 50))
 	s._teleport(t, Vector2(100, 50))
-	s._build_grids()
+	s.crowd.file()
 	var hp := t.hp
 	s._hit(a, t)
 	var clear := hp - t.hp
 	for u in s.units:
 		if u.key == "spearman" and u.side == 0:
 			s._teleport(u, Vector2(100.5, 50))
-	s._build_grids()
+	s.crowd.file()
 	t.hp = hp
 	a.ammo = 5
 	s._hit(a, t)
@@ -81,7 +81,7 @@ func test_centaur_rides_away() -> void:
 	var t := of(s, "spearman", 1)
 	s._teleport(c, Vector2(80, 50))
 	s._teleport(t, Vector2(80.0 + GameData.UNITS.centaur.reach * 0.3, 50))
-	s._build_grids()
+	s.crowd.file()
 	s.order_units(0, [c.id], BattleSim.Order.CHARGE)
 	var d0 := c.pos.distance_to(t.pos)
 	for i in 30:
@@ -110,7 +110,7 @@ func test_empty_men_stay_with_their_regiment() -> void:
 	var far := func(k: int) -> float: # the mean way to the nearest foe of every second man
 		var sum := 0.0
 		for i in range(k, men.size(), 2):
-			sum += men[i].pos.distance_to(s._nearest(men[i], men[i].pos).pos)
+			sum += men[i].pos.distance_to(s.crowd.nearest(men[i], men[i].pos).pos)
 		return sum / ceili((men.size() - k) / 2.0)
 	for i in 1500:
 		for k in men.size():

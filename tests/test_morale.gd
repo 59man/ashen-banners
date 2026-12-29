@@ -27,7 +27,7 @@ func put(s: BattleSim, u: SimUnit, p: Vector2, facing := Vector2.RIGHT) -> void:
 
 ## One think of `u` on its own schedule (the morale step runs only on a unit's own think step).
 func think_now(s: BattleSim, u: SimUnit) -> void:
-	s._build_grids()
+	s.crowd.file()
 	s._step_index = (6 - u.id % 6) % 6
 	s._think(u)
 
@@ -83,7 +83,7 @@ func test_a_death_costs_its_own_band_its_share() -> void:
 	var other := lone(s, "spearman", 0, Vector2(52, 50))
 	put(s, v, Vector2(50, 50))
 	put(s, att, Vector2(50, 51.2))
-	s._build_grids()
+	s.crowd.file()
 	v.hp = 1.0
 	s._hit(att, v)
 	T.ok(v.dead, "the victim died")
@@ -208,7 +208,7 @@ func test_hero_fall_shakes_every_own_unit_and_the_hero_never_routs() -> void:
 	put(s, hero, Vector2(30, 50))
 	put(s, s.units[1], Vector2(10, 10)) # far from the hero: still shaken
 	put(s, s.units[2], Vector2(31, 50))
-	s._build_grids()
+	s.crowd.file()
 	hero.hp = 0.01 # a swarm hit is below 1 hit point at the battle pace
 	s._hit(s.units[3], hero)
 	T.ok(hero.dead, "hero died")
@@ -235,7 +235,7 @@ func test_unit_at_zero_morale_routs_ignores_orders_and_runs_from_the_foe() -> vo
 	var u := s.units[0]
 	put(s, s.units[1], Vector2(90, 50))
 	put(s, u, Vector2(80, 50))
-	s._build_grids()
+	s.crowd.file()
 	s._shake(u, u.max_morale / GameData.MORALE.loss_scale)
 	T.ok(u.routed, "routed at 0")
 	T.eq(events_of(s, "rout").size(), 1, "one rout event")
@@ -263,7 +263,7 @@ func test_a_pursuer_hits_a_fleeing_unit_from_behind() -> void:
 	var s := field(side("humans", { spearman = 1 }, Vector2(100, 50)), side("dead", { rider = 1 }, Vector2(108, 50)))
 	put(s, s.units[0], Vector2(100, 50))
 	put(s, s.units[1], Vector2(108, 50))
-	s._build_grids()
+	s.crowd.file()
 	s._shake(s.units[0], 1000000.0)
 	var side_hit := -1
 	for i in 200:
@@ -282,7 +282,7 @@ func rout_far_from_foes() -> BattleSim: # a big arena: the runner has a long way
 		side("dead", { swarm = 1 }, Vector2(390, 390)),
 		Rect2(0, 0, 400, 400),
 	)
-	s._build_grids()
+	s.crowd.file()
 	s._shake(s.units[0], 1000000.0)
 	return s
 
@@ -305,7 +305,7 @@ func crumble_pair() -> BattleSim:
 	var s := field(side("humans", { spearman = 1 }, Vector2(60, 50)), side("dead", { swarm = 1 }, Vector2(90, 50)))
 	put(s, s.units[0], Vector2(50, 50))
 	put(s, s.units[1], Vector2(58, 50))
-	s._build_grids()
+	s.crowd.file()
 	return s
 
 
@@ -404,7 +404,7 @@ func test_no_rally_while_a_foe_is_near() -> void:
 	put(s, foe, Vector2(70, 50))
 	foe.dmg = 0.0
 	foe.speed = 0.0
-	s._build_grids()
+	s.crowd.file()
 	s._shake(u, 1000000.0)
 	for i in 80: # 16 s of thinks and band steps (phase E Task 5), the foe within rally_safe
 		s._rout_think(u)
@@ -413,7 +413,7 @@ func test_no_rally_while_a_foe_is_near() -> void:
 	T.eq(bm(s, u), 0.0, "no gain either")
 	s.sides[0].bands[u.band].rout_t = 0.0
 	put(s, foe, Vector2(70 + GameData.MORALE.rally_safe + 5.0, 50))
-	s._build_grids()
+	s.crowd.file()
 	for i in 100:
 		s._rout_think(u)
 		s._morale_bands()
@@ -426,7 +426,7 @@ func test_a_routed_unit_at_the_edge_has_fled() -> void:
 	var s := field(side("humans", { spearman = 1 }, Vector2(20, 50)), side("dead", { swarm = 1 }, Vector2(140, 50)))
 	var u := s.units[0]
 	put(s, u, Vector2(10, 50))
-	s._build_grids()
+	s.crowd.file()
 	s._shake(u, 1000000.0)
 	s.sides[0].bands[u.band].state = BattleSim.Morale.SHATTERED # one that may rally stops when no foe is near
 	var fled := false
@@ -437,7 +437,7 @@ func test_a_routed_unit_at_the_edge_has_fled() -> void:
 			break
 	T.ok(fled, "fled event")
 	T.ok(u.fled and u.dead, "fled and dead for every loop")
-	T.eq(s._dead[u.id], 1, "in the packed dead flags")
+	T.ok(s.crowd.dead(u.id), "in the packed dead flags")
 	var r := s.result()
 	T.eq(r.survivors[0].get("spearman", 0), 1, "a survivor")
 	T.ok(not r.losses[0].has("spearman"), "not a loss")
@@ -452,7 +452,7 @@ func rout_two_far_from_foes() -> BattleSim: # side 0 is a person's: no computer 
 		side("dead", { swarm = 1 }, Vector2(390, 390)),
 		Rect2(0, 0, 400, 400),
 	)
-	s._build_grids()
+	s.crowd.file()
 	s._shake(troops(s, 0)[0], 1000000.0)
 	return s
 
@@ -547,7 +547,7 @@ func test_a_boxed_in_routed_unit_neither_loops_nor_blocks_the_end() -> void:
 	var s := BattleSim.new(st)
 	var u := s.units[0]
 	T.ok(Rect2(48, 48, 8, 4).has_point(u.pos), "starts in the room: %s" % u.pos)
-	s._build_grids()
+	s.crowd.file()
 	s._shake(u, 1000000.0)
 	T.ok(s.over(), "its side has nobody fighting: over")
 	for i in 300:
@@ -592,7 +592,7 @@ func rider_with_foes(spear_at: Vector2, archer_at: Vector2) -> BattleSim:
 	put(s, s.units[0], Vector2(100, 150))
 	put(s, s.units[1], spear_at)
 	put(s, s.units[2], archer_at)
-	s._build_grids()
+	s.crowd.file()
 	return s
 
 
@@ -627,7 +627,7 @@ func test_a_unit_that_routs_in_a_crush_runs_straight_away() -> void:
 	var s := field(side("humans", { spearman = 1 }, Vector2(80, 50)), side("dead", { swarm = 1 }, Vector2(90, 50)))
 	put(s, s.units[0], Vector2(80, 50))
 	put(s, s.units[1], Vector2(90, 50))
-	s._build_grids()
+	s.crowd.file()
 	s._push[0] = Vector2(0.0, 1.0) # what the crowd pushed it with when it broke
 	s._shake(s.units[0], 1000000.0)
 	T.eq(s._push[0], Vector2.ZERO, "the stale push is cleared")
@@ -663,7 +663,7 @@ func test_a_broken_band_gives_one_rout_mark_at_its_centre() -> void:
 	for i in us.size():
 		us[i].pos = Vector2(10 + i * 2, 20)
 		c += us[i].pos
-	s._build_grids()
+	s.crowd.file()
 	set_band(s, 0, 0.0)
 	T.ok(us[0].routed, "the band routed")
 	var m := s.morale_marks(0).filter(func(x: Dictionary) -> bool: return x.side == 0)
@@ -776,7 +776,7 @@ func test_a_rout_costs_allies_within_ally_rout_r_only() -> void:
 	put(s, foe, Vector2(140, 50))
 	var near := lone(s, "spearman", 0, Vector2(50 + r - 1.0, 50))
 	var far := lone(s, "spearman", 0, Vector2(50, 50 + r + 3.0))
-	s._build_grids()
+	s.crowd.file()
 	s._shake(v, v.max_morale * 10.0)
 	T.ok(v.routed, "the runner routs")
 	T.near(bm(s, near), near.max_morale - GameData.MORALE.ally_rout * GameData.MORALE.loss_scale, 0.001, "a band within ally_rout_r loses ally_rout")
@@ -794,7 +794,7 @@ func test_a_crumbling_unit_neither_spreads_nor_takes_a_rout() -> void:
 	put(s, s.units[1], Vector2(140, 50))
 	spears.append(lone(s, "spearman", 0, Vector2(51.5, 50)))
 	var ghouls: Array[SimUnit] = [lone(s, "swarm", 0, Vector2(50, 51.5)), lone(s, "swarm", 0, Vector2(51.5, 51.5))]
-	s._build_grids()
+	s.crowd.file()
 	s._shake(ghouls[1], ghouls[1].max_morale * 10.0)
 	T.ok(ghouls[1].crumbling and not ghouls[1].routed, "the ghoul crumbles")
 	T.eq(bm(s, spears[0]), spears[0].max_morale, "a crumbling ghoul spreads nothing")

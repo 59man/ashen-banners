@@ -138,13 +138,13 @@ func test_entry_blocked() -> void:
 	var held := 0
 	for i in 90: # the foe is put back on the point every step (it would walk off to its slot)
 		foe.pos = at + Vector2(2, 0)
-		s._pos[foe.id] = foe.pos
+		s.crowd.set_pos(foe.id, foe.pos)
 		s.step()
 		held += s.events.filter(func(e: Dictionary) -> bool: return e.kind == "reinforce").size()
 	T.eq(held, 0, "a foe at the point holds the regiment back")
 	T.eq(s.waiting(0).size(), 4, "still waiting")
 	foe.pos = at + Vector2(40, 0)
-	s._pos[foe.id] = foe.pos
+	s.crowd.set_pos(foe.id, foe.pos)
 	T.eq(run(s, 0.5).size(), 1, "it enters once the foe has gone")
 	# ground that is blocked: the nearest free cell
 	var st := setup(20, 60, 2000)
@@ -166,7 +166,7 @@ func test_entry_blocked() -> void:
 		kill(lone, u)
 	var f2: SimUnit = troops(lone, 1)[0]
 	f2.pos = lone.entry_point(0)
-	lone._pos[f2.id] = f2.pos
+	lone.crowd.set_pos(f2.id, f2.pos)
 	T.eq(run(lone, 0.5).size(), 1, "a side with no man left enters anyway")
 
 

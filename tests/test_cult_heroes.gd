@@ -55,7 +55,7 @@ func test_summon_max_lets_a_summoner_keep_one_more() -> void:
 	var sp: Dictionary = GameData.SPELLS.call_fiends
 	for _i in 4:
 		m.cooldown = 0.0
-		s._build_grids()
+		s.crowd.file()
 		s._cast(m)
 		s.step()
 	var called := 0

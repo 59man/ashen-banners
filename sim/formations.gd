@@ -29,7 +29,7 @@ static func rank_width(n: int) -> int:
 ## ladder column). The rest of the band stands loose, as before phase E.
 static func in_ranks(sim: BattleSim, u: SimUnit, band: Band) -> bool:
 	return (
-		(band.order != BattleSim.Order.CHARGE or sim.charges_in_ranks(band)) and not u.dead and not u.routed and sim._wall[u.id] == 0 and u.stair <= 0.0
+		(band.order != BattleSim.Order.CHARGE or sim.charges_in_ranks(band)) and not u.dead and not u.routed and sim.crowd.wall(u.id) == 0 and u.stair <= 0.0
 		and u.up_to == Vector2.INF and not u.went_down and u.column < 0 and not sim.in_town(u.pos)
 		and not sim.in_town(band.goal)
 	)
@@ -50,7 +50,7 @@ static func assign(sim: BattleSim, side: SimSide) -> void:
 			if not by.has(bid):
 				by[bid] = []
 			by[bid].append(u)
-			if u.column >= 0 and not u.routed and sim._wall[u.id] == 0:
+			if u.column >= 0 and not u.routed and sim.crowd.wall(u.id) == 0:
 				if not columns.has(u.column):
 					columns[u.column] = []
 				columns[u.column].append(u)
@@ -122,7 +122,7 @@ static func sync(sim: BattleSim, side: SimSide, b: int, list: Array) -> void:
 	for u: SimUnit in list:
 		if u.rank < 0 and in_ranks(sim, u, band):
 			new.append(u)
-		elif u.rank < 0 and not u.routed and sim._wall[u.id] == 0 and u.stair <= 0.0 and u.up_to == Vector2.INF and u.column < 0:
+		elif u.rank < 0 and not u.routed and sim.crowd.wall(u.id) == 0 and u.stair <= 0.0 and u.up_to == Vector2.INF and u.column < 0:
 			loose.append(u) # loose on the ground (in a town): a block at the goal, as before phase E
 	if fresh and not new.is_empty(): # a crowd has no facing: it forms up facing its goal's way at once
 		if band.goal_facing != Vector2.ZERO:

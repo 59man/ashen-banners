@@ -122,7 +122,7 @@ func test_hit_adds_impact_once():
 	a.speed_now = a.speed
 	t.facing = Vector2.RIGHT
 	t.rank_face = Vector2.ZERO
-	s._build_grids()
+	s.crowd.file()
 	s._hit(a, t)
 	T.ok(last_hit(s).impact > 0.0, "the first charging blow has impact: %.3f" % last_hit(s).impact)
 	s._hit(a, t)
@@ -142,7 +142,7 @@ func test_impact_shakes_the_band():
 	for t in [s.units[1], s.units[2], s.units[3]]:
 		t.facing = Vector2.RIGHT
 		t.rank_face = Vector2.ZERO
-	s._build_grids()
+	s.crowd.file()
 	var bd: Band = s.sides[mate.side].bands[mate.band] # phase E Task 5: the impact shakes the band's morale
 	var before: float = bd.morale
 	s._hit(a, hit)

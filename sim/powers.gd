@@ -284,7 +284,7 @@ static func pick(sim: BattleSim, side: int, key: String) -> Vector2:
 				n = _in_line(sim, h, p, a).size() + MIN_FOES - 3.0
 			_:
 				for i in sim._spell_ids(p, a.radius, side, 0):
-					n += 1.0 if sim._side[i] != side else (-2.0 if a.get("friendly", 0.0) > 0.0 else 0.0)
+					n += 1.0 if sim.crowd.side(i) != side else (-2.0 if a.get("friendly", 0.0) > 0.0 else 0.0)
 				if a.radius < 4.0: # a small place: no crowd fits into it
 					n += MIN_FOES - 3.0
 		if n > best_n:

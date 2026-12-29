@@ -125,7 +125,10 @@ Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools
   Done: `nav_grid` (`rust/src/nav.rs`, class `NavGrid`, made with `NavGrid.over(arena)`): 60,000 questions on 24 maps, the same answers as before; all siege, ladder and river tests pass.
   Done: the man and the damage rules (`rust/src/combat.rs`): eleven battles of all six factions the same as on `main`, every man compared once a second; 40 test files pass.
   Done: the regiment, and the side (`rust/src/side.rs`). The same eleven battles again the same; all 107 test files that touch battles pass (the three long ones test by test, 154 tests).
-  **Not for `main` before task 4 is done:** the step is still GDScript and reads the men through Rust, which makes it 15 to 40 % slower for now.
+  Done: who stands where (`Crowd`, `rust/src/crowd.rs`): both grids, the nearest foe, who is near, the push of a crowd. 400 lines of the battle gone; the eleven battles the same, 1437 tests
+  pass. One quirk is kept on purpose: `foe_cell_within` asks the wall layer the last search used. It may be put right once the step is moved, as a change of rules.
+  **Not for `main` before task 4 is done:** field battles still take up to 25 % longer than on `main`, because the rest of the step is GDScript and reads the men through Rust;
+  sieges are 20 to 25 % quicker already.
   How the data is shared (settled 2026-12-29 after counting who writes what outside the core):
   - A man is one Rust object, `SimUnit` (`rust/src/unit.rs`), with today's 117 field names as properties; the core works on the fields directly. Texts and lists the damage
     rules need (`cls`, `shape`, `key`, `vs`, `undoes`, `mods`) are also kept as small numbers by their setters. The data blocks are read once (`rust/src/data.rs`); their keys may be

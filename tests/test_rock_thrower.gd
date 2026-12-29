@@ -101,7 +101,7 @@ func test_splash_hits_both_sides() -> void:
 	var own := s.spawn("brute", 0, Vector2(1.0, 1.0))
 	own.pos = sec.pos + Vector2(-5.0, 0.0) # just outside the wall, within splash.radius of the mark
 	foe.pos = sec.pos + Vector2(-5.0, 1.0)
-	s._build_grids()
+	s.crowd.file()
 	var hp_foe := foe.hp
 	var hp_own := own.hp
 	s._hit(rt, sec)
@@ -119,7 +119,7 @@ func test_splash_spares_the_thrower() -> void:
 	var rt := _first(s, "rock_thrower")
 	var sec := s._engine_mark(rt)
 	var mate := s.spawn("brute", 0, rt.pos + Vector2(2.0, 0.0)) # the thrower's own band beside it
-	s._build_grids()
+	s.crowd.file()
 	var hp_mate := mate.hp
 	var hp_rt := rt.hp
 	s._hit(rt, sec)

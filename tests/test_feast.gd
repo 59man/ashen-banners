@@ -57,7 +57,7 @@ func test_a_meal_frightens_the_foes_who_see_it() -> void:
 	var spears := _of(s, "spearman")
 	_kill(s, spears[0], f.pos)
 	spears[1].pos = f.pos + Vector2(6, 0)
-	s._build_grids()
+	s.crowd.file()
 	var near: Band = s.sides[1].bands[spears[1].band]
 	var far: Band = s.sides[1].bands[_of(s, "hunter")[0].band]
 	var was := [near.morale, far.morale]
@@ -72,7 +72,7 @@ func test_the_priestess_needs_a_body() -> void:
 	var f := _of(s, "fangling")[0]
 	f.pos = p.pos + Vector2(3, 0)
 	f.hp = f.max_hp * 0.2
-	s._build_grids()
+	s.crowd.file()
 	T.ok(not s._cast(p), "no body, no blood")
 	_kill(s, _of(s, "spearman")[0], p.pos + Vector2(5, 0))
 	T.ok(s._cast(p), "with one she heals")
@@ -113,8 +113,8 @@ func test_he_who_dies_in_his_own_blow_lies_where_he_fell() -> void:
 	guard.shape = "spears"
 	guard.facing = Vector2.RIGHT
 	rider.pos = guard.pos + Vector2(s._reach[rider.id] + guard.radius - 0.05, 0) # just in reach, so he strikes and still rides on
-	s._pos[rider.id] = rider.pos
-	s._build_grids()
+	s.crowd.set_pos(rider.id, rider.pos)
+	s.crowd.file()
 	rider.target = guard
 	rider.run = 99.0
 	rider.rest = 0.0

@@ -444,7 +444,7 @@ func pushed(guards: int, seconds: float, stop_at_fall := false, sd := 1) -> Dict
 		s.step()
 		var on: Array[SimUnit] = []
 		for u in s.units:
-			if s._wall[u.id] == 2:
+			if s.crowd.wall(u.id) == 2:
 				on.append(u)
 		if out.start < 0.0 and not on.is_empty():
 			out.start = s.time # the first man steps on
@@ -476,7 +476,7 @@ func test_infantry_on_the_wall_pushes_a_ladder_off() -> void:
 	T.eq(s._ladder_load[0], 0, "nobody on it")
 	var hurt := 0
 	for u in s.units:
-		T.ok(s._wall[u.id] != 2, "nobody hangs in the air")
+		T.ok(s.crowd.wall(u.id) != 2, "nobody hangs in the air")
 		if u.side == 0 and u.hp < u.max_hp:
 			hurt += 1
 			T.near(u.hp, u.max_hp * (1.0 - GameData.LADDER_FALL), 0.01, "the fall's share")

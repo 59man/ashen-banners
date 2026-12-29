@@ -73,8 +73,8 @@ func test_a_ball_strikes_seldom_and_hard_and_flies_on() -> void:
 	var row := s.units.filter(func(u: SimUnit) -> bool: return u.key == "swarm")
 	for i in 3:
 		row[i].pos = gun.pos + Vector2(20.0 + 2.0 * i, 0)
-		s._pos[row[i].id] = row[i].pos
-	s._build_grids()
+		s.crowd.set_pos(row[i].id, row[i].pos)
+	s.crowd.file()
 	var struck := 0
 	for n in 400:
 		struck += int(s._strike(gun) > 0.0)

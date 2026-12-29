@@ -146,7 +146,7 @@ func test_a_wall_top_archer_drops_into_the_rubble() -> void:
 	var low := s.alive(1)[0]
 	low.hp = 1.0
 	low.on_wall = true # a man at 1 hp on the next breach falls too and lives
-	s._wall[low.id] = 1
+	s.crowd.set_wall(low.id, 1)
 	low.pos = s.section_rects[k + 1].get_center()
 	s._die(s.sections[k + 1])
 	T.ok(not low.dead and low.hp > 0.0, "a fall never kills")
@@ -163,19 +163,19 @@ func test_a_ladder_on_the_section_falls_with_its_climber() -> void:
 	T.ok(sec >= 0, "the first ladder stands on a section")
 	var u := s.alive(0)[0]
 	s._start_climb(u, k)
-	T.eq(s._wall[u.id], 2, "on the ladder")
+	T.eq(s.crowd.wall(u.id), 2, "on the ladder")
 	var hp := u.hp
 	s._die(s.sections[sec])
 	T.eq(s.ladder_down[k], 1, "the ladder is down")
 	T.eq(s.ladder_down[1], 0, "the other stands")
-	T.ok(not u.dead and s._wall[u.id] == 0, "the climber fell, alive")
+	T.ok(not u.dead and s.crowd.wall(u.id) == 0, "the climber fell, alive")
 	T.near(u.hp, hp - GameData.BREACH_FALL * u.max_hp, 0.01, "BREACH_FALL taken")
 	T.eq(s._ladder_load[k], 0, "nobody on it")
 	var v := s.alive(0)[1]
 	v.pos = s._foot(k)
 	for i in 30 * 3:
 		s.step()
-		T.ok(s._wall[v.id] != 2 or s._ladder_of.get(v.id, -1) != k, "nobody climbs a fallen ladder")
+		T.ok(s.crowd.wall(v.id) != 2 or s._ladder_of.get(v.id, -1) != k, "nobody climbs a fallen ladder")
 
 
 func test_a_ram_never_damages_a_section() -> void:
