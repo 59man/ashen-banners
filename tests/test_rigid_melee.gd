@@ -50,7 +50,7 @@ func centre(s: BattleSim, si: int, b: int) -> Vector2:
 func test_flank_by_band() -> void:
 	var s := battle({ swordsman = 30 }, { swordsman = 1 })
 	run(s, 30)
-	var band: Dictionary = s.sides[0].bands[live_bands(s, 0)[0]]
+	var band: Band = s.sides[0].bands[live_bands(s, 0)[0]]
 	var man := s.units[band.ranks[0]]
 	var att := s.units[members(s, 1, live_bands(s, 1)[0])[0]]
 	att.run = 0.0 # no charge
@@ -70,7 +70,7 @@ func test_flank_by_band() -> void:
 
 ## True when `u` stands in an outer file of his band and `t` is on that side of it (or was when he chose him, up to 0.2 s ago).
 func outer(s: BattleSim, u: SimUnit, t: SimUnit) -> bool:
-	var b: Dictionary = s.sides[u.side].bands[u.band]
+	var b: Band = s.sides[u.side].bands[u.band]
 	var n: int = b.ranks.size()
 	var w: int = b.width
 	var count := w if u.rank < (n - 1) / w else n - (n - 1) / w * w
@@ -122,7 +122,7 @@ func test_attack_stops_at_contact() -> void:
 		elif s.time > first + 3.0:
 			break
 	T.ok(first > 0.0, "they met")
-	var att: Dictionary = s.sides[1].bands[b1]
+	var att: Band = s.sides[1].bands[b1]
 	var f: Vector2 = att.facing
 	var a: Vector2 = att.anchor
 	var front: Vector2 = s.sides[0].bands[b0].anchor

@@ -184,7 +184,7 @@ func test_shooters_change_between_bow_and_blade() -> void:
 func test_run_plate() -> void:
 	var b := start({ spearman = 20 })
 	b.select_units(b.sim.group_ids(0, "inf"))
-	var band: Dictionary = b.sim.sides[0].bands[b.sim.units[b.selection[0]].band]
+	var band: Band = b.sim.sides[0].bands[b.sim.units[b.selection[0]].band]
 	b.sim.order_units(0, b.selection, BattleSim.Order.HOLD, Vector2(10, 0))
 	b.hud.refresh_bar()
 	T.ok(not b.hud.bar.plate(&"run").lit, "they walk")

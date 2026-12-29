@@ -573,7 +573,7 @@ func runs_of(ids: Array[int]) -> int:
 	for id in ids:
 		var u := sim.units[id]
 		if not u.dead and u.band >= 0:
-			var band: Dictionary = sim.sides[human].bands[u.band]
+			var band: Band = sim.sides[human].bands[u.band]
 			return 1 if band.run or band.jog else 0
 	return -1
 
@@ -1161,7 +1161,7 @@ func _shape_ids() -> Array[int]:
 
 func _band_shape(id: int) -> String:
 	var u := sim.units[id]
-	return "" if u.dead or u.band < 0 else String(sim.sides[human].bands[u.band].get("shape", "line"))
+	return "" if u.dead or u.band < 0 else String(sim.sides[human].bands[u.band].shape)
 
 
 ## The shapes that are on (their plates are lit, owner note 133): every selected regiment that can take the shape stands in it.

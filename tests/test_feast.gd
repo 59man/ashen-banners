@@ -58,8 +58,8 @@ func test_a_meal_frightens_the_foes_who_see_it() -> void:
 	_kill(s, spears[0], f.pos)
 	spears[1].pos = f.pos + Vector2(6, 0)
 	s._build_grids()
-	var near: Dictionary = s.sides[1].bands[spears[1].band]
-	var far: Dictionary = s.sides[1].bands[_of(s, "hunter")[0].band]
+	var near: Band = s.sides[1].bands[spears[1].band]
+	var far: Band = s.sides[1].bands[_of(s, "hunter")[0].band]
 	var was := [near.morale, far.morale]
 	s._feast()
 	T.near(was[0] - near.morale, GameData.FEAST_FEAR * GameData.MORALE.loss_scale, 0.001, "who stands near loses heart")

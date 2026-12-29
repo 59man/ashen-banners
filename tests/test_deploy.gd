@@ -72,7 +72,7 @@ func _of(s: BattleSim, ids: Array[int], cls: String) -> Array[int]:
 	return out
 
 
-func _band(s: BattleSim, side: int, id: int) -> Dictionary:
+func _band(s: BattleSim, side: int, id: int) -> Band:
 	return s.sides[side].bands[s.units[id].band]
 
 

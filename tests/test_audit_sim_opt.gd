@@ -102,7 +102,7 @@ func test_a_repeated_route_point_keeps_the_facing() -> void:
 	T.ok(s.move_route(0, ids, PackedVector2Array([p, p, p + Vector2(20, 0)]), false), "route accepted")
 	for i in 600:
 		s.step()
-	for b: Dictionary in s.sides[0].bands.values():
+	for b: Band in s.sides[0].bands.values():
 		T.ok(b.goal_facing != Vector2.ZERO, "no band was left with a zero facing")
 
 

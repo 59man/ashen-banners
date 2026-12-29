@@ -66,7 +66,7 @@ func _walk(b: Battle) -> void:
 	for i in 4000:
 		b.sim.step()
 		var there := true
-		for band: Dictionary in b.sim.sides[b.human].bands.values():
+		for band: Band in b.sim.sides[b.human].bands.values():
 			there = there and band.anchor == band.goal and band.facing == band.goal_facing
 		if there and i > 20:
 			return
@@ -98,7 +98,7 @@ func _state(b: Battle) -> Array:
 	for u in b.sim.units:
 		out.append([u.pos, u.slot, u.rank_face, u.rank, u.file, u.column, u.up_to, b.sim._wall[u.id], b.sim._lo[u.id]])
 	for s in b.sim.sides:
-		out.append(s.bands.duplicate(true))
+		out.append(T.bands_of(s))
 	return out
 
 

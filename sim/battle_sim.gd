@@ -541,7 +541,7 @@ func spawn(key: String, side: int, pos: Vector2, band := -1) -> SimUnit:
 		if band < 0:
 			band = _new_band(side, key, -1, Order.FOLLOW, u.pos, sides[side].facing, Formations.rank_width(1))
 		u.band = band
-		var bd: Dictionary = sides[side].bands[band]
+		var bd: Band = sides[side].bands[band]
 		if bd.men0 == 0: # the band's morale is its troop's (phase E Task 5)
 			bd.max_morale = u.max_morale
 			bd.morale = u.max_morale
@@ -619,12 +619,12 @@ func order_units(
 		f = spot[1]
 	var stood := { } # band id to the files it stands in now
 	for b in bs:
-		var band: Dictionary = s.bands[b]
+		var band: Band = s.bands[b]
 		stood[b] = band.width
 		if band.then > 0 and order == Order.HOLD:
 			Formations.set_width(self, band, band.then)
 		band.then = 0
-		band.route.clear() # a new order ends a route
+		band.route = PackedVector2Array() # a new order ends a route
 		if order != Order.CHARGE or band.order != Order.CHARGE: # a charge already under way keeps its target band
 			band.target = -1
 			band.burst = -1
@@ -635,7 +635,7 @@ func order_units(
 	if order == Order.HOLD:
 		Formations.lay_bands(self, s, bs, men, p, f, width)
 		for b in bs: # note 116: it sets off as it stands and takes its new width just before it arrives
-			var band: Dictionary = s.bands[b]
+			var band: Band = s.bands[b]
 			if time > 0.0 and band.width != stood[b] and not band.ranks.is_empty() and band.anchor.distance_to(band.goal) > GameData.REFORM_R:
 				band.then = band.width
 				Formations.set_width(self, band, stood[b])
@@ -676,7 +676,7 @@ func _hold_spot(side: int, point: Vector2, facing: Vector2) -> Array[Vector2]:
 ## elsewhere pulls back too (owner 2026-12-27), at a walk and without a blow of its own while the foe who follows strikes; sent at another
 ## regiment it fights on. Only men in ranks: in a town's streets nobody pulls back.
 func _break_off(side: int, b: int, to: Vector2) -> void:
-	var band: Dictionary = sides[side].bands[b]
+	var band: Band = sides[side].bands[b]
 	var rides: bool = GameData.UNITS[band.key].cls == "cav"
 	if not rides and band.order != Order.HOLD:
 		return
@@ -700,7 +700,7 @@ func _break_off(side: int, b: int, to: Vector2) -> void:
 
 ## True while `band` still gets out of a melee. Riders: a foe is near one of them, and BREAK_OFF_TIME is not over (riders shut in fight on).
 ## Foot: until it is there; with a foe at its heels for PULL_BACK_TIME it halts where it is and fights.
-func _still_away(side: int, band: Dictionary) -> bool:
+func _still_away(side: int, band: Band) -> bool:
 	var rides: bool = GameData.UNITS[band.key].cls == "cav"
 	if not rides and band.anchor == band.goal:
 		return false
@@ -710,7 +710,7 @@ func _still_away(side: int, band: Dictionary) -> bool:
 		if not units[id].dead and _enemy_cell_within(side, units[id].pos, GameData.BREAK_OFF_CLEAR):
 			if not rides and _step_index >= band.away:
 				band.goal = band.anchor
-				band.route.clear()
+				band.route = PackedVector2Array()
 				return false
 			return true
 	if not rides and not band.ranks.is_empty(): # nobody at its heels now: the time counts anew when they catch up
@@ -768,7 +768,7 @@ func attack(side: int, ids: Array[int], foe_band_key: int) -> bool:
 			there += u.pos
 			men += 1
 	for b: int in _bands_of(own):
-		var band: Dictionary = sides[side].bands[b]
+		var band: Band = sides[side].bands[b]
 		if band.target != foe_band_key:
 			band.target = foe_band_key
 			band.away = 0
@@ -813,7 +813,7 @@ func climb(side: int, ids: Array[int], k: int) -> bool:
 		return false
 	order_units(side, up, Order.HOLD, _foot(k)) # ends whatever they were at
 	for id in up:
-		var band: Dictionary = sides[side].bands[units[id].band]
+		var band: Band = sides[side].bands[units[id].band]
 		band.order = Order.CHARGE # up there and in the town they fight on
 		band.run = true
 		band.target = -1
@@ -873,11 +873,12 @@ func move_route(side: int, ids: Array[int], points: PackedVector2Array, keep: bo
 	else:
 		order_units(side, own, Order.HOLD, points[0], dir)
 	for b in bs:
-		var band: Dictionary = s.bands[b]
+		var band: Band = s.bands[b]
 		var off: Vector2 = band.goal - points[0]
-		band.route = PackedVector2Array()
+		var rest := PackedVector2Array() # the regiment's own list is a copy when read: change this one and hand it over
 		for i in range(1, points.size()):
-			band.route.append(points[i] + off)
+			rest.append(points[i] + off)
+		band.route = rest
 	return true
 
 
@@ -887,7 +888,7 @@ func route_of(side: int, ids: Array[int]) -> PackedVector2Array:
 	var own := _own_ids(side, ids)
 	if own.is_empty():
 		return PackedVector2Array()
-	var band: Dictionary = sides[side].bands[units[own[0]].band]
+	var band: Band = sides[side].bands[units[own[0]].band]
 	if band.order != Order.HOLD or (band.anchor == band.goal and band.route.is_empty()):
 		return PackedVector2Array()
 	return PackedVector2Array([band.goal]) + band.route
@@ -928,7 +929,7 @@ func face(side: int, ids: Array[int], foe_band_key: int) -> bool:
 ## it has a target band on its own bank of a river with no blocked ground on the line to it, and is no mage or engine band
 ## (those stay loose, design 5.1), outside a siege (a siege's charges are loose: ladders, the gate, the town). Loose, its
 ## men cross a river or go round a wall one by one (a block wider than a gap would stand at it for good).
-func charges_in_ranks(band: Dictionary) -> bool:
+func charges_in_ranks(band: Band) -> bool:
 	return band.rigid
 
 
@@ -961,7 +962,7 @@ func _class_ids(side: int, gs: Array, with_wall: bool) -> Array[int]:
 ## speed) or walking (x GameData.WALK_MULT) to their goals. `keep`: on all later orders too, until set again (note 127).
 func set_run(side: int, ids: Array[int], on: bool, keep := false) -> void:
 	for id in _own_ids(side, ids):
-		var band: Dictionary = sides[side].bands[units[id].band]
+		var band: Band = sides[side].bands[units[id].band]
 		band.run = on
 		if keep:
 			band.jog = on
@@ -973,7 +974,7 @@ static func has_blade(u: SimUnit) -> bool:
 
 
 ## True once no living man of `band` has a shot left (ammo -1 is no limit). Shots never come back.
-func is_dry(band: Dictionary) -> bool:
+func is_dry(band: Band) -> bool:
 	if not band.dry:
 		band.dry = not band.men.any(func(m: SimUnit) -> bool: return not m.dead and m.ammo != 0)
 	return band.dry
@@ -1003,7 +1004,7 @@ func set_free_fire(side: int, ids: Array[int], on: bool) -> void:
 func _may_fire(u: SimUnit) -> bool:
 	if not u.ranged or u.band < 0:
 		return true
-	var band: Dictionary = sides[u.side].bands[u.band]
+	var band: Band = sides[u.side].bands[u.band]
 	return band.free or band.order == Order.CHARGE or _marked.has(u.id) or _aimed.has(u.id)
 
 
@@ -1091,10 +1092,10 @@ func halt_units(side: int, ids: Array[int]) -> void:
 	var bs: Array = by.keys()
 	bs.sort()
 	for b: int in bs:
-		var band: Dictionary = s.bands[b]
+		var band: Band = s.bands[b]
 		var f: Vector2 = band.facing if band.order == Order.HOLD or not band.ranks.is_empty() else s.facing
 		band.shape = "line" # Halt puts the band back in a line (help: Formations); set_shape sets one after it
-		band.route.clear()
+		band.route = PackedVector2Array()
 		band.dirty = true
 		band.order = Order.HOLD
 		band.run = false
@@ -1137,7 +1138,7 @@ func anchor_of(side: int, group: String) -> Vector2:
 	var ids := group_ids(side, group)
 	if ids.is_empty():
 		return Vector2.INF
-	var b: Dictionary = sides[side].bands[units[ids[0]].band]
+	var b: Band = sides[side].bands[units[ids[0]].band]
 	return b.point if b.order == Order.HOLD else Vector2.INF
 
 
@@ -1213,7 +1214,7 @@ func shape_of(side: int, group: String) -> String:
 func _unit_shape(u: SimUnit) -> String:
 	if u.band == -1 or u.on_wall: # the wall-top has its own guard (WALL_TOP); shapes do not stack on it
 		return "line"
-	var k: String = sides[u.side].bands[u.band].get("shape", "line")
+	var k: String = sides[u.side].bands[u.band].shape
 	if k == "line":
 		return k # most units, most of the time: no further lookups
 	return k if GameData.takes_shape(u.key, k) else "line"
@@ -1230,7 +1231,7 @@ func band_state(side: int, b: int) -> int:
 
 
 ## What `band`'s morale bar shows (0 to 1): its morale; while it routs, how much of the time it has left to rally.
-static func morale_share(band: Dictionary) -> float:
+static func morale_share(band: Band) -> float:
 	if band.max_morale <= 0.0:
 		return 1.0
 	if band.state == Morale.ROUTING:
@@ -1326,7 +1327,7 @@ func band_banners(viewer: int) -> Array[Dictionary]:
 		for fk: int in b[11]:
 			if foe < 0 or b[11][fk] > b[11][foe]:
 				foe = fk
-		var band: Dictionary = sides[b[3]].bands[b[1]]
+		var band: Band = sides[b[3]].bands[b[1]]
 		var full := float(maxi(band.men0, b[0]))
 		var few := maxi(1, b[0] / 12) # the front rank is enough: the others wait behind it
 		out.append(
@@ -1336,7 +1337,7 @@ func band_banners(viewer: int) -> Array[Dictionary]:
 				pos = pos,
 				icon = GameData.UNITS[top].icon,
 				troop = top,
-				shape = band.get("shape", "line"),
+				shape = band.shape,
 				state = state,
 				men = b[0] / full,
 				count = int(b[0]),
@@ -1389,62 +1390,19 @@ func _new_band(side: int, key: String, rid: int, order: int, at: Vector2, facing
 	var s := sides[side]
 	var b := s.next_band
 	s.next_band += 1
-	s.bands[b] = {
-		order = order,
-		key = key,
-		rid = rid,
-		anchor = at,
-		facing = facing,
-		goal = at,
-		goal_facing = facing,
-		point = at,
-		run = order != Order.HOLD,
-		jog = false, # told to run on every order until told to walk (set_run)
-		width = maxi(width, 1),
-		then = 0, # the files it will stand in where it was sent, taken on arrival (GameData.REFORM_R); 0: it has them
-		shape = "line",
-		ranks = [] as Array[int],
-		offs = PackedVector2Array(),
-		pace = 0.0,
-		slack = false,
-		dirty = true,
-		moves = false, # it walks, wheels or rides on this step (_march): its men keep pace with their slots (_update)
-		dry = false, # its shooters have no shot left (is_dry)
-		free = true, # its shooters and engines fire by themselves (set_free_fire)
-		via = Vector2.INF,
-		route = PackedVector2Array(), # phase D2 Task 9: the points of a route still to walk after the goal (move_route)
-		target = -1,
-		rigid = false,
-		mark = -1,
-		burst = -1, # the target its cavalry charge has landed on: the riders break ranks (_brawl_target) ...
-		over = Vector2.ZERO, # ... and this moves their slots onto the foe's block (_aim)
-		away = 0, # the step until which it breaks off from a melee at most (_break_off); 0: it does not
-		spots_of = PackedVector2Array(), # the places in a town its men last asked for, and `spots`, those they got (Formations._off_houses)
-		spots = PackedVector2Array(),
-		shot = 0.0, # how far all its men can shoot now, found every think cycle under Charge (_shot_reach)
-		kiting = false, # mounted shooters under Charge who ride away from a foe too near (_kites)
-		melee = -1, # the step one of its men last stood in contact with a foe: then the men with no foe come up (_join_target)
-		near_at = -1, # _brawl_target: the step `near` was found at; near: a foe within reach of its block then
-		near = false,
-		ride = 0.0, # metres its landed charge still carries it on into the foe (GameData.RIDE_IN, _ride_in, _march)
-		fight = Vector2.ZERO, # melee at contact: the sum of its fighting men's ways to their foes last step (_update); _march halts towards it
-		# morale (phase E Task 5), set by the first man that joins (spawn): max_morale his, men0 the men it started with
-		morale = 0.0,
-		max_morale = 0.0,
-		breaks = "rout",
-		state = Morale.STEADY,
-		men0 = 0,
-		men = [] as Array[SimUnit], # OPT-06: every man spawned into the band, dead ones too (_spread_rout)
-		rallied = false,
-		rout_t = 0.0, # a ROUTING band: seconds since it broke; after MORALE.rout_time it is SHATTERED
-		calm_t = 0.0, # a ROUTING band: seconds with no foe within MORALE.rally_safe of any of its men
-		# what its men's thinks saw since the last _morale_bands: thinks, outnumbered (x fx_morale), not calm, by the hero, unsafe runner
-		seen = 0,
-		hard = 0.0,
-		hot = false,
-		aura = 0,
-		unsafe = false,
-	}
+	var band := Band.new()
+	band.order = order
+	band.key = key
+	band.rid = rid
+	band.anchor = at
+	band.facing = facing
+	band.goal = at
+	band.goal_facing = facing
+	band.point = at
+	band.run = order != Order.HOLD
+	band.width = maxi(width, 1)
+	s.bands[b] = band
+
 	return b
 
 
@@ -1645,7 +1603,7 @@ func _aim() -> void:
 	var any := not _marked.is_empty()
 	for s in sides:
 		for b: int in s.bands:
-			var band: Dictionary = s.bands[b]
+			var band: Band = s.bands[b]
 			if band.away > 0 and not _still_away(s.index, band):
 				band.away = 0
 			any = any or band.order == Order.CHARGE or band.burst >= 0
@@ -1667,7 +1625,7 @@ func _aim() -> void:
 		stand[k] += 0 if u.routed else 1
 	for s in sides:
 		for b: int in s.bands:
-			var band: Dictionary = s.bands[b]
+			var band: Band = s.bands[b]
 			var own := s.index * BAND_KEY + b
 			if not _band_men.has(own):
 				continue
@@ -1720,7 +1678,7 @@ func _aim() -> void:
 
 
 ## `over` of band `band` (band_key `own`): what moves the middle of its slots onto `at`, the middle of the foe's block.
-func _lay_over(band: Dictionary, own: int, at: Vector2) -> void:
+func _lay_over(band: Band, own: int, at: Vector2) -> void:
 	var mid := Vector2.ZERO
 	for id: int in _band_men[own]:
 		mid += units[id].slot
@@ -1733,7 +1691,7 @@ func _lay_over(band: Dictionary, own: int, at: Vector2) -> void:
 ## lags (slack); its men's slots follow
 ## (Formations.rank_slots). A band with nobody in ranks, or at rest with its slots fresh, costs nothing.
 func _march(side: int, b: int) -> void:
-	var band: Dictionary = sides[side].bands[b]
+	var band: Band = sides[side].bands[b]
 	var fight: Vector2 = band.fight # its men in reach of a foe last step: the block meets the foe's and stops there
 	band.fight = Vector2.ZERO
 	var r: Array[int] = band.ranks
@@ -1743,7 +1701,7 @@ func _march(side: int, b: int) -> void:
 		_close_in(band, band.anchor)
 	if not band.route.is_empty() and band.anchor == band.goal: # at a point of its route: on to the next
 		var next: Vector2 = band.route[0]
-		band.route.remove_at(0)
+		band.route = band.route.slice(1)
 		if next != band.goal: # BUG-34: a repeated point must not zero the facing
 			band.goal_facing = band.goal.direction_to(next)
 		band.goal = next
@@ -2105,7 +2063,7 @@ func _update(u: SimUnit) -> void:
 			vel = u.pos.direction_to(t.pos) * -speed # ponytail: pinned at the arena edge it just stands; no flee-path search
 		var slack := GameData.SLOT_SLACK if u.rank >= 0 and (not u.ranged or u.brawl) else 0.0 # a man in ranks strikes from his slot
 		if u.rank >= 0 and not u.ranged and dist <= rch + t.radius + slack and not t.routed:
-			var mine: Dictionary = sides[u.side].bands[u.band]
+			var mine: Band = sides[u.side].bands[u.band]
 			mine.fight += t.pos - u.pos # its band halts towards the fight (_march)
 			mine.melee = _step_index
 			if u.cls == "cav" and u.brawl and t.band >= 0 and mine.burst != band_key(t) and (band_key(t) == mine.target or (mine.target < 0 and mine.burst < 0)):
@@ -2640,7 +2598,7 @@ func _quarry(u: SimUnit, t: SimUnit) -> SimUnit:
 func _ranks_turn(u: SimUnit) -> bool:
 	if u.rank < 0:
 		return true
-	var band: Dictionary = sides[u.side].bands[u.band]
+	var band: Band = sides[u.side].bands[u.band]
 	var n := ceili(band.ranks.size() / float(maxi(band.width, 1)))
 	if n <= 1:
 		return true
@@ -2939,7 +2897,7 @@ func _shake(u: SimUnit, by: float) -> void:
 ## Band `b` of `side` loses `by` x MORALE.loss_scale; at 0 it breaks (_set_morale). Nothing for a band that runs (it
 ## only rallies) or has no morale.
 func _shake_band(side: int, b: int, by: float) -> void:
-	var bd: Dictionary = sides[side].bands[b]
+	var bd: Band = sides[side].bands[b]
 	if bd.max_morale <= 0.0 or bd.state == Morale.ROUTING or bd.state == Morale.SHATTERED:
 		return
 	_set_morale(side, b, bd.morale - by * GameData.MORALE.loss_scale * sides[side].morale_keep)
@@ -2948,7 +2906,7 @@ func _shake_band(side: int, b: int, by: float) -> void:
 ## Band `b`'s morale becomes `v` (clamped to 0 to its max) and its state follows: a fighting band breaks at 0
 ## (_break_band) and wavers under waver_at of its max; a crumbling band stops crumbling above waver_at.
 func _set_morale(side: int, b: int, v: float) -> void:
-	var bd: Dictionary = sides[side].bands[b]
+	var bd: Band = sides[side].bands[b]
 	bd.morale = clampf(v, 0.0, bd.max_morale)
 	var low: bool = bd.morale < GameData.MORALE.waver_at * bd.max_morale
 	if bd.state == Morale.STEADY or bd.state == Morale.WAVERING:
@@ -2972,7 +2930,7 @@ func _death_shock(t: SimUnit) -> void:
 				_shake_band(t.side, b, GameData.MORALE.hero_fall)
 		return
 	if t.band >= 0:
-		var bd: Dictionary = sides[t.side].bands[t.band]
+		var bd: Band = sides[t.side].bands[t.band]
 		_shake(t, GameData.MORALE.casualty * (GameData.MORALE.siege_loss if kind == "siege" else 1.0) * bd.max_morale / maxi(bd.men0, 1))
 
 
@@ -2980,7 +2938,7 @@ func _death_shock(t: SimUnit) -> void:
 ## living man routs at once; the band is SHATTERED when it has rallied before or has under half the men it started with,
 ## else ROUTING. Its rout spreads (_spread_rout).
 func _break_band(side: int, b: int) -> void:
-	var bd: Dictionary = sides[side].bands[b]
+	var bd: Band = sides[side].bands[b]
 	bd.morale = 0.0
 	if bd.breaks == "crumble":
 		bd.state = Morale.CRUMBLING
@@ -3002,7 +2960,7 @@ func _break_band(side: int, b: int) -> void:
 	bd.state = Morale.SHATTERED if bd.rallied or alive * 2 < bd.men0 else Morale.ROUTING
 	bd.calm_t = 0.0
 	bd.rout_t = 0.0
-	bd.unsafe = false
+	bd.hunted = false
 	Formations.step_up(self, side, b) # out of the ranks at once (rank_face off)
 	_spread_rout(side, b)
 
@@ -3042,7 +3000,7 @@ func _spread_rout(side: int, b: int) -> void:
 func _morale_step(u: SimUnit) -> void:
 	if u.band < 0:
 		return
-	var bd: Dictionary = sides[u.side].bands[u.band]
+	var bd: Band = sides[u.side].bands[u.band]
 	bd.seen += 1
 	if _near_foes >= GameData.MORALE.outnumber_min and _near_foes >= GameData.MORALE.outnumber_ratio * _near_friends:
 		bd.hard += u.fx_morale
@@ -3067,13 +3025,13 @@ func _morale_bands() -> void:
 	var m: Dictionary = GameData.MORALE
 	for s in sides:
 		for b: int in s.bands:
-			var bd: Dictionary = s.bands[b]
+			var bd: Band = s.bands[b]
 			if bd.max_morale <= 0.0:
 				continue
 			if bd.state == Morale.ROUTING:
-				bd.calm_t = 0.0 if bd.unsafe else bd.calm_t + dt * (m.rally_hero if _hero_by(s, bd) else 1.0)
+				bd.calm_t = 0.0 if bd.hunted else bd.calm_t + dt * (m.rally_hero if _hero_by(s, bd) else 1.0)
 				bd.rout_t += dt
-				bd.unsafe = false
+				bd.hunted = false
 				if bd.calm_t >= m.rally_time - 0.001:
 					_rally_band(s.index, b)
 				elif bd.rout_t >= m.rout_time - 0.001:
@@ -3093,7 +3051,7 @@ func _morale_bands() -> void:
 
 
 ## True while the living hero of `s` is within hero_aura_radius of a living man of its band `bd`.
-func _hero_by(s: SimSide, bd: Dictionary) -> bool:
+func _hero_by(s: SimSide, bd: Band) -> bool:
 	var h: SimUnit = s.hero
 	var r: float = GameData.MORALE.hero_aura_radius
 	return h != null and not h.dead and bd.men.any(func(m: SimUnit) -> bool: return not m.dead and m.pos.distance_squared_to(h.pos) <= r * r)
@@ -3131,13 +3089,13 @@ func _rout(u: SimUnit) -> void:
 ## A routed unit thinks (every 0.2 s): picks where to run; a foe within rally_safe keeps its band from rallying.
 func _rout_think(u: SimUnit) -> void:
 	if not _run_from_foe(u) and u.band >= 0:
-		sides[u.side].bands[u.band].unsafe = true
+		sides[u.side].bands[u.band].hunted = true
 
 
 ## A ROUTING band rallies (at most once a battle, Amendment 1) when it still has at least half the men it started with:
 ## its morale is rally_at of its max and every living runner stops; with fewer it is SHATTERED and runs on.
 func _rally_band(side: int, b: int) -> void:
-	var bd: Dictionary = sides[side].bands[b]
+	var bd: Band = sides[side].bands[b]
 	var alive := 0
 	for u in units:
 		if u.side == side and u.band == b and not u.dead:
@@ -3918,7 +3876,7 @@ func deploy_shape(side: int, ids: Array[int], shape: String) -> bool:
 ## Before the first step: band `b` of `side` stands at its goal at once, its ground men in ranks in id order, or as a
 ## block there when they stand loose (in a town), kept in `zone` and on free ground.
 func _deploy_band(side: int, b: int, zone: Rect2, taken := { }) -> void:
-	var band: Dictionary = sides[side].bands[b]
+	var band: Band = sides[side].bands[b]
 	band.anchor = band.goal
 	band.facing = band.goal_facing
 	var list := []
@@ -4123,7 +4081,7 @@ func _deploy_ground(side: int, ids: Array[int], a: Vector2, b: Vector2) -> void:
 func _widen(s: SimSide, bs: Array[int], men: Dictionary, ranks: int, mid: Vector2, f: Vector2) -> void:
 	var wider := false
 	for bid in bs:
-		var band: Dictionary = s.bands[bid]
+		var band: Band = s.bands[bid]
 		if band.width * ranks < men[bid]:
 			Formations.set_width(self, band, ceili(men[bid] / float(ranks)))
 			wider = true
@@ -4493,7 +4451,7 @@ func _think(u: SimUnit) -> void:
 			t = _nearest(u, u.slot, lim)
 			u.target = t if t != null and u.slot.distance_squared_to(t.pos) <= lim * lim else null
 		if u.turn == 0.0 and u.target == null and u.pos.distance_to(u.slot) <= GameData.SLOT_TOLERANCE:
-			var b: Dictionary = s.bands[u.band] # at its slot with nothing to fight: faces the way its formation does
+			var b: Band = s.bands[u.band] # at its slot with nothing to fight: faces the way its formation does
 			u.facing = -out_at(u.pos) if u.column >= 0 else b.facing
 	else:
 		u.mode = Mode.FREE
@@ -4554,7 +4512,7 @@ func _think(u: SimUnit) -> void:
 ## A melee man: in rank 1, or rank 2 with reach >= SECOND_RANK_REACH, the nearest foe within his reach + SLOT_SLACK of his
 ## slot (one he fights keeps him); a man of an outer file of any rank only a foe on his side of the band; the rest hold.
 ## In a figure shape (wedge, hollow square, ring) every man strikes from his slot.
-func _rank_target(u: SimUnit, b: Dictionary) -> SimUnit:
+func _rank_target(u: SimUnit, b: Band) -> SimUnit:
 	var rch := _reach[u.id]
 	if u.ranged:
 		var t := _close_foe(u)
@@ -4601,13 +4559,13 @@ func _rank_target(u: SimUnit, b: Dictionary) -> SimUnit:
 
 ## True when the men of `u`'s band `b` fight from their slots: a wedge that holds or walks. One
 ## sent to attack breaks out at contact like a line and forms up again when it is told to hold (owner note 66).
-func _keeps_ranks(u: SimUnit, b: Dictionary) -> bool:
+func _keeps_ranks(u: SimUnit, b: Band) -> bool:
 	return b.order != Order.CHARGE and GameData.SHAPES[u.shape].get("holds_ranks", false)
 
 
 ## Owner note 66: the whole regiment fights. The foe man `u` comes up to when none is near his slot and his band is in a melee: the
 ## nearest of the band it is sent at, else of any, within MELEE_JOIN_R of where he stands; null when none.
-func _join_target(u: SimUnit, b: Dictionary) -> SimUnit:
+func _join_target(u: SimUnit, b: Band) -> SimUnit:
 	if u.shape != "line" and b.order != Order.CHARGE and GameData.SHAPES[u.shape].has("engage"):
 		return null # a wall does not run after the fight
 	if b.melee < 0 or (_step_index - b.melee) * STEP > GameData.MELEE_JOIN_TIME:
@@ -4632,7 +4590,7 @@ func _close_foe(u: SimUnit) -> SimUnit:
 ## edge is within MELEE_ENGAGE_R (a giant's: GIANT_ENGAGE_R) of his slot (he leaves his slot for it, _update; a runner only within his reach + SLOT_SLACK
 ## of it, as in ranks), null when none (he walks back to it).
 ## Any rank: the men behind come up when the foe is near their slots, or as they step up into the gaps (Formations.step_up).
-func _brawl_target(u: SimUnit, b: Dictionary) -> SimUnit:
+func _brawl_target(u: SimUnit, b: Band) -> SimUnit:
 	var r: float = GameData.CLASSES[u.cls].get("engage", GameData.MELEE_ENGAGE_R)
 	if u.shape != "line" and b.order != Order.CHARGE:
 		r = GameData.SHAPES[u.shape].get("engage", r)
@@ -4680,7 +4638,7 @@ func _in_contact(u: SimUnit, t: SimUnit) -> bool:
 ## sideways only as far as keeps him in front of its front rank: bands side by side stay side by side, and a band at a corner
 ## of its target does not walk round it. A runner is chased, CONTACT_GAP beyond him. Every think cycle (_aim) and, in ranks,
 ## every step (_march), so two blocks that run at each other stop at contact, not a think's run past it.
-func _close_in(band: Dictionary, a: Vector2) -> void:
+func _close_in(band: Band, a: Vector2) -> void:
 	var m := units[band.mark]
 	if m.dead:
 		return
@@ -4705,20 +4663,20 @@ func _close_in(band: Dictionary, a: Vector2) -> void:
 func _waits_at(u: SimUnit) -> float:
 	if u.band < 0 or not u.ranged or u.target == null or (over_wall(u, u.target) and not u.arc): # his comrades walk on too
 		return 0.0
-	var band: Dictionary = sides[u.side].bands[u.band]
+	var band: Band = sides[u.side].bands[u.band]
 	return 0.0 if is_dry(band) else _true_reach(u) * STOP_AT
 
 
 ## `u`'s band of mounted shooters rides away from a foe (_kites).
 func _kiting(u: SimUnit) -> bool:
-	var band: Dictionary = sides[u.side].bands[u.band]
+	var band: Band = sides[u.side].bands[u.band]
 	return band.kiting and band.order == Order.CHARGE
 
 
 ## How far every man of `men` (unit ids) who has a shot left (ammo -1 is no limit) and his bow in hand can shoot now: weather, trees and
 ## spells shorten it (_true_reach), high ground does not count, so a band never stops where only some can shoot. 0.0 when none of band
 ## `band` can: with blades drawn or no arrows it closes in.
-func _shot_reach(band: Dictionary, men: Array) -> float:
+func _shot_reach(band: Band, men: Array) -> float:
 	if GameData.UNITS[band.key].reach < GameData.RANGED_REACH:
 		return 0.0
 	var out := INF
@@ -4737,7 +4695,7 @@ func _true_reach(u: SimUnit) -> float:
 ## A band of mounted shooters under Charge keeps away as one (PLAY-07; it was each rider for himself, who trembled at the line while
 ## the band's anchor stayed behind): with its mark `m` nearer than `kite` x `reach` it rides off from `a`, straight away from him, until he
 ## is KITE_CLEAR x `reach` off. True while it rides off (its goal is set). ponytail: at the edge of the field it stands; no search for a way round.
-func _kites(band: Dictionary, a: Vector2, m: SimUnit, reach: float) -> bool:
+func _kites(band: Band, a: Vector2, m: SimUnit, reach: float) -> bool:
 	var gap := a.distance_to(m.pos)
 	band.kiting = not m.routed and gap < reach * (GameData.KITE_CLEAR if band.kiting else GameData.UNITS[band.key].kite)
 	if not band.kiting:
@@ -4756,7 +4714,7 @@ func _square_to(key: int, dir: Vector2, cur: Vector2) -> Vector2:
 	if key % BAND_KEY == HERO_BAND: # one man has no block to be square to
 		return dir
 	@warning_ignore("integer_division")
-	var tb: Dictionary = sides[key / BAND_KEY].bands[key % BAND_KEY]
+	var tb: Band = sides[key / BAND_KEY].bands[key % BAND_KEY]
 	if tb.ranks.is_empty() or tb.order == Order.CHARGE:
 		return dir
 	var f: Vector2 = tb.facing
@@ -4819,7 +4777,7 @@ func aim(side: int, ids: Array[int], structure: SimUnit) -> bool:
 		return true
 	order_units(side, men, Order.HOLD, gate_outside(0.0, gates.find(structure))) # ends whatever they were at
 	for b in _bands_of(men):
-		var band: Dictionary = sides[side].bands[b]
+		var band: Band = sides[side].bands[b]
 		band.order = Order.CHARGE
 		band.run = true
 	for id in men:
@@ -5310,7 +5268,7 @@ func _fear_spread(
 			continue
 		if c.distance_to(td.c) > r + rad + td.rad:
 			continue
-		var bd: Dictionary = sides[td.side].bands[td.band]
+		var bd: Band = sides[td.side].bands[td.band]
 		if bd.max_morale <= 0.0 or bd.state == Morale.ROUTING or bd.state == Morale.SHATTERED:
 			continue
 		if GameData.fear_immune(GameData.UNITS[td.key]):
@@ -5805,7 +5763,7 @@ func _spawn_waves() -> void:
 ## no order (FOLLOW); returns the band. Draws PLACE_JITTER random numbers per man.
 func _spawn_band(side: int, r: Dictionary, p: Vector2, f: Vector2) -> int:
 	var b := _new_band(side, r.key, r.id, Order.FOLLOW, p, f, Formations.rank_width(r.men))
-	var band: Dictionary = sides[side].bands[b]
+	var band: Band = sides[side].bands[b]
 	var offs := Formations.offsets(r.men, band.width, Formations._spacing(band))
 	for i in r.men:
 		var jitter := Vector2(
@@ -5933,7 +5891,7 @@ func _place(side: int, regs: Array[Dictionary], at: Vector2) -> void:
 		return
 	Formations.lay_bands(self, s, bs, men, at, s.facing)
 	for b in bs:
-		var band: Dictionary = s.bands[b]
+		var band: Band = s.bands[b]
 		band.anchor = band.goal
 		var sh: Dictionary = Formations._spacing(band)
 		var offs := Formations.offsets(men[b], band.width, sh)
@@ -5979,7 +5937,7 @@ func _place_inside(side: int, bs: Array[int], men: Dictionary, at: Vector2) -> v
 		cells.append(at)
 	var i := 0
 	for b in bs:
-		var band: Dictionary = sides[side].bands[b]
+		var band: Band = sides[side].bands[b]
 		var sum := Vector2.ZERO
 		for j in men[b]:
 			var jitter := Vector2(

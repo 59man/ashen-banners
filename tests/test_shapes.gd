@@ -290,13 +290,13 @@ func test_a_shape_on_part_of_a_band_shapes_all_of_it() -> void:
 	s.order_units(0, ids, BattleSim.Order.HOLD, Vector2(70, 40), Vector2(0, -1), 6)
 	var old: int = s.units[ids[0]].band
 	var next: int = s.sides[0].next_band
-	var before: Dictionary = s.sides[0].bands[old].duplicate()
+	var before: Band = s.sides[0].bands[old].copy()
 	s.set_shape(0, ids.slice(0, 6), "wall")
 	T.eq(s.sides[0].next_band, next, "no new band")
 	for id in ids:
 		T.eq(s.units[id].band, old, "unit %d stays in its band" % id)
 		T.eq(s.units[id].shape, "wall", "unit %d stands in the wall" % id)
-	var b: Dictionary = s.sides[0].bands[old]
+	var b: Band = s.sides[0].bands[old]
 	T.eq(b.order, BattleSim.Order.HOLD, "order kept")
 	T.eq(b.goal, before.goal, "goal kept")
 	T.eq(b.goal_facing, before.goal_facing, "facing kept")
@@ -364,14 +364,15 @@ func test_nothing_happens_for_an_unknown_shape_an_empty_or_a_dead_selection() ->
 	var s := army(12)
 	var ids := s.group_ids(0, "inf")
 	hold(s, ids)
-	var bands: Dictionary = s.sides[0].bands.duplicate(true)
+	var bands := T.bands_of(s.sides[0])
 	var next: int = s.sides[0].next_band
 	s.set_shape(0, ids, "phalanx")
 	s.set_shape(0, [] as Array[int], "wall")
 	for id in ids:
 		s.units[id].dead = true
 	s.set_shape(0, ids, "wall")
-	T.eq(s.sides[0].bands, bands, "bands unchanged")
+	T.eq(bands[bands.keys()[0]].size(), 52, "every entry is looked at")
+	T.eq(T.bands_of(s.sides[0]), bands, "bands unchanged")
 	T.eq(s.sides[0].next_band, next, "no band made")
 	for id in ids:
 		T.eq(s.units[id].shape, "line", "still line")

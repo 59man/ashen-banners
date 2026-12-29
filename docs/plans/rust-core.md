@@ -124,13 +124,15 @@ Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools
   best shown to GDScript is settled here.
   Done: `nav_grid` (`rust/src/nav.rs`, class `NavGrid`, made with `NavGrid.over(arena)`): 60,000 questions on 24 maps, the same answers as before; all siege, ladder and river tests pass.
   Done: the man and the damage rules (`rust/src/combat.rs`): eleven battles of all six factions the same as on `main`, every man compared once a second; 40 test files pass.
+  Done: the regiment. The same eleven battles again the same; all 107 test files that touch battles pass (the three long ones test by test, 154 tests).
   **Not for `main` before task 4 is done:** the step is still GDScript and reads the men through Rust, which makes it 15 to 40 % slower for now.
   How the data is shared (settled 2026-12-29 after counting who writes what outside the core):
   - A man is one Rust object, `SimUnit` (`rust/src/unit.rs`), with today's 117 field names as properties; the core works on the fields directly. Texts and lists the damage
     rules need (`cls`, `shape`, `key`, `vs`, `undoes`, `mods`) are also kept as small numbers by their setters. The data blocks are read once (`rust/src/data.rs`); their keys may be
     String or StringName, so they are read with `name_of`, never with `to::<GString>()`.
-  - A regiment stays a dictionary for the outside, because the computer's orders and the screens read about 50 of its entries; inside it is a struct, and the dictionary is made anew
-    after a step only when somebody asks for it. Writers outside the core get calls. To be proved first, before the step itself is moved.
+  - A regiment is one Rust object too, `Band` (`rust/src/band.rs`), with the entries of the old dictionary as properties (`unsafe` is now `hunted`, a reserved word in Rust). Simpler than
+    a dictionary made anew on demand, and nobody outside had to change but for the type. Its packed lists (`route`, `offs`, `spots`) are copies when a script reads them:
+    change the copy and hand it back, never `band.route.append(..)`.
   - Order of work: man, side, damage (`combat`), then ranks (`formations`), then the step.
 - [ ] **4. Battle in the field.** Step, thinking, ranks, orders, morale, blows and shots, spells and powers. Done when `skirmish`, `field`, `mirror`, `crossing`, `last_stand`
   and `roster`, ten seeds each, stay equal in every step.

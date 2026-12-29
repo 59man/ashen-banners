@@ -27,7 +27,7 @@ static func rank_width(n: int) -> int:
 ## gate, the gateway, a breach: BattleSim.in_town), nor holds there; `u` is living, not routed, on the ground and on no
 ## siege errand (not on a wall or a ladder, on the stairs or on the way up them, come down into the town, or waiting in a
 ## ladder column). The rest of the band stands loose, as before phase E.
-static func in_ranks(sim: BattleSim, u: SimUnit, band: Dictionary) -> bool:
+static func in_ranks(sim: BattleSim, u: SimUnit, band: Band) -> bool:
 	return (
 		(band.order != BattleSim.Order.CHARGE or sim.charges_in_ranks(band)) and not u.dead and not u.routed and sim._wall[u.id] == 0 and u.stair <= 0.0
 		and u.up_to == Vector2.INF and not u.went_down and u.column < 0 and not sim.in_town(u.pos)
@@ -103,7 +103,7 @@ static func assign(sim: BattleSim, side: SimSide) -> void:
 ## of a holding or following band who stand loose on the ground (in a town) stand as a block at its goal, as before
 ## phase E. Its pace is its slowest ranked man's speed.
 static func sync(sim: BattleSim, side: SimSide, b: int, list: Array) -> void:
-	var band: Dictionary = side.bands[b]
+	var band: Band = side.bands[b]
 	var r: Array[int] = band.ranks
 	if band.order == BattleSim.Order.CHARGE and not sim.charges_in_ranks(band):
 		for id in r:
@@ -145,7 +145,7 @@ static func sync(sim: BattleSim, side: SimSide, b: int, list: Array) -> void:
 
 ## Band `b` forms afresh from its men of `list` who stand in ranks, in id order (deployment: they are put on their slots).
 static func form(sim: BattleSim, side: SimSide, b: int, list: Array) -> void:
-	var band: Dictionary = side.bands[b]
+	var band: Band = side.bands[b]
 	var r: Array[int] = band.ranks
 	for id in r:
 		_loose(sim.units[id])
@@ -160,7 +160,7 @@ static func form(sim: BattleSim, side: SimSide, b: int, list: Array) -> void:
 
 ## Where `band`'s anchor heads for next on its way to its goal round blocked ground (a river, a wall): the nav grid's
 ## waypoint; Vector2.INF without blocked ground, at the goal, or with no way there (it then walks straight).
-static func via(sim: BattleSim, side: int, band: Dictionary) -> Vector2:
+static func via(sim: BattleSim, side: int, band: Band) -> Vector2:
 	var g := sim.nav_for(side)
 	if g == null or band.anchor == band.goal:
 		return Vector2.INF
@@ -171,7 +171,7 @@ static func via(sim: BattleSim, side: int, band: Dictionary) -> Vector2:
 ## band's anchor goes to the middle of that front, so nobody crosses the block to his place.
 ##
 ## `skew` (turn_to): of men equally far across, as in a line that turns by a right angle, the one farther ahead stands farther out: nobody crosses.
-static func _line_up(band: Dictionary, new: Array[SimUnit], skew := 0.0) -> void:
+static func _line_up(band: Band, new: Array[SimUnit], skew := 0.0) -> void:
 	var f: Vector2 = band.facing
 	var across := f.orthogonal()
 	new.sort_custom(
@@ -200,7 +200,7 @@ static func _line_up(band: Dictionary, new: Array[SimUnit], skew := 0.0) -> void
 
 ## A regiment told to face another way takes its new front at once, each man the nearest place in it, where it would else swing round its middle like
 ## a gate: a line of 60 took 17 s to turn about, its last man walked 160 m (owner note 173). Only for a turn over TURN_ABOUT.
-static func turn_to(sim: BattleSim, band: Dictionary, facing: Vector2) -> void:
+static func turn_to(sim: BattleSim, band: Band, facing: Vector2) -> void:
 	var r: Array[int] = band.ranks
 	if r.is_empty() or _spacing(band).get("figure", "") != "":
 		return
@@ -222,7 +222,7 @@ static func turn_to(sim: BattleSim, band: Dictionary, facing: Vector2) -> void:
 
 ## The man at index `i` of `band`'s ranks leaves them: the men behind him in his file each step up a rank, and the last
 ## man of the band fills the hole left at the back of that file, so a regiment loses depth before width.
-static func _drop(sim: BattleSim, band: Dictionary, i: int) -> void:
+static func _drop(sim: BattleSim, band: Band, i: int) -> void:
 	var r: Array[int] = band.ranks
 	var w: int = band.width
 	var n := r.size()
@@ -244,7 +244,7 @@ static func _drop(sim: BattleSim, band: Dictionary, i: int) -> void:
 static func step_up(sim: BattleSim, side: int, b: int) -> void:
 	if b < 0:
 		return
-	var band: Dictionary = sim.sides[side].bands[b]
+	var band: Band = sim.sides[side].bands[b]
 	var r: Array[int] = band.ranks
 	var i := 0
 	while i < r.size():
@@ -256,7 +256,7 @@ static func step_up(sim: BattleSim, side: int, b: int) -> void:
 
 
 ## `band` stands `w` files wide (at least 1): every ranked man's rank and file follow his index.
-static func set_width(sim: BattleSim, band: Dictionary, w: int) -> void:
+static func set_width(sim: BattleSim, band: Band, w: int) -> void:
 	w = maxi(w, 1)
 	if band.width == w:
 		return
@@ -281,7 +281,7 @@ static func _loose(u: SimUnit) -> void:
 
 ## The formation shape `band` stands in (its shape if its troop takes it, else the line): file and row spacing,
 ## and `figure` for a wedge.
-static func _spacing(band: Dictionary) -> Dictionary:
+static func _spacing(band: Band) -> Dictionary:
 	return spacing_of(band.shape if GameData.takes_shape(band.key, band.shape) else "line", band.key)
 
 
@@ -308,7 +308,7 @@ static func spacing_of(shape: String, key: String) -> Dictionary:
 ## more than RANK_SLACK_MAX from his slot (the anchor waits for him), unless a slot is on blocked ground (crossing a river
 ## by a bridge, the men waiting at the bank would block the laggers: the anchor walks on). Per man O(1).
 static func rank_slots(sim: BattleSim, side: SimSide, b: int) -> void:
-	var band: Dictionary = side.bands[b]
+	var band: Band = side.bands[b]
 	var r: Array[int] = band.ranks
 	var n := r.size()
 	var a: Vector2 = band.anchor
@@ -412,7 +412,7 @@ static func lay_bands(
 		# shared by men
 		var files := maxi(width - roundi((row.size() - 1) * GameData.BAND_GAP / GameData.FORMATION_FILE), row.size())
 		for b: int in row:
-			var band: Dictionary = side.bands[b]
+			var band: Band = side.bands[b]
 			if width > 0:
 				set_width(sim, band, roundi(files * men[b] / float(maxi(total[g], 1))) if row.size() > 1 else width)
 			front[b] = mini(maxi(men[b], 1), band.width) * _spacing(band).file
@@ -446,7 +446,7 @@ static func lay_bands(
 				goals.append(gc + across * (x + front[b] * 0.5))
 				x += front[b] + GameData.BAND_GAP
 		for i in row.size():
-			var band: Dictionary = side.bands[row[i]]
+			var band: Band = side.bands[row[i]]
 			band.goal = goals[i].clamp(lo, hi) if bs.size() > 1 else goals[i]
 			band.goal_facing = f
 			band.point = c
@@ -487,7 +487,7 @@ static func _keep_inside(sim: BattleSim, list: Array, c: Vector2) -> void:
 ## The slots of the loose men `list` of `band` that lie in a house or a wall go to the nearest free spots, as at deployment
 ## (BattleSim._deploy_spots): their men stood pressed against the wall. Found once for a block (its goal, facing, width and number of
 ## men), kept in `band.spots`.
-static func _off_houses(sim: BattleSim, side: int, band: Dictionary, list: Array) -> void:
+static func _off_houses(sim: BattleSim, side: int, band: Band, list: Array) -> void:
 	var g := sim.nav_for(side)
 	if g == null:
 		return

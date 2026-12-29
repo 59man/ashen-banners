@@ -143,7 +143,7 @@ func test_impact_shakes_the_band():
 		t.facing = Vector2.RIGHT
 		t.rank_face = Vector2.ZERO
 	s._build_grids()
-	var bd: Dictionary = s.sides[mate.side].bands[mate.band] # phase E Task 5: the impact shakes the band's morale
+	var bd: Band = s.sides[mate.side].bands[mate.band] # phase E Task 5: the impact shakes the band's morale
 	var before: float = bd.morale
 	s._hit(a, hit)
 	T.eq(mate.band, hit.band, "the two recruits share a band")

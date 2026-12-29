@@ -876,7 +876,7 @@ static func _brace(sim: BattleSim, side: int, plan: Dictionary, inf: Array[int])
 		mine[b][2].append(id)
 	var line: Array[int] = []
 	for b: int in mine:
-		var band: Dictionary = sim.sides[side].bands[b]
+		var band: Band = sim.sides[side].bands[b]
 		var c: Vector2 = mine[b][0] / mine[b][1]
 		var near := Vector2.INF
 		if GameData.UNITS[band.key].get("brace", false):
@@ -1284,7 +1284,7 @@ static func _hold_ids(
 	var p := point.clamp(sim.arena.position + m, sim.arena.end - m)
 	var bands := sim.sides[side].bands
 	for id in ids:
-		var b: Dictionary = bands[sim.units[id].band]
+		var b: Band = bands[sim.units[id].band]
 		if b.order != BattleSim.Order.HOLD or b.point.distance_to(p) > 0.5:
 			sim.order_units(side, ids, BattleSim.Order.HOLD, point, facing, width)
 			return

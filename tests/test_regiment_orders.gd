@@ -114,7 +114,7 @@ func test_a_drawn_line_sets_off_at_once() -> void:
 	for i in 30:
 		s.step()
 	var ids := s.group_ids(0, "inf")
-	var band: Dictionary = s.sides[0].bands[s.units[ids[0]].band]
+	var band: Band = s.sides[0].bands[s.units[ids[0]].band]
 	var mid := func() -> Vector2:
 		var sum := Vector2.ZERO
 		for id in ids:

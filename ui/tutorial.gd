@@ -333,7 +333,7 @@ static func battle_steps() -> Array[Dictionary]:
 				return _foe(b),
 			done = func(b: Battle, _was: Variant) -> bool:
 				return b.sim.sides[b.human].bands.values().any(
-					func(band: Dictionary) -> bool:
+					func(band: Band) -> bool:
 						return band.order == BattleSim.Order.CHARGE and band.target >= 0,
 				),
 		},
@@ -727,7 +727,7 @@ static func _picked(b: Battle, key: String) -> bool:
 ## `field` of each of the person's regiments (of troop `key`, "" all).
 static func _bands(b: Battle, field: String, key := "") -> Array:
 	var out := []
-	for band: Dictionary in b.sim.sides[b.human].bands.values():
+	for band: Band in b.sim.sides[b.human].bands.values():
 		if key == "" or band.key == key:
 			out.append(band[field])
 	return out
@@ -735,7 +735,7 @@ static func _bands(b: Battle, field: String, key := "") -> Array:
 
 ## The files each regiment of the person stands in, or will where it was sent (`then`: it takes them on arrival).
 static func _files(b: Battle) -> Array:
-	return b.sim.sides[b.human].bands.values().map(func(d: Dictionary) -> int: return d.then if d.then > 0 else d.width)
+	return b.sim.sides[b.human].bands.values().map(func(d: Band) -> int: return d.then if d.then > 0 else d.width)
 
 
 ## Some regiment of the person holds a place.

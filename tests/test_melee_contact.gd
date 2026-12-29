@@ -34,7 +34,7 @@ func ids(s: BattleSim, side: int) -> Array[int]:
 ## middle of its front rank) along its facing, counting only men within its width (a man round its flank is not in it).
 func depth(s: BattleSim, side: int) -> float:
 	var other: SimSide = s.sides[1 - side]
-	var band: Dictionary = other.bands[other.bands.keys()[0]]
+	var band: Band = other.bands[other.bands.keys()[0]]
 	var half: float = band.width * GameData.FORMATION_FILE * 0.5
 	var deep := -INF
 	for u in s.units:
@@ -85,7 +85,7 @@ func to_contact(s: BattleSim) -> bool:
 ## Share of the living men of `side` deeper than MAX_DEPTH in the other side's block, counted as in `depth`.
 func deep_share(s: BattleSim, side: int) -> float:
 	var other: SimSide = s.sides[1 - side]
-	var band: Dictionary = other.bands[other.bands.keys()[0]]
+	var band: Band = other.bands[other.bands.keys()[0]]
 	var half: float = band.width * GameData.FORMATION_FILE * 0.5
 	var n := 0
 	var deep := 0

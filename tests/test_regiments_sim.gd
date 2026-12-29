@@ -51,7 +51,7 @@ func ids_of(list: Array[SimUnit]) -> Array[int]:
 
 ## Holds band `b` where it stands, facing `f`, `width` files, and lets it settle.
 func settle(s: BattleSim, b: int, f := Vector2.RIGHT, width := 0, steps := 90) -> void:
-	var band: Dictionary = s.sides[0].bands[b]
+	var band: Band = s.sides[0].bands[b]
 	s.order_units(0, ids_of(members(s, b)), BattleSim.Order.HOLD, band.anchor, f, width)
 	band.facing = f # start the test from a band already turned
 	run(s, steps)
@@ -69,7 +69,7 @@ func test_spawn_by_regiment() -> void:
 	T.eq(members(s, bs[0]).size(), 38, "the first holds 38")
 	T.eq(members(s, bs[1]).size(), 37, "the second 37")
 	for b in bs:
-		var band: Dictionary = s.sides[0].bands[b]
+		var band: Band = s.sides[0].bands[b]
 		T.eq(band.key, "spearman", "band %d key" % b)
 		T.eq(band.rid, -1, "no campaign id")
 		T.ok(band.width >= 1, "band %d has files" % b)
@@ -133,7 +133,7 @@ func test_ranks_and_files() -> void:
 	var s := battle({ spearman = 50 })
 	var b: int = live_bands(s)[0]
 	settle(s, b, Vector2.RIGHT, 10)
-	var band: Dictionary = s.sides[0].bands[b]
+	var band: Band = s.sides[0].bands[b]
 	T.eq(band.width, 10, "ten files")
 	var seen := { }
 	for u in members(s, b):
@@ -181,7 +181,7 @@ func test_march_keeps_ranks() -> void:
 	var s := battle({ spearman = 60 })
 	var b: int = live_bands(s)[0]
 	settle(s, b)
-	var band: Dictionary = s.sides[0].bands[b]
+	var band: Band = s.sides[0].bands[b]
 	var goal: Vector2 = band.anchor + Vector2(40, 0)
 	s.order_units(0, ids_of(members(s, b)), BattleSim.Order.HOLD, goal, Vector2.RIGHT)
 	var start: Vector2 = band.anchor
@@ -203,7 +203,7 @@ func test_run_is_faster() -> void:
 	var s := battle({ spearman = 30 })
 	var b: int = live_bands(s)[0]
 	settle(s, b)
-	var band: Dictionary = s.sides[0].bands[b]
+	var band: Band = s.sides[0].bands[b]
 	s.order_units(0, ids_of(members(s, b)), BattleSim.Order.HOLD, band.anchor + Vector2(60, 0), Vector2.RIGHT)
 	band.run = true
 	var start: Vector2 = band.anchor
@@ -215,7 +215,7 @@ func test_wheel_takes_time() -> void:
 	var s := battle({ spearman = 60 })
 	var b: int = live_bands(s)[0]
 	settle(s, b, Vector2.RIGHT, 20)
-	var band: Dictionary = s.sides[0].bands[b]
+	var band: Band = s.sides[0].bands[b]
 	T.eq(band.width, 20, "twenty files")
 	s.order_units(0, ids_of(members(s, b)), BattleSim.Order.HOLD, band.anchor, Vector2.DOWN, 20)
 	var t := -1.0
@@ -242,7 +242,7 @@ func test_tiny_regiments() -> void:
 		s.order_units(0, ids_of(members(s, b)), BattleSim.Order.HOLD, s.sides[0].bands[b].anchor + Vector2(10, 5), Vector2.DOWN)
 	run(s, 150)
 	for b in bs:
-		var band: Dictionary = s.sides[0].bands[b]
+		var band: Band = s.sides[0].bands[b]
 		T.ok(band.facing.dot(Vector2.DOWN) > 0.999, "band %d wheeled" % b)
 		T.ok(band.anchor.distance_to(band.goal) < 0.01, "band %d marched" % b)
 		for u in members(s, b):

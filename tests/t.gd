@@ -17,6 +17,17 @@ static func storm(c: Campaign, city: int) -> Dictionary:
 	return c.assault(city)
 
 
+## Every entry of every regiment of `side`, lists copied: to compare before and after.
+static func bands_of(side: SimSide) -> Dictionary:
+	var out := { }
+	for b: int in side.bands:
+		out[b] = { }
+		for p in ClassDB.class_get_property_list(&"Band", true):
+			var v: Variant = side.bands[b].get(p.name)
+			out[b][p.name] = v.duplicate() if v is Array else v
+	return out
+
+
 static func ok(cond: bool, msg: String) -> void:
 	if not cond:
 		_fail(msg)

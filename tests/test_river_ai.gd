@@ -175,7 +175,7 @@ func test_a_holder_makes_no_new_band_for_the_same_point() -> void:
 		if bands.has(u.id) and not u.dead and bands[u.id] != u.band:
 			moved += 1
 	T.eq(moved, 0, "a held post is not re-banded every second")
-	for b: Dictionary in s.sides[0].bands.values():
+	for b: Band in s.sides[0].bands.values():
 		if b.order == BattleSim.Order.HOLD:
 			T.ok(not s.nav.is_blocked(b.anchor), "a hold point is dry ground: %s" % str(b.anchor))
 			T.ok(s.bank_of(b.anchor) < 0, "on the holder's own bank: %s" % str(b.anchor))
@@ -220,7 +220,7 @@ func test_nobody_stands_in_the_water_and_the_battle_ends() -> void:
 			if s._step_index % 15 == 0:
 				wet += in_water(s)
 				for d in s.sides: # a hold point is never in the river, nor in a crossing
-					for b: Dictionary in d.bands.values():
+					for b: Band in d.bands.values():
 						if b.order == BattleSim.Order.HOLD and s.river.has_point(b.anchor):
 							wet += 1
 		T.eq(wet, 0, "seed %d: nobody in the river outside a crossing, no hold point in it" % seed)

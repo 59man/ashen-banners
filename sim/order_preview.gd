@@ -101,7 +101,7 @@ static func _copy(sim: BattleSim, side: int, own: Array[int]) -> Dictionary:
 	var t := SimSide.new()
 	t.index = side
 	for b in bands:
-		var band: Dictionary = sim.sides[side].bands[b].duplicate()
+		var band: Band = sim.sides[side].bands[b].copy()
 		if band.then > 0: # still on its way to a new width
 			band.width = band.then
 		band.ranks = [] as Array[int] # empty, so a new width touches no man
@@ -114,7 +114,7 @@ static func _copy(sim: BattleSim, side: int, own: Array[int]) -> Dictionary:
 ## The places band `b` of the stand-in side gives its men of `own` at its goal, in id order, and the way each looks.
 ## `deploying`: men on a wall come down first.
 static func _band(sim: BattleSim, t: SimSide, b: int, own: Array[int], deploying: bool) -> Dictionary:
-	var band: Dictionary = t.bands[b]
+	var band: Band = t.bands[b]
 	band.anchor = band.goal
 	band.facing = band.goal_facing
 	var list: Array[SimUnit] = []

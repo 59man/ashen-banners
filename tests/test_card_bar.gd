@@ -189,7 +189,7 @@ func test_end_panel_cards() -> void:
 	b.hud.show_result(r)
 	T.ok(not b.hud.result_text().contains("survivors"), "no survivor sentence any more")
 	for side in r.survivors.size():
-		var bands: Array = b.sim.sides[side].bands.values().filter(func(d: Dictionary) -> bool: return d.men0 > 0)
+		var bands: Array = b.sim.sides[side].bands.values().filter(func(d: Band) -> bool: return d.men0 > 0)
 		var heroes := int(b.sim.sides[side].hero != null)
 		var cards := b.hud.result_cards(side)
 		T.eq(cards.size(), bands.size() + heroes, "side %d: a card per regiment, one for the hero" % side)

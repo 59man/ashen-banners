@@ -967,7 +967,7 @@ func test_right_drag_in_deployment_places_the_selection_along_the_line():
 	var files := 0
 	var regs := 0
 	for bid: int in inf_bands(b):
-		var band: Dictionary = b.sim.sides[0].bands[bid]
+		var band: Band = b.sim.sides[0].bands[bid]
 		files += band.width
 		regs += 1
 		T.ok(band.point.distance_to((ga + gb) / 2.0) < 0.01, "centred on the line")
@@ -1019,7 +1019,7 @@ func test_right_click_in_deployment_places_a_block():
 	var p := screen_at(b, b.sim.sides[0].start + Vector2(0, 10))
 	right_click(p)
 	var u: SimUnit = first_of(b, "inf")
-	var band: Dictionary = b.sim.sides[0].bands[u.band]
+	var band: Band = b.sim.sides[0].bands[u.band]
 	T.eq(band.width, Formations.rank_width(b.sim.band_ids(0, u.id).size()), "a point: each regiment keeps its width") # phase E Task 2
 	T.ok(band.point.distance_to(b.camera.ground_point(p)) < 0.01, "at the click")
 
@@ -1046,7 +1046,7 @@ func test_right_drag_in_battle_holds_along_the_line():
 	var files := 0 # phase E Task 2: the regiments side by side, their files together the dragged width
 	var regs := 0
 	for bid: int in inf_bands(b):
-		var band: Dictionary = b.sim.sides[0].bands[bid]
+		var band: Band = b.sim.sides[0].bands[bid]
 		files += band.width
 		regs += 1
 		T.ok(absf(band.point.y - ga.y) < 0.5 and band.point.x > ga.x and band.point.x < gb.x, "on the line (Task 8: a share each)")
@@ -1061,7 +1061,7 @@ func test_a_tiny_right_drag_is_a_click_in_battle():
 	var p := Vector2(900, 250)
 	right_drag(p, p + Vector2(3, 0))
 	var u: SimUnit = first_of(b, "inf")
-	var band: Dictionary = b.sim.sides[0].bands[u.band]
+	var band: Band = b.sim.sides[0].bands[u.band]
 	T.eq(band.width, Formations.rank_width(b.sim.band_ids(0, u.id).size()), "a plain hold at the point: its own width") # phase E Task 2
 	T.ok(band.point.distance_to(b.camera.ground_point(p)) < 0.5, "at the press")
 
@@ -1385,7 +1385,7 @@ func test_morale_markers_and_hud_counts_follow_the_sim():
 				w += 1
 	b.sim._build_grids()
 	for i in inf.size():
-		var bd: Dictionary = b.sim.sides[0].bands[inf[i]]
+		var bd: Band = b.sim.sides[0].bands[inf[i]]
 		b.sim._set_morale(0, inf[i], 0.0 if i == 0 else bd.max_morale * 0.3)
 	b._slow_tick()
 	T.ok(b.view.banners_in_state(1) + b.view.banners_in_state(2) >= 1, "banners turn amber or red")
@@ -1497,7 +1497,7 @@ func test_right_click_foe_attacks():
 func test_double_click_runs():
 	var b := start("skirmish")
 	press(KEY_1)
-	var band: Dictionary = b.sim.sides[0].bands[b.sim.units[b.selection[0]].band]
+	var band: Band = b.sim.sides[0].bands[b.sim.units[b.selection[0]].band]
 	right_click(Vector2(900, 250))
 	T.ok(not band.run, "one click: a walk")
 	right_click(Vector2(900, 250))
@@ -1707,7 +1707,7 @@ func test_the_enemy_hero_can_be_attacked() -> void:
 	b.hud.show_pointed(b.band_at(at), at)
 	T.ok(b.hud._pointed.visible, "his name and health beside the pointer")
 	T.ok(b.right_click_target(at), "the click is an attack")
-	var band: Dictionary = b.sim.sides[0].bands[b.sim.units[b.selection[0]].band]
+	var band: Band = b.sim.sides[0].bands[b.sim.units[b.selection[0]].band]
 	T.eq(band.target, BattleSim.band_key(hero), "at him")
 	b._slow_tick()
 	var far: float = band.anchor.distance_to(hero.pos)

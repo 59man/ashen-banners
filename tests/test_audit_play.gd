@@ -121,7 +121,7 @@ func test_play08_riders_stop_wider() -> void:
 	T.ok(GameData.CAV_CONTACT_GAP > GameData.CONTACT_GAP, "the riders' gap is wider")
 	for key in ["rider", "spearman"]:
 		var s := field({ rider = 10 } if key == "rider" else { spearman = 10 }, { spearman = 10 })
-		var band: Dictionary = s.sides[0].bands[0]
+		var band: Band = s.sides[0].bands[0]
 		var m := first_of(s, 1)
 		band.mark = m.id
 		band.goal_facing = Vector2.RIGHT
@@ -135,7 +135,7 @@ func test_play08_riders_stop_wider() -> void:
 ## (two archer armies out of arrows stood apart until the time limit).
 func test_play07_archers_out_of_arrows_close_in() -> void:
 	var s := field({ archer = 10 }, { spearman = 10 })
-	var band: Dictionary = s.sides[0].bands[0]
+	var band: Band = s.sides[0].bands[0]
 	var m := first_of(s, 1)
 	band.mark = m.id
 	band.goal_facing = Vector2.RIGHT
@@ -236,7 +236,7 @@ func test_play11_routed_man_runs_round_blocked_ground() -> void:
 ## PLAY-11: slots off the field are clamped to it, so a band at the edge does not wait on them for ever.
 func test_play11_slots_stay_on_the_field() -> void:
 	var s := field({ spearman = 40 }, { spearman = 10 })
-	var band: Dictionary = s.sides[0].bands[0]
+	var band: Band = s.sides[0].bands[0]
 	band.anchor = Vector2(100.0, 99.0)
 	band.goal = band.anchor
 	band.facing = Vector2.UP

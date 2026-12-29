@@ -146,7 +146,7 @@ func test_shift_queues_waypoints() -> void:
 	var b := bands_of(s, 0)[0]
 	var pts := PackedVector2Array([Vector2(100, 100), Vector2(100, 150), Vector2(160, 150)])
 	T.ok(s.move_route(0, men_of(s, 0, b), pts, false), "the order is taken")
-	var band: Dictionary = s.sides[0].bands[b]
+	var band: Band = s.sides[0].bands[b]
 	var next := 0
 	for i in 3000:
 		s.step()
@@ -181,7 +181,7 @@ func test_ctrl_drag_route_followed() -> void:
 	var s := battle({ recruit = 30 })
 	var b := bands_of(s, 0)[0]
 	T.ok(s.move_route(0, men_of(s, 0, b), route, false), "the order is taken")
-	var band: Dictionary = s.sides[0].bands[b]
+	var band: Band = s.sides[0].bands[b]
 	var seen := 0
 	for i in 4000:
 		s.step()
@@ -198,7 +198,7 @@ func test_ctrl_click_faces_foe() -> void:
 	T.ok(s.face(0, men_of(s, 0, mine), key), "the order is taken")
 	T.ok(not s.face(0, men_of(s, 0, mine), -1), "no such band: nothing")
 	run(s, 1500)
-	var band: Dictionary = s.sides[0].bands[mine]
+	var band: Band = s.sides[0].bands[mine]
 	T.eq(band.order, BattleSim.Order.HOLD, "a hold, not a charge")
 	var nearest := INF
 	for id in men_of(s, 0, mine):
@@ -308,7 +308,7 @@ func test_ctrl_right_click_on_foe_faces_it() -> void:
 	mouse(MOUSE_BUTTON_RIGHT, at, true, true)
 	mouse(MOUSE_BUTTON_RIGHT, at, false, true)
 	T.eq(b.sim.order_of(0, "inf"), BattleSim.Order.HOLD, "Ctrl + right click on a foe: a hold, no charge")
-	var band: Dictionary = b.sim.sides[0].bands[b.sim.units[b.selection[0]].band]
+	var band: Band = b.sim.sides[0].bands[b.sim.units[b.selection[0]].band]
 	var centre := Vector2.ZERO
 	var n := 0
 	for v in b.sim.units:

@@ -43,7 +43,7 @@ func live_bands(s: BattleSim) -> Array[int]:
 	return out
 
 
-func band(s: BattleSim, b: int) -> Dictionary:
+func band(s: BattleSim, b: int) -> Band:
 	return s.sides[0].bands[b]
 
 

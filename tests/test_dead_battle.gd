@@ -96,8 +96,8 @@ func test_fear_drains_a_foe_band() -> void:
 	freeze(s)
 	for i in 60: # 2 s: ten morale steps
 		s.step()
-	var dead_band: Dictionary = s.sides[0].bands[near_dead.band]
-	var human_band: Dictionary = s.sides[0].bands[near_human.band]
+	var dead_band: Band = s.sides[0].bands[near_dead.band]
+	var human_band: Band = s.sides[0].bands[near_human.band]
 	T.ok(dead_band.morale < dead_band.max_morale, "the band by the Ghouls lost morale")
 	T.eq(human_band.morale, human_band.max_morale, "the band by the Humans lost none")
 	T.ok(dead_band.morale < human_band.morale, "fear drains faster than no fear")
@@ -117,7 +117,7 @@ func test_a_dead_band_takes_no_fear() -> void:
 	freeze(s)
 	for i in 60:
 		s.step()
-	var bd: Dictionary = s.sides[1].bands[foe.band]
+	var bd: Band = s.sides[1].bands[foe.band]
 	T.eq(bd.morale, bd.max_morale, "an undead band feels no fear from another")
 
 

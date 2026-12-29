@@ -271,14 +271,14 @@ func cards() -> Array[Dictionary]:
 				if bands[b].cls == g:
 					band_group[b] = slot
 	for b: int in sim.sides[h].bands: # a regiment with nobody left keeps its place, so the cards beside it never move under the pointer
-		var bd: Dictionary = sim.sides[h].bands[b]
+		var bd: Band = sim.sides[h].bands[b]
 		if not bands.has(b) and not bd.men.is_empty() and not GameData.UNITS[bd.key].get("summoned", false): # called troops come and go
 			bands[b] = { key = bd.key, cls = GameData.UNITS[bd.key].cls, men = 0, sel = 0, hp = 0.0, max_hp = 0.0, fx = { }, shots = 0, shots_full = 0, reach = 0.0, min_reach = 0.0 }
 	var ids: Array = bands.keys()
 	ids.sort()
 	for b: int in ids:
 		var d: Dictionary = bands[b]
-		var bd: Dictionary = sim.sides[h].bands[b]
+		var bd: Band = sim.sides[h].bands[b]
 		var st: int = sim.band_state(h, b)
 		var info: Dictionary = _battle.band_info.get(h * BattleSim.BAND_KEY + b, { })
 		out.append(
@@ -313,7 +313,7 @@ func cards() -> Array[Dictionary]:
 
 ## PLAY-18: the little pictures on a regiment card that say what it was told: its order, its formation if not the line, and
 ## a run on the march (hold with run on, the way a double right click sends it).
-func _order_marks(bd: Dictionary) -> Array[String]:
+func _order_marks(bd: Band) -> Array[String]:
 	var hero: SimUnit = _battle.sim.sides[_battle.human].hero
 	var led := hero != null and not hero.dead # with nobody to follow a regiment holds
 	var out: Array[String] = ["charge" if bd.order == BattleSim.Order.CHARGE else ("follow" if bd.order == BattleSim.Order.FOLLOW and led else "hold")]
