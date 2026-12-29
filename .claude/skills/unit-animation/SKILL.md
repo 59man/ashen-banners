@@ -57,6 +57,7 @@ in `GameData.ANIM`. That is what lets one MultiMesh draw a whole troop type.
 | Tests of clips and parts | `godot --headless --path . -s tests/run.gd -- --only=test_unit_anim` and `--only=test_unit_parts` |
 | One clip as a film strip | `xvfb-run -a -s "-screen 0 1600x1200x24" godot --path . --resolution 1600x1200 -s tests/render_clip_strip.gd -- --out=build/shots/clips.png --rows=swordsman:strike` |
 | All clips moving, for the owner | `tools/anim_page.sh`, then `build/animations/index.md` |
+| Two or more in a fight, blow and answer | `tools/duel_film.sh [other checkout]`: `build/shots/duels.gif`, with another checkout before and after |
 | In a battle, frame by frame | `tests/render_battle_shot.gd` with `--live=S` (see its header) |
 
 A new clip also needs one test that sends the event of the simulation through `view.sync` and finds the clip in the renderer. In 2026-12 archers stood

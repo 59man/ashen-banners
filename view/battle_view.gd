@@ -410,6 +410,8 @@ func sync(blend: float, dt: float, step_events: Variant = null) -> void:
 	for b: Dictionary in renderer.struck:
 		if b.on >= 0:
 			noises.append({ by = b.by, on = b.on, at = _sim.units[b.on].pos })
+	for id in renderer.landed:
+		_bleed(_sim.units[id])
 	_follow_banners(dt)
 	_band_dust()
 	_grow_spell_rings(dt)
@@ -835,15 +837,21 @@ func _fx_speck() -> SphereMesh:
 	return _fx_mesh
 
 
-## The look of a `hit` event. A charged blow throws a big burst of dust at its target; a melee blow (not a shot that
-## flies) sprays a little dark blood, at most BLOOD_PER_FRAME a frame, never on the undead or a structure.
+## The look of a `hit` event. A charged blow throws a big burst of dust at its target; a shot that does not fly draws blood at once,
+## a melee blow when it lands (UnitRenderer.landed).
 func _hit_fx(e: Dictionary, flown: bool) -> void:
 	var t := _sim.units[e.target]
 	if e.get("charged", false):
 		_fx_burst("charge", t.pos)
 		if e.get("impact", 0.0) > 0.0:
 			_charge_blow(_sim.units[e.attacker], t.pos)
-	if not flown and not t.structure and not GameData.UNITS[t.key].get("undead", false) and _blood_frame < BLOOD_PER_FRAME:
+	if e.get("ranged", false) and not flown:
+		_bleed(t)
+
+
+## A little dark blood, at most BLOOD_PER_FRAME a frame, never on the undead or a structure.
+func _bleed(t: SimUnit) -> void:
+	if not t.structure and not GameData.UNITS[t.key].get("undead", false) and _blood_frame < BLOOD_PER_FRAME:
 		_blood_frame += 1
 		_fx_burst("blood", t.pos)
 

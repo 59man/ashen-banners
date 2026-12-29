@@ -71,10 +71,13 @@ func test_one_shot_plays_then_ends_and_the_target_flinches() -> void:
 	r.play({ kind = "hit", attacker = 1, target = 2 })
 	frame(us, 1)
 	T.eq(now(1), "thrust", "a spearman thrusts")
+	T.eq(now(2), "idle", "the weapon has not come to him yet")
+	for i in 24: # 0.4 s, a thrust lands after 0.35 s
+		frame(us, 2 + i)
 	T.eq(now(2), "flinch", "the target flinches")
 	T.ok(r.man(1).clip_t > 0.0, "the clip runs")
 	for i in 50:
-		frame(us, 2 + i)
+		frame(us, 26 + i)
 	T.eq(now(1), "guard", "the blow ended, he stands ready")
 	T.eq(now(2), "idle", "the flinch ended")
 
@@ -271,13 +274,15 @@ func test_a_rider_strikes_thrusts_and_the_horse_flinches() -> void:
 		"rider_thrust",
 		"a knight thrusts his lance and is not interrupted by the blow he takes",
 	)
-	T.eq(now(2), "beast_flinch", "a horse flinches")
 	T.eq(now(3), "giant_strike", "a giant strikes with both hands")
-	for i in 40:
+	for i in 24:
 		frame(us, 2 + i)
+	T.eq(now(2), "beast_flinch", "a horse flinches")
+	for i in 70:
+		frame(us, 26 + i)
 	T.eq(now(1), "mount_idle", "and stands again")
 	r.play({ kind = "hit", attacker = 1, target = 3 })
-	frame(us, 50)
+	frame(us, 100)
 	T.eq(now(1), "rider_thrust", "a knight thrusts his lance")
 
 
@@ -529,17 +534,20 @@ func test_a_man_goes_round_his_blows_and_blocks_with_a_shield() -> void:
 	for i in 3:
 		r.play({ kind = "hit", attacker = 1, target = 2 })
 		seen[r.man(1).once] = true
+		for k in 48: # 0.8 s from blow to blow
+			frame(us, 1 + i * 48 + k)
 	T.eq(seen.size(), 3, "three blows, three ways")
 	for i in 200: # until he is at ease again
-		frame(us, 1 + i)
+		frame(us, 145 + i)
 	r.play({ kind = "hit", attacker = 2, target = 1 })
-	frame(us, 201)
+	for i in 24:
+		frame(us, 345 + i)
 	T.eq(now(1), "block", "a shield goes up")
 	for i in 40:
-		frame(us, 202 + i)
+		frame(us, 369 + i)
 	T.eq(now(1), "guard", "then he stands ready")
 	for i in 110:
-		frame(us, 250 + i)
+		frame(us, 409 + i)
 	T.eq(now(1), "idle", "and at ease")
 
 

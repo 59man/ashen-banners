@@ -34,6 +34,7 @@ class Group extends RefCounted:
 
 var men := MenView.new()
 var struck: Array[Dictionary] = [] # the blows that land in this frame, { by, on } (BattleView gives them their sound)
+var landed: Array[int] = [] # who was struck home in melee in this frame (BattleView lets him bleed)
 var held := { } # ids of dead units that stay standing until a `death` event plays (BattleView holds them while their killing missile flies)
 var champions: Array = [] # per side the record of its hero (SimSide.champion): what he wears and carries (HeroLook)
 ## Ground point (Vector2, sim plane) -> height in metres, the same for one on a wall-top, and -> the turn that lays a flat thing on the land
@@ -111,6 +112,10 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 	var blows := men.struck()
 	for i in range(0, blows.size(), 2):
 		struck.append({ by = blows[i], on = blows[i + 1] })
+	landed.clear()
+	var home := men.landed()
+	for i in range(1, home.size(), 2):
+		landed.append(home[i])
 
 
 ## What the core must know of every unit, in the order of rust/src/men.rs, FIELDS (as are the flags). Of the dead only that they are.

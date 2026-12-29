@@ -184,6 +184,11 @@ func test_who_is_hit_flashes():
 	T.ok(not r.man(1).flash, "no flash before a hit")
 	r.play({ kind = "hit", attacker = 2, target = 1, ranged = false, charged = false })
 	frame(us, 1, 1.0, 0.02)
+	T.ok(not r.man(1).flash, "not before the blow lands")
+	for i in 40:
+		frame(us, 1, 1.0, 0.02)
+		if r.landed.has(1):
+			break
 	T.ok(r.man(1).flash, "the one who is hit")
 	T.ok(not r.man(2).flash, "attacker does not flash")
 	frame(us, 1, 1.0, 0.1)

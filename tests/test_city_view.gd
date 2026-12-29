@@ -9,6 +9,7 @@ var view: BattleView
 ## Stands in for UnitRenderer (a siege has over a thousand units; the city is what is under test).
 class StubRenderer extends Node3D:
 	var struck: Array[Dictionary] = []
+	var landed: Array[int] = []
 
 
 	func setup(_colours: Array[Color]) -> void:

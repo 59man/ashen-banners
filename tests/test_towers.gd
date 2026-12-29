@@ -378,6 +378,7 @@ func test_mangonels_lower_the_counted_tower_damage() -> void:
 
 class StubRenderer extends Node3D:
 	var struck: Array[Dictionary] = []
+	var landed: Array[int] = []
 
 
 	func setup(_colours: Array[Color]) -> void:

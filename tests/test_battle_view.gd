@@ -7,6 +7,7 @@ const STEP := 1.0 / 30.0
 ## Stands in for UnitRenderer and counts what reaches it.
 class StubRenderer extends Node3D:
 	var struck: Array[Dictionary] = []
+	var landed: Array[int] = []
 	var syncs := 0
 	var plays := 0
 	var deaths: Array[int] = [] # ids of the death events it was given
@@ -557,11 +558,15 @@ func test_charged_hit_bursts_big_and_melee_blood_is_capped_per_frame() -> void:
 	sim.time = 1.0
 	sim.events = events([hit])
 	view.sync(1.0, 0.016)
-	T.eq(view.burst_starts.blood, 1, "a melee hit sprays blood")
-	T.eq(view.burst_starts.charge, 0, "no charge burst for a plain hit")
+	T.eq(view.burst_starts.get("blood", 0), 0, "none before the blow lands")
+	stub.landed = [foe.id] as Array[int]
+	view.sync(1.0, 0.016)
+	T.eq(view.burst_starts.blood, 1, "a melee blow that lands sprays blood")
+	T.eq(view.burst_starts.get("charge", 0), 0, "no charge burst for a plain hit")
 	var many: Array = []
 	for i in 20:
 		many.append(hit)
+		stub.landed.append(foe.id)
 	sim.time = 2.0
 	sim.events = events(many)
 	view.sync(1.0, 0.016)
