@@ -6,6 +6,7 @@ mod data;
 mod ground;
 mod men;
 mod nav;
+mod ranks;
 mod side;
 mod target;
 mod think;

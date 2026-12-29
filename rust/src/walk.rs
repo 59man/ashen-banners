@@ -45,7 +45,7 @@ fn unit(d: Vector2) -> Vector2 {
     towards(Vector2::ZERO, d)
 }
 
-fn within(p: Vector2, lo: Vector2, hi: Vector2) -> Vector2 {
+pub fn within(p: Vector2, lo: Vector2, hi: Vector2) -> Vector2 {
     let f = |x: f32, lo: f32, hi: f32| if x < lo { lo } else if x > hi { hi } else { x };
     Vector2::new(f(p.x, lo.x, hi.x), f(p.y, lo.y, hi.y))
 }

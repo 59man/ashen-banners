@@ -147,6 +147,7 @@ Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools
   (`asks`: his thinking, his blow, walls, stairs, flight). The eleven battles the same, 1437 tests pass; a step takes 40 to 57 % less time than on `main` (field 4.6 to 2.2 ms, siege 4.4 to 1.9,
   all troops 6.4 to 3.4; 3000 men 9.9 ms). So the branch may go to `main` after a full self-check. Then the thinking of a plain man in a field battle (`rust/src/think.rs`): ground, speed, reach, shape, target, share of the morale; heroes, engines, runners and every man of a siege
   still ask `BattleSim._think`, which calls the same pieces. The eleven battles the same, 1448 tests pass; field 2.2 to 1.1 ms a step, 3000 men 9.9 to 4.3 ms.
+  Then the slots of a marching block and two counts over all men (`rust/src/ranks.rs`): field 1.1 to 1.0 ms, all troops 2.0 to 1.75 ms.
   Left in task 4: `SideAI.think` (7 to 23 ms at once every 15th step: the cause of the stutter), `formations`, `_march`, the blows.
   Trap: Rust's `atan2` ties the library to a new glibc (2.43); use Godot's `angle_to`. `tools/build_rust.sh` stops at that.
   How the data is shared (settled 2026-12-29 after counting who writes what outside the core):

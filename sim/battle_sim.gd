@@ -871,11 +871,7 @@ func place_ids(side: int, place: String, with_wall := false) -> Array[int]:
 
 
 func _class_ids(side: int, gs: Array, with_wall: bool) -> Array[int]:
-	var out: Array[int] = []
-	for u in units:
-		if u.side == side and not u.dead and not u.routed and (with_wall or not crowd.wall(u.id)) and u.cls in gs:
-			out.append(u.id)
-	return out
+	return crowd.of_classes(side, gs, with_wall)
 
 
 ## The whole bands of the units `ids` (filtered as in order_units) march running (`on`: at their slowest man's full
@@ -1707,10 +1703,7 @@ func alive(side: int) -> Array[SimUnit]:
 ## Sides that still count: units still fighting (not dead, routed, a gate, an engine or summoned), wave units still to spawn
 ## or regiments waiting past the battle cap.
 func _sides_in_play() -> Dictionary:
-	var in_play := { }
-	for u in units:
-		if not u.dead and not u.structure and not u.routed and not u.engine and not u.summoned:
-			in_play[u.side] = true
+	var in_play := crowd.fighting()
 	for w in _waves:
 		if not w.keys.is_empty():
 			in_play[w.side] = true

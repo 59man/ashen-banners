@@ -330,20 +330,8 @@ static func rank_slots(sim: BattleSim, side: SimSide, b: int) -> void:
 	if fig == "":
 		if band.dirty or band.offs.size() != n:
 			band.offs = offsets(n, band.width, sh)
-		var offs: PackedVector2Array = band.offs
-		var across := f.orthogonal()
-		for i in n: # the hot loop of a marching band: one pass, no calls without blocked ground
-			var u := units[r[i]]
-			var o := offs[i]
-			var p := (a + across * o.x + f * o.y).clamp(u.lo, u.hi) # PLAY-11: a slot off the field is unreachable, the band would wait on it for good
-			if inside:
-				p = p.clamp(room.position, room.end)
-			u.slot = p
-			u.rank_face = f
-			if not lag and u.target == null and not u.routed and u.pos.distance_squared_to(p) > slack2:
-				lag = true
-			if g != null and not wet:
-				wet = g.is_blocked(p)
+		sim.crowd.line_slots(band, room if inside else Rect2(), g)
+		return
 	else:
 		for id in r:
 			var u := units[id]
