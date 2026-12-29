@@ -41,6 +41,7 @@ He added (2026-12-30): "there could be also like finishing animations, meaning w
   - Measured in four battles, 996 kills in melee: all within reach of the weapon, the killer's next blow comes 0.75 s later (median; a quarter within 0.53 to 0.73 s), and he is struck 0.1 to 0.7 times in the second after it. So a finishing blow lasts 0.8 s at most, and he
     breaks off its end when he is struck. The victim is out of the battle already and may take his time.
   - When many fall at once (up to 39 in one second under a charge) the plain falls serve too, so that no crowd falls in step.
+- **Note 202, heads and limbs cut off:** one of the finishing blows, for blades and axes only and not for every kill; the models of men need the head as a part of its own. Questions to him before it is built: how often, and a switch in the options.
 
 ## Part 3: more attacks
 
