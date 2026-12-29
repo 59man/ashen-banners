@@ -96,3 +96,13 @@ Added 2026-12-24 ("do every note, in order"):
 - [x] **197. Beasts' campaign music: stops, and one long note at the beginning** ("campoain music betas stops and long music one on note at begging")
   Look-up: `campaign_music_beasts` stops at 2.8, 27.4 and 39.0 s, `_2` at 26.2, 51.0 and 67.2 s, `_3` at 12.3 and 56.2 s. The stops go out, the long held note at the start is cut or shortened.
   **Built 2026-12-28:** `campaign_music_beasts` held one note for 16 s and is made anew (100 s); 2 (114 s) and 3 (63 s, was 143 s) are joined without their stops. Heard by him the same day: "new music ok so for now all okay".
+- [ ] **198. Riders still cannot get out of a melee properly, above all against special troops, captains and other single figures** ("cavalry still cannot porperly diesegnaen espicoaly aginits spediacl units or capitanas inidvidual units", 2026-12-29)
+  Look-up: riders sent `BREAK_OFF_R` (12 m) or farther let go of the foe for `BREAK_OFF_TIME` (8 s) at most (`BattleSim._break_off`, `_still_away`). Likely causes, not checked yet: it starts only if one of the men in ranks
+  touches his foe at the moment of the order, a place nearer than 12 m does nothing, and one foe within `BREAK_OFF_CLEAR` (4 m) of one rider keeps the whole regiment "in the melee", so a single hero or giant who follows holds it until
+  the 8 s are over and it fights again. To do: rebuild his situation first (riders against a captain, a giant, a special troop; ordered to a place and at another regiment), measure how long they take to be free.
+- [ ] **199. Odd movement, or a formation that sorts itself anew** ("still some weird movement or formation resorting", same message)
+  Look-up: men get their places in the ranks from `Formations.assign` and `Formations.rank_slots`. He names no troop or moment; it stands beside 198, so riders after a melee are looked at first, then regiments that turn, lose men or halt.
+  To do: count men who change their place or walk across their own regiment, over all presets, before and after.
+- [ ] **200. The Undead cost the wrong gold in quick battles, compared with the other factions** ("the indead are unbalaced gold cost in qtukc battles comrpared to otheres factiosn", same message)
+  Look-up: a quick battle pays `Campaign.unit_value` (hire and promotions) for every man (`ArmyBuilder.price`). In armies of equal gold the Dead scored +.30, +.45 and -.26 at tiers 1, 2 and 3 on 2026-12-27 (0 is even; `docs/decisions.md`, "Guns that fell a man"):
+  too cheap at tiers 1 and 2, too dear at tier 3; they were left strong on purpose then. Read as: bring them level. In the campaign they pay in bones as well, so the price in the quick battle may have to be its own. Measure with `tests/army_check.gd`.
