@@ -47,3 +47,10 @@ rust siege	2026-12-29	0d5ee75c	AMD Ryzen 5 7600X 6-Core Processor	strong	siege 1
 rust siege	2026-12-29	0d5ee75c	AMD Ryzen 5 7600X 6-Core Processor	strong	all troops 2000	2072	1965	6.00	1.00	148.3	42.7	3.94	0.80	1.28	2.22	6.07
 rust siege	2026-12-29	0d5ee75c	AMD Ryzen 5 7600X 6-Core Processor	weak	field 1000	873	820	5.98	1.00	56.6	39.3	1.98	1.05	1.21	2.60	17.35
 rust siege	2026-12-29	0d5ee75c	AMD Ryzen 5 7600X 6-Core Processor	weak	field 2000	1879	1757	6.01	1.00	38.7	24.6	3.30	2.55	3.10	6.15	25.50
+rust orders	2026-12-29	862449be	AMD Ryzen 5 7600X 6-Core Processor	strong	field 1000	873	820	6.00	1.00	220.2	97.3	1.89	0.26	0.50	0.87	4.19
+rust orders	2026-12-29	862449be	AMD Ryzen 5 7600X 6-Core Processor	strong	field 2000	1879	1757	6.01	1.00	161.8	53.6	3.27	0.61	1.14	1.89	5.43
+rust orders	2026-12-29	862449be	AMD Ryzen 5 7600X 6-Core Processor	strong	field 3000	3001	2788	6.01	1.00	121.6	36.1	4.93	1.21	1.87	3.24	6.81
+rust orders	2026-12-29	862449be	AMD Ryzen 5 7600X 6-Core Processor	strong	siege 1500	1510	1509	6.05	1.00	185.0	56.5	3.12	0.50	1.51	2.15	4.57
+rust orders	2026-12-29	862449be	AMD Ryzen 5 7600X 6-Core Processor	strong	all troops 2000	2072	1965	6.00	1.00	140.7	44.6	4.23	0.90	1.40	2.49	6.10
+rust orders	2026-12-29	862449be	AMD Ryzen 5 7600X 6-Core Processor	weak	field 1000	873	820	6.01	1.00	56.5	38.7	2.25	1.19	1.36	2.93	17.38
+rust orders	2026-12-29	862449be	AMD Ryzen 5 7600X 6-Core Processor	weak	field 2000	1879	1757	6.00	1.00	38.7	24.3	3.60	2.79	3.25	6.57	25.54
