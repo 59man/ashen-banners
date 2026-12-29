@@ -1,6 +1,6 @@
 # Plan: men answer each other's blows (note 201)
 
-Design of 2026-12-30. He said "ok lets start with B" and added the kills (below). Part 1 is built (2026-12-30, branch `notes-201`); the clips of parts 2 and 3 are shown to him as they are made.
+Design of 2026-12-30. He said "ok lets start with B" and added the kills (below). Part 1 is built (2026-12-30, on `main`); the clips of parts 2 and 3 are shown to him as they are made.
 
 ## What he wants
 
@@ -33,6 +33,7 @@ He added (2026-12-30): "there could be also like finishing animations, meaning w
 
 **Built:** `MenView.exchange`, `land` and `answer` in `rust/src/men.rs`; `tools/duel_film.sh [other checkout]` films staged fights, before above after. Measured in battles through the real renderer: 98 % of the blows shown get their answer in the frame they land;
 53 to 60 % of the calculated blows are seen as swings, the others as a threat; from swing to swing 1.0 s (median), 2.6 to 2.8 s (one in ten waits longer).
+Frame rate old and new back to back: no loss on either chip (`docs/perf/fps.tsv`, `before fight turns`, `fight turns`). Self-check 2180 passed.
 
 ## Part 2: defences and reactions
 
