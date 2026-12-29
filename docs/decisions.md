@@ -1883,7 +1883,7 @@ Ryzen 5 PRO 5650U, graphics in the processor, 1920x1080, on the charger in perfo
 
 - The scripts of a frame took 13 ms with 1000 men on the owner's desktop and take 4 at most now (`SCRIPT_MS`; 12.0 ms with 3001 men at 29 frames a second, where every frame works out a whole step).
 - The graphics are the limit now. The small chip of his desktop at Low, in the melee: 46 frames a second with 1373 men, 39 with 1879, 33 with all troops 2072, 29 with 3001 (slowest 1 %: 28, 24, 16, 15).
-- So a weak chip is recommended x1.5 at most (`WEAK_CHIP_SIZE`), a real card what the processor carries: his desktop High and x3.0 (122 frames a second), his laptop Low and x1.5 (by the numbers above, not measured there yet).
+- So a weak chip is recommended x1.5 at most (`WEAK_CHIP_SIZE`), a real card what the processor carries: his desktop High and x3.0 (122 frames a second), his laptop Low and x1.5 (measured there on 2026-12-29: 67 frames a second with 873 men, 56 with 1373, 47 with 1879; slowest 1 %: 31, 25, 21).
 - A first start still never sets more than the default x1.0; the options offer the larger size.
 
 ## Assault button, resource lists, hiring, turning about, leaving a battle (notes 170 to 174), 2026-12-27

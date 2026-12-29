@@ -185,7 +185,7 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 195 (built 2026-12-28). `tools/hear_new.sh` remembers what he has heard.
 - [x] 196 (built 2026-12-28). Battle music: Crown 3 anew; high and loud sounds out of Crown 1, Cult 3, Dead 1 and Dead 3. Pauses in other tracks only when he names them.
 - [x] 197 (built 2026-12-28). Beasts' campaign music without stops and without the long first note.
-- [ ] 198. Riders get out of a melee, also from captains, giants and special troops. First of the three.
-- [ ] 199. Odd movement and formations that sort themselves anew. With 198.
+- [x] 198 (built 2026-12-29). Riders get out of a melee and stay out, also from captains, giants and special troops.
+- [ ] 199. Odd movement and formations that sort themselves anew: measured, three tries taken out again (`docs/notes.md`).
 - [ ] 200. The gold prices of the Undead in quick battles. After 198 and 199.
 - [ ] 201. More different animations, and pairs whose animations fit together. Large: a plan of its own after 200, questions to him first.
