@@ -42,8 +42,6 @@ const FACE_KEEP := 0.3 # a charging band keeps squaring to the face of its targe
 const FOE_MARGIN := 0.3 # metres beyond touching at which a man in ranks no longer walks into a foe (Crowd.push, _update)
 var _casting := "" # the spell _cast works on: a mage may have two (SPELLS `otherwise`)
 const SALVO_SHIFT := 1.7 # seconds between the first ranks of two regiments that fire by ranks
-const DRIVE_ARC := 1.05 # radians: a machine on wheels rolls while it turns up to this much, beyond it turns on the spot (_drive)
-const DRIVE_NEAR := 1.2 # m from its place at which it stops
 const VOLLEY_AIM := 0.05 # radians: a machine that turns slowly (SimUnit.turn) shoots once it faces its target this closely
 const ENGINE_GAP := 3.0 # metres between shooting engines standing side by side (a mangonel's model is 2.3 m wide)
 const WAVE_TIME := 25.0 # a wave's groups arrive spread over this many seconds
@@ -363,9 +361,7 @@ func step() -> void:
 		nav.begin_step()
 	if _nav_own != null:
 		_nav_own.begin_step()
-	for u in units:
-		if not u.dead and not u.structure:
-			_update(u)
+	_advance(0, 1 << 60) # men who are raised or summoned meanwhile too
 	for t in towers:
 		if not t.dead: # a broken tower shoots no more (phase 7 Ruling 13); its men stay on its block
 			_update_tower(t)
@@ -1332,7 +1328,7 @@ func _new_band(side: int, key: String, rid: int, order: int, at: Vector2, facing
 	band.run = order != Order.HOLD
 	band.width = maxi(width, 1)
 	s.bands[b] = band
-
+	crowd.add_band(side * BAND_KEY + b, band)
 	return b
 
 
@@ -1921,79 +1917,46 @@ func state_hash() -> int:
 # ---------- one unit, one step ----------
 
 
-func _update(u: SimUnit) -> void:
-	u.cooldown -= STEP
-	u.rest -= STEP
-	if u.rise > 0.0:
-		u.rise -= STEP
-		u.knock = Vector2.ZERO # the earth holds him
-		return
-	var think := _rethink or (_step_index + u.id) % THINK_EVERY == 0 or (not _fresh.is_empty() and _fresh.has(u.side * BAND_KEY + u.band))
-	if u.target != null and u.target.dead:
-		u.target = null
-		think = true
-	if think:
-		if profile:
-			var t0 := Time.get_ticks_usec()
-			_think(u)
-			var dt := Time.get_ticks_usec() - t0
-			prof_us.think += dt
-			prof_us.move -= dt # step() adds the whole loop to move; think is taken out of it
-		else:
-			_think(u)
-		if u.dead: # crumbled to death in its think
+## One step of the men from id `from` to before `to`. The core moves them (Crowd.advance) and stops at each one who needs a decision made here.
+func _advance(from: int, to: int) -> void:
+	crowd.begin(from, to, _rethink, _fresh, sides, nav, _nav_own, defender)
+	var foe: SimUnit = null
+	while true:
+		var id := crowd.advance(foe)
+		if id < 0:
 			return
-	if u.stair > 0.0: # on the stairs: stands at the door (or its top) until they are done
-		u.stair -= STEP
-		if u.stair < STEP * 0.5: # 90 steps of 1/30 s add up to a hair over 0
-			_stair_end(u)
-		return
-	if _steered(u) and crowd.wall(u.id) != 2:
-		_enter_door(u)
+		var u := units[id]
+		match crowd.asks:
+			Crowd.THINK:
+				var t0 := Time.get_ticks_usec() if profile else 0
+				_think(u)
+				if profile:
+					var dt := Time.get_ticks_usec() - t0
+					prof_us.think += dt
+					prof_us.move -= dt # step() adds the whole loop to move; think is taken out of it
+			Crowd.STRIKE:
+				foe = _use_weapon(u)
+			Crowd.WALL:
+				_update_up(u, u.target)
+			Crowd.DOOR:
+				_enter_door(u)
+			Crowd.STAIR:
+				_stair_end(u)
+			Crowd.FLEE:
+				_flee_field(u)
 
+
+func _update(u: SimUnit) -> void:
+	_advance(u.id, u.id + 1)
+
+
+## `u`, whose weapon is ready, strikes, shoots or casts if he can. Returns the foe he faces, who may be another than before (_quarry).
+func _use_weapon(u: SimUnit) -> SimUnit:
 	var t := u.target
-	if crowd.wall(u.id):
-		_update_up(u, t)
-		return
-	var speed := u.pace
-	var vel := Vector2.ZERO
-	var via := u.via
-	if u.routed:
-		vel = u.flee_dir * speed * GameData.MORALE.rout_speed
-	elif u.mode == Mode.HERO:
-		vel = sides[u.side].hero_move * speed
-	elif u.mode == Mode.FORMATION and (t == null or (u.ranged and not u.brawl) or (u.rank >= 0 and not u.brawl) or _hero_to_door(u)): # shooters and men in ranks keep their slot
-		var to_slot := (u.slot if via == Vector2.INF else via) - u.pos
-		var d := to_slot.length()
-		# on the march he keeps on his slot step by step: with the tolerance he ran 0.3 m, stood and ran again (owner note 122)
-		var near := 0.001 if u.rank >= 0 and sides[u.side].bands[u.band].moves else GameData.SLOT_TOLERANCE
-		if d > near and not (t != null and u.rank >= 0 and u.in_contact(t)):
-			vel = to_slot / d * minf(speed, d / STEP) # never overshoots the slot
 	if t != null:
 		var rch := GameData.SHOOTER_MELEE_REACH if u.brawl and u.ranged else u.reach_now
 		var dist := u.pos.distance_to(t.pos)
-		# an engine stops with the gate's edge in reach: no crowd presses it on, and a second one finds room beside it
-		var stop := (rch + t.radius) * STOP_AT if u.engine else maxf(rch * STOP_AT, u.waits)
-		if (
-			(dist > stop or u.blocked)
-			and (u.mode == Mode.FREE or (u.mode == Mode.FORMATION and (u.brawl or (not u.ranged and u.rank < 0 and not _hero_to_door(u)))))
-		):
-			vel = u.pos.direction_to(t.pos if via == Vector2.INF else via) * speed
-			if u.brawl and ((u.rank > 0 and u.cls != "cav") or not sides[u.side].bands[u.band].run):
-				vel *= GameData.WALK_MULT # only a running band's front rank closes at a run: the men who come up behind walk in, no charge impact (riders of every rank ride in)
-		if ( # a mounted shooter whose foe is inside half its reach rides away from him, shooting as it goes (PLAY-07)
-			u.kite > 0.0 and u.rank < 0 and dist < rch * u.kite and u.mode != Mode.HERO and not u.routed # in ranks his band keeps away (_kites)
-			and sides[u.side].bands[u.band].order == Order.CHARGE
-		):
-			vel = u.pos.direction_to(t.pos) * -speed # ponytail: pinned at the arena edge it just stands; no flee-path search
 		var slack := GameData.SLOT_SLACK if u.rank >= 0 and (not u.ranged or u.brawl) else 0.0 # a man in ranks strikes from his slot
-		if u.rank >= 0 and not u.ranged and dist <= rch + t.radius + slack and not t.routed:
-			var mine: Band = sides[u.side].bands[u.band]
-			mine.fight += t.pos - u.pos # its band halts towards the fight (_march)
-			mine.melee = _step_index
-			if u.cls == "cav" and u.brawl and t.band >= 0 and mine.burst != band_key(t) and (band_key(t) == mine.target or (mine.target < 0 and mine.burst < 0)):
-				mine.burst = band_key(t)
-				mine.over = Vector2.ZERO # until the next _aim
 		if u.cooldown <= 0.0 and not u.hunts.is_empty() and not _marked.has(u.id) and not crowd.hits_melee(u, t):
 			t = _quarry(u, t)
 			u.target = t
@@ -2024,73 +1987,7 @@ func _update(u: SimUnit) -> void:
 		var cast := not u.routed and _cast(u) # a mage casts first; it stabs only when it has nothing to cast
 		if not cast and t != null and crowd.hits_melee(u, t):
 			_hit(u, t)
-	if u.dead: # his own blow was his death (a spear wall's points): he stays where he fell, `_die` has filed the body there
-		return
-	if u.turn > 0.0:
-		vel = _drive(u, t, vel)
-	elif t != null and u.rank >= 0 and t.pos != u.pos and not (vel != Vector2.ZERO and _kiting(u)): # in ranks he turns to his foe while he keeps his slot (no horse gallops backwards)
-		u.facing = u.pos.direction_to(t.pos)
-	elif vel != Vector2.ZERO:
-		u.facing = vel.normalized()
-	elif t != null and t.pos != u.pos:
-		u.facing = u.pos.direction_to(t.pos)
-	if vel == Vector2.ZERO and (u.rank < 0 or sides[u.side].bands[u.band].order != Order.CHARGE):
-		u.run = 0.0 # a man in the ranks of a charging band stands at his slot or at contact: his run counts until his first blow (_hit). Task 4 replaces the run by speed.
-	var mv := (vel + u.push * PUSH) * STEP
-	if u.knock != Vector2.ZERO:
-		mv = u.knock * STEP # thrown: his own steps do not count until it has faded
-		u.knock *= GameData.KNOCK_FADE
-		if u.knock.length_squared() < 1.0:
-			u.knock = Vector2.ZERO
-	if u.rank >= 0: # in ranks he does not walk into a foe he touches: only along him or away
-		var out := crowd.out(u.id)
-		if mv.dot(out) < 0.0 and sides[u.side].bands[u.band].away == 0: # riders breaking off push their way out
-			mv -= out * mv.dot(out)
-		if t != null and (not u.ranged or u.brawl): # and never into the foe he fights, however his friends press (fresh every step)
-			var e := u.pos - t.pos
-			var em := u.radius + t.radius + FOE_MARGIN
-			if e.length_squared() < em * em and e != Vector2.ZERO:
-				e = e.normalized()
-				if mv.dot(e) < 0.0:
-					mv -= e * mv.dot(e)
-	crowd.moved2 = maxf(crowd.moved2, mv.length_squared()) # clamping into the arena only shortens a move
-	var np := (u.pos + mv).clamp(u.lo, u.hi)
-	var g := nav_for(u.side)
-	if g != null and g.is_blocked(np): # slide along the wall: x only, then y only, else stay
-		if not g.is_blocked(Vector2(np.x, u.pos.y)):
-			np = Vector2(np.x, u.pos.y)
-		elif not g.is_blocked(Vector2(u.pos.x, np.y)):
-			np = Vector2(u.pos.x, np.y)
-		else:
-			np = u.pos
-	var before := u.pos # the ground it really covered this step, for the charge impact (phase E Ruling 7)
-	u.pos = np
-	crowd.set_pos(u.id, u.pos)
-	u.speed_now = before.distance_to(u.pos) / STEP
-	if vel != Vector2.ZERO:
-		u.run += before.distance_to(u.pos) # BUG-34: the ground really covered, none when pressed against a wall
-	if u.routed and u.flee_dir != Vector2.ZERO and _at_edge(u):
-		_flee_field(u)
-
-
-## A machine on wheels (`turn` degrees a second) rolls only the way it points (owner note 89: it slid sideways and backwards): it swings
-## round to where it is going, slower the more it has to turn, on the spot beyond DRIVE_ARC; standing, to its target, else as its
-## band faces. Returns how it moves, of the `vel` it wanted.
-func _drive(u: SimUnit, t: SimUnit, vel: Vector2) -> Vector2:
-	var goes := vel != Vector2.ZERO
-	if goes and not u.routed and u.pos.distance_to(u.slot) < DRIVE_NEAR and u.mode == Mode.FORMATION and (u.engine or not sides[u.side].bands[u.band].moves):
-		goes = false # near enough: it does not circle round the last metre
-	var to := u.facing
-	if goes:
-		to = vel.normalized()
-	elif t != null and t.pos != u.pos:
-		to = u.pos.direction_to(t.pos)
-	elif u.band >= 0:
-		to = sides[u.side].bands[u.band].facing
-	var off := u.facing.angle_to(to)
-	var by := deg_to_rad(u.turn) * STEP
-	u.facing = u.facing.rotated(clampf(off, -by, by))
-	return u.facing * vel.length() * maxf(1.0 - absf(off) / DRIVE_ARC, 0.0) if goes else Vector2.ZERO
+	return t
 
 
 ## A unit on a ladder climbs; a shooter on a wall shoots from its place and walks only to a new one (or a stair door);
@@ -3057,15 +2954,6 @@ func _nearest_edge(p: Vector2) -> Vector2:
 		if d[i] < d[best]:
 			best = i
 	return dirs[best]
-
-
-## A routed unit within a metre of where its centre may stand at the arena's edge.
-func _at_edge(u: SimUnit) -> bool:
-	var p := u.pos
-	return (
-		p.x - u.lo.x <= 1.0 or u.hi.x - p.x <= 1.0
-		or p.y - u.lo.y <= 1.0 or u.hi.y - p.y <= 1.0
-	)
 
 
 ## A routed unit has left the field: dead for every loop, grid and search, a survivor in the result.
@@ -4425,12 +4313,6 @@ func _waits_at(u: SimUnit) -> float:
 		return 0.0
 	var band: Band = sides[u.side].bands[u.band]
 	return 0.0 if is_dry(band) else _true_reach(u) * STOP_AT
-
-
-## `u`'s band of mounted shooters rides away from a foe (_kites).
-func _kiting(u: SimUnit) -> bool:
-	var band: Band = sides[u.side].bands[u.band]
-	return band.kiting and band.order == Order.CHARGE
 
 
 ## How far every man of `men` (unit ids) who has a shot left (ammo -1 is no limit) and his bow in hand can shoot now: weather, trees and

@@ -9,6 +9,7 @@ mod nav;
 mod side;
 mod target;
 mod unit;
+mod walk;
 
 use godot::prelude::*;
 

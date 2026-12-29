@@ -127,8 +127,10 @@ Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools
   Done: the regiment, and the side (`rust/src/side.rs`). The same eleven battles again the same; all 107 test files that touch battles pass (the three long ones test by test, 154 tests).
   Done: who stands where (`Crowd`, `rust/src/crowd.rs`): both grids, the nearest foe, who is near, the push of a crowd. 400 lines of the battle gone; the eleven battles the same, 1437 tests
   pass. One quirk is kept on purpose: `foe_cell_within` asks the wall layer the last search used. It may be put right once the step is moved, as a change of rules.
-  **Not for `main` before task 4 is done:** field battles still take up to 25 % longer than on `main`, because the rest of the step is GDScript and reads the men through Rust;
-  sieges are 20 to 25 % quicker already.
+  Done for task 4: whom a man in the ranks fights (`rust/src/target.rs`) and his walking (`rust/src/walk.rs`). `Crowd.advance` goes man by man and stops only where the script must decide
+  (`asks`: his thinking, his blow, walls, stairs, flight). The eleven battles the same, 1437 tests pass; a step takes 40 to 57 % less time than on `main` (field 4.6 to 2.2 ms, siege 4.4 to 1.9,
+  all troops 6.4 to 3.4; 3000 men 9.9 ms). So the branch may go to `main` after a full self-check. Left in task 4: `_think`, `formations`, `_march`, the blows.
+  Trap: Rust's `atan2` ties the library to a new glibc (2.43); use Godot's `angle_to`. `tools/build_rust.sh` stops at that.
   How the data is shared (settled 2026-12-29 after counting who writes what outside the core):
   - A man is one Rust object, `SimUnit` (`rust/src/unit.rs`), with today's 117 field names as properties; the core works on the fields directly. Texts and lists the damage
     rules need (`cls`, `shape`, `key`, `vs`, `undoes`, `mods`) are also kept as small numbers by their setters. The data blocks are read once (`rust/src/data.rs`); their keys may be

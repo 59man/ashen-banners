@@ -1,9 +1,11 @@
 //! Who stands where: the men's places as plain numbers, and the two grids over them that answer the questions of a step
 //! (the nearest foe, who is near, the push of a crowd). Filed anew at the start of every step (`file`).
+use crate::band::Band;
 use crate::data::*;
 use crate::nav::NavGrid;
 use crate::target::Filed;
 use crate::unit::SimUnit;
+use crate::walk::Walk;
 use godot::classes::RandomNumberGenerator;
 use godot::prelude::*;
 use std::cell::{Cell, RefCell};
@@ -12,12 +14,12 @@ use std::collections::HashMap;
 pub const CELL: f64 = 2.4; // crowd grid, every side together: at least twice the biggest radius (BattleSim.CELL)
 const TARGET_CELL: f64 = 8.0; // coarse grid per side, for the nearest foe (BattleSim.TARGET_CELL)
 const CAV_PREFERS_RANGED: f64 = 0.2; // cavalry scales the squared distance to shooters by this
-const FOE_MARGIN: f64 = 0.3; // metres beyond touching at which a man in ranks no longer walks into a foe (BattleSim.FOE_MARGIN)
+pub const FOE_MARGIN: f64 = 0.3; // metres beyond touching at which a man in ranks no longer walks into a foe (BattleSim.FOE_MARGIN)
 const NOBODY: i32 = -1;
 
 pub struct Spot {
     pub pos: Vector2,
-    out: Vector2, // a man in ranks: the way out of the foes he touched at his last think
+    pub out: Vector2, // a man in ranks: the way out of the foes he touched at his last think
     rad: f64,
     elbow: f64, // as rad, towards his own side (GameData.CLASSES elbow)
     side: i64,
@@ -97,6 +99,10 @@ pub struct Crowd {
     walled: bool,
     /// The longest squared distance a unit has moved in this step so far: how stale the grids are.
     #[var]
+    pub asks: i64, // what `advance` stopped for
+    pub walk: Walk,
+    pub band_of: HashMap<i64, Gd<Band>>, // every regiment by its band key
+    #[var]
     pub moved2: f64,
     /// The number of the step (BattleSim._step_index).
     #[var]
@@ -123,6 +129,20 @@ fn unit(d: Vector2) -> Vector2 {
 
 #[godot_api]
 impl Crowd {
+    /// What `advance` stops for.
+    #[constant]
+    pub const THINK: i64 = 0;
+    #[constant]
+    pub const STRIKE: i64 = 1;
+    #[constant]
+    pub const WALL: i64 = 2;
+    #[constant]
+    pub const DOOR: i64 = 3;
+    #[constant]
+    pub const STAIR: i64 = 4;
+    #[constant]
+    pub const FLEE: i64 = 5;
+
     #[func]
     fn over(arena: Rect2, sides: i64, rng: Gd<RandomNumberGenerator>) -> Gd<Self> {
         // places stay inside the arena, so every cell index fits
@@ -136,6 +156,9 @@ impl Crowd {
             spots: Vec::new(),
             bands: RefCell::default(),
             step: 0,
+            asks: 0,
+            walk: Walk::default(),
+            band_of: HashMap::new(),
             tw,
             th,
             thead: vec![NOBODY; (sides * tw * th * 2) as usize],

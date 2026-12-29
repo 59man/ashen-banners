@@ -5,9 +5,9 @@ use crate::data::*;
 use crate::unit::SimUnit;
 use godot::prelude::*;
 
-const STEP: f64 = 1.0 / 30.0;
-const CHARGE: i64 = 2; // BattleSim.Order.CHARGE
-const BAND_KEY: i64 = 100_000; // BattleSim.BAND_KEY: a band key is side * this + band
+pub const STEP: f64 = 1.0 / 30.0;
+pub const CHARGE: i64 = 2; // BattleSim.Order.CHARGE
+pub const BAND_KEY: i64 = 100_000; // BattleSim.BAND_KEY: a band key is side * this + band
 const BOX_MARGIN: f32 = 2.0; // m: farther than a man gets within one step, thrown ones too
 
 pub type Man = Option<Gd<SimUnit>>;
@@ -19,7 +19,7 @@ pub struct Filed {
     boxed: Option<(i64, Rect2)>, // the step it was found in and the box round them: most who ask are far from all of them (note 167)
 }
 
-fn key_of(u: &SimUnit) -> i64 {
+pub fn key_of(u: &SimUnit) -> i64 {
     u.side * BAND_KEY + if u.band == -1 && u.cls_name == rules().hero { BAND_KEY - 1 } else { u.band }
 }
 
