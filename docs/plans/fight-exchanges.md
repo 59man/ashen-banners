@@ -45,7 +45,8 @@ Frame rate old and new back to back: no loss on either chip (`docs/perf/fps.tsv`
   - Measured in four battles, 996 kills in melee: all within reach of the weapon, the killer's next blow comes 0.75 s later (median; a quarter within 0.53 to 0.73 s), and he is struck 0.1 to 0.7 times in the second after it. So a finishing blow lasts 0.8 s at most, and he
     breaks off its end when he is struck. The victim is out of the battle already and may take his time.
   - When many fall at once (up to 39 in one second under a charge) the plain falls serve too, so that no crowd falls in step.
-- **Note 202, heads and limbs cut off:** one of the finishing blows, for blades and axes only and not for every kill; the models of men need the head as a part of its own. Questions to him before it is built: how often, and a switch in the options.
+- **Note 202, heads and limbs cut off:** one of the finishing blows, for blades and axes only and not for every kill; the models of men need the head as a part of its own. He decided (2026-12-30): about 1 in 10 kills, swords and axes only, and a switch in the options.
+- **Note 203, giants:** a man who strikes at a giant strikes up at him or at his legs, and dives aside from his blow instead of blocking it; two giants who fight each other push, grapple and stagger under blows of their own size, and a felled giant falls slowly. Which clip is played depends on the sizes of the two (`rig`), in the view only.
 
 ## Part 3: more attacks
 
