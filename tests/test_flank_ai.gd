@@ -160,7 +160,7 @@ func test_a_blocked_wing_sends_the_riders_to_the_other() -> void:
 	T.ok(mean_pos(living(s, 0, "cav")).distance_to(w2) < 12.0, "and the riders stand there")
 	for dx in [0.0, -100.0]: # a river strip on the wing itself, and one between us and it
 		var river := waiting()
-		river.nav = NavGrid.new(river.arena)
+		river.nav = NavGrid.over(river.arena)
 		river.nav.set_blocked(Rect2(w.x + dx - 6.0, 0.0, 12.0, B_AT.y), true)
 		var w3 := SideAI._wing_point(river, 0)
 		T.ok(

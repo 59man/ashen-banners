@@ -258,11 +258,11 @@ func _init(setup: BattleSetup) -> void:
 	arena = setup.arena
 	blocks = setup.blocks
 	if not setup.blocks.is_empty():
-		nav = NavGrid.new(arena)
+		nav = NavGrid.over(arena)
 		for b: Dictionary in setup.blocks:
 			nav.set_blocked(b.rect, true)
 		if setup.gates.any(func(g: Dictionary) -> bool: return g.hp > 0.0):
-			_nav_own = NavGrid.new(arena)
+			_nav_own = NavGrid.over(arena)
 			for b: Dictionary in setup.blocks:
 				if b.piece != "gate":
 					_nav_own.set_blocked(b.rect, true)

@@ -36,8 +36,9 @@ worst functions would leave most of the time where it is, and each call between 
 | | Lines | Why |
 |---|---|---|
 | **1. Poses of the men** (`view/unit_renderer.gd`: `sync`, `_pose`, `_advance`, `_write`) | part of 1345 | The same work for every man in every frame, few outside readers, changes no rule |
-| **2. The battle itself** (`battle_sim`, `sim_unit`, `sim_side`, `formations`, `combat`, `powers`, `nav_grid`, `battle_land`, `terrain_shape`) | about 7850 | 90 % of a step; needed for 2000 men and more |
+| **2. The battle itself** (`battle_sim`, `sim_unit`, `sim_side`, `formations`, `combat`, `powers`, `nav_grid`) | about 7350 | 90 % of a step; needed for 2000 men and more |
 | Stays: `side_ai`, `battle_setup`, `order_preview`, `game/`, `ui/`, the rest of `view/`, `campaign/` | | Small share of a battle frame; changes most often. Turn times of the campaign were not measured for this plan |
+| Stays: `battle_land`, `terrain_shape` | | Built once when a battle starts; the core gets the baked heights and the outlines, and answers each man's questions about them itself |
 | Stays: `data/*.gd` | | Balance is changed there, as now. Rust reads the blocks once when a battle starts |
 
 The poses come first although the battle costs more: they are a small, closed piece that shows on real numbers whether Rust brings what we expect, before
@@ -112,6 +113,7 @@ Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools
 - [ ] **3. Battle, the ground.** Rust classes for a man, a side and a regiment with today's field names; reading of `GameData`; land, terrain, paths (`nav_grid`),
   grids and damage (`combat`). Each piece is tested against the old one on the same questions. Regiments are dictionaries today, read in more than ten files outside the core: how they are
   best shown to GDScript is settled here.
+  Done: `nav_grid` (`rust/src/nav.rs`, class `NavGrid`, made with `NavGrid.over(arena)`): 60,000 questions on 24 maps, the same answers as before; all siege, ladder and river tests pass.
 - [ ] **4. Battle in the field.** Step, thinking, ranks, orders, morale, blows and shots, spells and powers. Done when `skirmish`, `field`, `mirror`, `crossing`, `last_stand`
   and `roster`, ten seeds each, stay equal in every step.
 - [ ] **5. Sieges.** Walls, stairs, ladders, gates, towers, keep, breaches. Done when `siege` and `defence` on village, town and city, ten seeds each, stay equal in every step.

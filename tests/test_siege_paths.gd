@@ -53,7 +53,7 @@ func test_no_ground_is_sealed_off() -> void:
 		var s := _siege(size, 1, 1)
 		var parts := { }
 		s.nav.line_clear(Vector2.ONE, Vector2.ONE) # builds the regions
-		for r in s.nav._region:
+		for r in s.nav.regions():
 			if r >= 0:
 				parts[r] = parts.get(r, 0) + 1
 		T.eq(parts.size(), 2, "%s: the field and the town, nothing else: %s" % [size, parts])

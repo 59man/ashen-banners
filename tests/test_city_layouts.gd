@@ -57,7 +57,7 @@ func _setup(
 
 
 func _grid(st: BattleSetup) -> NavGrid:
-	var n := NavGrid.new(st.arena)
+	var n := NavGrid.over(st.arena)
 	for b: Dictionary in st.blocks:
 		n.set_blocked(b.rect, true)
 	return n

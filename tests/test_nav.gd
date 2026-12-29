@@ -4,7 +4,7 @@ const WALL := Rect2(50, 30, 4, 40)
 
 
 func wall_grid() -> NavGrid:
-	var n := NavGrid.new(Rect2(0, 0, 160, 100))
+	var n := NavGrid.over(Rect2(0, 0, 160, 100))
 	n.set_blocked(WALL, true)
 	return n
 
@@ -63,7 +63,7 @@ func test_nearest_free_leaves_the_wall():
 
 
 func test_enclosed_goal_is_unreachable():
-	var n := NavGrid.new(Rect2(0, 0, 160, 100))
+	var n := NavGrid.over(Rect2(0, 0, 160, 100))
 	for r in [
 		Rect2(90, 40, 20, 2),
 		Rect2(90, 58, 20, 2),

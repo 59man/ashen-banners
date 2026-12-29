@@ -5,14 +5,14 @@ const WALL := Rect2(50, 30, 4, 40)
 
 
 func test_nav_goals_either_side_of_a_thin_wall_keep_their_own_path() -> void:
-	var n := NavGrid.new(Rect2(0, 0, 160, 100))
+	var n := NavGrid.over(Rect2(0, 0, 160, 100))
 	n.set_blocked(WALL, true)
 	var from := Vector2(30, 50)
 	var west := Vector2(48.5, 50.0) # both goals lie in one 8 m path cell, the wall between them
 	var east := Vector2(55.5, 50.0)
 	n.waypoint(from, west)
 	var shared := n.waypoint(from, east)
-	var fresh := NavGrid.new(Rect2(0, 0, 160, 100))
+	var fresh := NavGrid.over(Rect2(0, 0, 160, 100))
 	fresh.set_blocked(WALL, true)
 	T.eq(shared, fresh.waypoint(from, east), "the east goal's way does not come from the west goal's cache")
 	T.ok(shared != east, "the east goal is not reached straight through the wall")
