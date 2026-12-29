@@ -102,17 +102,17 @@ With the step in Rust as far as the men's walking (label `rust step`, 2026-12-29
 | The laptop, 1080p Low | field 1000 | 30 | 62 | 20 > 20 |
 | | field 2000 | 6 (slow motion 0.77) | 36 (full speed) | 5 > 12 |
 
-With the thinking and the counting for the plan in Rust too (label `rust think`, same day, one run each; `strong` is the RX 9060 XT at 1440p High, `weak` the small chip):
+Every stage of 2026-12-29 (one run each; `strong` is the RX 9060 XT at 1440p High, `weak` the small chip, which its own graphics now limit):
 
-| Chip | Battle | fps before the rewrite | fps `rust step` | fps now | Slowest 1 % |
-|---|---|---|---|---|---|
-| strong | field 1000 | 78 | 211 | 229 | 32 > 58 > 84 |
-| strong | field 2000 | 16 | 95 | 163 | 9 > 21 > 44 |
-| strong | field 3000 | 6 | 63 | 113 | 5 > 13 > 28 |
-| strong | siege 1500 | 28 | 117 | 144 | 16 > 34 > 41 |
-| strong | all troops 2000 | 18 | 84 | 137 | 8 > 18 > 26 |
-| weak | field 1000 | 52 | 56 | 57 | 24 > 26 > 36 |
-| weak | field 2000 | 22 | 38 | 39 | 11 > 16 > 21 |
+| Chip | Battle | before | `rust step` | `rust think` | `rust siege` (now) | Slowest 1 % |
+|---|---|---|---|---|---|---|
+| strong | field 1000 | 78 | 211 | 229 | 232 | 32 > 58 > 84 > 96 |
+| strong | field 2000 | 16 | 95 | 163 | 170 | 9 > 21 > 44 > 52 |
+| strong | field 3000 | 6 | 63 | 113 | 128 | 5 > 13 > 28 > 36 |
+| strong | siege 1500 | 28 | 117 | 144 | 194 | 16 > 34 > 41 > 56 |
+| strong | all troops 2000 | 18 | 84 | 137 | 148 | 8 > 18 > 26 > 43 |
+| weak | field 1000 | 52 | 56 | 57 | 57 | 24 > 26 > 36 > 39 |
+| weak | field 2000 | 22 | 38 | 39 | 39 | 11 > 16 > 21 > 25 |
 
 The slowest 1 % is what is left to do: single long steps (an order, a decision of the computer, many deaths at once), and the thinking that is still in the script.
 
