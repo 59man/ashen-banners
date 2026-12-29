@@ -187,6 +187,9 @@ Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools
   The code map, `CLAUDE.md` and `README.md` say how the core is built and changed.
 - [ ] **7. What is left.** Profile again. Candidates: the other scripts of a frame (heads-up display, sound, missiles), poses over several cores, `Settings.recommended` and
   `SCRIPT_BUDGET_MS` with the new speeds, larger battles as a choice.
+  Done: `Settings.recommended` with the new speeds (`docs/decisions.md`, "With the men in Rust"). Profiled again on 2026-12-29: with 2000 men at High the graphics card takes 5.4 ms of a frame, all scripts 1.9
+  (the battle 0.6, the poses 1.1, heads-up display, sound and the rest 0.1 to 0.2), on the small chip 25.5 against 6.6. So the other scripts and poses over several cores would gain nothing: left out.
+  Open: battles larger than x3.0 (3000 men: 122 frames a second on his card), only if he wants them.
 
 While tasks 3 to 5 run, new battle rules would have to be written twice. Best build open battle notes before task 3 or after task 6; everything else can go on.
 

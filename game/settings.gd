@@ -22,8 +22,9 @@ const LOW_SHARP := 0.7 # the 3D world at Low is drawn this much coarser each way
 const WEAK_CHIPS: Array[String] = ["ryzen", "radeon graphics", "radeon(tm) graphics", "vega", "intel", "llvmpipe"] # in the names of built-in graphics ...
 const STRONG_CHIPS: Array[String] = ["arc", "radeon rx", "radeon pro"] # ... unless one of these is there
 const SPEED_TEST_US := 3050.0 # processor_factor's loop on the owner's desktop
-const SCRIPT_MS := 13.0 # the scripts of a frame with a thousand men in the melee there (measured 2026-12-27) ...
+const SCRIPT_MS := 4.0 # the scripts of a frame with a thousand men in the melee there, at 30 frames a second (measured 2026-12-29, the men in Rust) ...
 const SCRIPT_BUDGET_MS := 22.0 # ... and what they may take
+const WEAK_CHIP_SIZE := 1.5 # the largest battle recommended on a weak chip: at Low 46 frames a second, 33 to 39 at 2.0, 29 at 3.0 (measured 2026-12-29)
 const SHADOWS: Array[String] = ["Off", "Low", "Medium", "High", "Ultra"] # sizes: SHADOW_SIZE, SHADOW_SOFT
 const SHADOW_SIZE: Array[int] = [2048, 2048, 4096, 8192, 8192]
 const SHADOW_SOFT: Array[int] = [0, 1, 2, 3, 5] # RenderingServer.ShadowQuality
@@ -190,8 +191,8 @@ static func sharp_of(quality: String) -> float:
 	return LOW_SHARP if quality == "Low" else 1.0
 
 
-## How many times slower than the owner's desktop (Ryzen 5 7600X, SPEED_TEST_US) this processor runs scripts: the step and the poses of the men are
-## scripts, and they set the frame rate, not the graphics card (note 168). A loop like the battle's own, the best of three; about 0.01 s.
+## How many times slower than the owner's desktop (Ryzen 5 7600X, SPEED_TEST_US) this processor is. A loop like the battle's own was in scripts, the
+## best of three; about 0.01 s.
 static func processor_factor() -> float:
 	if _factor > 0.0:
 		return _factor
@@ -216,13 +217,14 @@ static func processor_factor() -> float:
 
 
 ## What suits a computer: { quality, battle_size }. `factor` as processor_factor. The largest battle whose men take SCRIPT_BUDGET_MS a frame at
-## most in the thick of it, about 40 frames a second; a thousand men are size 1 and take SCRIPT_MS on the owner's desktop.
+## most in the thick of it; a thousand men are size 1 and take SCRIPT_MS on the owner's desktop. On a weak chip WEAK_CHIP_SIZE at most.
 static func recommended(chip: String, factor: float) -> Dictionary:
 	var size: float = GameData.BATTLE_SIZES[0]
 	for s in GameData.BATTLE_SIZES:
 		if s * SCRIPT_MS * factor <= SCRIPT_BUDGET_MS:
 			size = s
-	return { quality = "Low" if weak_chip(chip) else "High", battle_size = size }
+	var weak := weak_chip(chip)
+	return { quality = "Low" if weak else "High", battle_size = minf(size, WEAK_CHIP_SIZE) if weak else size }
 
 
 static func recommended_here() -> Dictionary:

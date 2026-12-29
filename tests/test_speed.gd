@@ -47,9 +47,10 @@ func test_weak_graphics_start_at_low() -> void:
 func test_the_recommendation_follows_the_computer() -> void:
 	var card := "AMD Radeon RX 9060 XT (radeonsi)"
 	var built_in := "AMD Radeon Graphics (radeonsi, renoir, ACO)"
-	T.eq(Settings.recommended(card, 1.0), { quality = "High", battle_size = 1.5 }, "the owner's desktop")
-	T.eq(Settings.recommended(built_in, 1.6), { quality = "Low", battle_size = 1.0 }, "a laptop like the owner's")
-	T.eq(Settings.recommended(built_in, 3.0).battle_size, 0.5, "a slow one: half the men")
+	T.eq(Settings.recommended(card, 1.0), { quality = "High", battle_size = 3.0 }, "the owner's desktop")
+	T.eq(Settings.recommended(built_in, 1.6), { quality = "Low", battle_size = 1.5 }, "a laptop like the owner's: its graphics are the limit")
+	T.eq(Settings.recommended(card, 3.0).battle_size, 1.5, "a slow processor beside a good card: half the men")
+	T.eq(Settings.recommended(built_in, 0.4).battle_size, 1.5, "a fast processor does not help weak graphics")
 	T.eq(Settings.recommended(built_in, 100.0).battle_size, GameData.BATTLE_SIZES[0], "the slowest: the smallest battles")
 	T.eq(Settings.recommended(card, 0.4).battle_size, GameData.BATTLE_SIZES[-1], "a computer of the future")
 	T.ok(Settings.processor_factor() > 0.1 and Settings.processor_factor() < 50.0, "this one is measured: %.2f" % Settings.processor_factor())
