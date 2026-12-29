@@ -13,9 +13,9 @@ extends Node
 ## Going back: Esc (the pause panel continues, the result panel leaves) and pad B (leaves from both), plus the panels'
 ## Leave / Back buttons that Enter or A press when focused. Enter itself never leaves.
 ## Dev aid: `-- --shot=<prefix>` saves <prefix>_deploy.png (only when deploying), _deploy_drag.png (a right drag in deployment), <prefix>_1s.png, _15s.png, _groups.png (control groups as cards in the command bar), _split_before.png and _split_after.png (the default groups, then Split on the infantry and the cavalry), _ranges_near.png (Space held at the play distance, archers selected), _ranges.png (Space held from 80 m; in a siege also _ranges_towers.png), _stats_archers.png, _stats_mixed.png and _stats_foe.png (the Space stat cards, Captain first: archers selected, the whole army selected, the pointer on a foe; with `--stats-keys=a,b` also _stats_a.png ...), _drag.png (mid-drag), _tooltip.png (the pointer on the Charge plate) and _help.png, _help2.png, _help3.png, _help4.png, _help5.png, _help6.png (the help pages), then quits.
-## Dev aid: `-- --multimesh=on` draws the units by MultiMesh this run; `-- --vsync=off` removes the frame cap; `-- --measure=<s>` is the frame-rate test: command mode, camera at the
-## highest point over the middle of the field, 3 s of warm-up, then `s` seconds (or to the battle's end) of frame
-## times, one PERF line printed and appended to build/perf/game.txt, then quit.
+## Dev aid: `-- --multimesh=on` draws the units by MultiMesh this run; `-- --vsync=off` removes the frame cap; `-- --measure=<s> [--measure-from=<t>]` is the frame-rate test
+## (tools/fps_test.py): the battle runs unseen to `t` seconds of its own time, then `s` seconds of it (not of the clock, so that a
+## faster game is measured on the same fight) are played from MEASURE_DISTANCE up; one PERF line is printed, then quit.
 
 signal finished(result: BattleResult)
 
@@ -32,8 +32,8 @@ const STICK_ZOOM := 20.0 # metres per second at full right-stick deflection
 const WHEEL_ZOOM := 3.0 # metres per wheel notch
 const DRAG_TURN := 0.003 # camera turn (rotate_by units) per pixel of middle-mouse drag
 const LEAVE_LOCK_MS := 1000 # leave is ignored this long after the pause or result panel opens
-const MEASURE_WARMUP := 3.0 # sim seconds skipped before --measure records
-const PERF_FILE := "res://build/perf/game.txt"
+const MEASURE_WARMUP := 1.0 # sim seconds shown before --measure records
+const MEASURE_DISTANCE := 60.0 # m: as one plays, and near enough that every man is worked out in every frame (UnitRenderer.look)
 const DRAG_PX := 6.0 # a left drag shorter than this is a click
 const PICK_PX := 18.0 # a click picks the nearest unit this close (screen pixels)
 const BANNER_PICK_PX := 22.0 # a click picks a banner this close (screen pixels), PLAY-14: zoomed out, the men are specks
@@ -97,12 +97,16 @@ var _gate_struck := { } # a gate's unit id to when it was last struck
 var spell_sums := { } # band_key to [spell events, their amount] of its mages: what their spell has done so far (UnitStats.spell_done)
 var _frame_events: Array[Dictionary] = [] # the sim events of the steps run since the last view sync
 var _mid := Vector2.ZERO # middle of the sides' starting points
-var _measure := 0.0 # --measure seconds, 0 = off
+var _measure := 0.0 # --measure sim seconds, 0 = off
+var _measure_from := 3.0 # --measure-from, sim seconds
 var _recording := false # --measure is past its warm-up
 var _frames := PackedFloat32Array() # --measure: frame times in seconds
 var _measure_total := 0.0
 var _measure_steps := 0
 var _measure_step_us := 0
+var _measure_view_us := 0
+var _measure_script_us := 0
+var _measure_gpu_ms := 0.0
 var _measure_units := 0
 var _tick := TICK
 var _alt_since := -1 # when Alt went down (ms), -1 while it is up
@@ -147,7 +151,10 @@ func _ready() -> void:
 			Engine.max_fps = 0
 		elif a.begins_with("--measure=") and sim != null:
 			_measure = float(a.get_slice("=", 1))
-			_start_measure()
+		elif a.begins_with("--measure-from="):
+			_measure_from = float(a.get_slice("=", 1))
+	if _measure > 0.0:
+		_start_measure()
 
 
 func start(setup: BattleSetup) -> void:
@@ -218,6 +225,7 @@ func start(setup: BattleSetup) -> void:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
+	var frame_t0 := Time.get_ticks_usec()
 	var blend := _acc / BattleSim.STEP
 	var move := Vector2.ZERO
 	if _right_down and _marks_due != Vector2.INF:
@@ -248,6 +256,9 @@ func _process(delta: float) -> void:
 		while _acc >= BattleSim.STEP and n < MAX_STEPS:
 			var t0 := Time.get_ticks_usec() if _recording else 0
 			sim.step()
+			if _recording:
+				_measure_step_us += Time.get_ticks_usec() - t0
+				_measure_steps += 1
 			_frame_events.append_array(sim.events) # BUG-56: the view plays the events of every step of the frame
 			for e in sim.events:
 				if e.kind == "reinforce" and e.side == human:
@@ -259,9 +270,6 @@ func _process(delta: float) -> void:
 				if e.kind in ["gate_break", "tower_break", "wall_break"]:
 					camera.shake(SHAKE_BREAK) # PLAY-18
 			audio.play_events(sim.events, sim)
-			if _recording:
-				_measure_step_us += Time.get_ticks_usec() - t0
-				_measure_steps += 1
 			_acc -= BattleSim.STEP
 			n += 1
 			if _check_end():
@@ -278,8 +286,11 @@ func _process(delta: float) -> void:
 			if _pad_x >= PAD_BOX_HOLD:
 				_set_box(_pad_corner(), get_viewport().get_visible_rect().size / 2.0)
 	# no steps run: the view takes the sim's own events (the spawn events before the first step)
+	var view_t0 := Time.get_ticks_usec()
 	view.renderer.look(camera.camera, camera.distance)
 	view.sync(blend, delta, _frame_events if not _frame_events.is_empty() else null)
+	if _recording:
+		_measure_view_us += Time.get_ticks_usec() - view_t0
 	audio.play_noises(view.noises, sim)
 	_frame_events = []
 	_tick += delta
@@ -291,6 +302,8 @@ func _process(delta: float) -> void:
 		_cursor_in = CURSOR_EVERY
 		_point()
 	if _measure > 0.0:
+		if _recording:
+			_measure_script_us += Time.get_ticks_usec() - frame_t0
 		_measure_frame(delta)
 
 
@@ -1824,52 +1837,50 @@ func _start_measure() -> void:
 	_deploy_done()
 	mode = "command"
 	camera.focus = _mid
-	camera.distance = CameraRig.MAX_DISTANCE
+	camera.distance = MEASURE_DISTANCE
+	while sim.time < _measure_from - MEASURE_WARMUP and not sim.over():
+		sim.step()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+
+
+func _men_alive() -> int:
+	return sim.units.reduce(func(n: int, u: SimUnit) -> int: return n if u.dead or u.structure else n + 1, 0)
 
 
 func _measure_frame(delta: float) -> void:
 	if not _recording:
-		if sim.time < MEASURE_WARMUP:
-			return
-		_recording = true
-		for u in sim.units:
-			if not u.dead:
-				_measure_units += 1
+		if sim.time >= _measure_from:
+			_recording = true
+			_measure_units = _men_alive()
 		return
 	_frames.append(delta)
 	_measure_total += delta
-	var total := _measure_total
-	if total < _measure and not over:
+	_measure_gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+	if sim.time < _measure_from + _measure and not over:
 		return
 	var sorted := _frames.duplicate()
 	sorted.sort()
 	var n := sorted.size()
-	var p99 := sorted[mini(n - 1, floori(n * 0.99))]
 	var worst := maxi(1, floori(n * 0.01)) # the slowest 1 % of frames
 	var worst_sum := 0.0
 	for i in worst:
 		worst_sum += sorted[n - 1 - i]
-	var line := (
-		"PERF size=%.2f units=%d seconds=%.1f avg_fps=%.1f p99_ms=%.2f low1_fps=%.1f step_avg_ms=%.2f"
+	print(
+		"PERF men=%d men_end=%d battle_s=%.2f clock_s=%.2f fps=%.1f low1_fps=%.1f step_ms=%.2f sim_ms=%.2f view_ms=%.2f script_ms=%.2f gpu_ms=%.2f"
 		% [
-			_size,
 			_measure_units,
-			total,
-			n / total,
-			p99 * 1000.0,
+			_men_alive(),
+			sim.time - _measure_from,
+			_measure_total,
+			n / _measure_total,
 			worst / worst_sum,
-			_measure_step_us / 1000.0 / maxi(_measure_steps, 1),
+			_measure_step_us / 1000.0 / maxi(_measure_steps, 1), # one step of the battle, 30 in a second
+			_measure_step_us / 1000.0 / n, # the steps' share of a frame
+			_measure_view_us / 1000.0 / n,
+			_measure_script_us / 1000.0 / n,
+			_measure_gpu_ms / n,
 		]
 	)
-	print(line)
-	DirAccess.make_dir_recursive_absolute(PERF_FILE.get_base_dir())
-	var f := FileAccess.open(
-		PERF_FILE,
-		FileAccess.READ_WRITE if FileAccess.file_exists(PERF_FILE) else FileAccess.WRITE,
-	)
-	if f != null:
-		f.seek_end()
-		f.store_line(line)
 	_measure = 0.0
 	get_tree().quit()
 

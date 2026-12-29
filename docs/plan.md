@@ -47,6 +47,6 @@ Research, local multiplayer, diplomacy, trade, flying units. See design section 
 
 | Risk | What is done about it |
 |---|---|
-| Frame rate on the desktop | Step timings are part of the self-check; `tools/perf_game.sh` measures the real game (the owner runs it) |
+| Frame rate on the desktop | Step timings are part of the self-check; `tools/fps_test.py` measures the real game and compares states |
 | The game becomes too big to finish | Every part ends playable |
 | Rules drift away from what the screens and the help say | Help text and rules change in the same task; tests name the rule they check |

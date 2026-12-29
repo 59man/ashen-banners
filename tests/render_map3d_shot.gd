@@ -5,7 +5,7 @@ extends SceneTree
 ## Builds a generated campaign map (small | medium | large), a MapView, a camera at the battle camera's 55 degree tilt
 ## looking at the middle, the map's towns and armies; --fog shows the fog of a fake sight circle round the first town.
 ## Saves the PNG and prints its mean brightness (a black frame is a failure), plus a `MAP3D build_ms=.. draw_calls=..`
-## line (the headless proxy for tools/perf_game.sh's map pass, phase D Task 8).
+## line (the headless proxy for `--map-perf`, phase D Task 8).
 
 
 func _initialize() -> void:

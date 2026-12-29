@@ -52,4 +52,4 @@ Built and tested by Claude, but the owner has not said if it is right. Ask about
 - Look: ground and light, sizes of the effects, weather strength, the new shooting animations.
 - Sound by ear: battle noise, rain and thunder, the hex.
 - Campaign: the computer under fog, length of sieges, camps, wounds, death and stories of heroes, each faction, Hard.
-- Frame rate on his card (`tools/perf_game.sh`), with vsync off too; a real gamepad.
+- Frame rate on his card (`tools/fps_test.py`); a real gamepad.

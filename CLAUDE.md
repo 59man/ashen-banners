@@ -32,7 +32,8 @@ and `docs/design.md` (the approved design) when a task needs the why.
   `docs/decisions.md` "Auto-resolve (phase A)" and "Roster"): fight the shards as parallel processes
   (`godot --headless --path . -s tests/auto_resolve_check.gd -- --fight=I/8` for I = 0..7, about 1 h: the 600-man sieges are
   slow), then the report `godot --headless --path . -s tests/auto_resolve_check.gd`; new siege numbers: `tests/auto_resolve_fit.gd -- --siege`
-- Frame rate of the real game at three battle sizes and on a large campaign map (opens a window, owner runs it): `tools/perf_game.sh`
+- Frame rate of the real game, kept for comparison: `tools/fps_test.py run <label>` (hidden window on both chips, one after the other, 3 min, nothing else heavy beside it; lines in `docs/perf/fps.tsv`), `tools/fps_test.py compare [old new]`.
+  The campaign map: `godot --path . -- --map-perf=10 --vsync=off --map=large` (a window)
 - Screenshots on a virtual display, so the desktop is not touched (look at them for anything visible):
   - whole battle with HUD, real input path: `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -- --shot=build/shots/battle`
   - battle view only: `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_battle_shot.gd -- --out=build/shots/b.png [--preset=..] [--seconds=10] [--live=4 (draw frame by frame: missiles, dust, smoke)] [--hold] [--hill] [--ladders=N] [--ground=plain|hills|forest|marsh] [--river]`
