@@ -43,6 +43,10 @@ In the owner's order (2026-12-23): the town screen (note 12), then the other not
 
 Research, local multiplayer, diplomacy, trade, flying units. See design section 18.
 
+**Rebalance the gold cost of all units, in the campaign and in quick battles** (owner, 2026-12-30, out of note 200: the Undead are too cheap in quick battles). His rule for the quick battle: gold price + the resources the troop costs in the
+campaign x a fixed gold price of about 2 or 3 each. Today `ArmyBuilder.price` counts only the gold (`Campaign.unit_value`), so bones (Bone Giant 90 gold and 220 bones: 530 or 750 by his rule) and the coal of guns are free there.
+Measure with `tests/army_check.gd` and `tests/price_check.gd`. Scores at equal gold on 2026-12-27, tiers 1, 2 and 3 (0 is even): the Dead +.30, +.45, -.26. Not before he says so.
+
 ## Risks, watched all the time
 
 | Risk | What is done about it |

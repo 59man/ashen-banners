@@ -1820,7 +1820,7 @@ Three agents searched the game for faults, for the UI at odds with itself and fo
   and the boiler. 30 % of a creature's blows come with its cry, one kind at most every 0.35 s. New loops for paws, spider legs, sliding snakes, giants' steps, wheels and the steam engine; before, only horses were heard moving.
 - Shots: musket anew, own ones for pistol, cannon, mortar and the many barrels; venom, webs and the ram's blow too. Before, all guns shared two.
 - `wind_loop`, `arrow_rain_1`, `whirl_1`, `frost_1` and `tentacles_1` anew, as the owner asked.
-- All made with Stable Audio 3 on this computer, takes chosen by a listening model, spectrograms looked at. Nobody has heard them yet: `tools/hear_new.sh`.
+- All made with Stable Audio 3 on this computer, takes chosen by a listening model, spectrograms looked at. He has listened to them (2026-12-30).
 
 ## Music by faction (notes 143 to 156), 2026-12-27
 
@@ -2026,3 +2026,21 @@ from it, up to 32. When the foe was gone they all walked back to the old place, 
 - Balance, 16 battles each, both sides played by the computer, before and after: `field` 16 to 16 wins for the Humans, `roster` 0 and 0, `mirror` 8 and 9 of 16; `roster` is decided after 122 s instead of 150.
 - **Not changed, measured on the way:** men in a melee walk on the spot (foot 2.5 m/s, riders 5.4), shoved by their neighbours at a full 3 m/s however little they overlap (`Crowd::push_of`). A softer shove, standing still at contact and both together were tried:
   foot came down to 1.3 m/s, but the men stood deeper in one another (mean overlap 0.20 to 0.29) and the riders kept their speed. Only if he sees it.
+
+## The men's core in Rust (note 182), 2026-12-29
+
+A battle's men think, walk, choose their foes and are drawn in Rust; the rules and all numbers stay in GDScript. Frames a second in the melee, the same fights before and after (`docs/perf/fps.tsv`, labels `gdscript 2026-12-29`, `rust orders`):
+
+| Computer | Battle | before | after |
+|---|---|---|---|
+| RX 9060 XT, 1440p, High | 1000 / 2000 / 3000 men in the field | 78 / 16 / 6 | 220 / 162 / 122 |
+| RX 9060 XT, 1440p, High | siege 1500 / all troops 2000 | 28 / 18 | 185 / 141 |
+| small chip, 1080p, Low | 1000 / 2000 men | 52 / 22 | 57 / 39 |
+| his laptop, Low | 1000 / 2000 men | 30 / 6 | 67 / 47 |
+
+- **The same battles as before:** eleven battles of all six factions equal, every man compared once a second, after each part that moved. So nothing had to be balanced anew.
+- **One thread for the battle:** each man sees where the man before him has just stepped. Poses on several cores would gain nothing now: 2000 men take 1.1 ms of a frame, the graphics card 5.4.
+- **Playing needs no Rust compiler:** both libraries are in `bin/`.
+- **Stays in GDScript, measured at 1200 to 1300 men:** blows 0.07 to 0.41 ms a step, `_march` 0.17 to 0.30, `_update_up` and `_seek_way` 0.2 each in a siege, ladders, gates and `lay_bands` 0.03 and less. None gains 0.1 ms a frame.
+- **What can still be felt:** the computer's planning once a second (`SideAI.think`): with 2000 men that frame takes 17 to 18 ms instead of 6. Taking it out needs a snapshot for `SideAI` (OPT-08, a big rebuild): only if he sees a stutter.
+- Battles larger than x3.0: only if he asks.

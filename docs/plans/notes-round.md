@@ -187,5 +187,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 197 (built 2026-12-28). Beasts' campaign music without stops and without the long first note.
 - [x] 198 (built 2026-12-29). Riders get out of a melee and stay out, also from captains, giants and special troops.
 - [x] 199 (built 2026-12-29). A regiment goes on from where it fought, it does not walk back to its old place first.
-- [ ] 200. The gold prices of the Undead in quick battles. After 198 and 199.
+- [x] 200 (closed 2026-12-30, not built). It becomes a part of a later rebalancing of all prices (`docs/plan.md`, "Possible later").
 - [ ] 201. More different animations, and pairs whose animations fit together. Large: a plan of its own after 200, questions to him first.

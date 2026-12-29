@@ -1,4 +1,4 @@
-//! The parts of Ashen Banners that GDScript is too slow for (docs/plans/rust-core.md). Built by tools/build_rust.sh into bin/.
+//! The parts of Ashen Banners that GDScript is too slow for (docs/decisions.md, "The men's core in Rust"). Built by tools/build_rust.sh into bin/.
 mod band;
 mod block;
 mod combat;
