@@ -9,7 +9,7 @@ Every run fights the same fight: same seed, both sides played by the computer, t
 clock), the same camera, fixed settings (his own are not read or changed), no frame cap, no sound. On the owner's desktop the
 game runs in a hidden window on a real chip: "strong" is his card at High, "weak" the small chip in the processor at Low.
 On any other computer (the laptop) it opens a window: "here", at Low; nothing else should run beside it.
-fps is what counts; sim, view and script say where a frame's processor time goes (ms a frame), step is one step of the battle.
+fps is what counts, and speed: under 1.0 the battle cannot keep up and runs in slow motion. sim, view and script say where a frame's processor time goes (ms a frame), step is one step of the battle.
 Options of run: --only=<text in the case or the chip>, --repeat=N (the middle run by fps is kept; default 1).
 """
 import csv, datetime, os, pathlib, re, shutil, subprocess, sys
@@ -17,7 +17,7 @@ import csv, datetime, os, pathlib, re, shutil, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TABLE = ROOT / "docs/perf/fps.tsv"
 HOME = ROOT / "build/perf/home"
-FIELDS = "label date commit cpu chip case men men_end clock_s fps low1_fps step_ms sim_ms view_ms script_ms gpu_ms".split()
+FIELDS = "label date commit cpu chip case men men_end clock_s speed fps low1_fps step_ms sim_ms view_ms script_ms gpu_ms".split()
 # name: preset, size, start and length in seconds of battle time (the thick of the melee)
 CASES = {
     "field 1000": ("field", 1, 25, 6),
@@ -70,21 +70,20 @@ def run(label, only, repeat):
         sys.exit(f"'{label}' is there already; take another name")
     commit = git("rev-parse", "--short", "HEAD") + ("+" if git("status", "--porcelain", "--untracked-files=no") else "")
     hidden = shutil.which("gamescope") and "7600X" in cpu()
-    new = not TABLE.exists()
-
-    done = []
     for chip, setup in (CHIPS if hidden else {"here": HERE}).items():  # one after the other: side by side they cost each other 10 % (2026-12-29)
         for case in setup[4]:
-            if only in case or only in chip:
-                got = sorted((measure(chip, setup, case) for _ in range(repeat)), key=lambda m: float(m["fps"]))[repeat // 2]
-                done.append(dict(got, label=label, date=datetime.date.today().isoformat(), commit=commit, cpu=cpu(), chip=chip, case=case))
-                print(f"{chip:7}{case:17}" + " ".join(f"{k}={got[k]}" for k in FIELDS if k in got), flush=True)
-    TABLE.parent.mkdir(parents=True, exist_ok=True)
-    with TABLE.open("a", newline="") as f:
-        out = csv.DictWriter(f, FIELDS, delimiter="\t", extrasaction="ignore", lineterminator="\n")
-        if new:
-            out.writeheader()
-        out.writerows(done)
+            if only not in case and only not in chip:
+                continue
+            got = sorted((measure(chip, setup, case) for _ in range(repeat)), key=lambda m: float(m["fps"]))[repeat // 2]
+            row = dict(got, label=label, date=datetime.date.today().isoformat(), commit=commit, cpu=cpu(), chip=chip, case=case)
+            new = not TABLE.exists()
+            TABLE.parent.mkdir(parents=True, exist_ok=True)
+            with TABLE.open("a", newline="") as f:
+                out = csv.DictWriter(f, FIELDS, delimiter="\t", lineterminator="\n")
+                if new:
+                    out.writeheader()
+                out.writerow(row)
+            print(f"{chip:7}{case:17}" + " ".join(f"{k}={got[k]}" for k in FIELDS if k in got), flush=True)
 
 
 def rows():
@@ -100,12 +99,12 @@ def compare(names):
     if not a or not b:
         sys.exit(f"no lines for '{old if not a else new}'; there are: {', '.join(labels)}")
     print(f"before: {old}   after: {new}   (ms: processor time a frame)\n")
-    print(f"{'chip':7}{'case':17}{'fps':>14}{'gain':>7}{'slowest 1%':>14}{'battle ms':>14}{'men ms':>14}{'scripts ms':>14}")
+    print(f"{'chip':7}{'case':17}{'fps':>14}{'gain':>7}{'speed':>14}{'slowest 1%':>14}{'battle ms':>14}{'men ms':>14}{'scripts ms':>14}")
     for key in a:
         if key in b:
             x, y = a[key], b[key]
-            two = lambda k: f"{float(x[k]):.0f} > {float(y[k]):.0f}" if "fps" in k else f"{float(x[k]):.1f} > {float(y[k]):.1f}"
-            print(f"{key[1]:7}{key[2]:17}{two('fps'):>14}{float(y['fps']) / float(x['fps']):>6.2f}x{two('low1_fps'):>14}"
+            two = lambda k: f"{float(x[k]):.0f} > {float(y[k]):.0f}" if "fps" in k else f"{float(x[k]):.2f} > {float(y[k]):.2f}" if k == "speed" else f"{float(x[k]):.1f} > {float(y[k]):.1f}"
+            print(f"{key[1]:7}{key[2]:17}{two('fps'):>14}{float(y['fps']) / float(x['fps']):>6.2f}x{two('speed'):>14}{two('low1_fps'):>14}"
                   f"{two('sim_ms'):>14}{two('view_ms'):>14}{two('script_ms'):>14}")
 
 

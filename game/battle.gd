@@ -102,6 +102,7 @@ var _measure_from := 3.0 # --measure-from, sim seconds
 var _recording := false # --measure is past its warm-up
 var _frames := PackedFloat32Array() # --measure: frame times in seconds
 var _measure_total := 0.0
+var _measure_last := 0
 var _measure_steps := 0
 var _measure_step_us := 0
 var _measure_view_us := 0
@@ -304,7 +305,7 @@ func _process(delta: float) -> void:
 	if _measure > 0.0:
 		if _recording:
 			_measure_script_us += Time.get_ticks_usec() - frame_t0
-		_measure_frame(delta)
+		_measure_frame()
 
 
 func _notification(what: int) -> void:
@@ -1847,14 +1848,17 @@ func _men_alive() -> int:
 	return sim.units.reduce(func(n: int, u: SimUnit) -> int: return n if u.dead or u.structure else n + 1, 0)
 
 
-func _measure_frame(delta: float) -> void:
+func _measure_frame() -> void:
+	var now := Time.get_ticks_usec() # not `delta`: Godot reports a frame longer than 8/60 s as 8/60 s
+	var took := (now - _measure_last) / 1e6
+	_measure_last = now
 	if not _recording:
 		if sim.time >= _measure_from:
 			_recording = true
 			_measure_units = _men_alive()
 		return
-	_frames.append(delta)
-	_measure_total += delta
+	_frames.append(took)
+	_measure_total += took
 	_measure_gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
 	if sim.time < _measure_from + _measure and not over:
 		return
@@ -1866,11 +1870,11 @@ func _measure_frame(delta: float) -> void:
 	for i in worst:
 		worst_sum += sorted[n - 1 - i]
 	print(
-		"PERF men=%d men_end=%d battle_s=%.2f clock_s=%.2f fps=%.1f low1_fps=%.1f step_ms=%.2f sim_ms=%.2f view_ms=%.2f script_ms=%.2f gpu_ms=%.2f"
+		"PERF men=%d men_end=%d speed=%.2f clock_s=%.2f fps=%.1f low1_fps=%.1f step_ms=%.2f sim_ms=%.2f view_ms=%.2f script_ms=%.2f gpu_ms=%.2f"
 		% [
 			_measure_units,
 			_men_alive(),
-			sim.time - _measure_from,
+			(sim.time - _measure_from) / _measure_total, # under 1.0 the battle runs in slow motion
 			_measure_total,
 			n / _measure_total,
 			worst / worst_sum,
