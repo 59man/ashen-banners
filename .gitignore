@@ -4,3 +4,4 @@ build/
 .superpowers/
 .claude/worktrees/
 .claude/CLAUDE.md
+rust/target/

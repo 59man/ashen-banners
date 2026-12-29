@@ -189,7 +189,6 @@ func _stand_soldiers(places: Dictionary) -> void:
 		sun.light_energy = l[2]
 		world.add_child(sun)
 	_renderer = UnitRenderer.new()
-	_renderer.multimesh = true
 	world.add_child(_renderer)
 	_renderer.setup([info.colour] as Array[Color])
 	soldiers = _muster(places.soldiers)

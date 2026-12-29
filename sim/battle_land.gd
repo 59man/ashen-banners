@@ -175,6 +175,13 @@ func stand(p: Vector2, way: Vector2) -> Vector2:
 	return Vector2(d + (1.0 - x) * (c - d) + (1.0 - y) * (b - d), way.x * (d - c) / _step.x + way.y * (d - b) / _step.y)
 
 
+## The heights of the field's cells and how they lie, for the core (rust/src/ground.rs).
+func baked() -> Dictionary:
+	if _h.is_empty() and not _flat:
+		_bake()
+	return { flat = _flat, heights = _h, nx = _nx, ny = _ny, origin = arena.position, step = _step }
+
+
 ## Metres the highest swell and the large form reach together, hills left out.
 func top() -> float:
 	return _roll + _rise

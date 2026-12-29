@@ -35,6 +35,12 @@ var _swings := { }
 
 
 func _ready() -> void:
+	if not ClassDB.class_exists(&"MenView"): # the Rust core (bin/ashen.gdextension) did not load: without it no battle can be drawn
+		var why := "A part of the game is missing or does not fit this computer: the file libashen.so (Linux) or ashen.dll (Windows) in the folder bin. Download the game again; it runs on 64-bit Intel and AMD computers."
+		printerr(why)
+		OS.alert(why, "Ashen Banners")
+		get_tree().quit(1)
+		return
 	Cursors.use("point")
 	Controls.ensure()
 	Settings.load_settings(settings_path)

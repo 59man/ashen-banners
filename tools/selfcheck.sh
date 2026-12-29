@@ -23,7 +23,7 @@ while IFS='|' read -r name _; do
 	[ -z "$name" ] || [ -n "$(find assets/sounds -name "$name")" ] || { echo "SOURCES FAIL: $name listed but missing"; exit 1; }
 done < assets/sounds/SOURCES.txt
 # QA-02: engine errors and leak warnings fail a run too, not only SCRIPT ERROR (BUG-06 leaked audio streams at exit)
-export BAD='SCRIPT ERROR|Parse Error|^ERROR:|WARNING:.*leaked|ObjectDB instances leaked|resources still in use'
+export BAD='SCRIPT ERROR|\[panic |Parse Error|^ERROR:|WARNING:.*leaked|ObjectDB instances leaked|resources still in use'
 export OUT=build/selfcheck
 mkdir -p "$OUT"
 find "$OUT" -maxdepth 1 -type f -delete
@@ -74,6 +74,7 @@ find . -name '*.gd' -not -path './.godot/*' -not -path './.claude/*' -not -path 
 } | tr '\n' '\0' | xargs -0 -P "${JOBS:-5}" -I{} bash -c '{}'
 
 fail=0
+[ "$(cat rust/Cargo.toml rust/Cargo.lock rust/src/*.rs | sha256sum | cut -d' ' -f1)" = "$(cat bin/built_from.txt)" ] || { echo "FAIL: bin/ is not built from rust/ as it is now: tools/build_rust.sh"; fail=1; }
 flunk() { echo "FAIL: $*"; fail=1; }
 grep -hE '^(FAIL|PARSE FAIL|SCRIPT ERROR)' "$OUT"/*.log | cut -c1-300 || true
 while read -r line; do flunk "${line#FAILED } (log $OUT/$(cut -d' ' -f2 <<<"$line").log)"; done < <(grep '^FAILED' "$OUT/result" || true)

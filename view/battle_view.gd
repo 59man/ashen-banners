@@ -212,6 +212,7 @@ var _sim: BattleSim
 var _gates: Array[Rect2] = [] # the sim's gate blocks: a unit on the wall-top over one stands at GameData.GATE_HEIGHT
 var _walls: Array[Rect2] = [] # the sim's wall blocks: units on them stand at GameData.WALL_HEIGHT
 var _bridges: Array[Rect2] = [] # the sim's bridge gaps: units on them stand at BRIDGE_LIFT
+var _breaches_known := -1 # how many the renderer has been told of (_ground)
 var _towers: Array[Rect2] = [] # the sim's tower blocks: units on them stand at GameData.TOWER_HEIGHT
 var _zone: Node3D # the deployment zone (outline + wash), null when not shown
 var _drag_line: MeshInstance3D # the ghost line of a right drag, null when not shown
@@ -270,7 +271,6 @@ func setup(sim: BattleSim, side_colours: Array[Color]) -> void:
 		renderer = UnitRenderer.new()
 	if renderer.get_parent() == null:
 		add_child(renderer)
-	renderer.set(&"multimesh", Settings.multimesh_units) # a stand-in renderer without the property ignores it
 	renderer.set(&"champions", sim.sides.map(func(s: SimSide) -> Dictionary: return s.champion))
 	renderer.setup(side_colours)
 	if missiles == null:
@@ -362,6 +362,14 @@ func ground_height_at(p: Vector2) -> float:
 	return land_height_at(p)
 
 
+## All that ground_height_at and wall_top_height_at go by, for the core that places the men (rust/src/ground.rs).
+func _ground() -> Dictionary:
+	var out := _sim.land.baked()
+	out.merge({ towers = _towers, breaches = _sim.breaches, walls = _walls, bridges = _bridges, gates = _gates })
+	out.tops = PackedFloat64Array([GameData.TOWER_HEIGHT, GameData.WALL_HEIGHT, BRIDGE_LIFT, GameData.GATE_HEIGHT])
+	return out
+
+
 ## Height in metres where a unit standing on the wall-top at sim point `p` stands: the gatehouse's deck over the gate (the
 ## sim keeps it on the wall-top there; a unit on the ground in the gateway is `ground_height_at`), else as `ground_height_at`.
 func wall_top_height_at(p: Vector2) -> float:
@@ -395,6 +403,9 @@ func sync(blend: float, dt: float, step_events: Variant = null) -> void:
 	if step_events != null or new_step:
 		evs = _sim.events if step_events == null else step_events
 		_launch_shots(evs) # before the renderer syncs: a unit a missile kills is held standing
+	if _breaches_known != _sim.breaches.size() and renderer.has_method(&"set_ground"): # a stand-in renderer may not have it
+		_breaches_known = _sim.breaches.size()
+		renderer.set_ground(_ground())
 	renderer.sync(_sim.units, blend, dt, _sim.time) # first, so units of this step have their slots when events arrive
 	for b: Dictionary in renderer.struck:
 		if b.on >= 0:

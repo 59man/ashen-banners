@@ -15,7 +15,7 @@ in `GameData.ANIM`. That is what lets one MultiMesh draw a whole troop type.
 | Format of a clip, the part ids, arms with an elbow | the comments above `PARTS`, `ARMS` and `ANIM` in `data/game_data.gd`; read them first, they are the truth |
 | Which gait at which speed | `GameData.GAITS` |
 | Which clip a unit plays | `GameData.rig_of`, `attack_clip_of`, `clip_for`; a block's `rig` and `attack_clip` |
-| Playing and blending | `view/unit_renderer.gd`, `view/unit_anim.gdshaderinc` |
+| Playing and blending | `rust/src/men.rs` (then `tools/build_rust.sh`), `view/unit_anim.gdshaderinc` |
 | Parts and joints of the models | `tools/blender/units.py` |
 | How each weapon is really used, and how good each clip was on 2026-12-23 | `docs/refs/weapon-animation-reference.md` |
 

@@ -97,18 +97,15 @@ func test_the_battle_draws_what_the_record_says() -> void:
 	]
 	var sim := BattleSim.new(setup)
 	var r := UnitRenderer.new()
-	r.multimesh = true
 	r.champions = sim.sides.map(func(s: SimSide) -> Dictionary: return s.champion)
 	r.setup([Color.BLUE, Color.RED] as Array[Color])
 	r.sync(sim.units, 1.0, 0.03, sim.time)
-	var slots := sim.sides.map(func(s: SimSide) -> Object: return r._slots[s.hero.id])
-	T.eq(slots[0].attack, "chop", "the glaive's own blow")
+	var men := func(k: int) -> Dictionary: return r.man(sim.sides[k].hero.id)
 	for k in 2: # he rides (note 192): the blow is the rider's, and the hit of the simulation starts it
 		r.play({ kind = "hit", attacker = sim.sides[k].hero.id, target = -1 })
-		T.eq(slots[k].once, ["rider_chop", "rider_cleave"][k], "struck from the saddle")
-	T.eq(slots[1].attack, "cleave", "no record: the Captain's sword")
-	T.eq(slots[0].group.mm.mesh.get_surface_count(), HeroLook.pieces(a.champion).size(), "all his pieces")
-	T.ok(slots[0].group != slots[1].group, "two Captains, two looks")
+		T.eq(men.call(k).once, ["rider_chop", "rider_cleave"][k], "struck from the saddle, by the glaive and, without a record, by the Captain's sword")
+	T.eq(r._groups.values()[men.call(0).group].mm.mesh.get_surface_count(), HeroLook.pieces(a.champion).size(), "all his pieces")
+	T.ok(men.call(0).group != men.call(1).group, "two Captains, two looks")
 	r.free()
 
 

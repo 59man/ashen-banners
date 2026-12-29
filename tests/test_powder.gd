@@ -91,7 +91,7 @@ func test_the_view_shows_the_reload() -> void:
 		for e in s.events:
 			if e.kind == "hit" and e.ranged and s.units[e.attacker].side == 0:
 				seen = true
-				T.eq(view.renderer._slots[e.attacker].once, "musket", "he reloads")
+				T.eq(view.renderer.man(e.attacker).once, "musket", "he reloads")
 		if seen:
 			var guns := view.noises.filter(func(n: Dictionary) -> bool: return n.clip in ["musket", "volley"])
 			T.eq(guns.size(), 1, "one sound for the regiment's shots of one step")

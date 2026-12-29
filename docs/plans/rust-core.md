@@ -60,6 +60,27 @@ card as they are. Task 2 replaces the guess with a measured number.
 
 On the small chip the graphics become the limit after the rewrite, so Rust alone cannot lift it above the last column.
 
+### Measured after task 2 (2026-12-29, label `rust poses`)
+
+| Chip | Battle | fps before | fps with the poses in Rust | Men drawn ms, before and after |
+|---|---|---|---|---|
+| strong | field 1000 | 78 | 110 | 6.8 > 0.8 |
+| strong | field 2000 | 16 | 42 | 16.4 > 2.8 |
+| strong | field 3000 | 6 | 12 | 25.2 > 5.9 |
+| strong | siege 1500 | 28 | 65 | 13.3 > 2.2 |
+| strong | all troops 2000 | 18 | 44 | 16.0 > 3.0 |
+| weak | field 1000 | 52 | 55 | 5.4 > 1.2 |
+| weak | field 2000 | 22 | 33 | 11.6 > 3.8 |
+
+Below the guess of the table above. The poses alone are 7 to 9 times as fast (old and new side by side in ten battles, the same numbers in the buffers), so the
+plan stands. In the game the gain is 3 to 9 times, because the hand-over of the men's state to the core is still GDScript; it goes with task 6. The battle's
+step is what holds the frame rate down now, above all in the slowest frames: those are the ones in which a step is worked out.
+
+Loads and ends cleanly on the laptop (Mint 22.3, Godot 4.7.2) and in the Windows Godot under Wine (22 drawing tests passed). The frame rate on the laptop is not measured yet.
+
+For task 3, measured with a small trial: GDScript reads a field of an object held in Rust in about 35 ns, of a script's own object in 21 ns; writing 35 against 12.
+So men may be Rust objects with today's field names, and whoever reads all men in every frame gets them as one array.
+
 ## Rules for the whole rewrite
 
 - **Same battle, bit for bit.** The old and the new code fight the same battles side by side; after every step `BattleSim.state_hash()`, extended by
@@ -79,11 +100,11 @@ On the small chip the graphics become the limit after the rewrite, so Rust alone
 Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools/fps_test.py compare`.
 
 - [x] **0. Frame-rate test and the numbers before** (`tools/fps_test.py`, `docs/perf/fps.tsv`).
-- [ ] **1. Tools.** Install Rust with rustup; crate in `rust/` with godot-rust 0.5 (0.5.6 of November 2026, needs Rust 1.94 or newer, has Godot 4.7);
+- [x] **1. Tools.** Install Rust with rustup; crate in `rust/` with godot-rust 0.5 (0.5.6 of November 2026, needs Rust 1.94 or newer, has Godot 4.7);
   `tools/build_rust.sh` writes `bin/libashen.so` and `bin/ashen.dll`; `bin/ashen.gdextension`.
   Done when: a function in Rust answers in the game here, in Windows' build under Wine, and on the laptop. The laptop's Linux Mint has an older C library than this
   computer, so the Linux library must be built for that older one, or it will not load there. Also `cargo test` in `tools/selfcheck.sh`, and a clear message when the library is missing.
-- [ ] **2. Poses.** `MenView` in Rust holds the state of all men drawn (`Slot`) and fills the buffers of the MultiMeshes (20 numbers a man). As long as the battle is in GDScript, it hands the men's
+- [x] **2. Poses.** `MenView` in Rust holds the state of all men drawn (`Slot`) and fills the buffers of the MultiMeshes (20 numbers a man). As long as the battle is in GDScript, it hands the men's
   state over once a step in one packed array, never man by man.
   Done when: the buffers equal the old ones for whole battles of every faction (old and new side by side in a test), the animation tests and the 21 test files
   that use the renderer pass, and film strips and battle pictures look the same.

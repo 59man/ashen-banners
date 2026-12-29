@@ -1735,12 +1735,12 @@ func test_the_regiment_under_the_pointer_lights_up_and_an_attack_shows_its_line(
 	var key := b.band_at(b._screen_of(foe))
 	T.eq(key / BattleSim.BAND_KEY, 1, "a foe's regiment")
 	b.view.renderer.set_pointed(key, b.human)
-	for i in UnitRenderer.OFF_EVERY: # who is out of the picture lights up within that many frames
-		b._process(0.0)
+	b._process(0.0)
 	var lit := 0
 	for g: UnitRenderer.Group in b.view.renderer._groups.values():
-		for i in g.n:
-			if g.buf[i * UnitRenderer.MM_STRIDE + 16] >= UnitRenderer.POINTED:
+		var buf := g.mm.buffer
+		for i in g.mm.visible_instance_count:
+			if buf[i * MenView.NUMBERS + 16] >= MenView.LIT:
 				lit += 1
 				T.eq(g.side, 1, "only the foe's men")
 	T.eq(lit, b.sim.alive(1).filter(func(u: SimUnit) -> bool: return BattleSim.band_key(u) == key).size(), "every man of it")

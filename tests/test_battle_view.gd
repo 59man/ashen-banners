@@ -242,9 +242,9 @@ func test_the_real_renderer_keeps_a_held_dead_unit_standing():
 	sim.time = 2.0
 	sim.events = _shot_events(sh, foe)
 	v.sync(1.0, 0.016)
-	T.ok(r._slots[foe.id].dying < 0.0, "the dead unit still stands while the missile flies")
+	T.ok(r.man(foe.id).dying < 0.0, "the dead unit still stands while the missile flies")
 	v.sync(1.0, 5.0) # the missile lands, the fall starts
-	T.ok(not r._slots.has(foe.id) or r._slots[foe.id].dying >= 0.0, "it falls after the landing")
+	T.ok(r.man(foe.id).is_empty() or r.man(foe.id).dying >= 0.0, "it falls after the landing")
 	v.free()
 
 

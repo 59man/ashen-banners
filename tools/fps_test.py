@@ -59,7 +59,7 @@ def measure(chip, setup, case):
     out = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=300)
     text = out.stdout + out.stderr
     line = re.search(r"^PERF (men=.*)$", text, re.M)
-    if not line or "SCRIPT ERROR" in text:
+    if not line or "SCRIPT ERROR" in text or "[panic" in text:
         sys.exit(f"{text[-3000:]}\nno clean result: {chip}, {case}")
     return dict(kv.split("=") for kv in line[1].split())
 

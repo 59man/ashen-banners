@@ -85,13 +85,13 @@ func test_drawn_height_eases_in_steps() -> void:
 	var u := SimUnit.from_data("spearman", 0, Vector2(5, 5), 1)
 	var us: Array[SimUnit] = [u]
 	r.sync(us, 1.0, 1.0 / 60.0, 0.0)
-	T.near(r.node_of(1).position.y, 0.0, 0.001, "starts on the ground")
+	T.near(r.man(1).pos.y, 0.0, 0.001, "starts on the ground")
 	high[0] = true
 	var last := 0.0
 	var worst := 0.0
 	for i in 120:
 		r.sync(us, 1.0, 1.0 / 60.0, 0.0)
-		var y := r.node_of(1).position.y
+		var y: float = r.man(1).pos.y
 		worst = maxf(worst, absf(y - last))
 		last = y
 	T.ok(worst <= GameData.HEIGHT_EASE / 60.0 + 0.001, "no pop: the biggest step in a frame %.3f m" % worst)

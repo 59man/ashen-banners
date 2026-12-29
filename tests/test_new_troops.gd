@@ -107,14 +107,14 @@ func test_their_blows_and_shots_are_seen() -> void:
 		v.setup(s, [Color.BLUE, Color.RED] as Array[Color])
 		var id: int = s.units.filter(func(o: SimUnit) -> bool: return o.key == key)[0].id
 		var want := GameData.clip_for(GameData.rig_of(key), GameData.attack_clip_of(key))
-		var ids := [GameData.ANIM[want].id]
+		var ids := [want]
 		for alt: String in GameData.ANIM[want].get("alts", []):
-			ids.append(GameData.ANIM[alt].id)
+			ids.append(alt)
 		var seen := false
 		for i in 900:
 			s.step()
 			v.sync(1.0, BattleSim.STEP)
-			if v.renderer._slots.has(id) and v.renderer.clip_of(v.renderer._slots[id]) in ids:
+			if v.renderer.man(id).get("clip", "") in ids:
 				seen = true
 				break
 		T.ok(seen, "%s plays %s in a battle" % [key, want])

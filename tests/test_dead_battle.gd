@@ -218,14 +218,13 @@ func test_the_risen_climb_out_of_their_graves() -> void:
 	T.ok(up != null and up.rise > GameData.RISE_TIME * 0.8, "he has just begun")
 	var at := up.pos
 	var r := UnitRenderer.new()
-	r.multimesh = true
 	tree.root.add_child(r)
 	r.setup([Color.BLUE, Color.RED] as Array[Color])
 	var deep: Array[float] = []
 	while up.rise > BattleSim.STEP * 2.0:
 		r.sync(s.units, 1.0, BattleSim.STEP, s.time)
 		r.play({ kind = "hit", attacker = -1, target = up.id })
-		var slot: UnitRenderer.Slot = r._slots[up.id]
+		var slot := r.man(up.id)
 		T.eq(slot.once, "rise", "a blow does not break it off")
 		deep.append(UnitRenderer.pose_at(GameData.ANIM.rise, "body", slot.once_t / GameData.ANIM.rise.length).a)
 		T.eq(up.pos, at, "he stays in his grave until he is out")

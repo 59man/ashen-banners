@@ -13,7 +13,7 @@ extends Node
 ## Going back: Esc (the pause panel continues, the result panel leaves) and pad B (leaves from both), plus the panels'
 ## Leave / Back buttons that Enter or A press when focused. Enter itself never leaves.
 ## Dev aid: `-- --shot=<prefix>` saves <prefix>_deploy.png (only when deploying), _deploy_drag.png (a right drag in deployment), <prefix>_1s.png, _15s.png, _groups.png (control groups as cards in the command bar), _split_before.png and _split_after.png (the default groups, then Split on the infantry and the cavalry), _ranges_near.png (Space held at the play distance, archers selected), _ranges.png (Space held from 80 m; in a siege also _ranges_towers.png), _stats_archers.png, _stats_mixed.png and _stats_foe.png (the Space stat cards, Captain first: archers selected, the whole army selected, the pointer on a foe; with `--stats-keys=a,b` also _stats_a.png ...), _drag.png (mid-drag), _tooltip.png (the pointer on the Charge plate) and _help.png, _help2.png, _help3.png, _help4.png, _help5.png, _help6.png (the help pages), then quits.
-## Dev aid: `-- --multimesh=on` draws the units by MultiMesh this run; `-- --vsync=off` removes the frame cap; `-- --measure=<s> [--measure-from=<t>]` is the frame-rate test
+## Dev aid: `-- --vsync=off` removes the frame cap; `-- --measure=<s> [--measure-from=<t>]` is the frame-rate test
 ## (tools/fps_test.py): the battle runs unseen to `t` seconds of its own time, then `s` seconds of it (not of the clock, so that a
 ## faster game is measured on the same fight) are played from MEASURE_DISTANCE up; one PERF line is printed, then quit.
 
@@ -33,7 +33,7 @@ const WHEEL_ZOOM := 3.0 # metres per wheel notch
 const DRAG_TURN := 0.003 # camera turn (rotate_by units) per pixel of middle-mouse drag
 const LEAVE_LOCK_MS := 1000 # leave is ignored this long after the pause or result panel opens
 const MEASURE_WARMUP := 1.0 # sim seconds shown before --measure records
-const MEASURE_DISTANCE := 60.0 # m: as one plays, and near enough that every man is worked out in every frame (UnitRenderer.look)
+const MEASURE_DISTANCE := 60.0 # m: as one plays
 const DRAG_PX := 6.0 # a left drag shorter than this is a click
 const PICK_PX := 18.0 # a click picks the nearest unit this close (screen pixels)
 const BANNER_PICK_PX := 22.0 # a click picks a banner this close (screen pixels), PLAY-14: zoomed out, the men are specks
@@ -138,8 +138,6 @@ var _held := { } # action to true while a trigger axis is past its threshold, fo
 
 func _ready() -> void:
 	Controls.ensure()
-	if OS.get_cmdline_user_args().has("--multimesh=on"): # dev aid: the frame-rate test of Settings.multimesh_units, nothing saved
-		Settings.multimesh_units = true
 	if pending != null:
 		var setup := pending
 		pending = null
@@ -288,7 +286,6 @@ func _process(delta: float) -> void:
 				_set_box(_pad_corner(), get_viewport().get_visible_rect().size / 2.0)
 	# no steps run: the view takes the sim's own events (the spawn events before the first step)
 	var view_t0 := Time.get_ticks_usec()
-	view.renderer.look(camera.camera, camera.distance)
 	view.sync(blend, delta, _frame_events if not _frame_events.is_empty() else null)
 	if _recording:
 		_measure_view_us += Time.get_ticks_usec() - view_t0

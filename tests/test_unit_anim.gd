@@ -15,7 +15,6 @@ func needs_tree() -> bool:
 
 func setup() -> void:
 	r = UnitRenderer.new()
-	r.multimesh = true
 	tree.root.add_child(r)
 	r.setup([Color.BLUE, Color.RED] as Array[Color])
 
@@ -42,12 +41,11 @@ func march(u: SimUnit, speed: float, steps: int, from: int) -> int:
 	return from + steps
 
 
-func clip_name(id: int) -> String:
-	for k: String in GameData.ANIM:
-		if GameData.ANIM[k].id == id:
-			var tail := k.get_slice("_", k.get_slice_count("_") - 1)
-			return k.trim_suffix("_" + tail) if tail.is_valid_int() else k # strike_2 is a strike
-	return "none"
+## What he does, without the number of the version: strike_2 is a strike.
+func now(id: int) -> String:
+	var k: String = r.man(id).clip
+	var tail := k.get_slice("_", k.get_slice_count("_") - 1)
+	return k.trim_suffix("_" + tail) if tail.is_valid_int() else k
 
 
 func test_clip_of_motion() -> void:
@@ -55,13 +53,14 @@ func test_clip_of_motion() -> void:
 	var us: Array[SimUnit] = [u]
 	frame(us, 0)
 	frame(us, 1)
-	T.eq(clip_name(r.clip_of(r._slots[1])), "idle", "standing")
+	T.eq(now(1), "idle", "standing")
 	var step := march(u, u.speed * GameData.WALK_MULT, 10, 2)
-	T.eq(clip_name(r.clip_of(r._slots[1])), "walk", "at a walking pace")
+	T.eq(now(1), "walk", "at a walking pace")
 	step = march(u, u.speed, 10, step)
-	T.eq(clip_name(r.clip_of(r._slots[1])), "run", "at full speed")
-	r._slots[1].climb_y = 3.0
-	T.eq(clip_name(r.clip_of(r._slots[1])), "climb", "on a ladder")
+	T.eq(now(1), "run", "at full speed")
+	u.climb = GameData.CLIMB_TIME * 0.5
+	frame(us, step)
+	T.eq(now(1), "climb", "on a ladder")
 
 
 func test_one_shot_plays_then_ends_and_the_target_flinches() -> void:
@@ -71,13 +70,13 @@ func test_one_shot_plays_then_ends_and_the_target_flinches() -> void:
 	frame(us, 0)
 	r.play({ kind = "hit", attacker = 1, target = 2 })
 	frame(us, 1)
-	T.eq(clip_name(r.clip_of(r._slots[1])), "thrust", "a spearman thrusts")
-	T.eq(clip_name(r.clip_of(r._slots[2])), "flinch", "the target flinches")
-	T.ok(r._slots[1].clip_t > 0.0, "the clip runs")
+	T.eq(now(1), "thrust", "a spearman thrusts")
+	T.eq(now(2), "flinch", "the target flinches")
+	T.ok(r.man(1).clip_t > 0.0, "the clip runs")
 	for i in 50:
 		frame(us, 2 + i)
-	T.eq(clip_name(r.clip_of(r._slots[1])), "guard", "the blow ended, he stands ready")
-	T.eq(clip_name(r.clip_of(r._slots[2])), "idle", "the flinch ended")
+	T.eq(now(1), "guard", "the blow ended, he stands ready")
+	T.eq(now(2), "idle", "the flinch ended")
 
 
 func test_a_mage_casts_on_a_spell_event() -> void:
@@ -86,17 +85,17 @@ func test_a_mage_casts_on_a_spell_event() -> void:
 	frame(us, 0)
 	r.play({ kind = "spell", caster = 1 })
 	frame(us, 1)
-	T.eq(clip_name(r.clip_of(r._slots[1])), "cast", "a mage casts")
+	T.eq(now(1), "cast", "a mage casts")
 
 
 func test_walk_keeps_pace_with_the_ground() -> void:
 	var u := unit(1, "swordsman", Vector2(5, 5))
 	var step := march(u, u.speed * GameData.WALK_MULT, 4, 0)
-	var t0: float = r._slots[1].clip_t
+	var t0: float = r.man(1).clip_t
 	march(u, u.speed * GameData.WALK_MULT, 15, step)
 	var a: Dictionary = GameData.ANIM.walk
 	var loops: float = u.speed * GameData.WALK_MULT / a.stride
-	var moved: float = fposmod(r._slots[1].clip_t - t0, a.length)
+	var moved: float = fposmod(r.man(1).clip_t - t0, a.length)
 	T.near(
 		moved,
 		fposmod(loops * a.length * 0.5, a.length),
@@ -116,7 +115,7 @@ func test_band_is_out_of_step() -> void:
 		if g is MultiMeshInstance3D:
 			var buf: PackedFloat32Array = g.multimesh.buffer
 			for k in g.multimesh.visible_instance_count:
-				offsets[snappedf(buf[k * UnitRenderer.MM_STRIDE + 19], 0.001)] = true
+				offsets[snappedf(buf[k * MenView.NUMBERS + 19], 0.001)] = true
 	T.ok(
 		offsets.size() >= 4,
 		"men of one band stand at different points of the idle loop: %d" % offsets.size(),
@@ -135,9 +134,10 @@ func test_instance_numbers_survive_half_precision() -> void:
 		m.pos.x += m.speed * STEP
 		frame(us, i)
 		for g: UnitRenderer.Group in r._groups.values():
-			for at in g.n:
+			var buf := g.mm.buffer
+			for at in g.mm.visible_instance_count:
 				for c in 3:
-					var v: float = g.mm.buffer[at * UnitRenderer.MM_STRIDE + 16 + c]
+					var v: float = buf[at * MenView.NUMBERS + 16 + c]
 					T.ok(
 						v >= 0.0 and v < 2048.0 and v == floorf(v),
 						"a whole number under 2048: %s" % v,
@@ -209,10 +209,6 @@ func test_clip_table_is_consistent() -> void:
 
 
 ## The clip `u` draws now, by name.
-func now(id: int) -> String:
-	return clip_name(r.clip_of(r._slots[id]))
-
-
 func test_a_rider_picks_its_gait_by_speed() -> void:
 	for key in ["squire", "charger", "brood_chief"]:
 		var u := unit(1, key, Vector2(5, 5))
@@ -226,7 +222,7 @@ func test_a_rider_picks_its_gait_by_speed() -> void:
 		T.eq(now(1), "trot", key + " trots")
 		step = march(u, u.speed, 10, step)
 		T.eq(now(1), "gallop", key + " gallops")
-		r._slots.erase(1)
+		frame([] as Array[SimUnit], step) # and is gone
 
 
 func test_mounts_have_mount_legs_and_a_rig_with_gaits() -> void:
@@ -330,21 +326,20 @@ func test_wheels_turn_only_with_the_ground_covered() -> void:
 	var us: Array[SimUnit] = [m]
 	frame(us, 0)
 	frame(us, 1)
-	var s: UnitRenderer.Slot = r._slots[1]
-	T.near(s.roll, 0.0, 0.0001, "no roll while it stands")
+	T.near(r.man(1).roll, 0.0, 0.0001, "no roll while it stands")
 	var step := march(m, m.speed, 30, 2)
 	T.eq(now(1), "engine_push", "the crew push")
 	var moved := m.speed * 1.0
 	T.near(
-		s.roll,
+		r.man(1).roll,
 		fposmod(moved / GameData.WHEEL_CIRCUMFERENCE, 1.0),
 		0.05,
 		"a wheel turns by the ground covered",
 	)
-	var before := s.roll
+	var before: float = r.man(1).roll
 	for i in 10:
 		frame(us, step + i)
-	T.near(s.roll, before, 0.0001, "and stops with the engine")
+	T.near(r.man(1).roll, before, 0.0001, "and stops with the engine")
 	T.eq(now(1), "engine_idle", "the crew stop")
 
 
@@ -490,7 +485,7 @@ func test_the_order_puts_a_regiment_into_the_stance() -> void:
 	show.call(90)
 	var front: SimUnit = sim.units[ids.filter(func(id: int) -> bool: return sim.units[id].rank == 0)[0]]
 	var behind: SimUnit = sim.units[ids.filter(func(id: int) -> bool: return sim.units[id].rank == 1)[0]]
-	T.eq([r.clip_of(r._slots[front.id]), r.clip_of(r._slots[behind.id])], [GameData.ANIM.brace_spear.id, GameData.ANIM.brace_spear_2.id], "the front rank low, the next over it")
+	T.eq([r.man(front.id).clip, r.man(behind.id).clip], ["brace_spear", "brace_spear_2"], "the front rank low, the next over it")
 	r.play({ kind = "hit", attacker = front.id, target = behind.id })
 	show.call(1)
 	T.eq(now(front.id), "jab_spear", "his blow comes out of the stance")
@@ -533,17 +528,18 @@ func test_a_man_goes_round_his_blows_and_blocks_with_a_shield() -> void:
 	var seen := { }
 	for i in 3:
 		r.play({ kind = "hit", attacker = 1, target = 2 })
-		seen[r._slots[1].once] = true
+		seen[r.man(1).once] = true
 	T.eq(seen.size(), 3, "three blows, three ways")
-	r._slots[1].once = ""
+	for i in 200: # until he is at ease again
+		frame(us, 1 + i)
 	r.play({ kind = "hit", attacker = 2, target = 1 })
-	frame(us, 1)
+	frame(us, 201)
 	T.eq(now(1), "block", "a shield goes up")
 	for i in 40:
-		frame(us, 2 + i)
+		frame(us, 202 + i)
 	T.eq(now(1), "guard", "then he stands ready")
 	for i in 110:
-		frame(us, 50 + i)
+		frame(us, 250 + i)
 	T.eq(now(1), "idle", "and at ease")
 
 
@@ -553,7 +549,7 @@ func test_legs_go_on_under_a_blow() -> void:
 	var step := march(u, u.speed, 10, 0)
 	r.play({ kind = "hit", attacker = 1, target = -1 })
 	march(u, u.speed, 4, step)
-	var code := r._blend_code(r._slots[1])
+	var code := int(r.man(1).drawn[16])
 	T.eq(now(1), "rider_thrust", "he thrusts")
 	T.eq(code >> 6, 15, "over a gait")
 	T.eq(code & 63, GameData.ANIM.gallop.id % GameData.CLIP_PAGE, "at the gallop")
@@ -567,8 +563,8 @@ func test_the_fallen_do_not_all_fall_alike() -> void:
 	var ways := { }
 	for i in 12:
 		r.play({ kind = "death", id = i })
-		ways[snappedf(r._fall_of(r._slots[i]), 0.2)] = true
-		T.ok(r._slots[i].once.begins_with("die"), "a dying man plays his fall")
+		ways[snappedf(r.man(i).fall, 0.2)] = true
+		T.ok(r.man(i).once.begins_with("die"), "a dying man plays his fall")
 	T.ok(ways.size() >= 5, "directions: %d" % ways.size())
 
 
@@ -600,15 +596,14 @@ func test_a_shooter_changes_to_his_side_arm_and_back() -> void:
 	var a := unit(1, "archer", Vector2(5, 5))
 	var us: Array[SimUnit] = [a]
 	var code := func() -> float:
-		var g: UnitRenderer.Group = r._slots[1].group
-		return g.buf[18]
+		return r.man(1).drawn[18]
 	frame(us, 0)
 	frame(us, 1)
 	T.ok(code.call() > 0.0, "the bow at first")
 	a.brawl = true
 	frame(us, 2)
 	frame(us, 3)
-	T.eq(clip_name(r.clip_of(r._slots[1])), "switch", "he reaches for it")
+	T.eq(now(1), "switch", "he reaches for it")
 	T.ok(code.call() > 0.0, "still the bow")
 	for i in 30:
 		frame(us, 4 + i)
@@ -639,7 +634,7 @@ func test_a_blow_reports_as_it_lands() -> void:
 			at.append([b.by, b.on, t])
 	T.eq(at.size(), 1, "one blow, one sound")
 	var clip: Dictionary = GameData.ANIM.strike
-	T.near(at[0][2] + UnitRenderer.SOUND_LEAD, clip.land * clip.length, 0.05, "with the stroke")
+	T.near(at[0][2] + 0.1, clip.land * clip.length, 0.05, "with the stroke, SOUND_LEAD (rust/src/men.rs) before it lands")
 
 
 ## Owner 2026-12-23 (note 34, the audit of the clips): the models stand with the left foot forward (tools/blender/units.py legs, about
@@ -787,7 +782,7 @@ func test_a_shooter_draws_before_he_shoots() -> void:
 	run.call(0.02)
 	T.eq(now(1), "shoot_aim", "drawn")
 	T.near(
-		r._slots[1].once_t,
+		r.man(1).once_t,
 		GameData.ANIM.shoot_aim.length,
 		0.1,
 		"to the full as the shot is due",
@@ -797,7 +792,7 @@ func test_a_shooter_draws_before_he_shoots() -> void:
 	r.play({ kind = "hit", attacker = 1, target = -1, ranged = true })
 	frame(us, step)
 	T.eq(now(1), "shoot", "loosed")
-	T.eq(r._slots[1].fade, 0.0, "from the drawn bow, with no other pose between")
+	T.eq(r.man(1).fade, 0.0, "from the drawn bow, with no other pose between")
 	for i in 60: # 2 s: the shot is over
 		frame(us, step + 1 + i)
 		frame(us, step + 1 + i)

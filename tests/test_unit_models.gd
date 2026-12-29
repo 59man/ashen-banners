@@ -147,18 +147,21 @@ func test_a_regiment_draws_variants_by_id_and_small_jitter():
 	us.append(hero)
 	r.sync(us, 1.0, 0.016, 0.0)
 	var meshes := { }
+	var looks := { }
 	var scales := { }
 	var mats := { }
 	for u in us:
-		var n: MeshInstance3D = r.node_of(u.id)
+		var n := r.man(u.id)
+		var mesh: Mesh = r._groups.values().filter(func(g: UnitRenderer.Group) -> bool: return g.number == n.group)[0].mm.mesh
 		if u == hero:
 			T.near(n.basis.get_scale().x, UnitRenderer.HERO_SCALE, 0.0001, "the Captain has no size jitter")
 			continue
-		meshes[n.mesh] = true
+		meshes[mesh] = true
+		looks[u.id % 3] = looks.get(u.id % 3, mesh)
 		scales[snappedf(n.basis.get_scale().x, 0.001)] = true
-		mats[n.material_override] = true
+		mats[n.tint] = true
 		T.ok(absf(n.basis.get_scale().x - 1.0) <= UnitRenderer.SIZE_JITTER + 0.0001, "size jitter small")
-		T.ok(n.mesh == r.node_of(((u.id - 1) % 3) + 1).mesh, "unit %d draws look %d" % [u.id, u.id % 3])
+		T.ok(mesh == looks[u.id % 3], "unit %d draws look %d" % [u.id, u.id % 3])
 	T.eq(meshes.size(), 3, "three looks in a regiment of 60")
 	T.ok(scales.size() > 5, "sizes differ")
 	T.ok(mats.size() > 1 and mats.size() <= UnitRenderer.TINTS, "a few tints")

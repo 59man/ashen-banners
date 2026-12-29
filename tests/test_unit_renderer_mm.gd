@@ -14,7 +14,6 @@ func needs_tree() -> bool:
 
 func setup() -> void:
 	r = UnitRenderer.new()
-	r.multimesh = true
 	tree.root.add_child(r)
 	r.setup([Color.BLUE, Color.RED] as Array[Color])
 
@@ -49,8 +48,7 @@ func test_one_instance_per_man_in_few_nodes() -> void:
 	for g in groups():
 		total += g.multimesh.visible_instance_count
 	T.eq(total, 40, "all 40 are instances")
-	T.ok(groups().size() <= 2 * r.variant_count("spearman"), "one node per look and side, not per man: %d" % groups().size())
-	T.ok(r.node_of(0) == null, "no node per man")
+	T.ok(groups().size() <= 4 * r.variant_count("spearman"), "a node for the living and one for the dead per look and side, not per man: %d" % groups().size())
 
 
 func test_position_and_side_colour_in_the_buffer() -> void:
@@ -79,20 +77,21 @@ func test_flash_and_death_and_release() -> void:
 	T.eq(r.visible_count(), 0, "the corpse is gone after the fall")
 	T.eq(groups()[0].multimesh.visible_instance_count, 0, "no longer among the living")
 	T.eq(r.body_count(), 1, "his body stays (owner note 74)")
-	var body: PackedFloat32Array = r._bodies.values()[0].mm.buffer
+	var bodies: MultiMesh = r._groups.values()[0].dead.multimesh
+	var body := bodies.buffer
 	T.near(body[3], 2.0, 0.01, "where he fell")
-	T.eq(body[17], float(UnitRenderer.BODY_TINT), "darker than the living")
+	T.eq(body[17], float(MenView.BODY), "darker than the living")
 	r.play({ kind = "raise", id = 2, at = Vector2(9, 9) })
 	T.eq(r.body_count(), 1, "somebody else was raised")
 	r.play({ kind = "raise", id = 2, at = Vector2(2.5, 2) })
 	for i in 20:
 		frame(us, 200 + i)
 	T.eq(r.body_count(), 1, "raised: his body goes into the ground")
-	T.ok(r._bodies.values()[0].mm.buffer[7] < body[7] - 0.2, "a little with every frame")
-	for i in ceili(UnitRenderer.SINK_TIME / DT):
+	T.ok(bodies.buffer[7] < body[7] - 0.2, "a little with every frame")
+	for i in ceili(0.7 / DT):
 		frame(us, 220 + i)
 	T.eq(r.body_count(), 0, "and is gone")
-	T.eq(r._bodies.values()[0].mm.visible_instance_count, 0, "and is no longer drawn there")
+	T.eq(bodies.visible_instance_count, 0, "and is no longer drawn there")
 
 
 func test_what_was_called_from_below_leaves_no_body() -> void:

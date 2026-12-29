@@ -1,7 +1,7 @@
 # Ashen Banners
 
 Single-player game made for its owner to play, on a CachyOS desktop (dedicated AMD Radeon RX 9060 XT 16 GB since 2026-12-21; no integrated-GPU limits any more). Desktop only: no Steam Deck port, gamepad or 1280x800 rules (owner, 2026-12-21).
-Godot 4.7, GDScript, no addons.
+Godot 4.7, GDScript, no addons; the men's poses are in Rust (`rust/`, note 182).
 
 **Start here, in this order:** `tasks/todo.md` (handoff and next action), `docs/notes.md` (what the owner asked for and is not built yet, with his answers; new notes from the chat go there), `docs/plan.md` (status table,
 how sessions run), the plan of the current work in `docs/plans/` if there is one, `docs/decisions.md` (dated decisions with their numbers),
@@ -66,6 +66,8 @@ and `docs/design.md` (the approved design) when a task needs the why.
   `mipmaps/generate=true`; the townspeople's models: `blender -b -P tools/blender/townsfolk.py`); animals and craftsmen: `blender -b -P tools/blender/folk.py`. Then `--import`. Look at it in the game's own light:
   `xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --resolution 1920x1080 -s tests/render_city_shot.gd -- --out=build/shots/t.png --size=city --built [--kind=dead] [--hour=21] [--weather=rain] [--winter] [--work=market] [--open=keep|list]`
 - Unit pictures for the cards (`assets/ui/portraits/<key>.png`, 256 px, from the models): `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tools/make_portraits.gd [-- --only=a,b]`, then `godot --headless --path . --import`.
+- The Rust core: `tools/build_rust.sh` after every change in `rust/` (both libraries, 1 min; `linux` alone while working). Commit `bin/` with it, else the self-check fails. Needs rustup
+  (`~/.cargo/bin`, target `x86_64-pc-windows-gnu`) and `mingw-w64-gcc`; playing needs neither. A Rust error shows as `[panic src/...]`. Never build beside `tools/fps_test.py`.
 - Unit models: `tools/build_units.sh key1,key2` after a change in `tools/blender/units.py` (15 s): the plain `<key>.glb`, the single-surface
   `<key>_ss.glb` **the game draws** (`--single-surface`), its variants (`--variants 3`), import, loose-part check and card pictures. `units.py -- --only <key>`
   alone writes only the plain one, and nothing changes in the game. Look at one: `tools/view_model.sh <key>`.

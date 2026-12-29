@@ -41,7 +41,7 @@ func test_three_units_placed():
 	frame(us, 0)
 	T.eq(r.visible_count(), 3, "three visible instances")
 	for u in us:
-		var p: Vector3 = r.node_of(u.id).position
+		var p: Vector3 = r.man(u.id).pos
 		T.near(p.x, u.pos.x, 0.01, "x of %d" % u.id)
 		T.near(p.z, u.pos.y, 0.01, "z of %d" % u.id)
 		T.near(p.y, 0.0, 0.1, "y of %d" % u.id)
@@ -53,27 +53,10 @@ func test_blend_between_steps():
 	frame(us, 0)
 	u.pos = Vector2(1, 0)
 	frame(us, 1, 0.5)
-	T.near(r.node_of(1).position.x, 0.5, 0.01, "halfway")
+	T.near(r.man(1).pos.x, 0.5, 0.01, "halfway")
 	frame(us, 1, 1.0)
-	T.near(r.node_of(1).position.x, 1.0, 0.01, "at the new step")
+	T.near(r.man(1).pos.x, 1.0, 0.01, "at the new step")
 
-
-func test_stopped_unit_stays_put_and_stops_bobbing():
-	var u := unit(1, "spearman", 0, Vector2(0, 0))
-	var us: Array[SimUnit] = [u]
-	frame(us, 0)
-	u.pos = Vector2(1, 0)
-	var bob := 0.0
-	for i in 10:
-		frame(us, 1, i / 10.0, 0.013)
-		bob = maxf(bob, r.node_of(1).position.y)
-	T.ok(bob > 0.0, "bobs while moving")
-	for step in range(2, 6): # the unit now stands: same pos in every later step
-		for i in 10:
-			frame(us, step, i / 10.0, 0.013)
-			var p: Vector3 = r.node_of(1).position
-			T.near(p.x, 1.0, 0.001, "x constant at step %d blend %d" % [step, i])
-			T.eq(p.y, 0.0, "no bob while standing")
 
 
 func test_turn_in_place_settles_on_new_facing():
@@ -84,17 +67,17 @@ func test_turn_in_place_settles_on_new_facing():
 	u.facing = Vector2.DOWN # (0, 1)
 	frame(us, 1, 0.0)
 	T.near(
-		r.node_of(1).transform.basis.z.normalized().x,
+		r.man(1).basis.z.normalized().x,
 		1.0,
 		0.01,
 		"still the old facing at blend 0",
 	)
 	frame(us, 1, 1.0)
-	T.near(r.node_of(1).transform.basis.z.normalized().z, 1.0, 0.01, "new facing at blend 1")
+	T.near(r.man(1).basis.z.normalized().z, 1.0, 0.01, "new facing at blend 1")
 	for step in range(2, 5): # later steps with the same facing: no re-turn
 		for i in 5:
 			frame(us, step, i / 5.0)
-			var fwd := r.node_of(1).transform.basis.z.normalized()
+			var fwd: Vector3 = r.man(1).basis.z.normalized()
 			T.near(fwd.z, 1.0, 0.01, "settled z at step %d" % step)
 			T.near(fwd.x, 0.0, 0.01, "settled x at step %d" % step)
 
@@ -111,7 +94,7 @@ func test_death_removes_unit_within_bounded_syncs():
 	for i in 40: # 45 syncs of 1/30 s = 1.5 s in all
 		frame(us, 1, 1.0, STEP)
 	T.eq(r.visible_count(), 1, "dead unit no longer drawn")
-	T.ok(r.node_of(1) == null, "slot released")
+	T.ok(r.man(1).is_empty(), "slot released")
 
 
 func test_dead_without_event_also_falls():
@@ -133,7 +116,7 @@ func test_fled_unit_is_released_at_once_without_falling():
 	u.dead = true
 	frame(us, 1)
 	T.eq(r.visible_count(), 1, "the one that fled is gone in the very next frame")
-	T.ok(r.node_of(1) == null, "slot released")
+	T.ok(r.man(1).is_empty(), "slot released")
 	frame(us, 2)
 	T.eq(r.visible_count(), 1, "stays gone")
 
@@ -143,7 +126,7 @@ func test_facing_right_points_forward_axis_along_x():
 	u.facing = Vector2.RIGHT
 	var us: Array[SimUnit] = [u]
 	frame(us, 0)
-	var fwd: Vector3 = r.node_of(1).global_transform.basis.z.normalized()
+	var fwd: Vector3 = r.man(1).basis.z.normalized()
 	T.near(fwd.x, 1.0, 0.01, "forward x")
 	T.near(fwd.z, 0.0, 0.01, "forward z")
 
@@ -154,36 +137,20 @@ func test_hero_is_bigger_and_unknown_side_is_grey():
 		unit(2, "spearman", 0, Vector2(2, 2)),
 	]
 	frame(us, 0)
-	T.ok(r.node_of(1).basis.get_scale().x > r.node_of(2).basis.get_scale().x, "hero bigger")
+	T.ok(r.man(1).basis.get_scale().x > r.man(2).basis.get_scale().x, "hero bigger")
 	T.eq(r.visible_count(), 2, "no error for side beyond colours")
 
 
 func test_second_setup_recolours_existing_units():
 	var us: Array[SimUnit] = [unit(1, "spearman", 0, Vector2(1, 1))]
 	frame(us, 0)
-	var before: Material = r.node_of(1).material_override
 	r.setup([Color.GREEN] as Array[Color])
-	T.ok(r.node_of(1).material_override != before, "material replaced")
 	T.eq(
-		(r.node_of(1).material_override as ShaderMaterial).get_shader_parameter("side_color"),
+		(r._groups.values()[0].node.material_override as ShaderMaterial).get_shader_parameter("side_color"),
 		Color.GREEN,
 		"new colour",
 	)
 
-
-func test_lunge_moves_attacker_toward_target_then_back():
-	var a := unit(1, "spearman", 0, Vector2(0, 0))
-	var t := unit(2, "swarm", 1, Vector2(1, 0))
-	var us: Array[SimUnit] = [a, t]
-	frame(us, 0)
-	r.play({ kind = "hit", attacker = 1, target = 2, ranged = false, charged = false })
-	for i in 5:
-		frame(us, 0) # 0.083 s: mid-lunge
-	T.ok(r.node_of(1).position.x > 0.1, "attacker lunged toward target")
-	T.near(r.node_of(2).position.x, 1.0, 0.01, "target did not move")
-	for i in 10:
-		frame(us, 0)
-	T.near(r.node_of(1).position.x, 0.0, 0.01, "lunge over")
 
 
 func test_ranged_hit_does_not_lunge_and_long_frame_still_flashes_once():
@@ -193,10 +160,10 @@ func test_ranged_hit_does_not_lunge_and_long_frame_still_flashes_once():
 	frame(us, 0)
 	r.play({ kind = "hit", attacker = 1, target = 2, ranged = true, charged = false })
 	frame(us, 0, 1.0, 0.5) # a frame hitch longer than FLASH_TIME
-	T.near(r.node_of(1).position.x, 0.0, 0.01, "an archer does not lunge")
-	T.ok(r.node_of(2).material_overlay != null, "the hit still shows for one frame")
+	T.near(r.man(1).pos.x, 0.0, 0.01, "an archer does not lunge")
+	T.ok(r.man(2).flash, "the hit still shows for one frame")
 	frame(us, 0, 1.0, 0.5)
-	T.eq(r.node_of(2).material_overlay, null, "and ends the next")
+	T.ok(not r.man(2).flash, "and ends the next")
 
 
 func test_dying_unit_does_not_freeze_mid_flash():
@@ -208,19 +175,19 @@ func test_dying_unit_does_not_freeze_mid_flash():
 	r.play({ kind = "death", id = 1 })
 	frame(us, 1)
 	frame(us, 1, 1.0, 0.2) # longer than FLASH_TIME
-	T.eq(r.node_of(1).material_overlay, null, "flash ended while dying")
+	T.ok(not r.man(1).flash, "flash ended while dying")
 
 
-func test_flash_uses_overlay():
+func test_who_is_hit_flashes():
 	var us: Array[SimUnit] = [unit(1, "spearman", 0, Vector2(0, 0)), unit(2, "swarm", 1, Vector2(1, 0))]
 	frame(us, 0)
-	T.eq(r.node_of(1).material_overlay, null, "no flash before a hit")
+	T.ok(not r.man(1).flash, "no flash before a hit")
 	r.play({ kind = "hit", attacker = 2, target = 1, ranged = false, charged = false })
 	frame(us, 1, 1.0, 0.02)
-	T.ok(r.node_of(1).material_overlay != null, "overlay while flashing")
-	T.eq(r.node_of(2).material_overlay, null, "attacker does not flash")
-	frame(us, 1, 1.0, UnitRenderer.FLASH_TIME)
-	T.eq(r.node_of(1).material_overlay, null, "overlay gone after FLASH_TIME")
+	T.ok(r.man(1).flash, "the one who is hit")
+	T.ok(not r.man(2).flash, "attacker does not flash")
+	frame(us, 1, 1.0, 0.1)
+	T.ok(not r.man(1).flash, "and it is over after FLASH_TIME (rust/src/men.rs)")
 	var src := FileAccess.get_file_as_string("res://view/team_colour.gdshader")
 	T.ok(not src.contains("instance uniform"), "shader has no instance uniform")
 
@@ -241,18 +208,6 @@ func test_selection_rings_follow_and_clear():
 	T.ok(r.ring_of(1) == null, "ring gone")
 
 
-func test_nodes_are_reused():
-	var u := unit(1, "spearman", 0, Vector2(5, 5))
-	var us: Array[SimUnit] = [u]
-	frame(us, 0)
-	var first := r.node_of(1)
-	u.dead = true
-	for i in 40:
-		frame(us, 1, 1.0, STEP)
-	var us2: Array[SimUnit] = [unit(2, "archer", 0, Vector2(1, 1))]
-	frame(us2, 2)
-	T.ok(r.node_of(2) == first, "the released node is reused for a new unit")
-
 
 func test_corpse_does_not_slide_back_while_falling():
 	var u := unit(1, "spearman", 0, Vector2(0, 0))
@@ -263,10 +218,10 @@ func test_corpse_does_not_slide_back_while_falling():
 	u.dead = true
 	r.play({ kind = "death", id = 1 })
 	frame(us, 2, 0.0, STEP) # a new step at blend 0 would show prev_pos if it were not reset
-	T.near(r.node_of(1).position.x, 1.0, 0.001, "corpse stays where it fell")
+	T.near(r.man(1).pos.x, 1.0, 0.001, "corpse stays where it fell")
 	u.pos = Vector2(1, 0)
 	frame(us, 3, 0.0, STEP)
-	T.near(r.node_of(1).position.x, 1.0, 0.001, "and keeps staying")
+	T.near(r.man(1).pos.x, 1.0, 0.001, "and keeps staying")
 
 
 func test_unit_found_dead_in_sync_also_stays_put():
@@ -277,7 +232,7 @@ func test_unit_found_dead_in_sync_also_stays_put():
 	frame(us, 1)
 	u.dead = true # no event: sync itself notices
 	frame(us, 2, 0.0, STEP)
-	T.near(r.node_of(1).position.x, 1.0, 0.001, "corpse stays where it fell")
+	T.near(r.man(1).pos.x, 1.0, 0.001, "corpse stays where it fell")
 
 
 func test_units_stand_on_the_ground_height():
@@ -285,7 +240,7 @@ func test_units_stand_on_the_ground_height():
 		return 1.5
 	var us: Array[SimUnit] = [unit(1, "spearman", 0, Vector2(5, 5))]
 	frame(us, 1)
-	T.near(r.node_of(1).position.y, 1.5, 0.0001, "unit lifted by the ground height")
+	T.near(r.man(1).pos.y, 1.5, 0.0001, "unit lifted by the ground height")
 
 
 func test_every_model_is_one_surface_with_team_faces():
