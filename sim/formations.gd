@@ -134,7 +134,7 @@ static func sync(sim: BattleSim, side: SimSide, b: int, list: Array) -> void:
 		band.dirty = true
 	var pace := INF
 	for id in r:
-		pace = minf(pace, sim._speed[id])
+		pace = minf(pace, sim.units[id].pace)
 	band.pace = pace if pace < INF else 0.0
 	band.via = via(sim, side.index, band)
 	if not loose.is_empty():
@@ -335,7 +335,7 @@ static func rank_slots(sim: BattleSim, side: SimSide, b: int) -> void:
 		for i in n: # the hot loop of a marching band: one pass, no calls without blocked ground
 			var u := units[r[i]]
 			var o := offs[i]
-			var p := (a + across * o.x + f * o.y).clamp(sim._lo[u.id], sim._hi[u.id]) # PLAY-11: a slot off the field is unreachable, the band would wait on it for good
+			var p := (a + across * o.x + f * o.y).clamp(u.lo, u.hi) # PLAY-11: a slot off the field is unreachable, the band would wait on it for good
 			if inside:
 				p = p.clamp(room.position, room.end)
 			u.slot = p
@@ -347,7 +347,7 @@ static func rank_slots(sim: BattleSim, side: SimSide, b: int) -> void:
 	else:
 		for id in r:
 			var u := units[id]
-			u.slot = u.slot.clamp(sim._lo[id], sim._hi[id])
+			u.slot = u.slot.clamp(sim.units[id].lo, sim.units[id].hi)
 			if inside:
 				u.slot = u.slot.clamp(room.position, room.end)
 			u.rank_face = f

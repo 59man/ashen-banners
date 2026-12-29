@@ -209,13 +209,13 @@ func test_a_rider_in_the_ford_has_no_charge_and_half_speed() -> void:
 	var a := s.units[1]
 	var ford: Rect2 = s.crossings.filter(func(c: Dictionary) -> bool: return c.kind == "ford")[0].rect
 	s._teleport(r, Vector2(60, 10))
-	var plain_speed: float = s._speed[r.id]
+	var plain_speed: float = r.pace
 	r.run = GameData.CHARGE_RUN + 1.0
 	T.ok(Combat.charge_applies(r, a), "a charge on the plain")
 	var plain_damage := Combat.damage(r, a)
 	s._teleport(r, ford.get_center())
 	T.eq(r.terrain, "ford", "in the ford")
-	T.near(s._speed[r.id], plain_speed * 0.5, 0.001, "half speed")
+	T.near(r.pace, plain_speed * 0.5, 0.001, "half speed")
 	T.ok(not Combat.charge_applies(r, a), "no charge bonus")
 	r.run = 0.0
 	var ford_damage := Combat.damage(r, a)
@@ -232,7 +232,7 @@ func test_an_archer_shoots_across_the_river() -> void:
 	s._teleport(t, Vector2(s.river.end.x + 0.3, 10))
 	var gap := a.pos.distance_to(t.pos)
 	T.ok(gap > s.river.size.x, "the river is between them: %.1f m" % gap)
-	T.ok(gap <= s._reach[a.id] + t.radius, "in reach")
+	T.ok(gap <= a.reach_now + t.radius, "in reach")
 	T.ok(not s.nav.line_clear(a.pos, t.pos), "the river blocks the line for walkers")
 	T.ok(not s.over_wall(a, t), "but not for arrows")
 	T.ok(s.can_shoot(a, t), "the archer may shoot")

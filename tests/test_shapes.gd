@@ -52,7 +52,7 @@ func extent(s: BattleSim, ids: Array[int]) -> Vector2:
 func speed_of(s: BattleSim, u: SimUnit) -> float:
 	s.crowd.file()
 	s._think(u)
-	return s._speed[u.id]
+	return u.pace
 
 
 func unit(key: String, shape := "line") -> SimUnit:
@@ -339,7 +339,7 @@ func test_a_routed_unit_drops_the_shape_and_takes_it_again_when_it_rallies() -> 
 	s._rout(u)
 	T.eq(u.shape, "line", "a routed unit is in no shape")
 	T.eq(u.band, band, "it stays in its band")
-	T.near(s._speed[u.id], wall_speed / GameData.SHAPES.wall.speed, 0.0001, "it runs at the line's speed")
+	T.near(u.pace, wall_speed / GameData.SHAPES.wall.speed, 0.0001, "it runs at the line's speed")
 	var a := unit("archer")
 	T.near(Combat.damage(a, u), Combat.damage(a, unit("spearman")), 0.0001, "an arrow does full damage to it")
 	s.set_shape(0, ids, "loose") # the order changes the band; the runner stays out of it
@@ -348,7 +348,7 @@ func test_a_routed_unit_drops_the_shape_and_takes_it_again_when_it_rallies() -> 
 	u.routed = false # rallied: the next think puts it back in its band's shape
 	s._think(u)
 	T.eq(u.shape, "wall", "rallied: back in the wall")
-	T.near(s._speed[u.id], wall_speed, 0.0001, "at the wall's speed again")
+	T.near(u.pace, wall_speed, 0.0001, "at the wall's speed again")
 
 
 func test_a_shape_on_a_band_that_does_not_hold_halts_it_first() -> void:

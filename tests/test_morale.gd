@@ -628,9 +628,9 @@ func test_a_unit_that_routs_in_a_crush_runs_straight_away() -> void:
 	put(s, s.units[0], Vector2(80, 50))
 	put(s, s.units[1], Vector2(90, 50))
 	s.crowd.file()
-	s._push[0] = Vector2(0.0, 1.0) # what the crowd pushed it with when it broke
+	s.units[0].push = Vector2(0.0, 1.0) # what the crowd pushed it with when it broke
 	s._shake(s.units[0], 1000000.0)
-	T.eq(s._push[0], Vector2.ZERO, "the stale push is cleared")
+	T.eq(s.units[0].push, Vector2.ZERO, "the stale push is cleared")
 	for i in 15:
 		s.step()
 	T.near(s.units[0].pos.y, 50.0, 0.05, "no sideways drift: %s" % s.units[0].pos)

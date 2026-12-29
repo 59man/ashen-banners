@@ -113,18 +113,18 @@ func test_slopes_change_pace_and_reach() -> void:
 	u.facing = sim.land.slope(best).normalized()
 	sim._teleport(u, best)
 	T.ok(u.grade > 0.05, "it faces uphill (%.2f)" % u.grade)
-	var up: float = sim._speed[u.id]
+	var up: float = u.pace
 	u.facing = -u.facing
 	sim._teleport(u, best)
-	var down: float = sim._speed[u.id]
+	var down: float = u.pace
 	T.ok(up < u.speed and down > u.speed, "%.2f uphill, %.2f level, %.2f down" % [up, u.speed, down])
 	u.target = sim.units.filter(func(x: SimUnit) -> bool: return x.side != u.side)[0]
 	u.target.high = u.high - GameData.SLOPE.drop
 	sim._set_mods(u)
-	T.near(sim._reach[u.id], u.reach * (1.0 + GameData.SLOPE.range), 0.01, "the full reach over a foe far below")
+	T.near(u.reach_now, u.reach * (1.0 + GameData.SLOPE.range), 0.01, "the full reach over a foe far below")
 	u.target.high = u.high + 1.0
 	sim._set_mods(u)
-	T.near(sim._reach[u.id], u.reach, 0.01, "none against a higher one")
+	T.near(u.reach_now, u.reach, 0.01, "none against a higher one")
 
 
 ## A pass is narrow in the middle, open where the armies form up, and its sides are steep and closed to everyone.

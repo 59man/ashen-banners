@@ -574,10 +574,10 @@ func test_blind_takes_a_shooter_or_mage_first_and_slows_it() -> void:
 	var m := _at(s, "veiled_seer", 1, 100)
 	var spear := _at(s, "spearman", 0, 80) # nearer
 	var archer := _at(s, "archer", 0, 70)
-	var rch: float = s._reach[archer.id]
+	var rch: float = archer.reach_now
 	T.ok(_cast(s, m), "cast")
 	T.ok(archer.fx.has("blind") and not spear.fx.has("blind"), "the shooter first")
-	T.near(s._reach[archer.id], rch * GameData.EFFECTS.blind.reach, 0.001, "reach x0.6")
+	T.near(archer.reach_now, rch * GameData.EFFECTS.blind.reach, 0.001, "reach x0.6")
 	T.near(archer.fx_attack, 1.0 / GameData.EFFECTS.blind.attack_speed, 0.001, "attacks x1.5 slower")
 	_cast(s, m)
 	T.ok(spear.fx.has("blind"), "the shooter is blind already: the nearest foe next")

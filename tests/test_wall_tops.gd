@@ -246,7 +246,7 @@ func test_melee_cannot_target_wall_units() -> void:
 func test_wall_top_mods() -> void:
 	var s := siege({ archer = 1 }, { archer = 1 })
 	var w := on_wall(s)[0]
-	T.near(s._reach[w.id], GameData.UNITS.archer.reach * 1.3, 0.001, "reach +30 %")
+	T.near(w.reach_now, GameData.UNITS.archer.reach * 1.3, 0.001, "reach +30 %")
 	T.eq(w.mods, GameData.WALL_TOP, "wall-top mods")
 	var a := SimUnit.from_data("archer", 0, Vector2.ZERO, 99)
 	T.near(Combat.damage(a, w), GameData.dmg_of(GameData.UNITS.archer) * 0.5, 0.001, "arrows do half")
@@ -302,7 +302,7 @@ func test_shooters_on_the_wall_shoot_the_regiment_they_are_sent_at_from_there() 
 		for u in up:
 			T.ok(u.on_wall or u.dead, "he keeps his place")
 			if not u.dead and u.target != null:
-				var in_reach := s._band_man(foe, u.pos, s._reach[u.id]) != null
+				var in_reach := s._band_man(foe, u.pos, u.reach_now) != null
 				at += 1 if BattleSim.band_key(u.target) == foe else 0
 				other += 1 if in_reach and BattleSim.band_key(u.target) != foe else 0
 		T.ok(at > 0, "%s: shot at by %d" % [key, at])

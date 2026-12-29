@@ -41,7 +41,7 @@ func test_shots_run_out() -> void:
 	s._hit(a, t)
 	T.eq(a.ammo, 0, "last arrow")
 	s._set_mods(a)
-	T.eq(s._reach[a.id], a.min_reach, "empty: only melee reach is left")
+	T.eq(a.reach_now, a.min_reach, "empty: only melee reach is left")
 
 
 func test_defenders_have_no_limit() -> void:

@@ -99,8 +99,8 @@ func test_a_spider_does_not_mind_the_marsh() -> void:
 		s._set_mods(u)
 	var sp := _of(s, "spider_rider")[0]
 	var r := _of(s, "rider")[0]
-	T.near(s._speed[sp.id], sp.speed, 0.001, "as fast as on grass")
-	T.ok(s._speed[r.id] < r.speed * 0.8, "a horse is slowed")
+	T.near(sp.pace, sp.speed, 0.001, "as fast as on grass")
+	T.ok(r.pace < r.speed * 0.8, "a horse is slowed")
 
 
 ## A rider who dies on a spear wall in his own blow used to move on in that step: his body was filed in one place and lay in another, and the eater's search
@@ -112,7 +112,7 @@ func test_he_who_dies_in_his_own_blow_lies_where_he_fell() -> void:
 	s.step()
 	guard.shape = "spears"
 	guard.facing = Vector2.RIGHT
-	rider.pos = guard.pos + Vector2(s._reach[rider.id] + guard.radius - 0.05, 0) # just in reach, so he strikes and still rides on
+	rider.pos = guard.pos + Vector2(rider.reach_now + guard.radius - 0.05, 0) # just in reach, so he strikes and still rides on
 	s.crowd.set_pos(rider.id, rider.pos)
 	s.crowd.file()
 	rider.target = guard

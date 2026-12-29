@@ -376,6 +376,23 @@ pub struct SimUnit {
     /// phase 8 Part 2: a man raised in this battle (BattleSim._spawn_raised); counted in BattleResult.raised
     #[var]
     pub raised: bool,
+    /// His speed and reach on the ground he stands on, with every effect (BattleSim._set_mods, at his think).
+    #[var]
+    pub pace: f64,
+    #[var]
+    pub reach_now: f64,
+    /// Where he may stand: the arena, or the wall-top he is on.
+    #[var]
+    pub lo: Vector2,
+    #[var]
+    pub hi: Vector2,
+    /// The crowd's push from his last think.
+    #[var]
+    pub push: Vector2,
+    /// The next corner of his way round walls; Vector2.INF: straight on.
+    #[init(val = NOWHERE)]
+    #[var]
+    pub via: Vector2,
     // the same as the texts and lists above, for the core: kept by their setters
     pub cls_name: Name,
     pub key_name: Name,

@@ -96,7 +96,7 @@ func _same(b: Battle, marks: PackedVector2Array, at: Callable, what: String) -> 
 func _state(b: Battle) -> Array:
 	var out := []
 	for u in b.sim.units:
-		out.append([u.pos, u.slot, u.rank_face, u.rank, u.file, u.column, u.up_to, b.sim.crowd.wall(u.id), b.sim._lo[u.id]])
+		out.append([u.pos, u.slot, u.rank_face, u.rank, u.file, u.column, u.up_to, b.sim.crowd.wall(u.id), u.lo])
 	for s in b.sim.sides:
 		out.append(T.bands_of(s))
 	return out
