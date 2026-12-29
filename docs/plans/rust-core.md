@@ -123,11 +123,12 @@ Each ends with its checks, a commit, `tools/fps_test.py run "<task>"` and `tools
   grids and damage (`combat`). Each piece is tested against the old one on the same questions. Regiments are dictionaries today, read in more than ten files outside the core: how they are
   best shown to GDScript is settled here.
   Done: `nav_grid` (`rust/src/nav.rs`, class `NavGrid`, made with `NavGrid.over(arena)`): 60,000 questions on 24 maps, the same answers as before; all siege, ladder and river tests pass.
+  Done: the man and the damage rules (`rust/src/combat.rs`): eleven battles of all six factions the same as on `main`, every man compared once a second; 40 test files pass.
+  **Not for `main` before task 4 is done:** the step is still GDScript and reads the men through Rust, which makes it 15 to 40 % slower for now.
   How the data is shared (settled 2026-12-29 after counting who writes what outside the core):
-  - A man: a Rust struct of plain numbers; `SimUnit` stays the name of the object GDScript holds, a handle on that struct with today's 117 field names. Kinds given by a text
-    (`cls`, `shape`, `terrain`, `spell`, effects) are small numbers inside and texts outside.
-  - His dictionaries (`mods`, `fx`, `vs`, `splash`, `volley`, `boiler`, `bow`, `remains`): numbers inside, a copy when GDScript asks. No game code outside the core changes one in place; one
-    test does (`test_new_troops`, `a.fx.lamplight = 99.0`) and gets a call instead.
+  - A man is one Rust object, `SimUnit` (`rust/src/unit.rs`), with today's 117 field names as properties; the core works on the fields directly. Texts and lists the damage
+    rules need (`cls`, `shape`, `key`, `vs`, `undoes`, `mods`) are also kept as small numbers by their setters. The data blocks are read once (`rust/src/data.rs`); their keys may be
+    String or StringName, so they are read with `name_of`, never with `to::<GString>()`.
   - A regiment stays a dictionary for the outside, because the computer's orders and the screens read about 50 of its entries; inside it is a struct, and the dictionary is made anew
     after a step only when somebody asks for it. Writers outside the core get calls. To be proved first, before the step itself is moved.
   - Order of work: man, side, damage (`combat`), then ranks (`formations`), then the step.

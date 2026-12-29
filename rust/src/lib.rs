@@ -1,7 +1,10 @@
 //! The parts of Ashen Banners that GDScript is too slow for (docs/plans/rust-core.md). Built by tools/build_rust.sh into bin/.
+mod combat;
+mod data;
 mod ground;
 mod men;
 mod nav;
+mod unit;
 
 use godot::prelude::*;
 
