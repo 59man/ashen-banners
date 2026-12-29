@@ -1,13 +1,15 @@
 # Plan: men answer each other's blows (note 201)
 
-Design of 2026-12-30. **Waits for the owner's approval; nothing is built yet.**
+Design of 2026-12-30. He said "ok lets start with B" and added the kills (below). Part 1 is being built; the clips of parts 2 and 3 are shown to him as they are made.
 
 ## What he wants
 
 "When two units go against each other, or multiple against one, it should be more synchronized: the unit is responding to the enemy's attacks and the attacker to the defender's", for every kind of unit; attacks and defences each with motions of their own; more
 different motions if possible. He chose fighters who visibly take turns (option 2, 2026-12-30: "ok lets start with B").
 
-**Not wanted:** two men who stand locked in a finishing move; new rules of battle; men who stand idle and wait for their turn while blows rain on them.
+He added (2026-12-30): "there could be also like finishing animations, meaning when one unit kills another it would be seen as an animation" (spelling mended).
+
+**Not wanted:** new rules of battle; a killer who is held fast by his finishing move while others strike him; men who stand idle and wait for their turn while blows rain on them.
 
 ## Approaches
 
@@ -34,6 +36,12 @@ different motions if possible. He chose fighters who visibly take turns (option 
 - New clips for men: parry with a blade, parry with a shaft, dodge, stagger, bounce back (the attacker whose blow was stopped), threat. For riders, beasts and giants a shorter list: stagger, bounce back.
 - **The answer fits the blow:** a shield blocks, a blade parries, light troops dodge; a giant's club, an axe or a charge staggers whoever it hits; a hard hit is seen as one, a scratch is parried. Chosen from the damage and the two weapons, in the view only.
 
+- **A kill is seen as one:** the killing blow is a finishing blow of its own, and the victim falls as that blow would fell him, the two clips made as a pair. First pairs: run through and pulled off the blade; cut down across the body; struck to his knees, then over;
+  for giants a man thrown aside, for beasts one pulled down, for riders one ridden down. For every kind of unit, not only heroes.
+  - Measured in four battles, 996 kills in melee: all within reach of the weapon, the killer's next blow comes 0.75 s later (median; a quarter within 0.53 to 0.73 s), and he is struck 0.1 to 0.7 times in the second after it. So a finishing blow lasts 0.8 s at most, and he
+    breaks off its end when he is struck. The victim is out of the battle already and may take his time.
+  - When many fall at once (up to 39 in one second under a charge) the plain falls serve too, so that no crowd falls in step.
+
 ## Part 3: more attacks
 
 - 30 kinds on foot share `strike`, `strike_2` and `strike_3`. Own swings for: claws (Ghouls and the like), sword and shield, two-handed weapons, heroes.
@@ -43,7 +51,7 @@ different motions if possible. He chose fighters who visibly take turns (option 
 A model can use 63 clips, because the graphics card gets the clip's number in 6 bits (every number per man must stay under 2048 in the Compatibility renderer). All models with the rig `man` and `giant` share one page of 63 today: 59 are taken, **4 are free**.
 Riders, beasts and engines share the other: 29 taken, 34 free.
 
-- Giants get a page of their own (`GameData.clip_page`): men then have 12 free, enough for part 2.
+- Giants get a page of their own (`GameData.clip_page`): men then have 12 free, enough for the defences of part 2; its finishing blows and falls (about 6 for men) take the rest, or the split below comes sooner.
 - For part 3 the men are split over pages by weapon; a page holds copies of the clips they share. A page costs 0.8 MB on the graphics card, and ten fit in one texture (630 clips). The page is set per material, so drawing gets no slower by it.
 
 ## Checks, after each part
@@ -55,4 +63,4 @@ Riders, beasts and engines share the other: 29 taken, 34 free.
 
 ## My calls, his to correct
 
-The order of the parts; looks decide between block, parry and dodge, not the rules; no finishing moves; heroes get the same exchanges as everybody, with own swings in part 3.
+The order of the parts; looks decide between block, parry and dodge, not the rules; finishing blows without a standstill, for all; heroes get the same exchanges as everybody, with own swings in part 3.
