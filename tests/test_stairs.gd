@@ -232,11 +232,11 @@ func test_no_weak_melee_against_the_wall_top() -> void:
 			a = u
 	a.pos = d.pos + Vector2(-2.0, 0.0) # at the wall foot, inside min_reach
 	T.ok(a.pos.distance_to(d.pos) <= a.min_reach + d.radius, "inside min_reach")
-	T.ok(not s.hits_melee(a, d), "no weak melee up onto the wall-top")
+	T.ok(not s.crowd.hits_melee(a, d), "no weak melee up onto the wall-top")
 	var g := s.units[ids[1]]
 	if g.on_wall:
 		s._land(g, a.pos + Vector2(-2.0, 0.0))
-	T.ok(s.hits_melee(a, g), "the same shooter does fight a foe on the ground")
+	T.ok(s.crowd.hits_melee(a, g), "the same shooter does fight a foe on the ground")
 
 
 ## Review fix (phase C close): shapes do not stack with the wall-top's guard; a shape order to wall troops leaves

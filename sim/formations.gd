@@ -209,7 +209,7 @@ static func turn_to(sim: BattleSim, band: Band, facing: Vector2) -> void:
 	var men: Array[SimUnit] = []
 	for id in r:
 		var u := sim.units[id]
-		if u.target != null and not u.target.dead and sim._in_contact(u, u.target): # in a melee nobody runs about
+		if u.target != null and not u.target.dead and u.in_contact(u.target): # in a melee nobody runs about
 			return
 		men.append(u)
 	band.facing = facing

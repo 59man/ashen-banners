@@ -302,7 +302,7 @@ func test_shooters_on_the_wall_shoot_the_regiment_they_are_sent_at_from_there() 
 		for u in up:
 			T.ok(u.on_wall or u.dead, "he keeps his place")
 			if not u.dead and u.target != null:
-				var in_reach := s._band_man(foe, u.pos, u.reach_now) != null
+				var in_reach := s.crowd.band_man(foe, u.pos, u.reach_now) != null
 				at += 1 if BattleSim.band_key(u.target) == foe else 0
 				other += 1 if in_reach and BattleSim.band_key(u.target) != foe else 0
 		T.ok(at > 0, "%s: shot at by %d" % [key, at])

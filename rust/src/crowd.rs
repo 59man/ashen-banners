@@ -2,25 +2,27 @@
 //! (the nearest foe, who is near, the push of a crowd). Filed anew at the start of every step (`file`).
 use crate::data::*;
 use crate::nav::NavGrid;
+use crate::target::Filed;
 use crate::unit::SimUnit;
 use godot::classes::RandomNumberGenerator;
 use godot::prelude::*;
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 
-const CELL: f64 = 2.4; // crowd grid, every side together: at least twice the biggest radius (BattleSim.CELL)
+pub const CELL: f64 = 2.4; // crowd grid, every side together: at least twice the biggest radius (BattleSim.CELL)
 const TARGET_CELL: f64 = 8.0; // coarse grid per side, for the nearest foe (BattleSim.TARGET_CELL)
 const CAV_PREFERS_RANGED: f64 = 0.2; // cavalry scales the squared distance to shooters by this
 const FOE_MARGIN: f64 = 0.3; // metres beyond touching at which a man in ranks no longer walks into a foe (BattleSim.FOE_MARGIN)
 const NOBODY: i32 = -1;
 
-struct Spot {
-    pos: Vector2,
+pub struct Spot {
+    pub pos: Vector2,
     out: Vector2, // a man in ranks: the way out of the foes he touched at his last think
     rad: f64,
     elbow: f64, // as rad, towards his own side (GameData.CLASSES elbow)
     side: i64,
-    wall: i64, // 1 = on a wall (SimUnit.on_wall), 2 = on a ladder (climbing)
-    dead: bool,
+    pub wall: i64, // 1 = on a wall (SimUnit.on_wall), 2 = on a ladder (climbing)
+    pub dead: bool,
     shoots: bool, // cavalry hunts shooters and mages
 }
 
@@ -73,8 +75,9 @@ struct Scratch {
 pub struct Crowd {
     origin: Vector2,
     rng: Gd<RandomNumberGenerator>, // the battle's own
-    units: Vec<Gd<SimUnit>>,
-    spots: Vec<Spot>,
+    pub units: Vec<Gd<SimUnit>>,
+    pub spots: Vec<Spot>,
+    pub bands: RefCell<HashMap<i64, Filed>>, // band key to its living men (target.rs)
     tw: i64, // target grid, cells across and down
     th: i64,
     // per side and cell the first unit id, then by unit id the next one; the second half of both files who stands on no wall, for a melee man on
@@ -94,7 +97,10 @@ pub struct Crowd {
     walled: bool,
     /// The longest squared distance a unit has moved in this step so far: how stale the grids are.
     #[var]
-    moved2: f64,
+    pub moved2: f64,
+    /// The number of the step (BattleSim._step_index).
+    #[var]
+    pub step: i64,
     /// The last push: foes and friends (not himself) in the 3x3 crowd cells round the man.
     #[var]
     near_foes: i64,
@@ -102,7 +108,7 @@ pub struct Crowd {
     near_friends: i64,
 }
 
-fn d2(a: Vector2, b: Vector2) -> f64 {
+pub fn d2(a: Vector2, b: Vector2) -> f64 {
     len2(a - b)
 }
 
@@ -128,6 +134,8 @@ impl Crowd {
             rng,
             units: Vec::new(),
             spots: Vec::new(),
+            bands: RefCell::default(),
+            step: 0,
             tw,
             th,
             thead: vec![NOBODY; (sides * tw * th * 2) as usize],
@@ -367,7 +375,7 @@ impl Crowd {
     /// True if a target cell of some side other than `side` comes within `r` metres of `from`.
     #[func]
     fn foe_cell_within(&self, side: i64, from: Vector2, r: f64) -> bool {
-        self.any_cell_within(side, from, r, self.layer.get())
+        self.cell_near(side, from, r)
     }
 }
 
@@ -387,6 +395,15 @@ impl Crowd {
     fn cell(&self, p: Vector2, size: f64) -> (i64, i64) {
         let c = (p - self.origin) / size as f32;
         (c.x.floor() as i64, c.y.floor() as i64)
+    }
+
+    pub fn cell_near(&self, side: i64, from: Vector2, r: f64) -> bool {
+        self.any_cell_within(side, from, r, self.layer.get())
+    }
+
+    /// `nearest` for the core's own questions.
+    pub fn foe_by(&self, u: &SimUnit, from: Vector2, lim: f64) -> Option<Gd<SimUnit>> {
+        self.search(u, lim, Search { from, cav: u.cls_name == rules().cav, top_only: false, sees: None, best: NOBODY, best_d: f64::INFINITY })
     }
 
     /// Everybody filed in the crowd cells from the one of `lo` to the one of `hi`.

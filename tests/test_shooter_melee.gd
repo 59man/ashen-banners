@@ -38,7 +38,7 @@ func test_he_fights_the_foe_beside_him_not_the_far_target() -> void:
 	for i in int(4.0 / BattleSim.STEP):
 		s.step()
 	T.eq(a.target, near, "the foe beside him is his target")
-	T.ok(s.hits_melee(a, near), "and he hits him hand to hand")
+	T.ok(s.crowd.hits_melee(a, near), "and he hits him hand to hand")
 	T.eq(a.ammo, ammo, "no arrow is shot")
 	T.ok(near.hp < 100000.0, "the foe is hurt")
 	T.ok(a.pos.distance_to(near.pos) <= GameData.SHOOTER_MELEE_REACH + near.radius + GameData.SLOT_SLACK + 0.1, "he stepped up to him")

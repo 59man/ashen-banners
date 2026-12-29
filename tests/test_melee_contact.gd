@@ -291,7 +291,7 @@ func test_no_ranks_stand_idle_behind_a_melee() -> void:
 			var n: Array = bands.get_or_add(BattleSim.band_key(u), [0, 0, 0])
 			n[0] += 1
 			n[1] += 1 if u.target == null else 0
-			n[2] += 1 if u.target != null and s._in_contact(u, u.target) else 0
+			n[2] += 1 if u.target != null and u.in_contact(u.target) else 0
 		for k: int in bands:
 			if bands[k][2] >= 5:
 				men += bands[k][0]

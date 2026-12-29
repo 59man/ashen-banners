@@ -92,6 +92,11 @@ pub struct Shape {
     pub flank_taken: f64,
     pub charge_out: f64,
     pub charge_taken: f64,
+    pub file: f64, // metres between men and between ranks
+    pub row: f64,
+    pub engage: Option<f64>, // its own MELEE_ENGAGE_R
+    pub holds_ranks: bool,
+    pub figure: bool, // no files: a wedge
 }
 
 pub struct Rules {
@@ -131,6 +136,18 @@ pub struct Rules {
     pub slope_steep: f64,
     pub slope_drop: f64,
     pub slope_charge: f64,
+    pub slot_slack: f64,
+    pub second_rank_reach: f64,
+    pub melee_engage_r: f64,
+    pub giant_engage_r: f64,
+    pub giant_r: f64,
+    pub melee_join_r: f64,
+    pub melee_join_time: f64,
+    pub cav_burst_r: f64,
+    pub hold_engage: f64,
+    pub hero: Name,
+    pub class_engage: Table<f64>,
+    pub unit_room: Table<Vector2>, // how much wider and deeper a troop stands (`room` of its block, else of its class)
 }
 
 impl Rules {
@@ -146,8 +163,14 @@ impl Rules {
             flank_taken: num(d, "flank_taken", 1.0),
             charge_out: num(d, "charge_out", 1.0),
             charge_taken: num(d, "charge_taken", 1.0),
+            file: num(d, "file", 1.0),
+            row: num(d, "row", 1.0),
+            engage: d.get("engage").map(|v| number(&v)),
+            holds_ranks: yes(d, "holds_ranks"),
+            figure: d.contains_key("figure"),
         };
         let slope = block("SLOPE");
+        let classes = block("CLASSES");
         let impact = |d: &VarDictionary| d.get("impact").map(|v| number(&v));
         Self {
             units: block("UNITS"),
@@ -186,6 +209,18 @@ impl Rules {
             slope_steep: num(&slope, "steep", 1.0),
             slope_drop: num(&slope, "drop", 1.0),
             slope_charge: num(&slope, "charge", 0.0),
+            slot_slack: n("SLOT_SLACK"),
+            second_rank_reach: n("SECOND_RANK_REACH"),
+            melee_engage_r: n("MELEE_ENGAGE_R"),
+            giant_engage_r: n("GIANT_ENGAGE_R"),
+            giant_r: n("GIANT_R"),
+            melee_join_r: n("MELEE_JOIN_R"),
+            melee_join_time: n("MELEE_JOIN_TIME"),
+            cav_burst_r: n("CAV_BURST_R"),
+            hold_engage: n("HOLD_ENGAGE"),
+            hero: name(&"hero".into()),
+            class_engage: Table::of(&block("CLASSES"), |d| d.get("engage").map(|v| number(&v))),
+            unit_room: Table::of(&block("UNITS"), |d| d.get("room").or_else(|| dict(&classes, &text(d, "cls").to_string()).get("room")).map(|v| v.to())),
         }
     }
 }

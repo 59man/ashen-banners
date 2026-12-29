@@ -144,7 +144,10 @@ var last_death := 0.0 # sim time of the latest death (a gate's too)
 var tally := { } # band_key to Vector2(damage dealt to foes, foes killed) (_tally)
 var _deaths: Array[Vector2] = [] # (sim time, side) of every death of the last AI_HOLDER_STALL seconds (stalled)
 
-var _step_index := 0
+var _step_index := 0:
+	set(v):
+		_step_index = v
+		crowd.step = v
 var _ai_steps := roundi(GameData.AI_THINK_EVERY / STEP)
 var _fx_expired: Array[String] = [] # _fx_step's scratch
 var _fx_units: Array[SimUnit] = [] # the units that carry a timed effect, in id order (apply_effect, _fx_step)
@@ -194,8 +197,6 @@ var land: BattleLand # the height of the ground (rules: GameData.SLOPE)
 var _high_of := PackedFloat32Array() # per side, _foe_high
 var _high_next := 0.0
 var _band_men := { } # band_key to the ids of its living men, filed by _aim each think cycle while a band charges or one is `_marked`
-var _band_box := { } # band_key to [the step it was found in, the Rect2 round its men] (_band_man)
-const BOX_MARGIN := 2.0 # m: farther than a man gets within one step, thrown ones too
 var _marked := { } # id of a shooter on its own wall to the band_key it was sent at (attack)
 
 
@@ -618,7 +619,7 @@ func _break_off(side: int, b: int, to: Vector2) -> void:
 			return
 		men.append(u)
 		mid += u.pos
-		fights = fights or (u.target != null and not u.target.dead and _in_contact(u, u.target))
+		fights = fights or (u.target != null and not u.target.dead and u.in_contact(u.target))
 	if not fights or (mid / men.size()).distance_to(to) < GameData.BREAK_OFF_R:
 		return
 	band.away = _step_index + roundi((GameData.BREAK_OFF_TIME if rides else GameData.PULL_BACK_TIME) / STEP)
@@ -1224,7 +1225,7 @@ func band_banners(viewer: int) -> Array[Dictionary]:
 		if u.speed_now > MARCH_SPEED:
 			b[10] += 1
 		if u.cooldown > 0.0 and u.target != null and not u.target.dead: # he has just struck or shot
-			if (u.ranged or u.mage) and not hits_melee(u, u.target):
+			if (u.ranged or u.mage) and not crowd.hits_melee(u, u.target):
 				b[9] += 1
 			else:
 				b[8] += 1
@@ -1529,6 +1530,7 @@ func _aim() -> void:
 			if band.away > 0 and not _still_away(s.index, band):
 				band.away = 0
 			any = any or band.order == Order.CHARGE or band.burst >= 0
+	crowd.file_bands({ })
 	if not any:
 		return
 	_band_men.clear()
@@ -1545,6 +1547,7 @@ func _aim() -> void:
 		_band_men[k].append(u.id)
 		sum[k] += u.pos
 		stand[k] += 0 if u.routed else 1
+	crowd.file_bands(_band_men)
 	for s in sides:
 		for b: int in s.bands:
 			var band: Band = s.bands[b]
@@ -1964,7 +1967,7 @@ func _update(u: SimUnit) -> void:
 		var d := to_slot.length()
 		# on the march he keeps on his slot step by step: with the tolerance he ran 0.3 m, stood and ran again (owner note 122)
 		var near := 0.001 if u.rank >= 0 and sides[u.side].bands[u.band].moves else GameData.SLOT_TOLERANCE
-		if d > near and not (t != null and u.rank >= 0 and _in_contact(u, t)):
+		if d > near and not (t != null and u.rank >= 0 and u.in_contact(t)):
 			vel = to_slot / d * minf(speed, d / STEP) # never overshoots the slot
 	if t != null:
 		var rch := GameData.SHOOTER_MELEE_REACH if u.brawl and u.ranged else u.reach_now
@@ -1991,23 +1994,23 @@ func _update(u: SimUnit) -> void:
 			if u.cls == "cav" and u.brawl and t.band >= 0 and mine.burst != band_key(t) and (band_key(t) == mine.target or (mine.target < 0 and mine.burst < 0)):
 				mine.burst = band_key(t)
 				mine.over = Vector2.ZERO # until the next _aim
-		if u.cooldown <= 0.0 and not u.hunts.is_empty() and not _marked.has(u.id) and not hits_melee(u, t):
+		if u.cooldown <= 0.0 and not u.hunts.is_empty() and not _marked.has(u.id) and not crowd.hits_melee(u, t):
 			t = _quarry(u, t)
 			u.target = t
 			dist = u.pos.distance_to(t.pos)
 		if u.cooldown <= 0.0 and dist <= rch + t.radius + slack and not u.mage:
-			if u.ranged and u.speed_now > SHOOT_STILL and u.cls != "cav" and u.mode != Mode.HERO and not hits_melee(u, t):
+			if u.ranged and u.speed_now > SHOOT_STILL and u.cls != "cav" and u.mode != Mode.HERO and not crowd.hits_melee(u, t):
 				pass # a shooter on foot stops, aims and fires; he does not loose on the march (owner note 188)
 			elif u.turn > 0.0 and u.pos != t.pos and absf(u.facing.angle_to(u.pos.direction_to(t.pos))) > VOLLEY_AIM:
 				pass # still turning to it
-			elif u.salvo and not hits_melee(u, t) and not _ranks_turn(u):
+			elif u.salvo and not crowd.hits_melee(u, t) and not _ranks_turn(u):
 				pass # another rank fires now
-			elif u.misfire > 0.0 and not hits_melee(u, t) and rng.randf() < u.misfire: # wet powder: the reload is spent, the ball is not
+			elif u.misfire > 0.0 and not crowd.hits_melee(u, t) and rng.randf() < u.misfire: # wet powder: the reload is spent, the ball is not
 				u.cooldown = u.attack_time * u.fx_attack
 				events.append({ kind = "misfire", attacker = u.id })
-			elif not u.volley.is_empty() and not hits_melee(u, t): # its crew strikes at what stands beside it
+			elif not u.volley.is_empty() and not crowd.hits_melee(u, t): # its crew strikes at what stands beside it
 				_volley(u, t)
-			elif u.ranged and not u.splash.is_empty() and not t.structure and not hits_melee(u, t) and _own_near(u, t.pos, u.splash.radius):
+			elif u.ranged and not u.splash.is_empty() and not t.structure and not crowd.hits_melee(u, t) and _own_near(u, t.pos, u.splash.radius):
 				var o := _clear_mark(u) # his own men stand where the grenade would burst: over them, at the ranks behind
 				if o != null:
 					_hit(u, o)
@@ -2019,7 +2022,7 @@ func _update(u: SimUnit) -> void:
 				_reshoot(u)
 	if u.mage and u.cooldown <= 0.0:
 		var cast := not u.routed and _cast(u) # a mage casts first; it stabs only when it has nothing to cast
-		if not cast and t != null and hits_melee(u, t):
+		if not cast and t != null and crowd.hits_melee(u, t):
 			_hit(u, t)
 	if u.dead: # his own blow was his death (a spear wall's points): he stays where he fell, `_die` has filed the body there
 		return
@@ -2313,16 +2316,6 @@ func can_shoot(u: SimUnit, t: SimUnit) -> bool:
 	return (not over_wall(u, t) or (u.arc and u.pos.distance_to(t.pos) <= u.reach_now + t.radius))
 
 
-## A ranged unit on the ground whose target stands inside its min_reach hits it as a weak melee unit. Not on a
-## wall-top or a ladder, by or against (melee from the ground cannot reach the wall), and never at a structure (the
-## gate keeps its arrow rules).
-func hits_melee(u: SimUnit, t: SimUnit) -> bool:
-	return (
-		u.ranged and u.min_reach > 0.0 and not t.structure and crowd.wall(u.id) == 0 and crowd.wall(t.id) == 0
-		and u.pos.distance_to(t.pos) <= u.min_reach + t.radius
-	)
-
-
 ## The share of a shot of `u` at `t` lost to allies of `u` standing round `t` (GameData.FRIENDLY_FIRE): firing into a melee.
 func _friendly_fire(u: SimUnit, t: SimUnit) -> float:
 	var ff := GameData.FRIENDLY_FIRE
@@ -2360,7 +2353,7 @@ func _clear_mark(u: SimUnit) -> SimUnit:
 ## One blow or shot of `u` at `t`. A melee blow of a troop with `cleave` also sweeps up to cleave - 1 foes beside the
 ## target (_cleaved; `swept`: one of those, after the blow, so its charge bonus lands on the target only).
 func _hit(u: SimUnit, t: SimUnit, swept := false) -> void:
-	var melee := not swept and hits_melee(u, t)
+	var melee := not swept and crowd.hits_melee(u, t)
 	var side := Combat.hit_side(u, t, melee)
 	var charged := Combat.charge_applies(u, t, side)
 	var imp := 0.0
@@ -4234,7 +4227,7 @@ func _think(u: SimUnit) -> void:
 			_to_door(u)
 			return
 		if u.ranged: # the regiment it was sent at, else the nearest enemy, looked for only as far as it can shoot
-			u.target = _band_man(_marked[u.id], u.pos, u.reach_now) if _marked.has(u.id) else null
+			u.target = crowd.band_man(_marked[u.id], u.pos, u.reach_now) if _marked.has(u.id) else null
 			if u.target == null and _may_fire(u):
 				u.target = crowd.nearest(u, u.pos, u.reach_now + CELL)
 			return
@@ -4328,11 +4321,11 @@ func _think(u: SimUnit) -> void:
 		var lim := maxf(rch, GameData.HOLD_ENGAGE)
 		var t := u.target
 		if u.rank >= 0: # phase E Task 3: in ranks he strikes from his slot (_rank_target), or breaks out to fight (brawl)
-			u.target = _rank_target(u, s.bands[u.band])
-			u.brawl = u.target != null and not _keeps_ranks(u, s.bands[u.band])
+			u.target = crowd.rank_target(u, s.bands[u.band])
+			u.brawl = u.target != null and not crowd.keeps_ranks(u, s.bands[u.band])
 			if u.brawl and u.ranged: # a shooter leaves his slot only for a foe too near to shoot at; a mage and a mounted shooter never do
 				u.brawl = (
-					not u.mage and u.kite <= 0.0 and hits_melee(u, u.target)
+					not u.mage and u.kite <= 0.0 and crowd.hits_melee(u, u.target)
 					and u.slot.distance_to(u.target.pos) <= GameData.MELEE_ENGAGE_R + u.target.radius
 				)
 			if u.brawl and u.rank > 0 and u.cls != "cav":
@@ -4373,7 +4366,7 @@ func _think(u: SimUnit) -> void:
 				u.slot = u.pos
 		if u.target != null and u.mage and GameData.SPELLS[u.spell].kind in OWN_SPELLS:
 			_follow_fight(u)
-	if u.target != null and u.ranged and not u.mage and u != s.hero and not _may_fire(u) and not hits_melee(u, u.target):
+	if u.target != null and u.ranged and not u.mage and u != s.hero and not _may_fire(u) and not crowd.hits_melee(u, u.target):
 		u.target = null
 	u.waits = _waits_at(u) if u.ammo == 0 and u.mode == Mode.FREE else 0.0
 	u.push = crowd.push(u)
@@ -4398,132 +4391,6 @@ func _think(u: SimUnit) -> void:
 				u.target = gates[gate_near(u.pos)]
 				w = _way(u)
 		u.via = w
-
-
-## What `u`, a man in the ranks of band `b`, strikes (phase E Rulings 5 and 6). A shooter (or mage): the nearest man of
-## its band's target band within its reach (_band_man), else the nearest foe within max(reach, HOLD_ENGAGE) of its slot.
-## A melee man: in rank 1, or rank 2 with reach >= SECOND_RANK_REACH, the nearest foe within his reach + SLOT_SLACK of his
-## slot (one he fights keeps him); a man of an outer file of any rank only a foe on his side of the band; the rest hold.
-## In a figure shape (wedge, hollow square, ring) every man strikes from his slot.
-func _rank_target(u: SimUnit, b: Band) -> SimUnit:
-	var rch := u.reach_now
-	if u.ranged:
-		var t := _close_foe(u)
-		if t != null:
-			return t
-		t = _band_man(b.target, u.pos, rch) if b.target >= 0 else null
-		if t == null:
-			var lim := maxf(rch, GameData.HOLD_ENGAGE)
-			t = crowd.nearest(u, u.slot, lim)
-			if t != null and u.slot.distance_squared_to(t.pos) > lim * lim:
-				t = null
-		return t
-	if b.away > 0: # breaking off: no foe holds him but one of the regiment he is sent at
-		return _band_man(b.target, u.pos, rch) if b.target >= 0 else null
-	if not _keeps_ranks(u, b):
-		var foe := _brawl_target(u, b)
-		return foe if foe != null else _join_target(u, b)
-	var out := 0.0 # the side of the band an outer file's man may strike to: -1 file 0, 1 the last file, 0 any
-	var fig: bool = u.shape != "line" and GameData.SHAPES[u.shape].has("figure") # a wedge: no files
-	if not fig and (u.rank > 1 or (u.rank == 1 and u.reach < GameData.SECOND_RANK_REACH)):
-		var n: int = b.ranks.size()
-		var w: int = b.width
-		@warning_ignore("integer_division")
-		var last := (n - 1) / w
-		var count := w if u.rank < last else n - last * w
-		if u.file == 0:
-			out = -1.0
-		elif u.file == count - 1:
-			out = 1.0
-		else:
-			return null
-		if count == 1:
-			out = 0.0 # a single file: both sides are outer
-	var lim := rch + GameData.SLOT_SLACK
-	var t := u.target
-	if t == null or t.dead or t.routed or u.slot.distance_to(t.pos) > lim + t.radius:
-		t = crowd.nearest(u, u.slot, lim + CELL * 0.5) # CELL is twice the largest radius
-		if t == null or u.slot.distance_to(t.pos) > lim + t.radius:
-			return null
-	if u.rank >= 1 and out != 0.0 and (t.pos - u.slot).dot(b.facing.orthogonal()) * out <= 0.0:
-		return null # an outer file's man turns only to his own side
-	return t
-
-
-## True when the men of `u`'s band `b` fight from their slots: a wedge that holds or walks. One
-## sent to attack breaks out at contact like a line and forms up again when it is told to hold (owner note 66).
-func _keeps_ranks(u: SimUnit, b: Band) -> bool:
-	return b.order != Order.CHARGE and GameData.SHAPES[u.shape].get("holds_ranks", false)
-
-
-## Owner note 66: the whole regiment fights. The foe man `u` comes up to when none is near his slot and his band is in a melee: the
-## nearest of the band it is sent at, else of any, within MELEE_JOIN_R of where he stands; null when none.
-func _join_target(u: SimUnit, b: Band) -> SimUnit:
-	if u.shape != "line" and b.order != Order.CHARGE and GameData.SHAPES[u.shape].has("engage"):
-		return null # a wall does not run after the fight
-	if b.melee < 0 or (_step_index - b.melee) * STEP > GameData.MELEE_JOIN_TIME:
-		return null
-	var t: SimUnit = _band_man(b.target, u.pos, GameData.MELEE_JOIN_R) if b.target >= 0 else null
-	if t == null or t.routed:
-		t = crowd.nearest(u, u.pos, GameData.MELEE_JOIN_R)
-	return t if t != null and not t.routed else null
-
-
-## The nearest foe inside the min_reach of shooter `u` (hits_melee), whoever his band shoots at; null when none. He is too
-## near to shoot at: the shooter fights him hand to hand (owner 2026-12-22).
-func _close_foe(u: SimUnit) -> SimUnit:
-	if u.min_reach <= 0.0:
-		return null
-	var t := crowd.nearest(u, u.pos, u.min_reach + CELL * 0.5) # CELL is twice the largest radius
-	return t if t != null and hits_melee(u, t) else null
-
-
-## Melee at contact, Total War style (owner 2026-12-22): what `u`, a melee man in the ranks of a line or loose band,
-## fights. A foe he can strike that is still within MELEE_ENGAGE_R of his slot keeps him; else the foe nearest him whose
-## edge is within MELEE_ENGAGE_R (a giant's: GIANT_ENGAGE_R) of his slot (he leaves his slot for it, _update; a runner only within his reach + SLOT_SLACK
-## of it, as in ranks), null when none (he walks back to it).
-## Any rank: the men behind come up when the foe is near their slots, or as they step up into the gaps (Formations.step_up).
-func _brawl_target(u: SimUnit, b: Band) -> SimUnit:
-	var r: float = GameData.CLASSES[u.cls].get("engage", GameData.MELEE_ENGAGE_R)
-	if u.shape != "line" and b.order != Order.CHARGE:
-		r = GameData.SHAPES[u.shape].get("engage", r)
-	var wide := maxf(r, GameData.GIANT_ENGAGE_R)
-	var t := u.target
-	if b.burst >= 0 and (b.target < 0 or b.burst == b.target): # a cavalry charge that has landed (owner 2026-12-23), or riders met on a move or standing (2026-12-24): no ranks, they fall on the whole foe regiment
-		if t != null and not t.dead and not t.routed and band_key(t) == b.burst and _in_contact(u, t):
-			return t
-		var man := _band_man(b.burst, u.slot + b.over, GameData.CAV_BURST_R)
-		if man != null and not man.routed:
-			return man
-	if t == null: # not fighting: is a foe near its block at all? Found once per band per step, not by every man (step cost)
-		if b.near_at != _step_index:
-			var sh: Dictionary = Formations.spacing_of(u.shape, u.key)
-			var deep: float = ceilf(b.ranks.size() / float(b.width)) * sh.row
-			b.near_at = _step_index
-			b.near = crowd.foe_cell_within(u.side, b.anchor, b.width * sh.file * 0.5 + deep + wide + sqrt(crowd.moved2) + 1.0)
-		if not b.near:
-			return null
-	var keep := t != null and not t.dead and not t.routed and _in_contact(u, t) and u.slot.distance_to(t.pos) <= (wide if t.radius >= GameData.GIANT_R else r) + t.radius
-	if b.target >= 0: # a band sent at a foe band fights its men first, not whoever crowds in (the flank charge lands)
-		if keep and band_key(t) == b.target:
-			return t
-		var tb := _band_man(b.target, u.slot, wide)
-		if tb != null and (tb.radius >= GameData.GIANT_R or u.slot.distance_to(tb.pos) <= r + tb.radius):
-			return tb
-	if keep:
-		return t
-	t = crowd.nearest(u, u.pos, wide + CELL * 0.5 + u.pos.distance_to(u.slot)) # CELL is twice the largest radius
-	if t == null:
-		return null
-	var lim := u.reach_now + GameData.SLOT_SLACK if t.routed else (wide if t.radius >= GameData.GIANT_R else r) # a runner only as he passes in reach (the chase is the band's)
-	return t if u.slot.distance_to(t.pos) <= lim + t.radius else null
-
-
-## True when `u`, a melee man in ranks, can strike `t` from where he stands (reach + SLOT_SLACK): he stands there and
-## fights instead of walking on to his slot, so a block meets a block man by man and stops there (design 5.1 Contact).
-## A runner is not met: the chase goes on.
-func _in_contact(u: SimUnit, t: SimUnit) -> bool:
-	return not u.ranged and not t.routed and u.pos.distance_to(t.pos) <= u.reach_now + t.radius + GameData.SLOT_SLACK
 
 
 ## A charging band's goal from the foe man it marked (_aim): `a` (its anchor, or its centre out of ranks) moved along its
@@ -4619,35 +4486,6 @@ func _square_to(key: int, dir: Vector2, cur: Vector2) -> Vector2:
 	for m in faces: # `cur`, the face it squares to already, holds unless another is clearly more along `dir`
 		if m.is_equal_approx(cur) and m.dot(dir) > best.dot(dir) - FACE_KEEP:
 			return m
-	return best
-
-
-## The living man of band `key` (a band_key; filed by _aim) nearest `from` with his edge within `r` of it; null if none.
-func _band_man(key: int, from: Vector2, r: float) -> SimUnit:
-	var men: Array = _band_men.get(key, [])
-	if men.is_empty():
-		return null
-	var box: Array = _band_box.get_or_add(key, [-1, Rect2()]) # round its men, once a step: most who ask are far from all of them (note 167)
-	if box[0] != _step_index:
-		var b := Rect2(crowd.pos(men[0]), Vector2.ZERO)
-		for id: int in men:
-			if not crowd.dead(id):
-				b = b.expand(crowd.pos(id))
-		box[0] = _step_index
-		box[1] = b.grow(BOX_MARGIN)
-	var reach := r + CELL * 0.5
-	if not (box[1] as Rect2).grow(reach).has_point(from):
-		return null
-	var best: SimUnit = null
-	var bd := reach * reach # squared; CELL is twice the largest radius
-	for id: int in men:
-		var d := from.distance_squared_to(crowd.pos(id)) # the distance first: most men are far (step cost)
-		if d >= bd:
-			continue
-		var o := units[id]
-		if not o.dead and d <= (r + o.radius) * (r + o.radius):
-			bd = d
-			best = o
 	return best
 
 
@@ -5036,7 +4874,7 @@ func _feast() -> void:
 		var u := units[id]
 		if u.feeds <= 0.0 or u.dead or u.routed or u.on_wall or time < u.fed_until or u.hp > u.max_hp * GameData.FEAST_BELOW:
 			continue
-		if u.target != null and not u.target.dead and _in_contact(u, u.target):
+		if u.target != null and not u.target.dead and u.in_contact(u.target):
 			continue
 		var b := _body_near(u.pos, GameData.FEAST_REACH)
 		if b < 0:
