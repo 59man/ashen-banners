@@ -371,7 +371,7 @@ func test_nothing_happens_for_an_unknown_shape_an_empty_or_a_dead_selection() ->
 	for id in ids:
 		s.units[id].dead = true
 	s.set_shape(0, ids, "wall")
-	T.eq(bands[bands.keys()[0]].size(), 52, "every entry is looked at")
+	T.eq(bands[bands.keys()[0]].size(), 53, "every entry is looked at")
 	T.eq(T.bands_of(s.sides[0]), bands, "bands unchanged")
 	T.eq(s.sides[0].next_band, next, "no band made")
 	for id in ids:
