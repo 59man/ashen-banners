@@ -88,6 +88,22 @@ On the laptop itself (1920x1080, Low, one run each, on the charger with the batt
 
 With 2000 men a step takes longer than the 33 ms there are for it, so the battle runs in slow motion and only the step in Rust (tasks 3 to 6) can help.
 
+With the step in Rust as far as the men's walking (label `rust step`, 2026-12-29 afternoon, one run each):
+
+| Chip | Battle | fps before the rewrite | fps now | Slowest 1 % |
+|---|---|---|---|---|
+| RX 9060 XT, 1440p High | field 1000 | 78 | 211 | 32 > 58 |
+| | field 2000 | 16 | 95 | 9 > 21 |
+| | field 3000 | 6 (slow motion 0.82) | 63 | 5 > 13 |
+| | siege 1500 | 28 | 117 | 16 > 34 |
+| | all troops 2000 | 18 | 84 | 8 > 18 |
+| Small chip of the desktop | field 1000 | 52 | 56 | 24 > 26 |
+| | field 2000 | 22 | 38 | 11 > 16 |
+| The laptop, 1080p Low | field 1000 | 30 | 62 | 20 > 20 |
+| | field 2000 | 6 (slow motion 0.77) | 36 (full speed) | 5 > 12 |
+
+The slowest 1 % is what is left to do: single long steps (an order, a decision of the computer, many deaths at once), and the thinking that is still in the script.
+
 For task 3, measured with a small trial: GDScript reads a field of an object held in Rust in about 35 ns, of a script's own object in 21 ns; writing 35 against 12.
 So men may be Rust objects with today's field names, and whoever reads all men in every frame gets them as one array.
 
