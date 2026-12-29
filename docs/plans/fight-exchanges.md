@@ -1,0 +1,58 @@
+# Plan: men answer each other's blows (note 201)
+
+Design of 2026-12-30. **Waits for the owner's approval; nothing is built yet.**
+
+## What he wants
+
+"When two units go against each other, or multiple against one, it should be more synchronized: the unit is responding to the enemy's attacks and the attacker to the defender's", for every kind of unit; attacks and defences each with motions of their own; more
+different motions if possible. He chose fighters who visibly take turns (option 2, 2026-12-30: "ok lets start with B").
+
+**Not wanted:** two men who stand locked in a finishing move; new rules of battle; men who stand idle and wait for their turn while blows rain on them.
+
+## Approaches
+
+1. Only the timing: the target answers when the weapon arrives. Small, but a crowd stays a jumble.
+2. **Chosen: the view shows the blows as exchanges.** The simulation stays as it is, the view picks which blows it shows as a swing with an answer. Price: not every calculated blow is seen as a swing.
+3. Blocks and dodges as rules of the simulation. Changes every battle, all troops would have to be balanced anew.
+
+## How it is now
+
+- The simulation does a blow in one instant. `MenView.play` (`rust/src/men.rs`) starts the attacker's swing and the target's answer together; the weapon arrives 0.24 to 0.56 s later (`land` in `GameData.ANIM`).
+- A man in his own swing does not answer (32 to 43 % of the blows). The answer hangs on his shield, not on the blow.
+- A man strikes every 0.8 s and is struck every 0.10 to 0.13 s; nearly half are struck by three or more within 3 s.
+
+## Part 1: timing and turns, every kind of unit
+
+- **The answer waits for the blow:** flinch, block, red flash and fall start when the weapon lands. Arrows keep their own way (`_held_deaths`).
+- **Turns:** a man shows one answer at a time. The blow of the foe he looks at goes first, then the others in the order they come. An attacker whose target is busy with another blow shows a threat (weapon up, a short feint) instead of a full swing; until part 2 that is `guard`.
+- **His own swing:** struck before his weapon has landed, he breaks off and answers; struck after it, he answers out of the swing.
+- **Nobody waits long:** no man goes without a swing for more than two of his own blows, so a crowd never looks idle.
+- The sound of a blow stays with the swing that is seen (`struck`).
+
+## Part 2: defences and reactions
+
+- New clips for men: parry with a blade, parry with a shaft, dodge, stagger, bounce back (the attacker whose blow was stopped), threat. For riders, beasts and giants a shorter list: stagger, bounce back.
+- **The answer fits the blow:** a shield blocks, a blade parries, light troops dodge; a giant's club, an axe or a charge staggers whoever it hits; a hard hit is seen as one, a scratch is parried. Chosen from the damage and the two weapons, in the view only.
+
+## Part 3: more attacks
+
+- 30 kinds on foot share `strike`, `strike_2` and `strike_3`. Own swings for: claws (Ghouls and the like), sword and shield, two-handed weapons, heroes.
+
+## The limit on clips
+
+A model can use 63 clips, because the graphics card gets the clip's number in 6 bits (every number per man must stay under 2048 in the Compatibility renderer). All models with the rig `man` and `giant` share one page of 63 today: 59 are taken, **4 are free**.
+Riders, beasts and engines share the other: 29 taken, 34 free.
+
+- Giants get a page of their own (`GameData.clip_page`): men then have 12 free, enough for part 2.
+- For part 3 the men are split over pages by weapon; a page holds copies of the clips they share. A page costs 0.8 MB on the graphics card, and ten fit in one texture (630 clips). The page is set per material, so drawing gets no slower by it.
+
+## Checks, after each part
+
+- **Same battles:** `test_classes.gd` and `test_effects.gd` keep their fingerprints. Looks only.
+- **In step, measured in four battles:** at least 90 % of the swings shown get their answer within 0.05 s of the landing (today none does by design); nobody shown idle while in reach of a foe for more than 2 s.
+- **Frame rate:** `field 2000` and `all troops 2000` on both chips, old and new back to back: at most 5 % slower.
+- The skill `unit-animation` before anything is called good. For him to judge: moving pictures of one against one and three against one, before and after.
+
+## My calls, his to correct
+
+The order of the parts; looks decide between block, parry and dodge, not the rules; no finishing moves; heroes get the same exchanges as everybody, with own swings in part 3.
