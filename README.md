@@ -2,13 +2,15 @@
 
 A single-player medieval grimdark fantasy strategy game: a turn-based campaign on a 3D map, with real-time battles
 and sieges between regiments. Six playable factions. Made with Godot 4.7 in GDScript, without addons; the men's
-movement and thinking in battle are in Rust (`rust/`), and the built library is included in `bin/`.
+movement, thinking and poses in battle are in Rust (`rust/`), so battles of 2000 men and more run smoothly. The built
+library is included in `bin/`: to play you do not need Rust.
 
 There is no installer. You need two things: the free Godot engine (one file, nothing to install) and this folder.
 
 ## What you need
 
-- A 64-bit computer with Linux or Windows 10 or newer, a mouse and a keyboard.
+- A 64-bit computer with an Intel or AMD processor (not ARM) and Linux or Windows 10 or newer, a mouse and a keyboard.
+- On Linux a system from 2022 or newer, such as Ubuntu 22.04 or Linux Mint 21 (glibc 2.34 or newer).
 - A graphics chip with OpenGL 3.3. Graphics built into the processor will do: the game then starts with the quality Low.
 - About 1.5 GB of free disk space.
 - **Godot 4.7.2, the standard build** (not ".NET"). Older versions such as 4.6 do not work.
@@ -102,7 +104,8 @@ Your saved games are not in this folder, so an update does not touch them:
 | "Failed loading resource", missing pictures or models | The files are not prepared yet: run `godot --headless --path . --import`, or open the project once in the Godot editor |
 | `godot: command not found` | Godot is not on your `PATH`: see step 1 for Linux |
 | `tools/play.sh: Permission denied` | `chmod +x tools/play.sh` |
-| Parse errors at the start | Check `godot --version`: it must be 4.7 or newer |
+| "GDExtension dynamic library not found", "Error loading extension" or "NavGrid not declared" | The Rust library does not load. Check that `bin/` holds `libashen.so` (Linux) or `ashen.dll` (Windows); if not, get the game again. On Linux the system may be too old: see "What you need" |
+| Other parse errors at the start | Check `godot --version`: it must be 4.7 or newer |
 
 ## For developers
 
@@ -116,3 +119,8 @@ Presets: `skirmish`, `last_stand`, `mirror`, `field`, `siege`, `defence`, `cross
 
 `tools/selfcheck.sh` runs the parse check, the unit tests, scripted battles and scripted campaigns, all without a window
 (Linux, about 10 minutes, up to 12 GB of memory).
+
+The Rust part is in `rust/`. After a change there, `tools/build_rust.sh` builds the libraries for Linux and Windows into
+`bin/` (about a minute). It needs [rustup](https://rustup.rs) with the target `x86_64-pc-windows-gnu`, and `mingw-w64-gcc`;
+`tools/build_rust.sh linux` builds only the Linux one and needs just rustup. Before a commit build both and commit `bin/`
+with the change: the self-check fails if the libraries do not belong to the source.
