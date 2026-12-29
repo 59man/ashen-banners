@@ -77,7 +77,16 @@ Below the guess of the table above. The poses alone are 7 to 9 times as fast (ol
 plan stands. In the game the gain is 3 to 9 times, because the hand-over of the men's state to the core is still GDScript; it goes with task 6. The battle's
 step is what holds the frame rate down now, above all in the slowest frames: those are the ones in which a step is worked out.
 
-Loads and ends cleanly on the laptop (Mint 22.3, Godot 4.7.2) and in the Windows Godot under Wine (22 drawing tests passed). The frame rate on the laptop is not measured yet.
+Loads and ends cleanly on the laptop (Mint 22.3, Godot 4.7.2) and in the Windows Godot under Wine (22 drawing tests passed).
+
+On the laptop itself (1920x1080, Low, one run each, on the charger with the battery at about 32 %):
+
+| Battle | fps before | fps with the poses in Rust | Speed of the battle | One step ms |
+|---|---|---|---|---|
+| field 1000 | 30 | 47 | 1.00 > 1.00 | 20 |
+| field 2000 | 6 | 6 | 0.77 > 0.83 | 37 |
+
+With 2000 men a step takes longer than the 33 ms there are for it, so the battle runs in slow motion and only the step in Rust (tasks 3 to 6) can help.
 
 For task 3, measured with a small trial: GDScript reads a field of an object held in Rust in about 35 ns, of a script's own object in 21 ns; writing 35 against 12.
 So men may be Rust objects with today's field names, and whoever reads all men in every frame gets them as one array.
@@ -147,5 +156,5 @@ While tasks 3 to 5 run, new battle rules would have to be written twice. Best bu
 - `tools/fps_test.py run "<name>"`: the same fights with the same seed, camera and settings, once on the graphics card at High (2560x1440), once on the small chip
   at Low (1920x1080, stands in for the laptop). Nothing opens on the desktop. Close other heavy programs first.
 - `tools/fps_test.py compare`: before and after side by side, with the gain.
-- On the laptop itself the same two commands work; it opens a window there. Its numbers have not been taken yet.
+- On the laptop itself the same two commands work; it opens a window there.
 - Runs of the same code differ by up to 5 %, on the small chip with 2000 men up to 10 %, so a smaller gain means nothing.
