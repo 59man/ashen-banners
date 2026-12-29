@@ -203,6 +203,9 @@ func test_battle_lesson_from_start_to_end() -> void:
 	T.eq(Settings.seen_tips, _seen, "no tip was marked")
 	await tree.create_timer(1.1).timeout # the result panel's lock against stray presses
 	T.eq(t.target().size, Vector2.ZERO, "no gold frame on the result panel (owner note 100)")
+	if is_instance_valid(b.hud.end_banner): # the first press only skips the standard; a quick fight ends while it still hangs
+		b.hud.end_banner.skip()
+		await _frames(2)
 	await _click(b.hud._result_back.get_global_rect().get_center()) # Back to the menu
 	T.eq(Tutorial.lesson, "", "over")
 
