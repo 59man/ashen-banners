@@ -53,7 +53,7 @@ the side or behind only a flinch, one of an axe, a great weapon, a charge or a g
 giants stamp at men and shove and stagger each other. 96 to 97 % of the blows shown are answered as they land. Riders and beasts keep the flinches they had. 
 **Built (2026-12-30), the kills (notes 201 and 202):** five finishing blows (`finish`, `finish_2`, `finish_spear`, `finish_pole`, `finish_great`), each names the fall it leaves (`fells`): run through, cut down, struck to the knees; ridden down or struck by a giant he is thrown (`die_thrown`). `MenView.fell` decides when the blow lands.
 One kill in ten (`CUT_SHARE`) by a sword or an axe (`CUTTERS`) takes off the head, or in one of four the left arm; the piece flies and stays where it lies (`Piece`, drawn as the man's own model with the rest hidden, `cut_off` in `unit_anim.gdshaderinc`). A Ghoul keeps his bent head (`NO_NECK`). Switch: options, "Heads and limbs cut off" (`Settings.gore`).
-Men have a second page of clips now (ids 193 to 255, 53 free), told by a bit of the number that turns the wheels of engines. A giant falls at about half the speed. Self-check 2184 passed. Frame rate: no loss on the small chip (56 and 38 against 56 and 39); **merged on his word on 2026-12-30, the big card is still to be measured, old and new back to back.**
+Men have a second page of clips now (ids 193 to 255, 53 free), told by a bit of the number that turns the wheels of engines. A giant falls at about half the speed. Self-check 2184 passed. Frame rate: no loss on the small chip (56 and 38 against 56 and 39); Merged 2026-12-30; the big card measured back to back against the version before the animations: 98 to 102 %.
 
 ## Part 3: more attacks
 
