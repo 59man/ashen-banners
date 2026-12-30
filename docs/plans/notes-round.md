@@ -189,5 +189,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 199 (built 2026-12-29). A regiment goes on from where it fought, it does not walk back to its old place first.
 - [x] 200 (closed 2026-12-30, not built). It becomes a part of a later rebalancing of all prices (`docs/plan.md`, "Possible later").
 - [ ] 201. More different animations, and pairs whose animations fit together. Large: a plan of its own after 200, questions to him first.
-- [ ] 204 the screens after a battle, with icons (ask which screen: no screenshot came).
+- [ ] 204 the campaign's report after a battle, redone with icons (his screenshot is described in the note).
 - [ ] 205 the hero moves and attacks by click, like a regiment.
