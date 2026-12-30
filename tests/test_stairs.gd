@@ -316,14 +316,21 @@ func test_captain_wall_order() -> void:
 	T.ok(h.on_wall and h.stair <= 0.0, "still up")
 
 
-## A wall order of only a Captain already on the wall changes nothing and says so.
-func test_captain_wall_order_does_not_move_him_on_the_wall() -> void:
+## A wall order of a Captain already on the wall walks him along it; an order to the ground brings him down (owner note 205).
+func test_captain_wall_order_walks_him_along_the_wall() -> void:
 	var s := captain_siege()
 	var h: SimUnit = s.sides[1].hero
 	s._put_on_wall(h, s._door_top(0))
 	var p := wall_point(s)
-	T.ok(not s.wall_order(1, [h.id] as Array[int], p, p), "nothing to order")
-	T.ok(h.on_wall and h.up_to == Vector2.INF, "he stays")
+	T.ok(s.wall_order(1, [h.id] as Array[int], p, p), "ordered")
+	while s.time < 20.0:
+		s.step()
+	T.ok(h.on_wall and h.pos.distance_to(p) < 6.0, "he walked there: %s, %s" % [h.pos, p])
+	T.ok(s.send_hero(1, s.keep.pos), "and down")
+	while s.time < 50.0:
+		s.step()
+	T.ok(not h.on_wall, "he is on the ground")
+	T.ok(h.pos.distance_to(s.keep.pos) < 25.0, "and went to the square: %s" % h.pos)
 
 
 ## Captain mode: steering him into a door's spot climbs after STAIR_ENTER (not before), STAIR_TIME later he is on the

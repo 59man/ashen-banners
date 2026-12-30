@@ -78,6 +78,9 @@ pub struct SimSide {
     /// a "human" side's hero fights by himself (BattleSim._auto_target) unless hero_move steers him
     #[var]
     pub hero_auto: bool,
+    /// a "human" side's hero was sent somewhere by a click (BattleSim.send_hero, hero_attack): steering him ends it
+    #[var]
+    pub hero_sent: bool,
     /// seconds until each of the hero's abilities (GameData.UNITS[hero].abilities) is ready; read BattleSim.ability_wait
     #[var]
     pub ability_waits: VarArray,

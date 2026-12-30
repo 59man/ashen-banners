@@ -967,7 +967,7 @@ static func help_tables() -> Array[Dictionary]:
 	]
 	var pick := UiTheme.pad_name(&"pick")
 	var select: Array = [
-		["Select a regiment", "left click · %s" % pick, [&"pick"], "helm", "Select", ["left"]],
+		["Select a regiment, or in Command mode the hero", "left click · %s" % pick, [&"pick"], "helm", "Select", ["left"]],
 		[
 			"Add a regiment to the selection",
 			"Shift + left click · %s" % UiTheme.pad_name(&"pick_add"),
@@ -1508,7 +1508,8 @@ static func _siege_help2() -> String:
 		GameData.STAIR_TIME
 	)
 	t += "Follow, Charge or a Hold on the ground bring troops on the wall down by the nearest door; Halt keeps them up. Nobody passes a door with a foe standing on it.\n"
-	t += "The hero uses the doors too: in Hero mode the same right click takes him up, and stopping him in a door's spot (on the wall-top, its top) for %s s climbs it.\n" % String.num(
+	t += "In Command mode the hero is selected and sent like a regiment: right click a place or a foe. The move keys of Hero mode take him back.\n"
+	t += "The hero uses the doors too: selected or in Hero mode the same right click takes him up, and stopping him in a door's spot (on the wall-top, its top) for %s s climbs it.\n" % String.num(
 		GameData.STAIR_ENTER
 	)
 	var climbers: Array[String] = []

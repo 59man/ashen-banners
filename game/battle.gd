@@ -72,7 +72,7 @@ const TIP_AT := Rect2(8, 108, 0, 0)
 var deploying := false # a person is still placing the army: the sim does not step
 var left := false # leave() was called
 var human := -1 # side index of the person playing, -1 = watching
-var selection: Array[int] = [] # the units orders go to (own, living, never the hero)
+var selection: Array[int] = [] # the units orders go to (own, living; the hero too: _order_hero)
 var selected_group := "all" # a group of GameData.GROUPS or "all" while the selection is that group; "" after a pick
 ## Control groups: slot 1..GROUP_SLOTS to a GameData group name (follows its class) or an Array[int] of unit ids (saved
 ## with Ctrl+number). They start empty (phase D2 Task 9: the person makes them; Split fills free slots);
@@ -456,6 +456,8 @@ func run_order(action: StringName, at_centre := false) -> void:
 		&"halt":
 			if not deploying:
 				sim.halt_units(human, selection, true)
+				if _hero() != null and _hero().id in selection:
+					sim.send_hero(human, _hero().pos, _hero().on_wall)
 				sim.unmark(selection)
 				_ordered("halt")
 				_slow_tick()
@@ -489,6 +491,7 @@ func run_order(action: StringName, at_centre := false) -> void:
 					set_shape(k)
 
 
+const HERO_BEHIND := 4.0 # metres behind the point of an order the hero stands who was selected with troops
 var aiming := -1 # the ability of the hero that waits for a place (its index in BattleSim.hero_abilities), -1: none
 
 
@@ -704,7 +707,8 @@ func _right_button(e: InputEventMouseButton) -> void:
 func route_order(points: PackedVector2Array, keep: bool) -> void:
 	if human < 0 or deploying or selection.is_empty() or points.is_empty():
 		return
-	if sim.move_route(human, selection, points, keep):
+	_order_hero(BattleSim.Order.HOLD, points[-1], Vector2.ZERO) # straight to its end
+	if sim.move_route(human, selection, points, keep) or _hero() != null and _hero().id in selection:
 		_ordered()
 		_slow_tick()
 
@@ -757,6 +761,7 @@ func line_order(a: Vector2, b: Vector2) -> void:
 		else:
 			for c in calls:
 				sim.order_units(human, c.ids, BattleSim.Order.HOLD, c.point, c.facing, c.width)
+			_order_hero(BattleSim.Order.HOLD, (a + b) / 2.0, calls[0].facing)
 			_ordered()
 			_slow_tick()
 	_show_marks(marks)
@@ -793,6 +798,9 @@ func preview_order(a: Vector2, b: Vector2) -> Dictionary:
 		for c in calls:
 			if calls.size() > 1 or not OrderPreview.wall(sim, human, _wall_ids(), c.point, c.point, out):
 				OrderPreview.hold(sim, human, c.ids, c.point, c.facing, c.width, out)
+		if out.top.is_empty() and _hero() != null and _hero().id in selection:
+			out.places.append(_hero_place((a + b) / 2.0, calls[0].facing))
+			out.faces.append(sim.sides[human].facing)
 	return out
 
 
@@ -903,7 +911,8 @@ func right_click_target(px: Vector2) -> bool:
 		_slow_tick()
 		return true
 	var key := foe_band_at(px, PICK_PX)
-	if key >= 0 and sim.attack(human, selection, key):
+	var led := key >= 0 and _hero() != null and _hero().id in selection and sim.hero_attack(human, key)
+	if key >= 0 and (sim.attack(human, selection, key) or led):
 		_ordered()
 		_slow_tick()
 		return true
@@ -1108,9 +1117,23 @@ static func line_slots(men: Array[int], a: Vector2, b: Vector2) -> Array[Diction
 func _wall_ids() -> Array[int]:
 	var ids := selection.duplicate()
 	var hero := _hero()
-	if mode == "captain" and hero != null:
+	if mode == "captain" and hero != null and not hero.on_wall and hero.id not in ids: # up there he is led, unless he is selected
 		ids.append(hero.id)
 	return ids
+
+
+## The hero in the selection takes the order too (owner note 205): to a place (behind the middle of the troops selected with him) or at the nearest foe.
+func _order_hero(kind: int, point: Vector2, facing: Vector2) -> void:
+	if human < 0 or _hero() == null or _hero().id not in selection:
+		return
+	if kind == BattleSim.Order.HOLD:
+		sim.send_hero(human, _hero_place(point, facing))
+	elif kind == BattleSim.Order.CHARGE:
+		sim.hero_charge(human)
+
+
+func _hero_place(point: Vector2, facing: Vector2) -> Vector2:
+	return point if selection.size() < 2 else point - sim._hold_spot(human, point, facing)[1] * HERO_BEHIND
 
 
 ## The sim point under the pointer `px`: on a wall-top or tower when the ray meets one at the wall's height or on its side
@@ -1150,6 +1173,7 @@ func order(kind: int, point := Vector2.ZERO, facing := Vector2.ZERO, width := 0)
 	if human >= 0 and not deploying:
 		if kind != BattleSim.Order.HOLD or not sim.wall_order(human, _wall_ids(), point, point):
 			sim.order_units(human, selection, kind, point, facing, width)
+			_order_hero(kind, point, facing)
 		_ordered()
 		_slow_tick()
 
@@ -1288,7 +1312,7 @@ func select_slot(slot: int) -> void:
 	_slot_press_ms = now
 
 
-## The band of the own unit (never the hero) whose screen point lies nearest to `screen_pos`, within `radius_px`;
+## The band of the own unit (in Hero mode never the hero) whose screen point lies nearest to `screen_pos`, within `radius_px`;
 ## empty when none does.
 func pick_band(screen_pos: Vector2, radius_px: float) -> Array[int]:
 	var best := -1
@@ -1311,7 +1335,7 @@ func pick_band(screen_pos: Vector2, radius_px: float) -> Array[int]:
 	return sim.band_ids(human, best) if best >= 0 else ([] as Array[int])
 
 
-## Own living units (never the hero) whose screen point lies in the box spanned by `a` and `b`: a man in it picks his whole
+## Own living units (in Hero mode never the hero) whose screen point lies in the box spanned by `a` and `b`: a man in it picks his whole
 ## regiment (phase E Task 8; in deployment too since the owner's note of 2026-12-23), but in deployment a man on the
 ## wall-top only himself (as pick_band: his band holds the whole wall).
 func units_in_box(a: Vector2, b: Vector2) -> Array[int]:
@@ -1332,7 +1356,7 @@ func _own_units() -> Array[SimUnit]:
 	if human >= 0:
 		var hero := sim.sides[human].hero
 		for u in sim.units:
-			if u.side == human and not u.dead and (u != hero or deploying): # he is placed like his men before the battle (note 87)
+			if u.side == human and not u.dead and (u != hero or deploying or mode == "command"): # placed (note 87) and sent (note 205) like his men; in Hero mode he is led
 				out.append(u)
 	return out
 

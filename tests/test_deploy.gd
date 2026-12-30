@@ -563,7 +563,7 @@ func test_the_hero_is_placed_too() -> void:
 	T.ok(absf(h.pos.distance_to(mid) - BattleSim.DEPLOY_HERO_BACK) < 1.5, "with his men: behind the middle, %.1f m" % h.pos.distance_to(mid))
 
 
-func test_the_hero_is_picked_only_before_the_battle() -> void:
+func test_the_hero_is_picked_but_not_in_hero_mode() -> void:
 	var b: Battle = load("res://game/battle.tscn").instantiate()
 	vp.add_child(b)
 	b.start(Presets.make("skirmish", 1))
@@ -575,7 +575,13 @@ func test_the_hero_is_picked_only_before_the_battle() -> void:
 		await tree.process_frame
 	T.eq(b.pick_band(b._screen_of(h), 3.0), [h.id] as Array[int], "a click picks him alone")
 	b._deploy_done()
-	T.ok(h.id not in b.pick_band(b._screen_of(h), 3.0), "in battle he is led, not picked")
+	b.mode = "captain"
+	T.ok(h.id not in b.pick_band(b._screen_of(h), 3.0), "in Hero mode he is led, not picked")
+	b.mode = "command"
+	T.eq(b.pick_band(b._screen_of(h), 3.0), [h.id] as Array[int], "in Command mode a click picks him")
+	b.select_units([h.id])
+	b.order(BattleSim.Order.HOLD, h.pos + Vector2(12, 0))
+	T.ok(b.sim.sides[b.human].hero_sent, "and a click on the ground sends him")
 	b.free()
 
 

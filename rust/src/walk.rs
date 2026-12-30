@@ -186,7 +186,7 @@ impl Crowd {
     fn steered(&self, u: &SimUnit) -> bool {
         let s = self.sides[u.side as usize].bind();
         u.up_to == NOWHERE
-            && (!s.hero_auto || s.hero_move != Vector2::ZERO)
+            && (!(s.hero_auto || s.hero_sent) || s.hero_move != Vector2::ZERO)
             && s.hero.as_ref().is_some_and(|h| h.instance_id() == self.units[u.id as usize].instance_id())
             && s.controller == GString::from("human")
     }
@@ -197,7 +197,7 @@ impl Crowd {
         let (speed, straight) = (u.pace, u.via == NOWHERE);
         let target = u.target.clone();
         let foe = target.as_ref().map(|t| t.bind());
-        let to_door = u.cls_name == r.hero && u.up_to != NOWHERE;
+        let to_door = u.cls_name == r.hero && (u.up_to != NOWHERE || self.sides[u.side as usize].bind().hero_sent);
         let mut vel = Vector2::ZERO;
         if u.routed {
             vel = u.flee_dir * speed as f32 * r.rout_speed as f32;

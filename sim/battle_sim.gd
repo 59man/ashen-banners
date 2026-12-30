@@ -28,6 +28,7 @@ enum Morale {
 }
 
 const AURA_EVERY := 15 # steps between two calls of _auras (half a second)
+const HERO_THERE := 1.5 # metres from his place a hero who was sent there has arrived
 const ROUT_CHOICE := 2.0 # seconds a broken regiment keeps to the edge it runs for (_way_out)
 const ROUT_WIDE := 25.0 # metres to either side of that way a foe regiment bars it, more the farther off it stands
 const ROUT_AHEAD := 30.0 # metres ahead a routed runner looks for blocked ground (nav waypoint)
@@ -176,6 +177,7 @@ var _fresh := { } # band_keys the computer gave another order or foe in this ste
 var _slots_dirty := false # a ladder fell, rose or got other men: new slots at once, but nobody has to think before his turn
 var _ai_due := { } # side index to true: a unit spawned for a computer side, which decides again this step
 var _edge_dir: Array[Vector2] = [] # per side, the way to the edge nearest its start
+var _hero_orders: Dictionary = { } # side -> {at, foe (a band_key, -1 none), there (he has arrived)} of its hero while SimSide.hero_sent
 var _ways_out: Dictionary = { } # band key -> [time of the choice, way]: _way_out
 var _cut_off := false # _way found no path to the unit's target at all
 var _ground := { } # unit id to where it stood before _put_on_wall, for _take_off_wall
@@ -1312,9 +1314,101 @@ func band_of_regiment(side: int, rid: int) -> int:
 func set_hero_move(side: int, dir: Vector2) -> void:
 	sides[side].hero_move = dir.limit_length(1.0)
 	var h := sides[side].hero
+	if h != null and sides[side].hero_sent and dir.length_squared() > STILL_MOVE * STILL_MOVE:
+		sides[side].hero_sent = false
+		h.wall_post = false
 	if h != null and h.up_to != Vector2.INF and h.stair <= 0.0 and dir.length_squared() > STILL_MOVE * STILL_MOVE:
 		h.up_to = Vector2.INF # steering ends a wall order's way up the stairs (a ride already begun finishes)
 		h.door = -1
+
+
+## Sends `side`'s hero to `point` like a regiment (owner note 205): he goes there, striking what comes in reach, and then holds the place against foes near
+## it. `on_top`: a place on the wall-top, where he stands already. Steering (set_hero_move) ends it. False without a living hero.
+func send_hero(side: int, point: Vector2, on_top := false) -> bool:
+	var h := sides[side].hero
+	if h == null or h.dead or h.routed:
+		return false
+	var at := point
+	if not on_top:
+		at = _hold_spot(side, point, Vector2.RIGHT)[0]
+		if nav_for(side) != null and nav_for(side).is_blocked(at):
+			at = nav_for(side).nearest_free(at)
+	_tell_hero(h, at, -1, on_top)
+	return true
+
+
+## Sends `side`'s hero at the foe regiment (or hero) `foe_band_key`; he fights it until none of it stands, then holds where he is.
+func hero_attack(side: int, foe_band_key: int) -> bool:
+	var h := sides[side].hero
+	@warning_ignore("integer_division")
+	var fs := foe_band_key / BAND_KEY
+	if h == null or h.dead or h.routed or foe_band_key < 0 or fs == side or fs >= sides.size() or not _band_stands(fs, foe_band_key % BAND_KEY):
+		return false
+	_tell_hero(h, h.pos, foe_band_key, h.on_wall and _nearest_of(foe_band_key, h) != null)
+	return true
+
+
+## A Charge for `side`'s hero: at the regiment of the foe nearest him.
+func hero_charge(side: int) -> bool:
+	var h := sides[side].hero
+	var t := crowd.nearest(h, h.pos) if h != null and not h.dead else null
+	return t != null and (t.band != -1 or t.cls == "hero") and hero_attack(side, band_key(t))
+
+
+func _tell_hero(h: SimUnit, at: Vector2, foe: int, on_top: bool) -> void:
+	sides[h.side].hero_sent = true
+	_hero_orders[h.side] = { at = at, foe = foe, there = false }
+	h.wall_post = on_top
+	h.up_to = Vector2.INF
+	if h.stair <= 0.0:
+		h.door = -1
+	if h.on_wall and on_top:
+		h.slot = at
+		_wall_bounds(h)
+
+
+## Is `u` a person's hero under an order of send_hero or hero_attack?
+func _sent(u: SimUnit) -> bool:
+	return sides[u.side].hero_sent and u == sides[u.side].hero
+
+
+## The man of the foe regiment `foe_band_key` who stands nearest `h` and as he does on the wall-top or on the ground; null when none is left.
+func _nearest_of(foe_band_key: int, h: SimUnit) -> SimUnit:
+	@warning_ignore("integer_division")
+	var s := sides[foe_band_key / BAND_KEY]
+	var b := foe_band_key % BAND_KEY
+	var best: SimUnit = null
+	for m: SimUnit in ([s.hero] if b == HERO_BAND else s.bands[b].men):
+		if m != null and not m.dead and not m.routed and m.on_wall == h.on_wall and (best == null or h.pos.distance_squared_to(m.pos) < h.pos.distance_squared_to(best.pos)):
+			best = m
+	return best
+
+
+## Target, mode and place of a hero who was sent (_sent), on the ground or on the wall-top.
+func _sent_think(u: SimUnit) -> void:
+	var o: Dictionary = _hero_orders[u.side]
+	var near := crowd.nearest(u, u.pos, u.reach_now + CELL)
+	if near != null and (near.on_wall != u.on_wall and not u.ranged or u.pos.distance_to(near.pos) > u.reach_now + near.radius):
+		near = null
+	u.mode = Mode.FREE
+	if o.foe >= 0:
+		u.target = _nearest_of(o.foe, u)
+		if u.target != null:
+			if near != null and u.pos.distance_to(u.target.pos) > u.reach_now + u.target.radius:
+				u.target = near # who bars his way
+			return
+		o.foe = -1
+		o.at = u.pos
+	u.slot = o.at
+	o.there = o.there or u.pos.distance_to(o.at) <= HERO_THERE
+	if o.there:
+		var lim := maxf(GameData.MELEE_ENGAGE_R, u.reach_now)
+		u.target = crowd.nearest(u, o.at, lim, true) if u.on_wall else crowd.nearest(u, o.at, lim)
+		if u.target != null and u.target.on_wall == u.on_wall and u.target.pos.distance_to(o.at) <= lim:
+			return
+	u.target = near
+	if not u.on_wall:
+		u.mode = Mode.FORMATION # he keeps going to his place, striking on the way (_hero_to_door)
 
 
 ## The ABILITIES keys `side`'s hero can use: the side's own list (his type's and what his skills taught him), else his type's; [ ] without a living hero.
@@ -3294,7 +3388,10 @@ func wall_order(side: int, ids: Array[int], a: Vector2, b: Vector2) -> bool:
 	for id in plan.own:
 		_marked.erase(id)
 	if plan.hero_up and places.size() > up.size():
-		sides[side].hero.up_to = places[up.size()] # _think walks him to a door
+		var h := sides[side].hero
+		_tell_hero(h, places[up.size()], -1, true)
+		if not h.on_wall:
+			h.up_to = places[up.size()] # _think walks him to a door
 	for i in range(mini(places.size(), up.size()), up.size()):
 		rest.append(up[i])
 	up.resize(mini(places.size(), up.size()))
@@ -3323,7 +3420,7 @@ func _wall_plan(side: int, ids: Array[int], a: Vector2, b: Vector2) -> Dictionar
 	if side != defender and town_shut() and not (own + ([hero.id] if hero != null and hero.id in ids else [])).any(_past_the_wall):
 		return { } # besiegers before a shut town have the ladders only
 	var hero_up := (
-		hero != null and hero.id in ids and not hero.dead and not hero.on_wall and hero.stair <= 0.0
+		hero != null and hero.id in ids and not hero.dead and hero.stair <= 0.0
 		and hero.cls in GameData.STAIR_GROUPS
 	)
 	if own.is_empty() and not hero_up:
@@ -3416,10 +3513,10 @@ func _start_stair(u: SimUnit) -> void:
 
 
 ## True for a person's Captain whom the person walks (not one on his way up a wall order's stairs, nor one who fights by
-## himself, SimSide.hero_auto, while no steering is given).
+## himself or was sent somewhere, SimSide.hero_auto and hero_sent, while no steering is given).
 func _steered(u: SimUnit) -> bool:
 	var s := sides[u.side]
-	return u == s.hero and s.controller == "human" and u.up_to == Vector2.INF and (not s.hero_auto or s.hero_move != Vector2.ZERO)
+	return u == s.hero and s.controller == "human" and u.up_to == Vector2.INF and (not (s.hero_auto or s.hero_sent) or s.hero_move != Vector2.ZERO)
 
 
 ## The foe a Captain who fights by himself goes for: the nearest within HERO_AUTO_R, else the one his nearest fighting
@@ -4044,7 +4141,12 @@ func _think(u: SimUnit) -> void:
 			u.push = crowd.push(u)
 			return
 		u.mode = Mode.FREE
-		if (u.side == defender or u.ranged) and not _wants_wall(u): # ordered to the ground: down the nearest stairs
+		if _sent(u) and _wants_wall(u):
+			_sent_think(u)
+			if u.target != null or _hero_orders[u.side].foe < 0:
+				u.push = crowd.push(u)
+				return
+		if (u.side == defender or u.ranged or _sent(u)) and not _wants_wall(u): # ordered to the ground: down the nearest stairs
 			u.target = null
 			_to_door(u)
 			return
@@ -4068,7 +4170,7 @@ func _think(u: SimUnit) -> void:
 	var steered := _steered(u)
 	if (
 		not ladder_spots.is_empty() and u.side != defender
-		and u.cls in GameData.CLIMB_GROUPS and not u.no_climb and not steered
+		and u.cls in GameData.CLIMB_GROUPS and not u.no_climb and not steered and not _sent(u)
 	):
 		if _column(u) >= 0: # waiting in a column: keeps its place there
 			_take_ladder_place(u, _column(u))
@@ -4100,6 +4202,8 @@ func _think(u: SimUnit) -> void:
 		u.mode = Mode.HERO if steered else Mode.FORMATION # FORMATION: he keeps walking to his slot, the door (_hero_to_door)
 		var t := crowd.nearest(u, u.pos)
 		u.target = t if t != null and u.pos.distance_to(t.pos) <= rch + t.radius else null
+	elif _sent(u):
+		_sent_think(u)
 	elif u.engine and u.ranged:
 		# a mangonel (Ruling 13) shoots the foe's towers, then its gate, never a troop; under Charge it takes its stand
 		# at STOP_AT x its reach from that mark (out of a tower's reach), with none left it stands where it is
@@ -4327,9 +4431,9 @@ func gate_of(id: int) -> SimUnit:
 	return _aimed[id] if _batters(units[id]) else null
 
 
-## The Captain on a wall order's way to the stairs: he strikes what comes in reach but does not leave his way for it.
+## The Captain on a wall order's way to the stairs, or sent to a place by a click: he strikes what comes in reach but does not leave his way for it.
 func _hero_to_door(u: SimUnit) -> bool:
-	return u.cls == "hero" and u.up_to != Vector2.INF
+	return u.cls == "hero" and (u.up_to != Vector2.INF or _sent(u))
 
 
 func _batters(u: SimUnit) -> bool:

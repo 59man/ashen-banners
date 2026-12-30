@@ -1606,6 +1606,7 @@ func test_units_behind_the_camera_are_not_picked() -> void:
 	own.pos = behind
 	foe.pos = behind + Vector2(1, 0)
 	T.ok(cam.is_position_behind(Vector3(behind.x, b.view.ground_height_at(behind) + 1.0, behind.y)), "set up: behind the camera")
+	b.mode = "captain" # the hero, before the camera, is not picked
 	T.eq(b.pick_band(Vector2(640, 400), 100000.0).size(), 0, "no own unit behind the camera is picked")
 	T.eq(b.units_in_box(Vector2.ZERO, Vector2(1280, 800)).has(own.id), false, "a drag box skips it")
 	T.eq(b.foe_band_at(Vector2(640, 400), 100000.0), -1, "nor is a foe regiment for a right click attack")

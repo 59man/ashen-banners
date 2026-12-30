@@ -222,6 +222,7 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
   Tests: `tests/test_terrain_shape.gd`.
 - Fix round 2026-12-22: battle: `SimSide.hero_auto` (a person's Captain fights by
   himself, `BattleSim._auto_target`, `_steered`; the Auto button of `HeroCard`, action `hero_auto`, `Settings.hero_auto`);
+  sent by a click (note 205): `BattleSim.send_hero`, `hero_attack`, `hero_charge`, `SimSide.hero_sent`, `_sent_think`; `Battle._order_hero`;
   a shooter with a foe inside his `min_reach` fights him hand to hand (`BattleSim._close_foe`, `SHOOTER_MELEE_REACH`).
   Campaign: a person's march order of an earlier turn waits (`Campaign.has_order` / `can_march_on` (the next step can be paid) / `march_on` / `cancel_march`;
   `_new_round` moves only the computer's armies on), `ui/realm_ribbon.gd` (`RealmRibbon`: the battles he can start this turn (`Campaign.battle_options`, each tried on a `_trial` copy; `start_option`), the heroes and towns down the

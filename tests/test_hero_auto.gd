@@ -81,3 +81,26 @@ func test_steering_still_moves_him() -> void:
 	s.set_hero_move(0, Vector2.ZERO)
 	run(s, 0.5)
 	T.ok(not s._steered(s.sides[0].hero), "then he is on his own again")
+
+
+## Owner note 205: sent by a click he goes to the place and stays, sent at a regiment he fights it, a move key ends either.
+func test_he_is_sent_like_a_regiment() -> void:
+	for auto: bool in [false, true]:
+		var s := field(auto, 35.0, 0)
+		var h := s.sides[0].hero
+		for id in s.crowd.own_ids(1, range(s.units.size()) as Array[int]):
+			s.units[id].reach_now = 0.0
+		s.order_units(1, s.crowd.own_ids(1, range(s.units.size()) as Array[int]), BattleSim.Order.HOLD, s.units[-1].pos)
+		var to := h.pos + Vector2(0, 20)
+		T.ok(s.send_hero(0, to), "sent")
+		run(s, 6.0)
+		T.ok(h.pos.distance_to(to) < 2.0, "auto %s: there: %s, not %s" % [auto, h.pos, to])
+		run(s, 4.0)
+		T.ok(h.pos.distance_to(to) < 2.0, "and he stays")
+		var full := foe_hp(s)
+		var foe: SimUnit = s.units.filter(func(u: SimUnit) -> bool: return u.side == 1)[0]
+		T.ok(s.hero_attack(0, BattleSim.band_key(foe)), "sent at the regiment")
+		run(s, 14.0)
+		T.ok(foe_hp(s) < full, "he fights it")
+		s.set_hero_move(0, Vector2.LEFT)
+		T.ok(not s.sides[0].hero_sent, "a key ends the order")
