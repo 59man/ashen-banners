@@ -73,6 +73,7 @@ func _init() -> void:
 			gaits = GameData.GAITS,
 			rise_keys = rise,
 			clip_page = GameData.CLIP_PAGE,
+			neck = NECK,
 			height_ease = GameData.HEIGHT_EASE,
 			wheel = GameData.WHEEL_CIRCUMFERENCE,
 			climb_time = GameData.CLIMB_TIME,
@@ -107,6 +108,7 @@ func sync(units: Array[SimUnit], blend: float, dt: float, sim_time: float) -> vo
 			for u in units:
 				if new.has(u.id):
 					_add(u)
+	men.set_cut_share(GameData.CUT_SHARE if Settings.gore else 0.0)
 	men.sync(fed, rows, blend, dt, sim_time, PackedInt64Array(held.keys()))
 	struck.clear()
 	var blows := men.struck()
@@ -212,6 +214,11 @@ func _add(u: SimUnit) -> void:
 		to_giant = _clip(rig, "shove" if rig == "giant" else "strike_up" if g.arm == "" else ""),
 		to_man = _clip(rig, "stamp"),
 		heavy = rig == "giant" or attack in HEAVY or near in HEAVY,
+		finish = _clip(rig, "finish" if g.arm == "" else "finish_" + g.arm) if not u.ranged else 0,
+		thrown = _clip(rig, "die_thrown"),
+		headless = _clip(rig, "die_headless"),
+		cuts = u.key in GameData.CUTTERS,
+		neck = u.key not in GameData.NO_NECK,
 		cast = _clip(rig, "cast"),
 		throw = _clip(rig, "throw"),
 		switch = _clip(rig, "switch"),
@@ -432,6 +439,7 @@ func _colour_of(side: int) -> Color:
 	return _colours[side] if side < _colours.size() else FALLBACK_COLOUR
 
 
+const NECK := Vector3(0, 1.47, 0.03) # of the models of men, as `neck` in unit_anim.gdshaderinc
 const HEAVY := ["chop", "cleave", "lash"] # blows that no blade stops: who is struck staggers
 const PARRY_ARMOUR := 2.0 # who wears less than that dodges
 const CLIP_ROWS := 25 # and CLIP_FRAMES: as in unit_anim.gdshaderinc

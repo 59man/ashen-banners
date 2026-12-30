@@ -3614,8 +3614,17 @@ const HERO_STANCES := {
 		},
 	},
 }
-const CLIP_PAGE := 64 # the shader packs a clip id in 6 bits: ids 1 to 63 are one page (men), 65 to 127 the next, 129 to 191 the giants'; all clips of a rig are on one (clip_page)
-const ANIM_MAX_CLIPS := 192
+const CLIP_PAGE := 64 # the shader packs a clip id in 6 bits: ids 1 to 63 are one page (men), 65 to 127 the next, 129 to 191 the giants', 193 to 255 (CLIP_PAGE_MORE) more of the men's, told by a bit of the wheels' number; all clips of a rig are on one (clip_page)
+const CLIP_PAGE_MORE := 192
+## Whose blade can take off a head or an arm when it kills (note 202, about CUT_SHARE of such kills, Settings.gore turns it off), and who has no head
+## that sits where a man's does (UnitRenderer.NECK), so that only an arm can go.
+const CUTTERS: Array[String] = [
+	"marshal", "recruit", "swordsman", "swarm", "ossuary_guard", "deathless_guard", "captain_general", "swordbearer", "buckler_man", "zealot", "pyre_marshal",
+	"ashguard", "cairn_lord", "sun_guard", "halberdier", "gorehorn", "axe_lord",
+]
+const CUT_SHARE := 0.1
+const NO_NECK: Array[String] = ["swarm"] # bent double: his head hangs before his chest
+const ANIM_MAX_CLIPS := 256
 const ANIM := {
 	idle = { # breathing, the weight from foot to foot, a look to each side
 		id = 1, rig = "man", length = 6.0, loop = true, bob = [0.012, 2.0, 0.0], swings = { arm_l = [3.0, 0.0, 2.0], arm_r = [3.0, 0.5, 2.0] },
@@ -4004,6 +4013,97 @@ const ANIM := {
 			arm_l = [[0.22, 64, 44], [0.5, 30, 50], [0.78, 10, 10]], arm_r = [[0.22, 52, -46], [0.5, 22, -52], [0.78, 8, -10]],
 			body = [[0.22, -14, 18, -22, 0.0], [0.5, -8, -8, 6, -0.22], [0.78, 3, 0, 16, -0.12]],
 			leg_l = [[0.22, 32, 0, 0, 10], [0.5, 8, 0, 0, 44], [0.78, 14, 0, 0, 20]], leg_r = [[0.22, 0, 0, 0, 26], [0.5, -32, 0, 0, 12], [0.78, -12, 0, 0, 16]],
+		},
+	},
+
+	# Kills (note 201): a finishing blow and the fall it leaves (`fells`), made as pairs. A fall may say which way (`falls`, degrees from straight back) and
+	# in which part of the second after the blow he tips over (`tip`).
+	finish = { # run through, a foot against him, and pulled off the blade
+		id = 193, rig = "man", length = 0.8, land = 0.35, loop = false, then = "guard", alts = ["finish_2"], fells = "die_through", swings = {},
+		keys = {
+			arm_r = [[0.2, -30, -20, -0.3], [0.35, 40, 4, 0.28], [0.56, 44, 6, 0.24], [0.74, -10, -24, -0.2]], arm_l = [[0.35, -30, 0, -0.1], [0.56, 70, 0, 0.2], [0.74, 80, 0, 0.3]],
+			body = [[0.2, -4, -30, 6, -0.06], [0.35, 10, 26, 8, -0.12], [0.56, 9, 22, 8, -0.1], [0.74, -8, -22, -6, -0.04]],
+			leg_l = [[0.35, 44, 0, 0, 40], [0.56, 42, 0, 0, 40], [0.74, 58, 0, 0, 30]], leg_r = [[0.2, -8, 0, 0, 24], [0.35, -34, 0, 0, 6], [0.74, -14, 0, 0, 24]],
+		},
+	},
+
+	finish_2 = { # drawn far back and cut through from shoulder to hip, the blade carried round
+		id = 194, rig = "man", length = 0.8, land = 0.42, loop = false, then = "guard", fells = "die_cut", swings = {},
+		keys = {
+			arm_r = [[0.26, 150, -50, -0.1], [0.42, 20, 24, 0.2], [0.56, -44, 60, 0.1], [0.72, -50, 66, 0.06]], arm_l = [[0.26, 50, 0, 0.15], [0.42, -34, 0, -0.1], [0.72, -40, 0, -0.1]],
+			body = [[0.26, -10, -44, -10, 0.04], [0.42, 8, 36, 24, -0.12], [0.56, 9, 58, 30, -0.18], [0.72, 8, 52, 26, -0.16]],
+			leg_l = [[0.26, 30, 0, 0, 40], [0.42, 38, 0, 0, 44], [0.72, 38, 0, 0, 46]], leg_r = [[0.26, -4, 0, 0, 30], [0.42, -30, 0, 0, 10], [0.72, -30, 0, 0, 14]],
+		},
+	},
+
+	finish_spear = { # the whole weight behind the point, then dragged free
+		id = 195, rig = "man", length = 0.8, land = 0.36, loop = false, then = "guard", arm = "spear", fells = "die_through", swings = {},
+		keys = {
+			hand_r = [[0.2, 0.04, 0.0, -0.18], [0.36, 0.06, 0.02, 0.3], [0.56, 0.06, 0.02, 0.28], [0.74, 0.1, 0.0, -0.14]], pole = [[0.2, -36, 0], [0.36, -36, 0], [0.56, -38, 0], [0.74, -20, 0]],
+			body = [[0.2, -5, -16, 0, -0.04], [0.36, 12, 18, 8, -0.14], [0.56, 11, 16, 8, -0.14], [0.74, -9, -14, -6, -0.06]],
+			leg_l = [[0.2, 10, 0, 0, 24], [0.36, 48, 0, 0, 44], [0.56, 46, 0, 0, 44], [0.74, 24, 0, 0, 16]], leg_r = [[0.36, -36, 0, 0, 4], [0.56, -34, 0, 0, 4], [0.74, -10, 0, 0, 34]],
+		},
+	},
+
+	finish_pole = { # the long axe brought down from over the head
+		id = 196, rig = "man", length = 0.8, land = 0.48, loop = false, then = "guard", arm = "pole", fells = "die_knees", swings = {},
+		keys = {
+			hand_r = [[0.3, 0.4, 0.06, 0.02], [0.48, 0.2, 0.12, 0.14], [0.68, 0.12, 0.12, 0.12]], pole = [[0.3, 66, -14], [0.48, -44, -16], [0.68, -48, -16], [0.86, -10]],
+			grip_l = [[0.3, -0.16], [0.48, -0.08], [0.68, -0.08]],
+			body = [[0.3, -9, -8, -10, 0.06], [0.48, 10, 8, 24, -0.18], [0.68, 10, 6, 26, -0.2]],
+			leg_l = [[0.3, 20, 0, 0, 30], [0.48, 40, 0, 0, 52], [0.68, 40, 0, 0, 54]], leg_r = [[0.3, -4, 0, 0, 10], [0.48, -32, 0, 0, 14], [0.68, -32, 0, 0, 16]],
+		},
+	},
+
+	finish_great = { # the great sword from behind the head down to the ground
+		id = 197, rig = "man", length = 0.8, land = 0.48, loop = false, then = "guard", arm = "great", fells = "die_cut", swings = {},
+		keys = {
+			hand_r = [[0.3, 0.46, 0.0, -0.2], [0.48, 0.04, 0.04, 0.16], [0.64, -0.06, 0.04, 0.12]], pole = [[0.3, 76, 0], [0.48, -72, 14], [0.64, -84, 18], [0.86, -30]],
+			body = [[0.3, -10, -22, -14, 0.06], [0.48, 9, 22, 26, -0.16], [0.64, 9, 20, 30, -0.2]],
+			leg_l = [[0.3, 24, 0, 0, 34], [0.48, 40, 0, 0, 50], [0.66, 40, 0, 0, 52]], leg_r = [[0.48, -32, 0, 0, 10], [0.66, -32, 0, 0, 14]],
+		},
+	},
+
+	die_through = { # folds over the blade, both hands to it, then forward on his face as it comes free
+		id = 200, rig = "man", length = 1.0, loop = false, hold = true, falls = 180, tip = [0.45, 0.95], swings = {},
+		keys = {
+			arm_l = [[0.1, 60, 30], [0.4, 56, 40], [0.75, 90, -30], [1.0, 150, -40]], arm_r = [[0.1, 50, -30], [0.4, 50, -40], [0.75, 80, 30], [1.0, 140, 40]],
+			body = [[0.1, 0, 0, 34, -0.08], [0.4, 0, 6, 44, -0.2], [0.7, 0, 8, 26, -0.3], [1.0, 0, 6, 0, 0]],
+			leg_l = [[0.1, 10, 0, 0, 24], [0.4, 26, 0, 0, 54], [0.7, 30, 0, 0, 90], [1.0, 4, 0, 0, 16]], leg_r = [[0.1, 0, 0, 0, 20], [0.4, 6, 0, 0, 60], [0.7, 8, 0, 0, 86], [1.0, 0, 0, 0, 6]],
+		},
+	},
+
+	die_cut = { # spun round by the blow and down on his back
+		id = 201, rig = "man", length = 0.8, loop = false, hold = true, falls = 30, tip = [0.12, 0.62], swings = {},
+		keys = {
+			arm_l = [[0.25, 50, 80], [0.7, 110, 70], [1.0, 80, 80]], arm_r = [[0.25, 70, -80], [0.7, 130, -60], [1.0, 100, -90]],
+			body = [[0.25, 0, 70, -14, -0.04], [0.6, 0, 100, -8, -0.08], [1.0, 0, 80, 0, 0]], leg_l = [[0.25, 30, 0, 0, 30], [1.0, 30, 0, 0, 60]], leg_r = [[0.25, -14, 0, 0, 20], [1.0, -8, 0, 0, 10]],
+		},
+	},
+
+	die_knees = { # struck to his knees, a moment there, then over
+		id = 202, rig = "man", length = 1.0, loop = false, hold = true, falls = 165, tip = [0.55, 1.0], swings = {},
+		keys = {
+			arm_l = [[0.2, 20, 20], [0.55, -10, 12], [1.0, 60, 40]], arm_r = [[0.2, 10, -20], [0.55, -12, -12], [1.0, 40, -50]],
+			body = [[0.2, 0, 0, 24, -0.3], [0.32, 0, 0, 14, -0.42], [0.55, 0, 6, 20, -0.42], [1.0, 0, 10, 4, -0.1]],
+			leg_l = [[0.2, 34, 0, 0, 90], [0.32, 6, 0, 0, 98], [0.55, 6, 0, 0, 98], [1.0, 2, 0, 0, 30]], leg_r = [[0.2, 20, 0, 0, 86], [0.32, 2, 0, 0, 96], [0.55, 2, 0, 0, 96], [1.0, -2, 0, 0, 20]],
+		},
+	},
+
+	die_thrown = { # off his feet, arms and legs out (MenView throws him)
+		id = 203, rig = "man", length = 0.7, loop = false, hold = true, falls = 0, tip = [0.0, 0.42], swings = {},
+		keys = {
+			arm_l = [[0.25, 80, 70], [0.6, 130, 60], [1.0, 90, 80]], arm_r = [[0.25, 90, -70], [0.6, 120, -70], [1.0, 70, -90]],
+			body = [[0.25, 0, 10, 34, 0], [0.6, 0, 16, -18, 0], [1.0, 0, 10, 0, 0]], leg_l = [[0.25, 60, 0, 0, 30], [0.6, 20, 0, 0, 50], [1.0, 16, 0, 0, 20]], leg_r = [[0.25, 44, 0, 0, 10], [0.6, -10, 0, 0, 20], [1.0, -10, 0, 0, 34]],
+		},
+	},
+
+	die_headless = { # stands a moment as if nothing were, the knees go, he sinks to one side
+		id = 204, rig = "man", length = 1.0, loop = false, hold = true, falls = 140, tip = [0.5, 1.0], swings = {},
+		keys = {
+			arm_l = [[0.25, 14, 6], [0.5, -8, 10], [1.0, 40, 30]], arm_r = [[0.25, 10, -6], [0.5, -10, -10], [1.0, 30, -40]],
+			body = [[0.25, 0, 0, -6, 0.0], [0.45, 0, 0, 6, -0.4], [0.55, 0, 6, 10, -0.42], [1.0, 0, 20, 6, -0.08]],
+			leg_l = [[0.25, 4, 0, 0, 10], [0.45, 8, 0, 0, 98], [0.55, 8, 0, 0, 98], [1.0, 20, 0, 0, 50]], leg_r = [[0.25, 0, 0, 0, 10], [0.45, 2, 0, 0, 96], [0.55, 2, 0, 0, 96], [1.0, 0, 0, 0, 24]],
 		},
 	},
 

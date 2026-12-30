@@ -188,7 +188,7 @@ func test_clip_table_is_consistent() -> void:
 			a.id > 0 and a.id < GameData.ANIM_MAX_CLIPS and not ids.has(a.id),
 			"%s has its own id" % k,
 		)
-		T.eq(a.id - a.id % GameData.CLIP_PAGE, GameData.clip_page(a.rig), "%s is on its rig's page" % k)
+		T.ok(a.id - a.id % GameData.CLIP_PAGE in [GameData.clip_page(a.rig), GameData.CLIP_PAGE_MORE if a.rig == "man" else -1], "%s is on its rig's page" % k)
 		T.ok(a.id % GameData.CLIP_PAGE > 0, "%s: 0 on a page means no clip" % k)
 		ids[a.id] = true
 		for p: String in a.swings:

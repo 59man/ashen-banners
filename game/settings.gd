@@ -40,6 +40,7 @@ static var hero_auto := false # the person's Captain fights by himself (the butt
 static var tips := true # first-time tips on (phase 9 UI Task 7)
 static var tutorial_offered := false # the main menu has asked once whether to take a lesson
 static var hover_names := true # names on hover for buttons
+static var gore := true # a blade may take off a head or an arm (note 202)
 static var show_fps := false # BUG-56: the FPS count in the battle top bar
 static var seen_tips := PackedStringArray()
 static var window_mode := DisplayServer.WINDOW_MODE_FULLSCREEN # borderless; EXCLUSIVE_FULLSCREEN and WINDOWED the others
@@ -63,6 +64,7 @@ static var _applied := "" # the last values `apply` put on a window
 static func reset_display() -> void:
 	tips = true
 	hover_names = true
+	gore = true
 	show_fps = false
 	seen_tips = PackedStringArray()
 	window_mode = DisplayServer.WINDOW_MODE_FULLSCREEN
@@ -125,6 +127,7 @@ static func load_settings(path := "") -> void:
 	map_range = bool(cf.get_value("game", "map_range", map_range))
 	hero_auto = bool(cf.get_value("game", "hero_auto", hero_auto))
 	hover_names = bool(cf.get_value("game", "hover_names", hover_names))
+	gore = bool(cf.get_value("game", "gore", gore))
 	show_fps = bool(cf.get_value("game", "show_fps", show_fps))
 	seen_tips = PackedStringArray(cf.get_value("game", "seen_tips", seen_tips))
 	window_mode = int(cf.get_value("display", "window_mode", window_mode))
@@ -157,6 +160,7 @@ static func save_settings(path := "") -> void:
 	cf.set_value("game", "map_range", map_range)
 	cf.set_value("game", "hero_auto", hero_auto)
 	cf.set_value("game", "hover_names", hover_names)
+	cf.set_value("game", "gore", gore)
 	cf.set_value("game", "show_fps", show_fps)
 	cf.set_value("game", "seen_tips", seen_tips)
 	cf.set_value("display", "window_mode", window_mode)

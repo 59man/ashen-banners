@@ -30,6 +30,11 @@ const TURNS: u8 = 2; // after so many blows only threatened with he strikes whet
 const SHOVE_OUT: f64 = 0.14; // seconds in which a struck man is thrown back, and in which he comes back to his place
 const SHOVE_BACK: f64 = 0.8;
 const SHOVES: [f64; 3] = [0.35, 0.7, 0.9]; // metres: by a heavy blow, by a giant, a giant by a giant
+const THROWS: [f64; 2] = [0.7, 1.2]; // metres a killed man is thrown: ridden down, by a giant
+const THROW_UP: f64 = 0.7;
+const GIANT_FALL: f64 = 0.55; // a giant falls so much slower
+const MORE: usize = 192; // GameData.CLIP_PAGE_MORE: the ids of the men's second page
+const PIECE_LIES: f32 = 0.09; // metres from the ground to a head or arm that lies there
 const CLOSE_TIME: f64 = 2.5; // seconds after his last blow a shooter keeps his side arm in hand
 const ROLL_STEPS: f64 = 128.0; // of a wheel's turn
 const AIM_WAIT: f64 = 0.3; // seconds a shooter keeps his bow drawn when the shot does not come
@@ -82,6 +87,9 @@ struct Clip {
     rest: bool,
     hold: bool,
     land: Option<f64>,
+    fells: usize,       // how the man falls whom this blow kills
+    falls: Option<f64>, // a fall: which way, in radians from straight back
+    tip: Option<(f64, f64)>,
     then: usize,
     alts: Vec<usize>,
 }
@@ -110,6 +118,11 @@ struct Kit {
     to_giant: usize, // his blow at a giant, and a giant's at a man
     to_man: usize,
     heavy: bool,
+    finish: usize, // the blow that kills
+    thrown: usize, // his falls: thrown off his feet, without his head
+    headless: usize,
+    cuts: bool, // a sword or an axe
+    neck: bool,
     cast: usize,
     throw: usize,
     switch: usize,
@@ -210,6 +223,9 @@ struct Man {
     turn: f64,    // until then he is struck by, or answers, the blows already on their way
     waited: u8,
     kills: bool, // the blow under way
+    fall: usize, // how the blow that killed him makes him fall, 0 = as men do
+    thrown: Vector2,
+    cut: usize, // what it took off (cut_off in unit_anim.gdshaderinc)
     answer: usize, // the last clip he answered a blow with
     shove: Vector2, // thrown out of his place by a blow, the way and how far, `shoved` seconds ago
     shoved: f64,
@@ -232,6 +248,17 @@ struct Man {
     dying: f64, // seconds since he fell, below 0 while he lives
     lay: Basis,
     lay_at: i64,
+}
+
+/// A head or an arm on its way to the ground: the model of its man with all the rest of him hidden.
+struct Piece {
+    man: Man,
+    at: Vector3, // where it was cut
+    from: Vector3, // the same point in the model
+    speed: Vector3,
+    axis: Vector3,
+    turn: f64,
+    spin: f64,
 }
 
 struct Group {
@@ -307,6 +334,9 @@ pub struct MenView {
     groups: Vec<Group>,
     bodies: Vec<Group>, // the dead of the group of the same number
     sinking: Vec<Sinking>,
+    pieces: Vec<Piece>,
+    cut_share: f64, // of the kills by a blade that take a head or an arm off, 0 = none
+    neck: Vector3,
     struck: Vec<(i64, i64)>,
     coming: Vec<Blow>, // on their way: each lands when its man's `lands` is over
     landed: Vec<(i64, i64)>,
@@ -366,10 +396,14 @@ impl MenView {
                 rest: yes(&a, "rest"),
                 hold: yes(&a, "hold"),
                 land: a.get("land").map(|_| num(&a, "land", 0.0)),
+                fells: ids.get(&text(&a, "fells")).copied().unwrap_or(0),
+                falls: a.get("falls").map(|_| num(&a, "falls", 0.0).to_radians()),
+                tip: a.get("tip").map(|v| v.to::<VarArray>()).map(|t| (t.at(0).to(), t.at(1).to())),
                 then: ids.get(&text(&a, "then")).copied().unwrap_or(0),
                 alts: alts.iter_shared().filter_map(|n| ids.get(&n.stringify().to_string()).copied()).collect(),
             };
         }
+        self.neck = d.get("neck").map(|v| v.to()).unwrap_or_default();
         self.climb = ids.get("climb").copied().unwrap_or(0);
         self.rise = ids.get("rise").copied().unwrap_or(0);
         self.gaits.clear();
@@ -440,6 +474,11 @@ impl MenView {
                 to_giant: clip("to_giant"),
                 to_man: clip("to_man"),
                 heavy: yes(&d, "heavy"),
+                finish: clip("finish"),
+                thrown: clip("thrown"),
+                headless: clip("headless"),
+                cuts: yes(&d, "cuts"),
+                neck: yes(&d, "neck"),
                 cast: clip("cast"),
                 throw: clip("throw"),
                 switch: clip("switch"),
@@ -524,6 +563,7 @@ impl MenView {
             drawn
         });
         self.order = order;
+        self.fly(dt);
         self.sink(dt);
         for g in &mut self.groups {
             g.flush();
@@ -659,6 +699,11 @@ impl MenView {
         self.struck.iter().flat_map(|s| [s.0, s.1]).collect::<Vec<_>>().as_slice().into()
     }
 
+    #[func]
+    fn set_cut_share(&mut self, share: f64) {
+        self.cut_share = share;
+    }
+
     /// The blows that struck home in this frame, by whom and on whom, in pairs.
     #[func]
     fn landed(&self) -> PackedInt64Array {
@@ -711,7 +756,8 @@ impl MenView {
         d.set("scale", m.scale);
         d.set("tint", m.tint);
         d.set("group", m.group as i64);
-        d.set("fall", fall_of(m));
+        d.set("fall", self.falls(m));
+        d.set("cut", m.cut as i64);
         let row = m.at * STRIDE;
         d.set("drawn", &PackedFloat32Array::from(self.groups[m.group].buf.get(row..row + STRIDE).unwrap_or(&[])));
         d
@@ -901,6 +947,8 @@ impl MenView {
             };
             if own > 0 && clip == m.kit.strike {
                 clip = own;
+            } else if kills && m.kit.finish > 0 && clip == if m.kit.melee { m.kit.shot } else { m.kit.near } && matches!(self.men[t].rig, Rig::Man | Rig::Rider) {
+                clip = m.kit.finish;
             }
         }
         if clip == 0 || self.rises(&m) {
@@ -988,6 +1036,9 @@ impl MenView {
                 return true;
             }
             let t = self.place(b.on);
+            if t != NONE && a != NONE && self.men[t].dead && self.men[t].dying < 0.0 {
+                self.fell(a, t, b.charged);
+            }
             if t != NONE && (self.men[t].dead || (a != NONE && self.men[a].dying < 0.0)) {
                 self.answer(t, Some(*b), true); // the blow of a man who fell before it landed is none, unless it killed
                 self.landed.push((b.by, b.on));
@@ -1057,6 +1108,81 @@ impl MenView {
         }
     }
 
+    /// The blow of `a` kills `t`: how he will fall, and whether it takes off his head or an arm.
+    fn fell(&mut self, a: usize, t: usize, charged: bool) {
+        let (by, m) = (&self.men[a], &self.men[t]);
+        if m.rig != Rig::Man {
+            return;
+        }
+        let way = (m.cur_pos - by.cur_pos).try_normalized().unwrap_or(Vector2::new(0.0, 1.0));
+        let giant = by.rig == Rig::Giant;
+        let ridden = charged || matches!(by.rig, Rig::Rider | Rig::Beast);
+        let swing = &self.clips[by.swing_clip];
+        let (mut fall, mut thrown, mut cut) = (swing.fells, Vector2::ZERO, 0);
+        if (giant || ridden) && !m.on_wall && m.kit.thrown > 0 {
+            fall = m.kit.thrown;
+            thrown = way * THROWS[giant as usize] as f32;
+        } else if by.kit.cuts && (m.id * 7919 + by.id * 104_729).rem_euclid(1000) < (self.cut_share * 1000.0) as i64 {
+            cut = if m.kit.neck && m.id % 4 != 0 { 1 } else { 3 };
+            if cut == 1 {
+                fall = m.kit.headless;
+            }
+        }
+        if cut > 0 {
+            let from = if cut == 1 { self.neck } else { self.neck + Vector3::new(0.2, -0.1, -0.03) };
+            let mut man = m.clone();
+            man.clip = 0;
+            man.under = 0;
+            man.last_clip = 0;
+            man.flash_on = false;
+            man.band = -2;
+            man.cut = cut + 1;
+            let side = Vector2::new(-way.y, way.x) * if m.id % 2 == 0 { 0.7 } else { -0.7 };
+            self.pieces.push(Piece {
+                at: man.pos + man.basis * from,
+                speed: Vector3::new((way.x + side.x) * 1.5, 3.2, (way.y + side.y) * 1.5),
+                axis: Vector3::new(way.y, 0.3, -way.x).normalized(),
+                turn: 0.0,
+                spin: 9.0,
+                from,
+                man,
+            });
+        }
+        let m = &mut self.men[t];
+        (m.fall, m.thrown, m.cut) = (fall, thrown, cut);
+    }
+
+    /// What was cut off flies, falls and stays where it comes to rest.
+    fn fly(&mut self, dt: f64) {
+        let mut pieces = std::mem::take(&mut self.pieces);
+        pieces.retain_mut(|c| {
+            c.speed.y -= (9.8 * dt) as f32;
+            c.at += c.speed * dt as f32;
+            c.turn += c.spin * dt;
+            let ground = self.height(Vector2::new(c.at.x, c.at.z), c.man.on_wall) as f32 + PIECE_LIES;
+            let mut rests = false;
+            if c.at.y <= ground {
+                c.at.y = ground;
+                rests = c.speed.y > -1.2;
+                c.speed = Vector3::new(c.speed.x * 0.5, c.speed.y * -0.3, c.speed.z * 0.5);
+                c.spin *= 0.5;
+            }
+            let b = Basis::from_axis_angle(c.axis, c.turn as f32) * c.man.basis;
+            c.man.pos = c.at - b * c.from;
+            if rests {
+                c.man.tint = BODY_TINT;
+            }
+            self.write(&c.man, b, rests);
+            !rests
+        });
+        self.pieces = pieces;
+    }
+
+    /// Which way he falls, in radians from straight back.
+    fn falls(&self, m: &Man) -> f64 {
+        self.clips[m.once].falls.filter(|_| m.fall > 0).map_or_else(|| fall_of(m), |f| f + m.phase * 0.12 - 0.4)
+    }
+
     fn react(&mut self, k: usize, clip: usize) {
         self.play_once(k, clip);
         self.men[k].answer = self.men[k].once;
@@ -1068,7 +1194,7 @@ impl MenView {
             m.deep = self.rise_depth(m.once_t / self.clips[self.rise].length); // he falls back into the grave
         }
         m.once = 0;
-        self.start(m, m.kit.die);
+        self.start(m, if m.fall > 0 { m.fall } else { m.kit.die });
         m.prev_pos = m.cur_pos;
         m.prev_yaw = m.cur_yaw;
         m.climb_y = -1.0; // off the ladder: he falls to the ground
@@ -1125,10 +1251,18 @@ impl MenView {
             m.flash_on = false;
         }
         if m.dying >= 0.0 {
-            m.dying += dt;
+            m.dying += dt * if m.rig == Rig::Giant { GIANT_FALL } else { 1.0 };
             let k = (m.dying / DEATH_TIME).min(1.0);
             tip = smoothstep(0.0, DEATH_TIP, k);
+            if m.thrown != Vector2::ZERO {
+                let u = (m.dying / 0.45).min(1.0);
+                p += m.thrown * u as f32;
+                y = self.height(p, m.on_wall) + m.deep + THROW_UP * 4.0 * u * (1.0 - u);
+            }
             if m.stays {
+                if let Some((from, to)) = self.clips[m.once].tip.filter(|_| m.fall > 0) {
+                    tip = smoothstep(from, to, k);
+                }
                 y += m.rig.lift() * m.scale * tip;
             } else {
                 y -= DEATH_SINK * smoothstep(DEATH_TIP, 1.0, k);
@@ -1149,7 +1283,7 @@ impl MenView {
             if m.stays && !m.on_wall {
                 b = Basis::IDENTITY.slerp(&self.tilt(p), tip as f32) * b; // he lies along the slope
             }
-            let axis = Vector3::RIGHT.rotated(Vector3::UP, fall_of(m) as f32);
+            let axis = Vector3::RIGHT.rotated(Vector3::UP, self.falls(m) as f32);
             let far = if m.rig == Rig::Engine { WRECK_TILT } else { PI / 2.0 };
             b = b * Basis::from_axis_angle(axis, (-tip * far) as f32);
         }
@@ -1312,7 +1446,13 @@ impl MenView {
         };
         let other = if m.under > 0 { m.under_u } else { m.last_u };
         let code = (m.clip % self.clip_page + 64 * ((other * 32.0) as usize % 32)) as f32;
-        let looks = m.tint + if m.flash_on { 8 } else { 0 } + 16 * ((m.roll * ROLL_STEPS) as i64 % ROLL_STEPS as i64);
+        let more = if m.rig == Rig::Man { // no wheels: his second page of clips, and what is cut off him
+            let last = if m.under > 0 { m.under } else { m.last_clip };
+            (m.clip >= MORE) as i64 + 2 * (last >= MORE) as i64 + 4 * m.cut as i64
+        } else {
+            (m.roll * ROLL_STEPS) as i64 % ROLL_STEPS as i64
+        };
+        let looks = m.tint + if m.flash_on { 8 } else { 0 } + 16 * more;
         let time = m.clip_t + self.offset(m);
         let g = if body { &mut self.bodies[m.group] } else { &mut self.groups[m.group] };
         let at = g.n * STRIDE;
@@ -1355,7 +1495,8 @@ impl MenView {
         for (k, g) in self.bodies.iter().enumerate() {
             for (i, b) in g.buf.as_chunks::<STRIDE>().0.iter().take(g.n).enumerate() {
                 let d = at.distance_to(Vector2::new(b[3], b[11]));
-                if d < near && !self.sinking.iter().any(|s| s.group == k && s.i == i) {
+                let piece = b[18] == 0.0 && b[17] >= 16.0 * 4.0; // a head is nobody to raise
+                if d < near && !piece && !self.sinking.iter().any(|s| s.group == k && s.i == i) {
                     near = d;
                     best = Some((k, i));
                 }

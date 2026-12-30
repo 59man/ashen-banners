@@ -29,6 +29,7 @@ const int IDLE_CLIP = 11;
 const int CREEP_CLIP = 0;
 const int LIMP_CLIP = 1;
 uniform sampler2D clip_tex : filter_nearest, repeat_disable;
+uniform vec3 neck = vec3(0.0, 1.47, 0.03); // of a man (UnitRenderer.NECK): what a blade takes off sits above it
 uniform int clip_page = 0; // GameData.clip_page: added to the 6-bit clip ids of this model's rig
 const int CLIP_ROWS = 25;
 const int BODY_ROW = 24;
@@ -133,17 +134,30 @@ void skin(inout vec3 p, inout vec3 n, vec4 tag, int id, float u, int other, floa
 	n = normalize(vec3(dot(m[0].xyz, n), dot(m[1].xyz, n), dot(m[2].xyz, n)));
 }
 
+// What a blade took off a man (note 202), before he is moved: 1 = his head is gone, 2 = only the head is left, 3 and 4 the same for the left arm.
+void cut_off(inout vec3 p, int cut, int part_tag) {
+	bool head = part_tag == 0 && p.y > neck.y && length(p.xz - neck.xz) < 0.42;
+	bool arm = (part_tag & 15) == 3 || (part_tag >> 4) == FORE_L_KIND || (part_tag >> 4) == UPPER_L_KIND;
+	if (cut < 3 ? head == (cut == 1) : arm == (cut == 3)) {
+		p = cut < 3 ? neck : neck + vec3(0.2, -0.1, -0.03);
+	}
+}
+
 void unit_anim(inout vec3 p, inout vec3 n, vec2 part_tag, vec2 pivot, vec4 grip, vec4 tag, float code, float blend, float t, float roll, float upright) {
 	tag.w = has_bones ? tag.w : 0.0;
 	int c = int(code + 0.5);
 	int id = c & 63;
+	int more = clip_page == 0 ? int(roll * 128.0 + 0.5) : 0; // men have no wheels: 1 = the clip is on their second page, 2 = the other one is, + 4 x cut
+	if (more > 3) {
+		cut_off(p, more >> 2, int(part_tag.x + 0.5));
+	}
 	if (id == 0) {
 		return;
 	}
 	int b = int(blend + 0.5);
 	int other = b & 63;
-	id += clip_page;
-	other += other > 0 ? clip_page : 0;
+	id += clip_page + (more & 1) * 192;
+	other += other > 0 ? clip_page + ((more >> 1) & 1) * 192 : 0;
 	int k = b >> 6;
 	float other_u = float(c >> 6) / 32.0;
 	int part = int(part_tag.x + 0.5);

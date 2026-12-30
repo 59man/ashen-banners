@@ -50,7 +50,10 @@ Frame rate old and new back to back: no loss on either chip (`docs/perf/fps.tsv`
 
 **Built (2026-12-30), the defences and the giants:** 13 clips for men and 3 for giants, who have a page of their own now (ids 129 to 191). `UnitRenderer._defence` says what a man can do (shield, blade or shaft, step aside), `MenView.answer` what the blow leaves him: a blow from
 the side or behind only a flinch, one of an axe, a great weapon, a charge or a giant a stagger that throws him 0.35 to 0.9 m back and lets him return (`shove`). Every other stopped blow throws its man back (`rebound`). Men strike up at giants and get down under their blows;
-giants stamp at men and shove and stagger each other. 96 to 97 % of the blows shown are answered as they land. Riders and beasts keep the flinches they had. **Open:** finishing blows, cut-off heads and limbs with their switch.
+giants stamp at men and shove and stagger each other. 96 to 97 % of the blows shown are answered as they land. Riders and beasts keep the flinches they had. 
+**Built (2026-12-30), the kills (notes 201 and 202):** five finishing blows (`finish`, `finish_2`, `finish_spear`, `finish_pole`, `finish_great`), each names the fall it leaves (`fells`): run through, cut down, struck to the knees; ridden down or struck by a giant he is thrown (`die_thrown`). `MenView.fell` decides when the blow lands.
+One kill in ten (`CUT_SHARE`) by a sword or an axe (`CUTTERS`) takes off the head, or in one of four the left arm; the piece flies and stays where it lies (`Piece`, drawn as the man's own model with the rest hidden, `cut_off` in `unit_anim.gdshaderinc`). A Ghoul keeps his bent head (`NO_NECK`). Switch: options, "Heads and limbs cut off" (`Settings.gore`).
+Men have a second page of clips now (ids 193 to 255, 53 free), told by a bit of the number that turns the wheels of engines. A giant falls at about half the speed.
 
 ## Part 3: more attacks
 
