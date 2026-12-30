@@ -192,3 +192,4 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 204 the campaign's report after a battle, redone with icons (his screenshot is described in the note).
 - [ ] 205 the hero moves and attacks by click, like a regiment.
 - [ ] 206 the Dead's riders no longer count as breaking walls: ladders or an engine for a walled town.
+- [ ] 207 bug: besiegers inside the town take the stairs onto the wall when ordered.
