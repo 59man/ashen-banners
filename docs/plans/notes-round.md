@@ -195,3 +195,6 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 207 bug: besiegers inside the town take the stairs onto the wall when ordered.
 - [ ] 208 a click on an enemy army shows what scouting knows of it (steps to settle with him).
 - [ ] 209 a horse as the icon of "select all cavalry".
+- [ ] 210 a thorough check: old notes against the game, the interface, the campaign; two independent agents play a campaign each and report (after 207 and 206).
+- [ ] 211 routing men run to the nearest edge that is free.
+- [ ] 212 better tiers recruited directly (building level and price to settle with him).
