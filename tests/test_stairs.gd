@@ -506,3 +506,50 @@ func test_foe_on_the_door_top_stops_the_captain_going_down() -> void:
 	while s.time < end and h.on_wall:
 		s.step()
 	T.ok(not h.on_wall, "down once the top is clear")
+
+
+## Owner note 207: besiegers in the town, the gate down, go up the stairs when ordered onto the wall, foot and shooters alike, clear it and stay there; an
+## order to the ground brings them down again. While the town is shut a besieger outside cannot be sent up.
+func test_besiegers_take_the_stairs_once_the_gate_is_down() -> void:
+	var s := siege({ swordsman = 12, archer = 8 }, { archer = 3 })
+	var ids := ids_of(s, 0)
+	var p := wall_point(s)
+	T.ok(not s.wall_order(0, ids, p, p), "the town is shut: no way up")
+	s.gate.hp = 0.0
+	s._die(s.gate)
+	s.step()
+	T.ok(not s.town_shut(), "the gate is down")
+	T.ok(s.wall_order(0, ids, p, p), "a wall order")
+	while s.time < 150.0 and ids.any(func(id: int) -> bool: return not s.units[id].dead and not s.units[id].on_wall):
+		s.step()
+	var alive := ids.filter(func(id: int) -> bool: return not s.units[id].dead)
+	T.ok(alive.size() >= 10, "most of them live (%d)" % alive.size())
+	for id: int in alive:
+		T.ok(s.units[id].on_wall, "unit %d (%s) is on the wall" % [id, s.units[id].key])
+	for i in 900:
+		s.step()
+	for id: int in alive:
+		T.ok(s.units[id].dead or s.units[id].on_wall, "unit %d stays up there" % id)
+	T.ok(not ids_of(s, 1).any(func(id: int) -> bool: return s.units[id].pos.distance_to(p) < GameData.WALL_SEEK_R * 0.5), "no archer is left on that stretch of the wall")
+	if s.over():
+		return
+	s.order_units(0, ids_of(s, 0), BattleSim.Order.HOLD, s.keep.pos)
+	for i in 1800:
+		s.step()
+	for id in ids_of(s, 0):
+		T.ok(not s.units[id].on_wall, "unit %d came down" % id)
+
+
+## A person's Halt keeps besiegers up there; the halts the game gives by itself (the hero dead, a rally) do not.
+func test_only_a_persons_halt_keeps_besiegers_on_the_wall() -> void:
+	for told: bool in [true, false]:
+		var s := siege({ spearman = 4 }, { rider = 1 })
+		var ids := ids_of(s, 0)
+		s.order_units(1, ids_of(s, 1), BattleSim.Order.HOLD, s.keep.pos)
+		for id in ids:
+			s._put_on_wall(s.units[id], wall_point(s))
+		s.halt_units(0, ids, told)
+		while s.time < 30.0:
+			s.step()
+		for id in ids:
+			T.eq(s.units[id].on_wall, told, "unit %d on the wall, told: %s" % [id, told])

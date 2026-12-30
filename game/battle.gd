@@ -455,7 +455,7 @@ func run_order(action: StringName, at_centre := false) -> void:
 				_ordered("charge") # the hooves and shouts of a charge (the horn of order() sounds as well)
 		&"halt":
 			if not deploying:
-				sim.halt_units(human, selection)
+				sim.halt_units(human, selection, true)
 				sim.unmark(selection)
 				_ordered("halt")
 				_slow_tick()
@@ -956,7 +956,7 @@ func cursor_at(px: Vector2, key := band_at(px)) -> String:
 			return "climb"
 		if _strikes_at(px):
 			return "siege"
-		if sim.town_shut() and human == sim.defender and _selection_mans_walls() and sim._on_wall_block(_point_at(px)):
+		if (sim.town_shut() if human == sim.defender else selection.any(sim._past_the_wall) or not sim.town_shut()) and _selection_mans_walls() and sim._on_wall_block(_point_at(px)):
 			return "stairs"
 		if key >= 0 and _side_of(key) != human:
 			return "shoot" if selection.all(func(id: int) -> bool: return sim.units[id].ranged and sim.units[id].ammo != 0) else "attack"

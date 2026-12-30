@@ -1500,10 +1500,10 @@ static func _siege_troops_help() -> String:
 	return _wrap(t + "Under Charge siege troops go for the standing gate first; then engines stand still, and defending engines hold the keep.")
 
 
-## The siege's way up the wall: stair doors for the defenders, ladders for the attackers (numbers from GameData).
+## The siege's way up the wall: stair doors, ladders for the attackers (numbers from GameData).
 static func _siege_help2() -> String:
 	var t := "SIEGE: STAIRS AND LADDERS\n"
-	t += "Stair doors inside the wall: when you defend, right click or drag on the wall-top with troops selected.\n"
+	t += "Stair doors inside the wall: right click or drag on the wall-top with troops selected, as defender, or as attacker once a gate or wall is broken or your men are inside.\n"
 	t += "The selected ranged troops and infantry walk to the nearest door, climb for %d s and take the places nearest the point (the rest wait by the door).\n" % roundi(
 		GameData.STAIR_TIME
 	)

@@ -297,7 +297,7 @@ them.
   more was an owner question, answered in phase C.
 - **Built in phase C (2026-11-18):** Charge sends free attacking infantry and the hero to the nearer of the gate and
   a ladder with a free place, for every side; 6 climbers who stand at the inner gate for 5 s with no defender near open
-  it for good. Stair doors on the town side take troops up (3 s) and down the wall; attackers on the wall-top go down
+  it for good. Stair doors on the town side take troops up (3 s) and down the wall; attackers take them up too once a gate or a wall is broken or they are in the town (note 207); otherwise attackers on the wall-top go down
   into the town by them. On the map the ladder chip shows the ladders built per turn and when the next is ready,
   leaving a siege asks first, and auto-resolve is offered before every battle.
 

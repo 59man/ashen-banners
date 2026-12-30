@@ -68,7 +68,7 @@ impl Crowd {
     /// The whole think of a shooter at his place on the wall; false for anyone else.
     pub fn posted(&self, u: &mut SimUnit) -> bool {
         let shoots = u.ranged && u.band >= 0 && u.cls_name != rules().hero;
-        let stays = !(u.routed || u.picked || self.town.breached) && u.stair <= 0.0 && u.ladder < 0 && (u.side != self.walk.defender || u.wall_post);
+        let stays = !(u.routed || u.picked || self.town.breached) && u.stair <= 0.0 && u.ladder < 0 && u.wall_post;
         if !(shoots && stays && self.spots[u.id as usize].wall == 1) {
             return false;
         }

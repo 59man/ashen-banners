@@ -968,8 +968,8 @@ func _hero_arms(u: SimUnit) -> void:
 
 ## The whole bands of `ids` (filtered as in order_units) each hold where they stand, in a line: each forms up afresh round
 ## its men (Formations.sync), facing as it did if it held or stood in ranks, else the follow heading. Men of `ids` on a
-## wall-top halt up there, on their places. No-op when none is left.
-func halt_units(side: int, ids: Array[int]) -> void:
+## wall-top halt up there, on their places; besiegers only when a person `told` them (else they clear the wall and go down into the town). No-op when none is left.
+func halt_units(side: int, ids: Array[int], told := false) -> void:
 	var s := sides[side]
 	var own := _own_ids(side, ids)
 	var top: Array[int] = [] # units on a wall halt up there, where they stand
@@ -979,7 +979,8 @@ func halt_units(side: int, ids: Array[int]) -> void:
 			if units[id].door >= 0:
 				units[id].slot = units[id].pos
 	if not top.is_empty():
-		_wall_band(side, top)
+		if told or side == defender:
+			_wall_band(side, top)
 		own = own.filter(func(id: int) -> bool: return not units[id].on_wall)
 	own = _band_members(side, own).filter(func(id: int) -> bool: return not units[id].on_wall)
 	if own.is_empty():
@@ -3220,12 +3221,12 @@ func _land(u: SimUnit, p: Vector2) -> void:
 # ---------- stair doors ----------
 
 
-## Siege defender, in battle: its STAIR_GROUPS units of `ids` take the free wall and tower places nearest the segment
+## A siege in battle: the STAIR_GROUPS units of `ids` (the defender's, or besiegers who can get to a stair door: owner note 207) take the free wall and tower places nearest the segment
 ## a-b (a point when a == b), in order along it; those on the ground walk to the door
 ## nearest their place and climb (_think), those up there walk the wall-top to it; each stays in its band (phase E: a
 ## wall order splits nothing, it marks `wall_post`). The rest of `ids` (other classes, or no place left) hold on the
 ## ground at the door nearest `a`, with their whole bands. False, and nothing changes, unless `a` is on a wall or
-## tower block of this side's town and some of `ids` take orders (see order_units). The Captain (never in a band, so
+## tower block of the town and some of `ids` take orders (see order_units). The Captain (never in a band, so
 ## order_units leaves him out) goes up by a door too when `ids` has him and he is on the ground: he takes the place
 ## after the others', stays in no band, and the person walks him on the wall-top (_think).
 func wall_order(side: int, ids: Array[int], a: Vector2, b: Vector2) -> bool:
@@ -3260,10 +3261,12 @@ func wall_order(side: int, ids: Array[int], a: Vector2, b: Vector2) -> bool:
 ## What a wall order at a-b would do: {own, up (who may take the stairs), rest (to the door), hero_up, places (on the
 ## wall-top, along a-b)}; empty when it is no wall order. wall_order and OrderPreview.
 func _wall_plan(side: int, ids: Array[int], a: Vector2, b: Vector2) -> Dictionary:
-	if kind != "siege" or side != defender or doors.is_empty() or not _on_wall_block(a):
+	if kind != "siege" or doors.is_empty() or not _on_wall_block(a):
 		return { }
 	var own := _own_ids(side, ids)
 	var hero := sides[side].hero
+	if side != defender and town_shut() and not (own + ([hero.id] if hero != null and hero.id in ids else [])).any(_past_the_wall):
+		return { } # besiegers before a shut town have the ladders only
 	var hero_up := (
 		hero != null and hero.id in ids and not hero.dead and not hero.on_wall and hero.stair <= 0.0
 		and hero.cls in GameData.STAIR_GROUPS
@@ -3278,6 +3281,11 @@ func _wall_plan(side: int, ids: Array[int], a: Vector2, b: Vector2) -> Dictionar
 	return { own = own, up = up, rest = rest, hero_up = hero_up, places = places }
 
 
+## Is this man on the wall-top or in the town behind it?
+func _past_the_wall(id: int) -> bool:
+	return units[id].on_wall or inner.has_point(units[id].pos)
+
+
 ## `ids` (own, living) keep a place on the wall-top (`wall_post`: _wants_wall); their bands stay as they are.
 func _wall_band(_side: int, ids: Array[int]) -> void:
 	for id in ids:
@@ -3289,7 +3297,7 @@ func _wall_bands(side: int, ids: Array[int]) -> void:
 	_wall_band(side, ids)
 
 
-## True when `u` keeps a place on the wall-top (`wall_post`): a defender belongs up there.
+## True when `u` keeps a place on the wall-top (`wall_post`), of either side.
 func _wants_wall(u: SimUnit) -> bool:
 	return u.wall_post
 
@@ -3413,10 +3421,11 @@ func _stair_end(u: SimUnit) -> void:
 	u.stair = 0.0
 	u.ride_to = Vector2.INF
 	u.door_wait = -1.0 # a Captain steps out of the spot before the next ride
-	if u.on_wall and u.side != defender:
-		_go_down(u, doors[k])
-	elif u.on_wall and not _wants_wall(u):
-		_land(u, doors[k])
+	if u.on_wall and not _wants_wall(u):
+		if u.side == defender:
+			_land(u, doors[k])
+		else:
+			_go_down(u, doors[k])
 	elif u.up_to != Vector2.INF:
 		if not u.on_wall:
 			_put_on_wall(u, _door_top(k))
@@ -3980,7 +3989,7 @@ func _think(u: SimUnit) -> void:
 			u.push = crowd.push(u)
 			return
 		u.mode = Mode.FREE
-		if u.side == defender and not _wants_wall(u): # ordered to the ground: down the nearest stairs
+		if (u.side == defender or u.ranged) and not _wants_wall(u): # ordered to the ground: down the nearest stairs
 			u.target = null
 			_to_door(u)
 			return
@@ -3990,12 +3999,12 @@ func _think(u: SimUnit) -> void:
 				u.target = crowd.nearest(u, u.pos, u.reach_now + CELL)
 			return
 		# melee: the nearest enemy on the wall-top or a ladder within WALL_FIGHT_R of its post (a defender) or of
-		# itself (a besieger, which goes down into the town when there is none)
+		# itself (a besieger, which goes down into the town when there is none, unless he was ordered up)
 		var from := u.slot if u.side == defender else u.pos
 		var lim := GameData.WALL_FIGHT_R if u.side == defender else GameData.WALL_SEEK_R # PLAY-02: a climber clears the wall-top nearby before it goes down
 		var e := crowd.nearest(u, from, lim, true)
 		u.target = e if e != null and from.distance_squared_to(e.pos) <= lim * lim else null
-		if u.target == null and u.side != defender:
+		if u.target == null and u.side != defender and not _wants_wall(u):
 			_to_door(u)
 		else:
 			u.door = -1
