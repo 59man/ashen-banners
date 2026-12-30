@@ -93,10 +93,10 @@ func test_assault_needs_ladders() -> void:
 	T.ok(not c.can_assault(0), "not a siege")
 
 
-func test_a_charger_can_assault_on_arrival() -> void:
+func test_a_ram_can_assault_on_arrival() -> void:
 	var c := Campaign.create(1)
 	c.state.armies.clear()
-	var id := c.add_army(1, 4, { charger = 1 })
+	var id := c.add_army(1, 4, { swarm = 50, tusk_ram = 1 })
 	T.eq(_go(c, id, 0).get("kind"), "siege_started", "Harrowgate is besieged")
 	T.eq(c.ladders(0), 0, "no ladders yet")
 	T.ok(c.can_assault(0), "a unit that breaks walls is enough on the arrival turn")
@@ -451,9 +451,11 @@ func test_a_version_2_save_is_refused() -> void:
 	T.eq(got.error, "old_version", "refused cleanly")
 
 
-func test_charger_breaks_walls_in_data() -> void:
-	T.ok(GameData.UNITS.charger.get("breaks_walls", false), "the Charger")
-	T.ok(not GameData.UNITS.swarm.get("breaks_walls", false), "not the swarm")
+## Owner note 206: riders open no wall, only engines do.
+func test_only_engines_break_walls() -> void:
+	for k: String in GameData.UNITS:
+		var u: Dictionary = GameData.UNITS[k]
+		T.ok(not u.get("breaks_walls", false) or u.get("engine", false), "%s breaks walls and is an engine" % k)
 
 # ---- sally ----
 

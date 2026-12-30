@@ -435,7 +435,7 @@ and the retreat is covered by `test_handover` and `test_campaign_turns` (40 all-
 - **A sapper** (Gravedigger) counts its dmg / attack_time times the class weight `siege`: 1 in both tables, and
   `AI_CLASS_DPS.siege` 1 (= infantry, Ruling 17).
 - **An engine** counts nothing, in the field and in a siege (no dps, no hit points). Instead each of the attacker's **rams**
-  (engines that break walls; the Charger breaks walls in the campaign but is no ram) takes `AUTO_RAM_GATE` 0.25 of the gate's
+  (engines that break walls) takes `AUTO_RAM_GATE` 0.25 of the gate's
   counted hit points, `AUTO_RAM_GATE_MAX` 0.75 at most (3 rams). A fraction, so it holds at every battle size (a ram's blow
   scales with the size since Task 5).
 
@@ -527,8 +527,8 @@ the difficulty is judged by the owner playing, not by the bot's battle count.
 income as a person. Numbers in `CampaignData.AI`:
 
 - A sortie marches at a city and, at a walled one, besieges it (`Campaign.move_army`); an army that arrives this turn can
-  assault the same turn when it can (Chargers, `breaks_walls`).
-- Each turn a besieging army storms when `can_assault` (two ladders or a Charger) and `CampaignAI.sortie_odds` (walls, gate,
+  assault the same turn when it can (an engine with `breaks_walls`; the Charger lost it on 2026-12-30, owner note 206).
+- Each turn a besieging army storms when `can_assault` (two ladders or an engine that breaks walls) and `CampaignAI.sortie_odds` (walls, gate,
   towers, its ladders and the city's hunger in) is `assault_odds` 1.3 x 1.3 = 1.69 or better, else it waits: ladders grow
   and the garrison starves, so the odds rise while it waits.
 - It lifts the siege and marches to its nearest city when the besiegers number under `give_up_share` 0.5 of what they came

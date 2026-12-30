@@ -813,7 +813,7 @@ func test_computer_keeps_besieging_when_not_worn_down() -> void:
 	T.eq(c.besieged_city(0), TOWN, "above the give-up share: stays")
 
 
-func test_charger_army_assaults_on_the_turn_it_arrives() -> void:
+func test_an_army_with_a_ram_assaults_on_the_turn_it_arrives() -> void:
 	var c := _made(1)
 	for f in c.state.factions:
 		f.controller = "ai"
@@ -821,11 +821,11 @@ func test_charger_army_assaults_on_the_turn_it_arrives() -> void:
 	c.state.cities[0].garrison_regiments = c.state.new_regiments({ recruit = 5 }) # Harrowgate, walled, nearly empty
 	var path := c.grid.path(c.node_cell(2), c.node_cell(0))
 	var id: int = c.state.next_army_id
-	c.state.add_army({ faction = 1, cell = path[path.size() - 2], units = { swarm = 300, charger = 40 }, hero = "" })
+	c.state.add_army({ faction = 1, cell = path[path.size() - 2], units = { swarm = 300, charger = 40, tusk_ram = 1 }, hero = "" })
 	c.state.armies[c.army_index(id)].target = c.node_cell(0)
 	CampaignAI.take_turn(c, 1)
 	T.eq(c.stats.sieges, 1, "arrives and besieges")
-	T.eq(c.stats.assaults, 1, "and storms at once: chargers need no ladders")
+	T.eq(c.stats.assaults, 1, "and storms at once: a ram needs no ladders")
 	T.eq(c.state.cities[0].owner, 1, "Harrowgate falls")
 
 

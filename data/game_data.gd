@@ -657,7 +657,6 @@ const UNITS := {
 		upkeep = 1.2,
 		radius = 0.5,
 		charge = 2.0,
-		breaks_walls = true, # an army with one can assault a walled city without ladders (campaign siege)
 		cost = 11, # a bones troop: its bones a man too (Campaign.bone_price)
 		bones = 3,
 		recruit = { building = "stable", level = 2 },

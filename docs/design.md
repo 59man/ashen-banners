@@ -290,7 +290,7 @@ them.
 - **Built in Phase B (2026-11-17, `git show 08fc173:docs/plans/phase-b-siege-rework.md`):** a siege lasts several turns on the map
   (an army that marches onto a walled enemy city stops and besieges it; ladders are built each turn, more men build
   faster; food runs out, then the garrison starves; both sides lose men; the owner may sally out once a round, a
-  field battle; an empty city falls without a battle; a Charger army can assault at once). The siege battle has one
+  field battle; an empty city falls without a battle; an army with an engine that breaks walls can assault at once). The siege battle has one
   8 m wall across the whole map, the town behind it and the keep at the back; ladders stand at fixed spots, infantry
   climbs them and fights on the wall-top (the computer uses them only after the gate falls); infantry may stand on
   the walls. The computer besieges, assaults, sallies and lifts sieges by the same rules. How ladders should help
