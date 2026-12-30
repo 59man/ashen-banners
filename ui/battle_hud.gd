@@ -1331,7 +1331,7 @@ static func _field_help() -> String:
 		roundi(m.rout_time),
 	]
 	t += "again, or with under half its men, it is broken for good (a snapped flag): in a siege only the attackers rout, and those up on the wall fight on.\n"
-	t += "A broken regiment runs off the field and never comes back. Men who reach the edge of the field have fled and survive. A rout spreads: every\n"
+	t += "A broken regiment runs off the field by the nearest side no enemy bars, and never comes back. Men who reach the edge of the field have fled and survive. A rout spreads: every\n"
 	t += "regiment of its side within %d m of one that breaks loses morale, so a shaken line can collapse.\n" % roundi(m.ally_rout_r)
 	var crumblers: Array[String] = [] # the factions whose units do not run (UNITS `breaks`)
 	for k: String in GameData.UNITS:

@@ -3307,7 +3307,7 @@ const BEATS := {
 ## hero_fall when its hero dies. It recovers recover_rate per second while none of its men has a foe within calm_r, plus
 ## hero_aura_rate times the share of its men within hero_aura_radius of its living hero. Below waver_at of its max it
 ## wavers. At 0 the whole band routs at once: its men run rout_speed times their speed away from the nearest foe within
-## rout_look (else to the arena edge nearest their side's start) and have fled at the edge. A routing band rallies at
+## rout_look (and to the nearest arena edge that is free, BattleSim._way_out) and have fled at the edge. A routing band rallies at
 ## most once a battle (Amendment 1): after rally_time seconds with no foe within rally_safe of any of its men, with at
 ## least half the men it started with, at rally_at of its max. A band that breaks a second time, or with under half its
 ## men, is shattered: it runs off the field and never rallies. A rout spreads: every other band of its side with a man

@@ -518,7 +518,7 @@ rules below are proposals and will be tuned by playing.
 *Morale and routing*
 - Every unit has morale. It falls when the unit takes losses quickly, is hit from the side or behind, is charged,
   is outnumbered where it stands, or sees its hero fall. It recovers out of combat and near the hero.
-- A unit whose morale is gone routs: it stops obeying, runs for the edge of the field, and can be cut down.
+- A unit whose morale is gone routs: it stops obeying, runs for the nearest edge of the field no foe bars, and can be cut down.
   A routed unit that gets away can rally and return, and survives the battle if its side wins.
 - A battle ends when one side has nobody left who is still fighting. Armies are beaten, not killed to the last.
 - Morale is where factions differ most: the Dead never rout but crumble when their leader falls; the Humans

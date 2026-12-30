@@ -28,6 +28,8 @@ enum Morale {
 }
 
 const AURA_EVERY := 15 # steps between two calls of _auras (half a second)
+const ROUT_CHOICE := 2.0 # seconds a broken regiment keeps to the edge it runs for (_way_out)
+const ROUT_WIDE := 25.0 # metres to either side of that way a foe regiment bars it, more the farther off it stands
 const ROUT_AHEAD := 30.0 # metres ahead a routed runner looks for blocked ground (nav waypoint)
 const SHOOT_STILL := 1.0 # m/s: a shooter on foot who moves faster does not fire (a step to dress the ranks counts as standing)
 const MARCH_SPEED := 0.4 # m/s: a man faster than this is on the move (band_banners)
@@ -173,7 +175,8 @@ var _rethink := false
 var _fresh := { } # band_keys the computer gave another order or foe in this step: their men think at once
 var _slots_dirty := false # a ladder fell, rose or got other men: new slots at once, but nobody has to think before his turn
 var _ai_due := { } # side index to true: a unit spawned for a computer side, which decides again this step
-var _edge_dir: Array[Vector2] = [] # per side, the way a routed unit with no foe in sight runs: to the edge nearest its start
+var _edge_dir: Array[Vector2] = [] # per side, the way to the edge nearest its start
+var _ways_out: Dictionary = { } # band key -> [time of the choice, way]: _way_out
 var _cut_off := false # _way found no path to the unit's target at all
 var _ground := { } # unit id to where it stood before _put_on_wall, for _take_off_wall
 # Per unit id, from its terrain mods, recomputed whenever they change (spawn, think): speed, reach, and the corners
@@ -2790,7 +2793,7 @@ func _rally(u: SimUnit) -> void:
 	events.append({ kind = "rally", id = u.id })
 
 
-## Sets where a routed unit runs: away from the nearest foe within rout_look, else the way to its side's edge. True when
+## Sets where a routed unit runs: to its regiment's edge (_way_out), and away from the nearest foe within rout_look. True when
 ## no foe is within rally_safe (it is out of reach and may rally). PLAY-11: a straight run, but blocked ground ahead is rounded by the nav waypoint (ROUT_AHEAD);
 ## a unit boxed in with no path stays where it is, routed, until it is cut down or rallies; it never blocks the end
 ## (only fighting units count) and never loops.
@@ -2805,7 +2808,10 @@ func _run_from_foe(u: SimUnit) -> bool:
 		u.flee_dir = Vector2.ZERO # out of reach: he stops and may rally (owner note 94); only the broken run off the field
 		return true
 	var away := u.pos - foe.pos if foe != null and d2 <= look * look and kind != "siege" else Vector2.ZERO # from a town: back to where they came from
-	u.flee_dir = away.normalized() if away != Vector2.ZERO else _edge_dir[u.side]
+	var out := _way_out(u)
+	u.flee_dir = (away.normalized() + out).normalized()
+	if u.flee_dir == Vector2.ZERO: # the foe stands right in the way out
+		u.flee_dir = away.normalized()
 	var g := nav_for(u.side)
 	if g != null: # PLAY-11: round blocked ground (a wall, a building, a river) instead of pressing against it
 		var goal := u.pos + u.flee_dir * ROUT_AHEAD if kind != "siege" else (u.pos + u.flee_dir * arena.size.length()).clamp(arena.position, arena.end - Vector2.ONE)
@@ -2813,6 +2819,55 @@ func _run_from_foe(u: SimUnit) -> bool:
 		if w != Vector2.INF and w != goal and w != u.pos:
 			u.flee_dir = u.pos.direction_to(w)
 	return d2 > safe * safe
+
+
+## The way the broken regiment of `u` leaves the field (owner note 211): to the nearest of the four edges that no standing foe regiment, no river and no
+## town bars; when all are barred the one with the fewest in the way. In a siege the men inside the town, and the defender, keep to their start's edge.
+func _way_out(u: SimUnit) -> Vector2:
+	var key := u.side * BAND_KEY + u.band
+	var last: Array = _ways_out.get(key, [])
+	if not last.is_empty() and time < last[0] + ROUT_CHOICE:
+		return last[1]
+	var at := u.pos
+	var n := 1
+	if u.band >= 0:
+		for m: SimUnit in sides[u.side].bands[u.band].men:
+			if not m.dead:
+				at += m.pos
+				n += 1
+	at /= n
+	var best := _edge_dir[u.side]
+	if kind != "siege" or (u.side != defender and not inner.has_point(at)):
+		var least := INF
+		for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			var far := maxf(((arena.position if way.x + way.y < 0.0 else arena.end) - at).dot(way), 0.0)
+			var cost := far + _barred(u.side, at, way, far) * arena.size.length()
+			if not last.is_empty() and way == last[1]:
+				cost -= ROUT_WIDE # no turning back and forth between two edges as near
+			if cost < least:
+				least = cost
+				best = way
+	_ways_out[key] = [time, best]
+	return best
+
+
+## What bars the way from `at` to the edge `far` metres off: 1 for each foe regiment that stands, 1 for the river, 1 for the town.
+func _barred(side: int, at: Vector2, way: Vector2, far: float) -> int:
+	var n := 0
+	for s in sides:
+		if s.index == side:
+			continue
+		for b: Band in s.bands.values():
+			if b.state >= Morale.ROUTING or b.men.all(func(m: SimUnit) -> bool: return m.dead):
+				continue
+			var to: Vector2 = b.anchor - at
+			var ahead := to.dot(way)
+			if ahead > 0.0 and ahead < far + ROUT_WIDE and absf(to.cross(way)) < maxf(ROUT_WIDE, ahead):
+				n += 1
+	for r: Rect2 in [river, inner]:
+		if r.has_area() and not r.has_point(at) and r.intersects(Rect2(at, way * far).abs().grow(0.5)):
+			n += 1
+	return n
 
 
 ## `p`'s nearest arena edge as a unit vector (left, right, top, bottom: the first on a tie).

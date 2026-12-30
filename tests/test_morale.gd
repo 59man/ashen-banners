@@ -231,10 +231,10 @@ func test_last_death_is_the_time_of_the_latest_death() -> void:
 
 
 func test_unit_at_zero_morale_routs_ignores_orders_and_runs_from_the_foe() -> void:
-	var s := field(side("humans", { spearman = 1 }, Vector2(80, 50)), side("dead", { swarm = 1 }, Vector2(90, 50)))
+	var s := field(side("humans", { spearman = 1 }, Vector2(30, 50)), side("dead", { swarm = 1 }, Vector2(40, 50)))
 	var u := s.units[0]
-	put(s, s.units[1], Vector2(90, 50))
-	put(s, u, Vector2(80, 50))
+	put(s, s.units[1], Vector2(40, 50))
+	put(s, u, Vector2(30, 50))
 	s.crowd.file()
 	s._shake(u, u.max_morale / GameData.MORALE.loss_scale)
 	T.ok(u.routed, "routed at 0")
@@ -624,9 +624,9 @@ func test_a_rider_with_a_spearman_within_calm_r_is_not_calm() -> void:
 
 
 func test_a_unit_that_routs_in_a_crush_runs_straight_away() -> void:
-	var s := field(side("humans", { spearman = 1 }, Vector2(80, 50)), side("dead", { swarm = 1 }, Vector2(90, 50)))
-	put(s, s.units[0], Vector2(80, 50))
-	put(s, s.units[1], Vector2(90, 50))
+	var s := field(side("humans", { spearman = 1 }, Vector2(30, 50)), side("dead", { swarm = 1 }, Vector2(40, 50)))
+	put(s, s.units[0], Vector2(30, 50))
+	put(s, s.units[1], Vector2(40, 50))
 	s.crowd.file()
 	s.units[0].push = Vector2(0.0, 1.0) # what the crowd pushed it with when it broke
 	s._shake(s.units[0], 1000000.0)
@@ -634,7 +634,7 @@ func test_a_unit_that_routs_in_a_crush_runs_straight_away() -> void:
 	for i in 15:
 		s.step()
 	T.near(s.units[0].pos.y, 50.0, 0.05, "no sideways drift: %s" % s.units[0].pos)
-	T.ok(s.units[0].pos.x < 78.0, "ran away: %s" % s.units[0].pos)
+	T.ok(s.units[0].pos.x < 28.0, "ran away: %s" % s.units[0].pos)
 
 
 ## Marks (task 3): a band of `n` spearmen per side. Phase E Task 5: marks, counts and banners come from the band's state,
@@ -805,3 +805,24 @@ func test_a_crumbling_unit_neither_spreads_nor_takes_a_rout() -> void:
 	T.near(bm(s, spears[1]), spears[1].max_morale - GameData.MORALE.ally_rout * GameData.MORALE.loss_scale, 0.001, "a spearman does")
 # phase E Task 5: test_a_rout_shakes_no_lower_than_the_floor is gone with the floor: a rout now shakes each band near
 # once, and a band it breaks passes it on (test_band_morale.gd test_rout_spreads).
+
+
+## Owner note 211: a broken regiment leaves by the nearest edge, unless a foe regiment stands in that way.
+func test_a_broken_regiment_takes_the_nearest_free_edge() -> void:
+	for c: Array in [
+		[Vector2(200, 60), Vector2(390, 390), Vector2.UP],
+		[Vector2(340, 200), Vector2(20, 20), Vector2.RIGHT],
+		[Vector2(200, 60), Vector2(200, 10), Vector2.LEFT], # north is barred: west or east, as near
+	]:
+		var s := rout_far_from_foes()
+		var u := s.units[0]
+		put(s, u, c[0])
+		put(s, s.units[1], c[1])
+		s.sides[1].bands[s.units[1].band].anchor = c[1]
+		s.sides[0].bands[u.band].state = BattleSim.Morale.SHATTERED
+		s.crowd.file()
+		s._ways_out.clear()
+		var way := s._way_out(u)
+		T.eq(way, c[2], "from %s with the foe at %s" % [c[0], c[1]])
+		s._run_from_foe(u)
+		T.ok(u.flee_dir.dot(way) > 0.6, "he runs that way: %s" % u.flee_dir)
