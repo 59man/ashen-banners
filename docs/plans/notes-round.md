@@ -197,4 +197,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [ ] 209 a horse as the icon of "select all cavalry".
 - [ ] 211 routing men run to the nearest edge that is free.
 - [ ] 212 better tiers recruited directly (building level and price to settle with him).
+- [ ] 213 a besieged town without food is dead after two turns; the computer sallies before that.
 - [ ] 210 a thorough check: old notes against the game, the interface, the campaign; two independent agents play a campaign each and report (**last of all**, when every other note here and the animations are built: owner, 2026-12-30).
