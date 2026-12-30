@@ -116,9 +116,27 @@ func test_starvation_after_the_food_is_gone() -> void:
 	T.eq(c.state.cities[TOWN].food, 0, "food gone")
 	c._new_round()
 	var g: Dictionary = _counts(c.state.cities[TOWN].garrison_regiments)
-	T.eq(g.swarm, 510, "15 % of 600")
-	T.eq(g.shooter, 51, "15 % of 60")
-	T.eq(g.charger, 2, "a small group loses one man")
+	T.eq([g.swarm, g.shooter, g.charger], [300, 30, 1], "half of them the first round")
+	c._new_round()
+	T.eq(_counts(c.state.cities[TOWN].garrison_regiments), { }, "all dead the second")
+	c._new_round()
+	T.eq(c.state.cities[TOWN].owner, 0, "and the town falls")
+	T.eq(c.stats.starved, 1, "counted")
+
+
+## Owner note 213: an army inside starves with the garrison, and its hero does not hold the town alone.
+func test_an_army_inside_starves_too() -> void:
+	var c := besieging()
+	var id := c.add_army(1, TOWN, { swarm = 100 })
+	var a: Dictionary = c.state.armies[c.army_index(id)]
+	a.hero = "deathlord"
+	c.state.cities[TOWN].food = 0
+	c._new_round()
+	T.eq(_counts(a.regiments).swarm, 50, "half of the army")
+	c._new_round()
+	T.ok(c.army_index(id) < 0 or a.cell != c.node_cell(TOWN), "nobody of it is left in the town")
+	c._new_round()
+	T.eq(c.state.cities[TOWN].owner, 0, "the town falls")
 
 
 func test_starvation_empties_a_tiny_garrison() -> void:
@@ -723,6 +741,7 @@ func test_ladder_eta() -> void:
 func test_ladder_eta_matches_the_rounds() -> void:
 	for n in [40, 90, 150, 230, 400]:
 		var c := besieging()
+		c.state.cities[TOWN].food = 50 # not starved out before the ladder stands
 		c.state.armies[0].regiments = c.state.new_regiments({ swarm = n })
 		var eta: int = c.ladder_eta(TOWN).turns
 		var before := c.ladders(TOWN)

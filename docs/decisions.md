@@ -534,7 +534,7 @@ income as a person. Numbers in `CampaignData.AI`:
 - It lifts the siege and marches to its nearest city when the besiegers number under `give_up_share` 0.5 of what they came
   with (`siege.men`, new key, set when the siege begins and added to when a second army joins).
 - A besieged city's computer owner sallies (`Campaign.sally`, once per round) when its garrison and armies inside have
-  `sally_odds` 1.5 x 1.5 = 2.25 or better against the besiegers in the open (no walls); else it waits behind the walls. The
+  `sally_odds` 1.5 x 1.5 = 2.25 or better against the besiegers in the open (no walls); else it waits behind the walls; without food it sallies at any odds (note 213). The
   sally is riskier than an assault (a wiped-out inside loses the city), so its bar is higher.
 - Other cities keep their garrison home near a siege through the existing `threat_steps` rule.
 

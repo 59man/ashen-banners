@@ -2274,7 +2274,7 @@ func _sync_sieges() -> void:
 
 
 ## One round of every siege: a city with no garrison and no defending army falls; else the siege's turn count and
-## ladder points grow, food drops by one (at 0 the garrison starves), the besiegers wear down. Cities without a siege
+## ladder points grow, food drops by one (at 0 the city starves, _starve), the besiegers wear down. Cities without a siege
 ## refill their food by one.
 func _siege_round() -> void:
 	_sync_sieges()
@@ -2315,12 +2315,34 @@ func _siege_round() -> void:
 		elif c.food > 0:
 			c.food -= 1
 		else:
-			var counts := Regiments.counts(c.garrison_regiments)
-			for key: String in counts:
-				Regiments.take_losses(c.garrison_regiments, key, maxi(1, roundi(counts[key] * CampaignData.STARVE_SHARE)))
+			_starve(state.cities.find(c))
 	for id in wiped:
 		state.armies.remove_at(army_index(id))
 	_sync_sieges()
+
+
+## A round without food in besieged `city`: the garrison and the owner's armies inside lose STARVE_SHARE of their men, in round STARVE_ROUNDS all that are
+## left. Then their heroes slip away as from a lost battle (hero_escape), with their gear: nobody was there to take it.
+func _starve(city: int) -> void:
+	var c: Dictionary = state.cities[city]
+	c.siege.hunger = int(c.siege.get("hunger", 0)) + 1
+	var last: bool = c.siege.hunger >= CampaignData.STARVE_ROUNDS
+	var inside := _owner_armies(city)
+	var pools: Array = [c.garrison_regiments]
+	for id in inside:
+		pools.append(state.armies[army_index(id)].regiments)
+	for regiments: Array in pools:
+		var counts := Regiments.counts(regiments)
+		for key: String in counts:
+			Regiments.take_losses(regiments, key, counts[key] if last else maxi(1, roundi(counts[key] * CampaignData.STARVE_SHARE)))
+	if last:
+		for id in inside:
+			var rec: Dictionary = state.armies[army_index(id)].get("champion", { })
+			var gear: Dictionary = rec.get("gear", { })
+			hero_escape(id)
+			if not rec.is_empty():
+				rec.gear = gear
+		sync_rng()
 
 # ---- battles: the pending battle into a BattleSetup, a BattleResult back ----
 

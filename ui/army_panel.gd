@@ -233,7 +233,7 @@ func _siege(city: int, v: int) -> void:
 	var hungry: bool = ct.food <= 0
 	_chip(
 		_chips, "food", str(ct.food),
-		"Starving: the garrison loses men every turn" if hungry else "Food: %s left" % UiTheme.turns(ct.food),
+		_starving_words(s) if hungry else "Food: %s left" % UiTheme.turns(ct.food),
 		"Food", UiTheme.BAR_WARN if hungry else UiTheme.TEXT,
 	)
 	var built := _c.ladders(city)
@@ -544,3 +544,10 @@ func _clear(box: Node = null) -> void:
 	for ch in box.get_children():
 		box.remove_child(ch)
 		ch.queue_free()
+
+
+## What hunger does to the city under siege `s` when this turn ends (Campaign._starve).
+static func _starving_words(s: Dictionary) -> String:
+	if int(s.get("hunger", 0)) + 1 >= CampaignData.STARVE_ROUNDS:
+		return "Starving: everyone inside is dead when this turn ends"
+	return "Starving: %d %% of the men inside die when this turn ends, the rest the turn after" % roundi(CampaignData.STARVE_SHARE * 100.0)

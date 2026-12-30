@@ -4772,7 +4772,7 @@ const CLASSES := {
 	"cav": {
 		name = "Cavalry",
 		pick = KEY_C, # Ctrl + this key selects all of them (Controls.pick_action)
-		icon = "lance",
+		icon = "horse_plain", # owner note 209
 		regiment = 40, # men in one regiment (phase E Ruling 1)
 		impact = 1.0, # charge impact weight (Ruling 7)
 		elbow = 0.95, # metres of its own side's men it keeps off (others: its radius): horses do not stand in each other

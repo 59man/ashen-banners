@@ -846,6 +846,18 @@ func test_computer_defender_does_not_sally_with_weak_odds() -> void:
 	T.ok(not c.siege_of(TOWN).is_empty(), "still besieged")
 
 
+## Owner note 213: once the food is gone they come out at any odds.
+func test_a_starving_computer_defender_sallies_at_any_odds() -> void:
+	for food: int in [1, 0]:
+		var c := besieging()
+		c.state.factions[1].key = "humans" # who eats (the Dead never starve)
+		c.state.armies[0].regiments = c.state.new_regiments({ spearman = 5000 })
+		c.state.cities[TOWN].food = food
+		c.state.current = 1
+		CampaignAI.take_turn(c, 1)
+		T.eq(c.stats.sallies, 1 - food, "food %d" % food)
+
+
 func test_computer_humans_sally_too() -> void:
 	var c := _made(1)
 	for f in c.state.factions:

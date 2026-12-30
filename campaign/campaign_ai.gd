@@ -1114,12 +1114,14 @@ static func _nearest_own_city(c: Campaign, faction: int, from: Vector2i) -> int:
 
 
 ## A besieged city of the faction sallies when its men in the open field (the garrison and its armies inside) against
-## the besiegers have sally_odds or better; otherwise it waits behind the walls.
+## the besiegers have sally_odds or better, or at any odds once the food is gone (Campaign._starve kills them all in two rounds, owner note 213);
+## otherwise it waits behind the walls.
 static func _sally(c: Campaign, faction: int) -> void:
 	for ci in c.state.cities.size():
 		if c.state.cities[ci].owner != faction or not c.can_sally(ci):
 			continue
-		if sally_odds(c, faction, ci) >= CampaignData.AI.sally_odds:
+		var starving: bool = c.state.cities[ci].food <= 0 and CampaignData.economy(c.faction_kind(faction)).get("food", true)
+		if starving or sally_odds(c, faction, ci) >= CampaignData.AI.sally_odds:
 			c.sally(ci)
 			if not c.state.pending_battle.is_empty():
 				return
