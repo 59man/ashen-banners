@@ -112,3 +112,41 @@ func test_who_dies_of_no_blow_falls_at_once() -> void:
 	T.ok(r.man(2).dying >= 0.0, "with his death event")
 	frame(us, 2)
 	T.ok(r.man(1).dying >= 0.0, "and a frame later when the event was missed")
+
+
+## The answer of `on` to one blow of `by`; `more` = further keys of the hit event.
+func answer(by: String, on: String, more := { }) -> String:
+	var us: Array[SimUnit] = [unit(1, by, Vector2(0, 0)), unit(2, on, Vector2(1, 0))]
+	r.free()
+	setup()
+	frame(us, 0)
+	r.play(({ kind = "hit", attacker = 1, target = 2 } as Dictionary).merged(more))
+	for i in 60:
+		frame(us, 1 + i)
+		if r.landed.has(2):
+			return r.man(2).once
+	return ""
+
+
+func test_the_answer_fits_the_blow() -> void:
+	T.ok(answer("recruit", "swordsman") in ["block", "block_2"], "a shield blocks")
+	T.eq(answer("recruit", "spearman"), "parry_spear", "a shaft parries")
+	T.ok(answer("recruit", "swarm") in ["dodge", "dodge_2"], "a Ghoul steps aside")
+	T.ok(answer("recruit", "swordsman", { side = Combat.REAR }) in ["flinch", "flinch_2"], "nobody blocks a blow from behind")
+	T.ok(answer("halberdier", "swordsman") in ["stagger", "stagger_2"], "an axe staggers him, shield or not")
+	T.ok(answer("rider", "swordsman", { charged = true }) in ["stagger", "stagger_2"], "so does a charge")
+	T.ok(answer("colossus", "swordsman") in ["duck", "stagger"], "under a giant's blow he gets down")
+	T.eq(answer("recruit", "colossus"), "giant_flinch", "a man does not stagger a giant")
+	T.eq(answer("bone_giant", "colossus"), "giant_stagger", "a giant does")
+
+
+func test_a_heavy_blow_throws_him_back_and_he_returns() -> void:
+	var us: Array[SimUnit] = [unit(1, "halberdier", Vector2(0, 0)), unit(2, "swordsman", Vector2(1, 0))]
+	frame(us, 0)
+	r.play({ kind = "hit", attacker = 1, target = 2 })
+	var far := 1.0
+	for i in 120:
+		frame(us, 1 + i)
+		far = maxf(far, r.man(2).pos.x)
+	T.ok(far > 1.25 and far < 1.4, "thrown back to %.2f" % far)
+	T.near(r.man(2).pos.x, 1.0, 0.001, "and back in his place")

@@ -27,6 +27,9 @@ const ANSWER_TIME: f64 = 0.25; // seconds a struck man is busy with his answer b
 const RIPOSTE: f64 = 0.15; // and after so many of them he may strike back out of it
 const HOLD_TIME: f64 = 0.45; // a blow waits at most so many seconds for its turn, else he only threatens
 const TURNS: u8 = 2; // after so many blows only threatened with he strikes whether it is his turn or not
+const SHOVE_OUT: f64 = 0.14; // seconds in which a struck man is thrown back, and in which he comes back to his place
+const SHOVE_BACK: f64 = 0.8;
+const SHOVES: [f64; 3] = [0.35, 0.7, 0.9]; // metres: by a heavy blow, by a giant, a giant by a giant
 const CLOSE_TIME: f64 = 2.5; // seconds after his last blow a shooter keeps his side arm in hand
 const ROLL_STEPS: f64 = 128.0; // of a wheel's turn
 const AIM_WAIT: f64 = 0.3; // seconds a shooter keeps his bow drawn when the shot does not come
@@ -98,7 +101,15 @@ struct Kit {
     melee: bool,  // `shot` is a blow, so he uses it hand to hand too
     strike: usize,
     aim: usize,
-    guarded: usize, // when he is hit: block with a shield, else flinch
+    guarded: usize, // struck by a shot: block with a shield, else flinch
+    flinch: usize,
+    defence: usize, // against a blow from the front: block, parry or dodge
+    stagger: usize, // under a heavy one
+    duck: usize,    // under a giant's
+    rebound: usize, // his own blow was stopped
+    to_giant: usize, // his blow at a giant, and a giant's at a man
+    to_man: usize,
+    heavy: bool,
     cast: usize,
     throw: usize,
     switch: usize,
@@ -139,6 +150,15 @@ impl Rig {
             Rig::None => 0.2,
         }
     }
+}
+
+/// A blow of the battle on its way, by whom and on whom.
+#[derive(Clone, Copy)]
+struct Blow {
+    by: i64,
+    on: i64,
+    front: bool, // he sees it come
+    charged: bool,
 }
 
 #[derive(Default, Clone)]
@@ -190,6 +210,9 @@ struct Man {
     turn: f64,    // until then he is struck by, or answers, the blows already on their way
     waited: u8,
     kills: bool, // the blow under way
+    answer: usize, // the last clip he answered a blow with
+    shove: Vector2, // thrown out of his place by a blow, the way and how far, `shoved` seconds ago
+    shoved: f64,
     falls: f64, // dead in the battle, he stands until the blow that kills him has landed
     fade: f64, // 1 to 0: the share left of last_clip, which stands at last_u
     fade_time: f64,
@@ -285,7 +308,7 @@ pub struct MenView {
     bodies: Vec<Group>, // the dead of the group of the same number
     sinking: Vec<Sinking>,
     struck: Vec<(i64, i64)>,
-    coming: Vec<(i64, i64)>, // the blows on their way, by whom and on whom: each lands when its man's `lands` is over
+    coming: Vec<Blow>, // on their way: each lands when its man's `lands` is over
     landed: Vec<(i64, i64)>,
     rings: Vec<(i64, Transform3D)>,
     ring_mesh: Option<Gd<MultiMesh>>,
@@ -409,6 +432,14 @@ impl MenView {
                 strike: clip("strike"),
                 aim: clip("aim"),
                 guarded: clip("guarded"),
+                flinch: clip("flinch"),
+                defence: clip("defence"),
+                stagger: clip("stagger"),
+                duck: clip("duck"),
+                rebound: clip("rebound"),
+                to_giant: clip("to_giant"),
+                to_man: clip("to_man"),
+                heavy: yes(&d, "heavy"),
                 cast: clip("cast"),
                 throw: clip("throw"),
                 switch: clip("switch"),
@@ -529,7 +560,7 @@ impl MenView {
             "hit" => {
                 let (a, t) = (self.place(int(&e, "attacker", -1)), self.place(int(&e, "target", -1)));
                 if ranged || a == NONE {
-                    self.answer(t, !ranged);
+                    self.answer(t, None, !ranged);
                 }
                 if a == NONE {
                     return;
@@ -548,10 +579,10 @@ impl MenView {
                     if ranged {
                         self.play_blow(a, true);
                     } else {
-                        self.exchange(a, t);
+                        self.exchange(a, t, int(&e, "side", 0) == 0, yes(&e, "charged"));
                     }
                 } else if !ranged {
-                    self.answer(t, true);
+                    self.answer(t, None, true);
                 }
             }
             "volley" | "misfire" => self.act(int(&e, "attacker", -1), "shot".into()),
@@ -826,6 +857,9 @@ impl MenView {
     /// The way he does `clip` this time.
     fn pick(&self, m: &mut Man, clip: usize) -> usize {
         let alts = &self.clips[clip].alts;
+        if alts.is_empty() {
+            return clip; // no turn of the round is spent on it
+        }
         m.blows += 1;
         let pick = (m.blows + (m.phase * 100.0) as usize) % (alts.len() + 1); // each man goes round the ways to do it, from his own start
         if pick == 0 { clip } else { alts[pick - 1] }
@@ -854,14 +888,24 @@ impl MenView {
     /// Man `a` strikes man `t` (NONE: one who is not drawn). The battle does a blow in an instant and many at once; here men take turns
     /// (note 201). A blow starts so that it lands when `t` is done with the one before and with his own; if that is too long to wait for,
     /// `a` only threatens. A blow that kills waits for nothing, and its man falls when it lands.
-    fn exchange(&mut self, a: usize, t: usize) {
+    fn exchange(&mut self, a: usize, t: usize, front: bool, charged: bool) {
         let (clock, stamp) = (self.clock, self.stamp);
         let kills = t != NONE && self.men[t].dead && self.men[t].dying < 0.0 && self.men[t].falls <= clock;
         let mut m = std::mem::take(&mut self.men[a]);
-        let clip = self.blow_of(&m, false);
+        let mut clip = self.blow_of(&m, false);
+        if t != NONE {
+            let own = match self.men[t].rig {
+                Rig::Giant => m.kit.to_giant,
+                Rig::Man => m.kit.to_man,
+                _ => 0,
+            };
+            if own > 0 && clip == m.kit.strike {
+                clip = own;
+            }
+        }
         if clip == 0 || self.rises(&m) {
             self.men[a] = m;
-            self.answer(t, true);
+            self.answer(t, None, true);
             return;
         }
         let under_way = m.swung == stamp || m.lands > clock; // a sweep, or his last blow has not landed yet
@@ -902,7 +946,7 @@ impl MenView {
             return;
         }
         if t != NONE {
-            self.coming.push((m.id, self.men[t].id));
+            self.coming.push(Blow { by: m.id, on: self.men[t].id, front, charged });
             m.kills |= kills;
             let v = &mut self.men[t];
             v.turn = v.turn.max(m.lands + ANSWER_TIME);
@@ -938,25 +982,25 @@ impl MenView {
     /// The blows whose time has come strike home.
     fn land(&mut self) {
         let mut coming = std::mem::take(&mut self.coming);
-        coming.retain(|&(by, on)| {
-            let a = self.place(by);
+        coming.retain(|b| {
+            let a = self.place(b.by);
             if a != NONE && self.men[a].dying < 0.0 && self.men[a].lands > self.clock {
                 return true;
             }
-            let t = self.place(on);
+            let t = self.place(b.on);
             if t != NONE && (self.men[t].dead || (a != NONE && self.men[a].dying < 0.0)) {
-                self.answer(t, true); // the blow of a man who fell before it landed is none, unless it killed
-                self.landed.push((by, on));
+                self.answer(t, Some(*b), true); // the blow of a man who fell before it landed is none, unless it killed
+                self.landed.push((b.by, b.on));
             }
             false
         });
-        coming.retain(|&(by, _)| self.place(by) == NONE || self.men[self.place(by)].lands >= 0.0);
+        coming.retain(|b| self.place(b.by) == NONE || self.men[self.place(b.by)].lands >= 0.0);
         self.coming = coming;
     }
 
-    /// Man `t` is struck now. He blocks or flinches out of any rest, an answer, or a blow of his own that has landed; in melee also out of
-    /// one that has not, which is then broken off, unless it is about to kill.
-    fn answer(&mut self, t: usize, melee: bool) {
+    /// Man `t` is struck now, by `blow` if it was one of an exchange. He answers out of any rest, an answer, or a blow of his own that has landed; in
+    /// melee also out of one that has not, which is then broken off, unless it is about to kill.
+    fn answer(&mut self, t: usize, blow: Option<Blow>, melee: bool) {
         if t == NONE {
             return;
         }
@@ -973,13 +1017,49 @@ impl MenView {
         if breaks {
             m.lands = -1.0;
             let id = m.id;
-            self.coming.retain(|c| c.0 != id);
+            self.coming.retain(|c| c.by != id);
         }
         let m = &self.men[t];
-        if m.once == 0 || c.rest || struck || breaks {
-            let clip = m.kit.guarded;
-            self.play_once(t, clip);
+        if m.once != 0 && !c.rest && !struck && !breaks && !(m.once == m.answer && m.once_t >= ANSWER_TIME) {
+            return;
         }
+        let Some(blow) = blow else {
+            return self.react(t, m.kit.guarded);
+        };
+        let a = self.place(blow.by);
+        let by_giant = a != NONE && self.men[a].rig == Rig::Giant;
+        let heavy = by_giant || m.rig != Rig::Giant && (blow.charged || a != NONE && self.men[a].kit.heavy);
+        let kit = &m.kit;
+        let clip = if by_giant && kit.duck > 0 {
+            kit.duck
+        } else if heavy && kit.stagger > 0 {
+            kit.stagger
+        } else if blow.front && kit.defence > 0 {
+            kit.defence
+        } else {
+            kit.flinch
+        };
+        let stopped = clip == kit.defence && clip > 0;
+        let far = SHOVES[if by_giant { if m.rig == Rig::Giant { 2 } else { 1 } } else { 0 }];
+        self.react(t, clip);
+        if a == NONE || self.men[t].dead {
+            return;
+        }
+        let m = &self.men[t];
+        if m.kit.stagger > 0 && (m.once == m.kit.stagger || self.clips[m.kit.stagger].alts.contains(&m.once)) && !m.on_wall && m.climb_y < 0.0 {
+            let way = (m.cur_pos - self.men[a].cur_pos).try_normalized().unwrap_or(Vector2::ZERO);
+            let m = &mut self.men[t];
+            m.shove = way * far as f32;
+            m.shoved = 0.0;
+        } else if stopped && self.men[a].blows % 2 == 0 && self.men[a].once == self.men[a].swing_clip {
+            let clip = self.men[a].kit.rebound;
+            self.react(a, clip);
+        }
+    }
+
+    fn react(&mut self, k: usize, clip: usize) {
+        self.play_once(k, clip);
+        self.men[k].answer = self.men[k].once;
     }
 
     fn fall(&self, m: &mut Man) {
@@ -1016,7 +1096,15 @@ impl MenView {
 
     /// Works one man out and writes him into his group's buffer. False when he is gone: his body lies there, or he sank into the ground.
     fn pose(&mut self, m: &mut Man, blend: f64, dt: f64) -> bool {
-        let p = m.prev_pos.lerp(m.cur_pos, blend as f32);
+        let mut p = m.prev_pos.lerp(m.cur_pos, blend as f32);
+        if m.shove != Vector2::ZERO {
+            m.shoved += dt;
+            let share = smoothstep(0.0, SHOVE_OUT, m.shoved) * (1.0 - smoothstep(SHOVE_OUT * 2.0, SHOVE_BACK, m.shoved));
+            p += m.shove * share as f32;
+            if m.shoved >= SHOVE_BACK {
+                m.shove = Vector2::ZERO;
+            }
+        }
         let yaw = lerp_angle(m.prev_yaw, m.cur_yaw, blend);
         let mut y = m.climb_y;
         if y < 0.0 {

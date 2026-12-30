@@ -3614,8 +3614,8 @@ const HERO_STANCES := {
 		},
 	},
 }
-const CLIP_PAGE := 64 # the shader packs a clip id in 6 bits: ids 1 to 63 are one page, 65 to 127 the next; all clips of a rig are on one (clip_page)
-const ANIM_MAX_CLIPS := 128
+const CLIP_PAGE := 64 # the shader packs a clip id in 6 bits: ids 1 to 63 are one page (men), 65 to 127 the next, 129 to 191 the giants'; all clips of a rig are on one (clip_page)
+const ANIM_MAX_CLIPS := 192
 const ANIM := {
 	idle = { # breathing, the weight from foot to foot, a look to each side
 		id = 1, rig = "man", length = 6.0, loop = true, bob = [0.012, 2.0, 0.0], swings = { arm_l = [3.0, 0.0, 2.0], arm_r = [3.0, 0.5, 2.0] },
@@ -3888,6 +3888,125 @@ const ANIM := {
 		id = 48, rig = "man", length = 0.5, loop = false, swings = {},
 		keys = { arm_r = [[0.5, -35, 45, 0.0]], arm_l = [[0.5, -30, 0, -0.1]], body = [[0.5, 0, 24, 16, -0.04]] },
 	},
+	# Answers to a blow (note 201, MenView.answer): which one a man has is UnitRenderer._defence, what the blow was decides between it, a flinch and a stagger.
+	parry = { # the blade goes up across him, then beats the other aside
+		id = 22, rig = "man", length = 0.45, loop = false, then = "guard", swings = {},
+		keys = {
+			arm_r = [[0.2, 74, 34, 0.06], [0.5, 62, -26, 0.1]], arm_l = [[0.2, -24, 0, -0.06], [0.5, -30, 0, -0.08]],
+			body = [[0.2, -5, 20, 4, -0.06], [0.5, -2, -20, 4, -0.05]], leg_l = [[0.2, 16, 0, 0, 30]], leg_r = [[0.2, -18, 0, 0, 26], [0.5, -22, 0, 0, 20]],
+		},
+	},
+
+	parry_spear = { # the shaft swept across, point past the other
+		id = 23, rig = "man", length = 0.5, loop = false, then = "guard", arm = "spear", swings = {},
+		keys = {
+			hand_r = [[0.2, 0.2, 0.04, 0.1], [0.5, 0.16, 0.0, 0.16]], pole = [[0.2, 26, 46], [0.5, 8, -24]], arm_l = [[0.2, 44, -8, 0.12], [0.5, 30, 0, 0.08]],
+			body = [[0.2, -5, 22, 4, -0.07], [0.5, -2, -14, 6, -0.06]], leg_l = [[0.2, 16, 0, 0, 30]], leg_r = [[0.2, -18, 0, 0, 26], [0.5, -20, 0, 0, 20]],
+		},
+	},
+
+	parry_pole = { # both hands up, the shaft level before the head
+		id = 24, rig = "man", length = 0.5, loop = false, then = "guard", arm = "pole", swings = {},
+		keys = {
+			hand_r = [[0.2, 0.3, 0.06, 0.16], [0.5, 0.24, 0.04, 0.2]], pole = [[0.2, -36, 44], [0.5, -26, 22]],
+			body = [[0.2, -6, 6, 4, -0.1], [0.5, -4, -6, 4, -0.08]], leg_l = [[0.2, 20, 0, 0, 38]], leg_r = [[0.2, -18, 0, 0, 30], [0.5, -20, 0, 0, 22]],
+		},
+	},
+
+	parry_great = { # the great sword stood on guard to one side
+		id = 25, rig = "man", length = 0.5, loop = false, then = "guard", arm = "great", swings = {},
+		keys = {
+			hand_r = [[0.2, 0.12, 0.08, 0.06], [0.5, 0.1, 0.04, 0.06]], pole = [[0.2, 6, 70], [0.5, 0, -18]],
+			body = [[0.2, -5, 20, 4, -0.07], [0.5, -2, -16, 4, -0.06]], leg_l = [[0.2, 18, 0, 0, 32]], leg_r = [[0.2, -18, 0, 0, 28], [0.5, -20, 0, 0, 20]],
+		},
+	},
+
+	dodge = { # leans away from it on the rear leg
+		id = 44, rig = "man", length = 0.45, loop = false, then = "guard", alts = ["dodge_2"], swings = {},
+		keys = {
+			arm_l = [[0.25, 36, 24, 0.0], [0.55, 20, 10]], arm_r = [[0.25, -26, -34, -0.06], [0.55, -10, -14]], body = [[0.25, -17, 32, -14, -0.12], [0.55, -8, 14, -4, -0.06]],
+			leg_l = [[0.25, 34, 0, 0, 12], [0.55, 24, 0, 0, 16]], leg_r = [[0.25, -4, 0, 0, 46], [0.55, -10, 0, 0, 24]],
+		},
+	},
+
+	dodge_2 = { # ducks and turns under it
+		id = 45, rig = "man", length = 0.5, loop = false, then = "guard", swings = {},
+		keys = {
+			arm_l = [[0.28, 34, -20, 0.05]], arm_r = [[0.28, -20, 20, -0.05]], body = [[0.28, 4, -34, 40, -0.26], [0.6, 2, -10, 20, -0.12]],
+			leg_l = [[0.28, 44, 0, 0, 70], [0.6, 28, 0, 0, 40]], leg_r = [[0.28, -4, 0, 0, 62], [0.6, -8, 0, 0, 34]],
+		},
+	},
+
+	stagger = { # thrown back by a heavy blow, arms wide, a step to find his feet; MenView moves him
+		id = 46, rig = "man", length = 0.8, loop = false, then = "guard", alts = ["stagger_2"], swings = {},
+		keys = {
+			arm_l = [[0.16, 70, 46, 0.0], [0.4, 34, 60], [0.7, 14, 10]], arm_r = [[0.16, 56, -52, 0.0], [0.4, 20, -64], [0.7, 6, -10]],
+			body = [[0.16, -20, 10, -26, -0.04], [0.4, -12, -14, 6, -0.12], [0.7, 3, -4, 22, -0.1]],
+			leg_l = [[0.16, 40, 0, 0, 8], [0.4, 8, 0, 0, 50], [0.7, 20, 0, 0, 30]], leg_r = [[0.16, 4, 0, 0, 30], [0.4, -34, 0, 0, 14], [0.7, -16, 0, 0, 24]],
+		},
+	},
+
+	stagger_2 = { # spun half round and almost to one knee
+		id = 47, rig = "man", length = 0.85, loop = false, then = "guard", swings = {},
+		keys = {
+			arm_l = [[0.18, 20, 50], [0.45, 50, -20, 0.1], [0.75, 24]], arm_r = [[0.18, 40, -60], [0.45, 6, -30], [0.75, 4, -8]],
+			body = [[0.18, -10, 52, 6, -0.08], [0.45, 2, 34, 36, -0.32], [0.75, 0, 8, 18, -0.12]],
+			leg_l = [[0.18, 24, 0, 0, 20], [0.45, 58, 0, 0, 86], [0.75, 28, 0, 0, 40]], leg_r = [[0.18, -10, 0, 0, 24], [0.45, -14, 0, 0, 74], [0.75, -12, 0, 0, 30]],
+		},
+	},
+
+	rebound = { # his own blow was stopped: the arm is thrown back, he with it
+		id = 49, rig = "man", length = 0.45, loop = false, then = "guard", swings = {},
+		keys = {
+			arm_r = [[0.2, 84, -46, -0.1], [0.55, 40, -24]], arm_l = [[0.2, 34, 16, 0.08]], body = [[0.2, -10, -30, -12, 0.0], [0.55, -3, -14, 2, -0.04]],
+			leg_l = [[0.2, 30, 0, 0, 14], [0.55, 22, 0, 0, 22]], leg_r = [[0.2, -6, 0, 0, 30], [0.55, -14, 0, 0, 20]],
+		},
+	},
+
+	duck = { # a giant's blow goes over him: flat down, an arm over the head (note 203)
+		id = 52, rig = "man", length = 0.75, loop = false, then = "guard", alts = ["stagger"], swings = {},
+		keys = {
+			arm_l = [[0.25, 128, -10, 0.0], [0.55, 116, -10], [0.8, 30]], arm_r = [[0.25, 24, -40], [0.55, 20, -30], [0.8, 6]],
+			body = [[0.25, 0, 24, 36, -0.4], [0.55, 0, 18, 33, -0.38], [0.8, 0, 6, 16, -0.12]],
+			leg_l = [[0.25, 74, 0, 0, 104], [0.55, 70, 0, 0, 100], [0.8, 26, 0, 0, 40]], leg_r = [[0.25, -4, 0, 0, 92], [0.55, -4, 0, 0, 88], [0.8, -8, 0, 0, 34]],
+		},
+	},
+
+	strike_up = { # at a giant: from the ground up, on the toes, the whole body behind it (note 203)
+		id = 54, rig = "man", length = 0.7, land = 0.46, loop = false, then = "guard", alts = ["strike"], swings = {},
+		keys = {
+			arm_r = [[0.24, -56, -16, -0.1], [0.46, 46, 10, 0.2], [0.62, 52, 12, 0.16]], arm_l = [[0.24, 40, 0, 0.1], [0.46, -44, 0, -0.1]],
+			body = [[0.24, 4, -34, 26, -0.2], [0.46, 10, 26, 4, 0.08], [0.62, 9, 22, 4, 0.06]],
+			leg_l = [[0.24, 40, 0, 0, 62], [0.46, 26, 0, 0, 4], [0.65, 24, 0, 0, 8]], leg_r = [[0.24, -6, 0, 0, 44], [0.46, -26, 0, 0, 0], [0.65, -22, 0, 0, 4]],
+		},
+	},
+
+	giant_stamp = { # a foot up and down on the small ones before it (note 203)
+		id = 137, rig = "giant", length = 1.1, land = 0.56, loop = false, alts = ["giant_strike", "giant_strike_2"], swings = {},
+		keys = {
+			leg_r = [[0.34, 62, 0, 0.1, 84], [0.56, 30, 0, 0.3, 0], [0.72, 28, 0, 0.3, 0]], leg_l = [[0.34, -6, 0, 0, 10], [0.56, -12, 0, 0, 34], [0.72, -10, 0, 0, 30]],
+			arm_l = [[0.34, 40, 30], [0.56, -20, 12]], arm_r = [[0.34, 24, -34], [0.56, -14, -10]], body = [[0.34, -6, -10, -12, 0.06], [0.56, 6, 8, 26, -0.24], [0.72, 5, 6, 22, -0.2]],
+		},
+	},
+
+	giant_shove = { # both hands into the other giant's chest (note 203)
+		id = 138, rig = "giant", length = 1.2, land = 0.5, loop = false, alts = ["giant_strike", "giant_strike_2"], swings = {},
+		keys = {
+			arm_l = [[0.28, 40, 20, -0.3], [0.5, 82, -6, 0.5], [0.7, 78, -6, 0.4]], arm_r = [[0.28, 40, -20, -0.3], [0.5, 82, 6, 0.5], [0.7, 78, 6, 0.4]],
+			body = [[0.28, -8, 0, -10, -0.1], [0.5, 14, 0, 22, -0.2], [0.7, 12, 0, 18, -0.16]],
+			leg_l = [[0.28, 6, 0, 0, 24], [0.5, 40, 0, 0, 40], [0.7, 36, 0, 0, 36]], leg_r = [[0.28, 4, 0, 0, 30], [0.5, -34, 0, 0, 4], [0.7, -30, 0, 0, 4]],
+		},
+	},
+
+	giant_stagger = { # struck by its own kind: rocks back, arms wide, slow to stand again (note 203)
+		id = 139, rig = "giant", length = 1.1, loop = false, swings = {},
+		keys = {
+			arm_l = [[0.22, 64, 44], [0.5, 30, 50], [0.78, 10, 10]], arm_r = [[0.22, 52, -46], [0.5, 22, -52], [0.78, 8, -10]],
+			body = [[0.22, -14, 18, -22, 0.0], [0.5, -8, -8, 6, -0.22], [0.78, 3, 0, 16, -0.12]],
+			leg_l = [[0.22, 32, 0, 0, 10], [0.5, 8, 0, 0, 44], [0.78, 14, 0, 0, 20]], leg_r = [[0.22, 0, 0, 0, 26], [0.5, -32, 0, 0, 12], [0.78, -12, 0, 0, 16]],
+		},
+	},
+
 	flinch = { # knocked back on the heels
 		id = 9, rig = "man", length = 0.4, loop = false, alts = ["flinch_2"], swings = {},
 		keys = {
@@ -4068,11 +4187,11 @@ const ANIM := {
 	},
 	# Giants (rig giant: Colossus, Bound Horror, Rock Thrower, whose right arm is the engine arm): heavy and slow.
 	giant_idle = {
-		id = 22, rig = "giant", length = 6.0, loop = true, bob = [0.04, 2.0, 0.0], swings = { arm_l = [4.0, 0.0, 2.0], arm_r = [4.0, 0.5, 2.0] },
+		id = 150, rig = "giant", length = 6.0, loop = true, bob = [0.04, 2.0, 0.0], swings = { arm_l = [4.0, 0.0, 2.0], arm_r = [4.0, 0.5, 2.0] },
 		keys = { body = [[0.25, 0, 12, 4], [0.5, 0, 0, 0], [0.75, 0, -14, 5]] },
 	},
 	giant_walk = {
-		id = 23, rig = "giant", length = 1.4, loop = true, stride = 5.5, lean = 3.0, bob = [0.12, 2.0, 0.25],
+		id = 151, rig = "giant", length = 1.4, loop = true, stride = 5.5, lean = 3.0, bob = [0.12, 2.0, 0.25],
 		swings = { leg_l = [24.0, 0.0], leg_r = [24.0, 0.5], arm_l = [20.0, 0.5], arm_r = [16.0, 0.0], engine_arm = [16.0, 0.0] },
 		keys = {
 			leg_l = [[0.0, -8], [0.6, -8], [0.88, -8, 0, 0, 42], [1.0, -8]], leg_r = [[0.0, 8], [0.1, 8], [0.38, 8, 0, 0, 42], [0.55, 8], [1.0, 8]],
@@ -4080,39 +4199,39 @@ const ANIM := {
 		},
 	},
 	giant_strike = { # both arms up, then the ground shakes
-		id = 24, rig = "giant", length = 1.0, land = 0.5, loop = false, alts = ["giant_strike_2"], swings = {},
+		id = 152, rig = "giant", length = 1.0, land = 0.5, loop = false, alts = ["giant_strike_2"], swings = {},
 		keys = {
 			arm_l = [[0.32, 140, 0, -0.1], [0.5, -20, 0, 0.3], [0.68, -16, 0, 0.25]], arm_r = [[0.32, 145, 0, -0.1], [0.5, -30, 5, 0.3], [0.68, -26, 5, 0.25]],
 			body = [[0.32, -6, -12, -14, 0.1], [0.5, 6, 12, 38, -0.2], [0.68, 5, 8, 34, -0.18]], leg_l = [[0.32, 20, 0, 0, 30], [0.5, 26, 0, 0, 24]], leg_r = [[0.5, -18, 0, 0, 20]],
 		},
 	},
 	giant_strike_2 = { # a sweep that clears the front
-		id = 45, rig = "giant", length = 1.0, land = 0.56, loop = false, swings = {},
+		id = 173, rig = "giant", length = 1.0, land = 0.56, loop = false, swings = {},
 		keys = {
 			arm_r = [[0.32, 45, -80, 0.0], [0.56, 30, 80, 0.3], [0.72, 24, 70, 0.2]], arm_l = [[0.32, 30, 0, 0.2], [0.56, -30]],
 			body = [[0.32, -2, -44, 6, -0.06], [0.56, 4, 48, 26, -0.15], [0.72, 3, 40, 20, -0.12]], leg_l = [[0.56, 20, 0, 0, 24]], leg_r = [[0.32, -10, 0, 0, 26], [0.56, -18, 0, 0, 14]],
 		},
 	},
 	giant_flinch = {
-		id = 46, rig = "giant", length = 0.4, loop = false, swings = {},
+		id = 174, rig = "giant", length = 0.4, loop = false, swings = {},
 		keys = { body = [[0.3, -3, -14, -8]], arm_l = [[0.3, 16]] },
 	},
 	giant_die = {
-		id = 47, rig = "giant", length = 0.5, loop = false, hold = true, swings = {},
+		id = 175, rig = "giant", length = 0.5, loop = false, hold = true, swings = {},
 		keys = {
 			arm_l = [[0.5, 70, -30], [1.0, 110, -50]], arm_r = [[0.5, 60, -40], [1.0, 100, -60]], body = [[0.5, 0, 14, -10, -0.2], [1.0, 0, 20, -8]],
 			leg_l = [[0.5, 24, 0, 0, 50], [1.0, 20, 0, 0, 30]], leg_r = [[0.5, 10, 0, 0, 40], [1.0, -8, 0, 0, 16]],
 		},
 	},
 	giant_throw_aim = { # the boulder goes back over the shoulder, then the whole bulk behind it
-		id = 55, rig = "giant", length = 1.2, loop = false, hold = true, swings = {},
+		id = 183, rig = "giant", length = 1.2, loop = false, hold = true, swings = {},
 		keys = {
 			engine_arm = [[0.0], [0.5, 55], [0.72, 60], [1.0, -10, 0, 0.1]], arm_l = [[0.0], [0.5, 30], [1.0, -10]],
 			body = [[0.0], [0.5, -4, -22, -14], [0.72, -5, -24, -16], [1.0, 5, 16, 14, -0.05]], leg_l = [[0.4], [0.9, 24, 0, 0, 20], [1.0, 24, 0, 0, 20]],
 		},
 	},
 	giant_throw = { # and down to the sling at the hip for the next
-		id = 25, rig = "giant", length = 2.6, loop = false, aim = "giant_throw_aim", swings = {},
+		id = 153, rig = "giant", length = 2.6, loop = false, aim = "giant_throw_aim", swings = {},
 		keys = {
 			engine_arm = [[0.0, -10, 0, 0.1], [0.1, -70, 10, 0.2], [0.25, -50, 0, 0.1], [0.45, -95, 35], [0.55, -95, 35], [0.85]], load = [[0.0], [0.03, 0, 0, 0, 1], [0.5, 0, 0, 0, 1], [0.52]],
 			body = [[0.0, 5, 16, 14, -0.05], [0.1, 8, 34, 30, -0.1], [0.25, 3, 14, 12], [0.45, 2, 20, 26, -0.08], [0.55, 2, 20, 26, -0.08], [0.85]], arm_l = [[0.0, -10], [0.2, 20], [0.6]],
@@ -6507,7 +6626,7 @@ static func model_path(file: String) -> String:
 
 ## What the shader adds to the 6-bit clip ids of a model of `rig` (CLIP_PAGE).
 static func clip_page(rig: String) -> int:
-	return 0 if rig in ["man", "giant"] else CLIP_PAGE
+	return 0 if rig == "man" else CLIP_PAGE * 2 if rig == "giant" else CLIP_PAGE
 
 
 ## The skeleton (data/skeletons.json) of the animal in the model of `key`, "" for none.

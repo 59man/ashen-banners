@@ -204,6 +204,14 @@ func _add(u: SimUnit) -> void:
 		strike = _clip(rig, "strike"),
 		aim = GameData.ANIM[GameData.ANIM[shot].aim].id if u.ranged and shot != "" and GameData.ANIM[shot].get("aim", "") != "" else 0,
 		guarded = _clip(rig, "block" if shield and rig == "man" else "flinch"),
+		flinch = _clip(rig, "flinch"),
+		defence = _clip(rig, _defence(u, g.arm, shield)),
+		stagger = _clip(rig, "stagger"),
+		duck = _clip(rig, "duck"),
+		rebound = _clip(rig, "rebound"),
+		to_giant = _clip(rig, "shove" if rig == "giant" else "strike_up" if g.arm == "" else ""),
+		to_man = _clip(rig, "stamp"),
+		heavy = rig == "giant" or attack in HEAVY or near in HEAVY,
 		cast = _clip(rig, "cast"),
 		throw = _clip(rig, "throw"),
 		switch = _clip(rig, "switch"),
@@ -221,6 +229,15 @@ func _add(u: SimUnit) -> void:
 	if u.rise > 0.0 and _clip(rig, "rise") > 0:
 		man.rise_t = GameData.RISE_TIME - u.rise
 	men.add(man)
+
+
+## What `u` does against a blow from the front that he can stop or evade: his shield, his weapon, or a step aside.
+func _defence(u: SimUnit, arm: String, shield: bool) -> String:
+	if shield:
+		return "block"
+	if arm in ["spear", "pole", "great"]:
+		return "parry_" + arm
+	return "parry" if arm == "" and u.armour >= PARRY_ARMOUR and not u.ranged else "dodge"
 
 
 ## The ANIM id of the one-shot clip `base` in that rig, 0 when it has none.
@@ -415,6 +432,8 @@ func _colour_of(side: int) -> Color:
 	return _colours[side] if side < _colours.size() else FALLBACK_COLOUR
 
 
+const HEAVY := ["chop", "cleave", "lash"] # blows that no blade stops: who is struck staggers
+const PARRY_ARMOUR := 2.0 # who wears less than that dodges
 const CLIP_ROWS := 25 # and CLIP_FRAMES: as in unit_anim.gdshaderinc
 const CLIP_FRAMES := 32
 const HIPS := { man = 0.85, rider = 1.5, mount = 1.5, beast = 9.0, giant = 1.5, engine = 9.0 } # metres: a trunk twists and bows above them

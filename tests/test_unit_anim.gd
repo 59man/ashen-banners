@@ -74,12 +74,12 @@ func test_one_shot_plays_then_ends_and_the_target_flinches() -> void:
 	T.eq(now(2), "idle", "the weapon has not come to him yet")
 	for i in 24: # 0.4 s, a thrust lands after 0.35 s
 		frame(us, 2 + i)
-	T.eq(now(2), "flinch", "the target flinches")
+	T.eq(now(2), "dodge", "the target steps aside")
 	T.ok(r.man(1).clip_t > 0.0, "the clip runs")
 	for i in 50:
 		frame(us, 26 + i)
 	T.eq(now(1), "guard", "the blow ended, he stands ready")
-	T.eq(now(2), "idle", "the flinch ended")
+	T.eq(now(2), "guard", "so does the other")
 
 
 func test_a_mage_casts_on_a_spell_event() -> void:

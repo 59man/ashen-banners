@@ -48,6 +48,10 @@ Frame rate old and new back to back: no loss on either chip (`docs/perf/fps.tsv`
 - **Note 202, heads and limbs cut off:** one of the finishing blows, for blades and axes only and not for every kill; the models of men need the head as a part of its own. He decided (2026-12-30): about 1 in 10 kills, swords and axes only, and a switch in the options.
 - **Note 203, giants:** a man who strikes at a giant strikes up at him or at his legs, and dives aside from his blow instead of blocking it; two giants who fight each other push, grapple and stagger under blows of their own size, and a felled giant falls slowly. Which clip is played depends on the sizes of the two (`rig`), in the view only.
 
+**Built (2026-12-30), the defences and the giants:** 13 clips for men and 3 for giants, who have a page of their own now (ids 129 to 191). `UnitRenderer._defence` says what a man can do (shield, blade or shaft, step aside), `MenView.answer` what the blow leaves him: a blow from
+the side or behind only a flinch, one of an axe, a great weapon, a charge or a giant a stagger that throws him 0.35 to 0.9 m back and lets him return (`shove`). Every other stopped blow throws its man back (`rebound`). Men strike up at giants and get down under their blows;
+giants stamp at men and shove and stagger each other. 96 to 97 % of the blows shown are answered as they land. Riders and beasts keep the flinches they had. **Open:** finishing blows, cut-off heads and limbs with their switch.
+
 ## Part 3: more attacks
 
 - 30 kinds on foot share `strike`, `strike_2` and `strike_3`. Own swings for: claws (Ghouls and the like), sword and shield, two-handed weapons, heroes.

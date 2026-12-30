@@ -1,16 +1,19 @@
 extends SceneTree
-## Films staged fights through the game's own renderer (UnitRenderer): one against one, three against one, foot against a rider, a giant against three. The
+## Films staged fights through the game's own renderer (UnitRenderer): one against one, three against one, an axe against a shield, foot against a rider, a giant against three, two giants. The
 ## blows come at the rhythm measured in battles (note 201), the last one kills. `tools/duel_film.sh` makes the moving picture.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --resolution 1280x720 -s tools/duel_film.gd -- --out=<folder>
 
 const FPS := 60
 const EVERY := 3 # a picture every so many frames: 20 a second
 const SECONDS := 6.0
+const ACROSS := [-12.0, -8.0, -4.0, 0.0, 5.5, 12.0] # metres
 const FIGHTS := [ # [troop, place] of the first side, then of the second; the first side loses its first man
 	[[["swordsman", Vector2(0.55, 0)]], [["swarm", Vector2(-0.55, 0)]]],
 	[[["swordsman", Vector2(0, 0)]], [["swarm", Vector2(-1.1, 0)], ["swarm", Vector2(0.8, 0.8)], ["swarm", Vector2(0.8, -0.8)]]],
+	[[["swordsman", Vector2(0.75, 0)]], [["halberdier", Vector2(-0.75, 0)]]],
 	[[["spearman", Vector2(1.2, 0)]], [["rider", Vector2(-1.0, 0)]]],
 	[[["swordsman", Vector2(1.6, 0)], ["swordsman", Vector2(1.3, 1.3)], ["swordsman", Vector2(1.3, -1.3)]], [["colossus", Vector2(-1.0, 0)]]],
+	[[["bone_giant", Vector2(1.5, 0)]], [["colossus", Vector2(-1.5, 0)]]],
 ]
 
 
@@ -27,7 +30,7 @@ func _film(out: String) -> void:
 	var next := { }
 	var doomed: Array[SimUnit] = []
 	for f in FIGHTS.size():
-		var mid := Vector2((f - 1.5) * 6.0, 0)
+		var mid := Vector2(ACROSS[f], 0)
 		var sides := [[], []]
 		for s in 2:
 			for m: Array in FIGHTS[f][s]:
@@ -72,7 +75,7 @@ func _light() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 30.0
 	root.add_child(cam)
-	cam.look_at_from_position(Vector3(0, 13, 26), Vector3(0, 1.6, 0))
+	cam.look_at_from_position(Vector3(0.6, 14, 29), Vector3(0.6, 1.6, 0))
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.9, 0.7, 0)
 	root.add_child(sun)
