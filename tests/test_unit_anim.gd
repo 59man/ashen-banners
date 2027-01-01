@@ -152,7 +152,11 @@ func test_rig_and_attack_clip_defaults() -> void:
 		archer = ["man", "shoot"],
 		crossbowman = ["man", "crossbow"],
 		spearman = ["man", "thrust"],
-		swordsman = ["man", "strike"],
+		recruit = ["man", "strike"],
+		swordsman = ["man", "sword"],
+		swarm = ["man", "claw"],
+		ash_prophet = ["man", "staff"],
+		marshal = ["man", "duel"],
 		hunter = ["man", "shoot"],
 		slinger = ["man", "throw"],
 		lamp_sister = ["man", "cast"],
@@ -860,3 +864,71 @@ func test_a_horse_walks_in_four_beats() -> void:
 			0.001,
 			"a quarter of the round later",
 		)
+
+
+## Note 201, part 3: a man strikes by what he holds, and goes round the ways to do it. Through the event, in the real renderer.
+func test_every_weapon_has_blows_of_its_own() -> void:
+	var want := {
+		swarm = ["claw", "claw_2", "claw_3"],
+		swordsman = ["sword", "sword_2", "strike_2"],
+		marshal = ["duel", "duel_2", "sword"],
+		ash_prophet = ["staff", "staff_2", "staff_3"],
+		halberdier = ["chop", "chop_2", "chop_3", "push"],
+		sun_guard = ["cleave", "cleave_2", "cleave_3"],
+		recruit = ["strike", "strike_2", "strike_3"],
+	}
+	var us: Array[SimUnit] = []
+	for key: String in want:
+		us.append(unit(us.size() + 1, key, Vector2(4.0 * us.size(), 0)))
+	var seen := { }
+	for i in 900:
+		if i % 60 == 0:
+			for u in us:
+				r.play({ kind = "hit", attacker = u.id, target = -1 })
+		frame(us, i)
+		for u in us:
+			var c: String = r.man(u.id).clip
+			if c not in ["idle", "guard"]:
+				seen.get_or_add(u.key, { })[c] = true
+	for key: String in want:
+		var got: Array = seen.get(key, { }).keys()
+		got.sort()
+		want[key].sort()
+		T.eq(got, want[key], key)
+
+
+## Against a giant he who strikes with one hand swings upwards, whatever he holds in it.
+func test_one_handed_blows_go_up_at_a_giant() -> void:
+	var us: Array[SimUnit] = [unit(1, "swordsman", Vector2.ZERO), unit(2, "swarm", Vector2(0, 2)), SimUnit.from_data("colossus", 1, Vector2(2, 0), 3)]
+	frame(us, 0)
+	var seen := { }
+	for i in 240:
+		if i % 60 == 0:
+			for id in [1, 2]:
+				r.play({ kind = "hit", attacker = id, target = 3, ranged = false, charged = false })
+		frame(us, i + 1)
+		for id in [1, 2]:
+			if r.man(id).clip == "strike_up":
+				seen[id] = true
+	T.eq(seen.size(), 2, "both strike upwards")
+
+
+## The number that carries a wheel's turn holds the page of his clips for a man; a snake on the men's rig needs both (lost 2026-12-30 to 2027-01-01:
+## the Coiled Throne glided along stiff).
+func test_a_snake_creeps_while_it_moves_and_while_it_strikes() -> void:
+	var u := unit(1, "fangling", Vector2.ZERO)
+	var us: Array[SimUnit] = [u]
+	var steps := { }
+	for i in 90:
+		if i % 30 == 0:
+			r.play({ kind = "hit", attacker = 1, target = -1 })
+		u.pos.x += 2.0 * STEP
+		frame(us, i)
+		for g: UnitRenderer.Group in r._groups.values():
+			for at in g.mm.visible_instance_count:
+				var over := int(g.mm.buffer[at * MenView.NUMBERS + 17]) >> 6 # tint and light, the two pages, then this
+				T.ok(over >= MenView.CREEP_FROM and over < MenView.CREEP_FROM + MenView.CREEP_TURN, "a creep, not a limb cut off: %d" % over)
+				steps[over] = true
+	T.ok(steps.size() > MenView.CREEP_TURN / 2, "its body goes through its wave: %d steps of it" % steps.size())
+	T.eq(UnitRenderer.looks("fangling", GameData.ANIM.sword.id, 0.5) >> 4, 1 + 4 * (MenView.CREEP_FROM + 13), "a posed one is packed alike")
+	T.eq(UnitRenderer.looks("swordsman", GameData.ANIM.sword.id) >> 4, 1, "a man: the page of his clip")

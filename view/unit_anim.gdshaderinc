@@ -147,8 +147,10 @@ void unit_anim(inout vec3 p, inout vec3 n, vec2 part_tag, vec2 pivot, vec4 grip,
 	tag.w = has_bones ? tag.w : 0.0;
 	int c = int(code + 0.5);
 	int id = c & 63;
-	int more = clip_page == 0 ? int(roll * 128.0 + 0.5) : 0; // men have no wheels: 1 = the clip is on their second page, 2 = the other one is, + 4 x cut
-	if (more > 3) {
+	int more = clip_page == 0 ? int(roll * 128.0 + 0.5) : 0; // men have no wheels: 1 = the clip is on their second page, 2 = the other one is, + 4 x cut, from 5 on a snake's creep (rust/src/men.rs, CREEP_CODE)
+	if (more > 19) {
+		roll = float((more >> 2) - 5) / 27.0;
+	} else if (more > 3) {
 		cut_off(p, more >> 2, int(part_tag.x + 0.5));
 	}
 	if (id == 0) {

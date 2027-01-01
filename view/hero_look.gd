@@ -159,7 +159,7 @@ static func figure(rec: Dictionary, colour: Color) -> MultiMeshInstance3D:
 ## Stands figure `f` at second `t` of clip `name` ("idle", "blow" or an ANIM key of the man).
 static func pose(f: MultiMeshInstance3D, rec: Dictionary, name: String, t: float) -> void:
 	var id: int = GameData.ANIM[_clip_name(rec, name)].id
-	f.multimesh.set_instance_custom_data(0, Color(0, 2, -id if name == "blow" and shoots(rec) else id, t)) # below 0: the side arm is drawn
+	f.multimesh.set_instance_custom_data(0, Color(0, UnitRenderer.looks(rec.type, id), -id if name == "blow" and shoots(rec) else id, t)) # below 0: the side arm is drawn
 
 
 ## The seconds clip `name` of him takes (as in `pose`).

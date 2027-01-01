@@ -46,6 +46,7 @@ const UNITS := {
 		radius = 0.7,
 	},
 	"marshal": {
+		attack_clip = "duel",
 		name = "Marshal",
 		icon = "helm",
 		faction = "humans",
@@ -87,6 +88,7 @@ const UNITS := {
 		radius = 0.6,
 	},
 	"castellan": {
+		attack_clip = "duel",
 		blow = "club",
 		name = "Castellan",
 		icon = "town",
@@ -104,6 +106,7 @@ const UNITS := {
 		radius = 0.66,
 	},
 	"lamp_bearer": {
+		attack_clip = "staff",
 		blow = "club",
 		name = "Lamp Bearer",
 		icon = "helm_lamp",
@@ -142,6 +145,7 @@ const UNITS := {
 		radius = 0.7,
 	},
 	"pale_herald": {
+		attack_clip = "staff",
 		blow = "club",
 		name = "Pale Herald",
 		icon = "lantern",
@@ -162,6 +166,7 @@ const UNITS := {
 		radius = 0.65,
 	},
 	"grave_warden": {
+		attack_clip = "duel",
 		blow = "axe",
 		name = "Grave Warden",
 		icon = "sword",
@@ -182,6 +187,7 @@ const UNITS := {
 		radius = 0.68,
 	},
 	"bone_reeve": {
+		attack_clip = "staff",
 		blow = "club",
 		name = "Bone Reeve",
 		icon = "bone",
@@ -221,6 +227,7 @@ const UNITS := {
 		radius = 0.7,
 	},
 	"stone_seer": {
+		attack_clip = "staff",
 		blow = "club",
 		name = "Stone Seer",
 		icon = "giant_seer",
@@ -238,6 +245,7 @@ const UNITS := {
 		radius = 0.7,
 	},
 	"howl_mother": {
+		attack_clip = "duel",
 		blow = "axe",
 		name = "Howl Mother",
 		voice = "woman",
@@ -256,6 +264,7 @@ const UNITS := {
 		radius = 0.65,
 	},
 	"sky_reader": {
+		attack_clip = "staff",
 		blow = "club",
 		name = "Sky Reader",
 		icon = "storm",
@@ -273,6 +282,7 @@ const UNITS := {
 		radius = 0.65,
 	},
 	"ash_prophet": {
+		attack_clip = "staff",
 		blow = "club",
 		name = "Ash Prophet",
 		icon = "staff_prophet",
@@ -290,6 +300,7 @@ const UNITS := {
 		radius = 0.65,
 	},
 	"pyre_marshal": {
+		attack_clip = "duel",
 		blow = "axe",
 		name = "Pyre Marshal",
 		icon = "cowl_marshal",
@@ -307,6 +318,7 @@ const UNITS := {
 		radius = 0.65,
 	},
 	"veil_mother": {
+		attack_clip = "staff",
 		blow = "club",
 		name = "Veil Mother",
 		voice = "woman",
@@ -325,6 +337,7 @@ const UNITS := {
 		radius = 0.65,
 	},
 	"chain_warden": {
+		attack_clip = "staff",
 		blow = "club",
 		name = "Chain Warden",
 		icon = "cowl_chain",
@@ -479,6 +492,7 @@ const UNITS := {
 		next = ["knight"],
 	},
 	"swordsman": {
+		attack_clip = "sword",
 		name = "Swordsman",
 		icon = "helm_sword",
 		faction = "humans",
@@ -613,6 +627,7 @@ const UNITS := {
 		morale = 80.0,
 	},
 	"swarm": {
+		attack_clip = "claw",
 		blow = "axe",
 		name = "Ghoul",
 		icon = "skull_ghoul",
@@ -694,6 +709,7 @@ const UNITS := {
 		breaks = "crumble", # the Dead do not run (MORALE.crumble_rate)
 	},
 	"ossuary_guard": {
+		attack_clip = "sword",
 		name = "Ossuary Guard",
 		icon = "skull_shield",
 		faction = "dead",
@@ -802,6 +818,7 @@ const UNITS := {
 		breaks = "crumble", # the Dead do not run (MORALE.crumble_rate)
 	},
 	"deathless_guard": { # the inf line's tier 3: rusted plate over bone, a great shield and a notched blade
+		attack_clip = "sword",
 		name = "Deathless Guard",
 		icon = "skull_guard",
 		faction = "dead",
@@ -1322,6 +1339,7 @@ const UNITS := {
 		next = ["grenadier"],
 	},
 	"captain_general": { # The Sun-Forged Crown (note 72)
+		attack_clip = "duel",
 		name = "Captain-General",
 		icon = "hat_plume",
 		faction = "crown",
@@ -1431,6 +1449,7 @@ const UNITS := {
 		next = ["swordbearer"],
 	},
 	"swordbearer": { # The Sun-Forged Crown (note 72)
+		attack_clip = "sword",
 		name = "Swordbearer",
 		faction = "crown",
 		icon = "hat_sword",
@@ -1721,6 +1740,7 @@ const UNITS := {
 		morale = 86.0,
 	},
 	"buckler_man": { # owner note 69: cheap and fast; he slips under the pikes (`undoes`, `vs` brace)
+		attack_clip = "sword",
 		name = "Buckler Man",
 		icon = "hat_buckler",
 		faction = "crown",
@@ -2164,6 +2184,7 @@ const UNITS := {
 		morale = 95.0,
 	},
 	"ashguard": {
+		attack_clip = "sword",
 		name = "Ashguard",
 		icon = "cowl_shield",
 		faction = "cult",
@@ -2510,6 +2531,7 @@ const UNITS := {
 	# Summoned (SPELLS kind "summon"): never hired, never in an army, never a loss; they crumble, never rout, and vanish when
 	# only summoned troops (and engines) of their side are left (BattleSim._vanish_summons).
 	"ash_fiend": {
+		attack_clip = "claw",
 		voice = "fiend",
 		blow = "claw",
 		name = "Ash Fiend",
@@ -2623,6 +2645,7 @@ const UNITS := {
 		radius = 0.7,
 	},
 	"first_priestess": {
+		attack_clip = "staff",
 		name = "First Priestess",
 		icon = "staff_first",
 		faction = "throne",
@@ -2662,6 +2685,7 @@ const UNITS := {
 		radius = 0.66,
 	},
 	"fangling": { # the young of the Coiled Throne: they eat the fallen (`feeds`, BattleSim._feast)
+		attack_clip = "sword",
 		name = "Fangling",
 		icon = "hood_club",
 		faction = "throne",
@@ -2712,6 +2736,7 @@ const UNITS := {
 		morale = 64.0,
 	},
 	"flayer": { # two hooked knives; nobody eats faster
+		attack_clip = "claw",
 		name = "Flayer",
 		icon = "hood_knives",
 		faction = "throne",
@@ -3741,9 +3766,92 @@ const ANIM := {
 			leg_l = [[0.28, 6, 0, 0, 16], [0.46, 28, 0, 0, 26], [0.6, 26, 0, 0, 26]], leg_r = [[0.46, -24, 0, 0, 6], [0.6, -22, 0, 0, 6]],
 		},
 	},
+	# Own blows by what the fist holds (note 201, part 3). Claws and two knives: bent low, one hand after the other.
+	claw = { # the right hand from high outside down across the foe
+		id = 198, rig = "man", length = 0.5, land = 0.46, loop = false, then = "guard", alts = ["claw_2", "claw_3"], swings = {},
+		keys = {
+			arm_r = [[0.24, 105, -65, -0.05], [0.46, 5, 28, 0.24], [0.62, -25, 60, 0.14]], arm_l = [[0.24, 25, -25, 0.12], [0.46, -25, -30, -0.08]],
+			body = [[0.24, -5, -32, 2, 0.02], [0.46, 7, 34, 30, -0.12], [0.62, 6, 30, 28, -0.12]],
+			leg_l = [[0.24, 10, 0, 0, 24], [0.46, 32, 0, 0, 36], [0.65, 28, 0, 0, 34]], leg_r = [[0.46, -26, 0, 0, 12], [0.65, -22, 0, 0, 12]],
+		},
+	},
+	claw_2 = { # the left hand the same way, the right drawn back for the next
+		id = 199, rig = "man", length = 0.5, land = 0.46, loop = false, then = "guard", swings = {},
+		keys = {
+			arm_l = [[0.24, 105, -65, -0.05], [0.46, 5, 28, 0.24], [0.62, -25, 60, 0.14]], arm_r = [[0.24, 30, 10, 0.12], [0.46, 40, -70, -0.12], [0.7, 34, -50, -0.06]],
+			body = [[0.24, -5, 32, 2, 0.02], [0.46, 7, -34, 30, -0.12], [0.62, 6, -30, 28, -0.12]],
+			leg_r = [[0.24, 4, 0, 0, 24], [0.46, 30, 0, 0, 36], [0.65, 24, 0, 0, 34]], leg_l = [[0.46, -24, 0, 0, 12], [0.65, -20, 0, 0, 12]],
+		},
+	},
+	claw_3 = { # a leap at him, both hands down together
+		id = 205, rig = "man", length = 0.7, land = 0.5, loop = false, then = "guard", swings = {},
+		keys = {
+			arm_r = [[0.3, 140, -40, 0.0], [0.5, 0, 22, 0.26], [0.66, -25, 26, 0.16]], arm_l = [[0.3, 140, -40, 0.0], [0.5, 0, 22, 0.26], [0.66, -25, 26, 0.16]],
+			body = [[0.14, 0, 0, 24, -0.16], [0.34, -6, 0, -12, 0.22], [0.5, 9, 0, 34, -0.12], [0.66, 8, 0, 34, -0.16]],
+			leg_l = [[0.14, 16, 0, 0, 44], [0.34, 26, 0, 0, 50], [0.5, 32, 0, 0, 36], [0.68, 30, 0, 0, 40]], leg_r = [[0.14, 0, 0, 0, 44], [0.34, -10, 0, 0, 60], [0.5, -24, 0, 0, 20], [0.68, -20, 0, 0, 26]],
+		},
+	},
+	sword = { # behind the shield, the hand back at the hip, then the point past its rim
+		id = 206, rig = "man", length = 0.6, land = 0.44, loop = false, then = "guard", alts = ["sword_2", "strike_2"], swings = {},
+		keys = {
+			arm_r = [[0.26, -34, -14, -0.26], [0.44, -50, 8, 0.44], [0.58, -48, 8, 0.38]], arm_l = [[0.26, 46, 6, 0.16], [0.44, 18, -24, 0.0], [0.6, 20, -20, 0.02]],
+			body = [[0.26, -2, -32, 8, -0.06], [0.44, 8, 36, 14, -0.12], [0.58, 7, 32, 12, -0.11]],
+			leg_l = [[0.26, 8, 0, 0, 26], [0.44, 36, 0, 0, 40], [0.6, 34, 0, 0, 38]], leg_r = [[0.26, -6, 0, 0, 24], [0.44, -30, 0, 0, 4], [0.6, -28, 0, 0, 4]],
+		},
+	},
+	sword_2 = { # the shield punched into him, the cut over it while he reels
+		id = 207, rig = "man", length = 0.75, land = 0.54, loop = false, then = "guard", swings = {},
+		keys = {
+			arm_l = [[0.1, 20, 0, -0.1], [0.24, 58, 6, 0.34], [0.36, 50, 0, 0.2], [0.54, 0, -30, -0.06]], arm_r = [[0.24, 30, -30, -0.12], [0.38, 128, -24, -0.06], [0.54, -36, 18, 0.22], [0.68, -32, 34, 0.14]],
+			body = [[0.24, 6, -36, 10, -0.06], [0.38, -2, -26, -8, 0.02], [0.54, 7, 30, 26, -0.1], [0.68, 6, 26, 22, -0.09]],
+			leg_l = [[0.24, 30, 0, 0, 30], [0.38, 24, 0, 0, 22], [0.54, 34, 0, 0, 34], [0.7, 30, 0, 0, 32]], leg_r = [[0.24, -22, 0, 0, 10], [0.54, -28, 0, 0, 6], [0.7, -24, 0, 0, 8]],
+		},
+	},
+	# A staff in one hand, by which the heroes who cast are known: no edge, so it is brought down, swept and jabbed.
+	staff = { # drawn back over the shoulder, its head brought down on him
+		id = 208, rig = "man", length = 0.75, land = 0.48, loop = false, then = "guard", alts = ["staff_2", "staff_3"], swings = {},
+		keys = {
+			arm_r = [[0.28, 48, -24, -0.1], [0.48, -66, 14, 0.24], [0.62, -72, 16, 0.2]], arm_l = [[0.28, 50, -10, 0.14], [0.48, -20, -24, -0.06]],
+			body = [[0.28, -5, -24, -8, 0.03], [0.48, 6, 26, 22, -0.08], [0.62, 5, 24, 22, -0.08]],
+			leg_l = [[0.28, 12, 0, 0, 20], [0.48, 30, 0, 0, 30], [0.65, 28, 0, 0, 28]], leg_r = [[0.48, -24, 0, 0, 8], [0.65, -22, 0, 0, 8]],
+		},
+	},
+	staff_2 = { # level, from the right through him
+		id = 209, rig = "man", length = 0.8, land = 0.5, loop = false, then = "guard", swings = {},
+		keys = {
+			arm_r = [[0.3, -50, -75, -0.05], [0.5, -62, 10, 0.2], [0.66, -56, 62, 0.12]], arm_l = [[0.3, 20, 10, 0.1], [0.5, 10, -50, 0.0], [0.66, 8, -44]],
+			body = [[0.3, -2, -44, 4, -0.02], [0.5, 4, 26, 12, -0.08], [0.66, 3, 46, 12, -0.08]],
+			leg_l = [[0.5, 26, 0, 0, 28], [0.68, 26, 0, 0, 28]], leg_r = [[0.3, -8, 0, 0, 24], [0.5, -22, 0, 0, 14], [0.68, -20, 0, 0, 14]],
+		},
+	},
+	staff_3 = { # the butt swung up and driven into his belly
+		id = 210, rig = "man", length = 0.65, land = 0.46, loop = false, then = "guard", swings = {},
+		keys = {
+			arm_r = [[0.26, -24, -10, -0.24], [0.46, 52, 8, 0.36], [0.6, 48, 8, 0.3]], arm_l = [[0.26, 16, 0, 0.14], [0.46, -18, -14, -0.06]],
+			body = [[0.26, -2, -28, 4, -0.02], [0.46, 7, 30, 8, -0.1], [0.6, 6, 26, 8, -0.09]],
+			leg_l = [[0.26, 8, 0, 0, 20], [0.46, 32, 0, 0, 34], [0.62, 30, 0, 0, 32]], leg_r = [[0.46, -26, 0, 0, 4], [0.62, -24, 0, 0, 4]],
+		},
+	},
+	# The heroes who fight with one hand: larger and a little slower than their men.
+	duel = { # turned almost away from him, then all of it let go in one backhand
+		id = 211, rig = "man", length = 0.8, land = 0.5, loop = false, then = "guard", alts = ["duel_2", "sword"], swings = {},
+		keys = {
+			arm_r = [[0.32, -30, 84, 0.06], [0.5, -40, -8, 0.24], [0.66, -4, -78, 0.1], [0.78, 0, -66, 0.06]], arm_l = [[0.32, 40, 10, 0.14], [0.5, 0, -50, -0.06], [0.68, -6, -44]],
+			body = [[0.32, 0, 58, 16, -0.1], [0.5, 5, -14, 8, -0.06], [0.66, 2, -46, 2, -0.03], [0.78, 2, -38, 2, -0.03]],
+			leg_l = [[0.32, 20, 0, 0, 40], [0.5, 28, 0, 0, 26], [0.7, 26, 0, 0, 24]], leg_r = [[0.32, -14, 0, 0, 34], [0.5, -24, 0, 0, 10], [0.7, -24, 0, 0, 10]],
+		},
+	},
+	duel_2 = { # gathers himself, leaps and brings it down with his whole weight
+		id = 212, rig = "man", length = 0.95, land = 0.54, loop = false, then = "guard", swings = {},
+		keys = {
+			arm_r = [[0.16, 40, -30, -0.1], [0.38, 142, -14, 0.0], [0.54, -40, 14, 0.24], [0.7, -40, 14, 0.18]], arm_l = [[0.16, -10, 0, -0.05], [0.38, 80, -24, 0.1], [0.54, -30, -20, -0.1], [0.7, -26, -18, -0.08]],
+			body = [[0.16, 2, -14, 18, -0.16], [0.38, -6, -24, -14, 0.26], [0.54, 9, 24, 34, -0.16], [0.7, 8, 22, 32, -0.18]],
+			leg_l = [[0.16, 18, 0, 0, 44], [0.38, 34, 0, 0, 64], [0.54, 36, 0, 0, 46], [0.72, 34, 0, 0, 48]], leg_r = [[0.16, 0, 0, 0, 44], [0.38, -14, 0, 0, 50], [0.54, -30, 0, 0, 22], [0.72, -28, 0, 0, 26]],
+		},
+	},
 	# Two hands on a pole: halberd, hook, spade, long axe (docs/refs/weapon-animation-reference.md: the feet, the hips, then the weapon).
 	chop = { # up over the head, the rear foot thrown back as it comes down
-		id = 57, rig = "man", length = 0.85, land = 0.47, loop = false, then = "guard", alts = ["chop_2", "push"], arm = "pole", swings = {},
+		id = 57, rig = "man", length = 0.85, land = 0.47, loop = false, then = "guard", alts = ["chop_2", "push", "chop_3"], arm = "pole", swings = {},
 		keys = {
 			hand_r = [[0.28, 0.4, 0.06, 0.02], [0.47, 0.2, 0.12, 0.14], [0.6, 0.16, 0.12, 0.12]], pole = [[0.28, 62, -14], [0.47, -62, -16], [0.6, -66, -16], [0.82, -10]],
 			grip_l = [[0.28, -0.16], [0.47, -0.08], [0.6, -0.08]],
@@ -3760,6 +3868,14 @@ const ANIM := {
 			leg_l = [[0.48, 26, 0, 0, 26], [0.65, 26, 0, 0, 26]], leg_r = [[0.28, -6, 0, 0, 22], [0.48, -22, 0, 0, 12], [0.65, -22, 0, 0, 12]],
 		},
 	},
+	chop_3 = { # the head drawn back over the shoulder and the butt driven into him
+		id = 213, rig = "man", length = 0.75, land = 0.46, loop = false, then = "guard", arm = "pole", swings = {},
+		keys = {
+			hand_r = [[0.26, 0.02, -0.04, -0.14], [0.46, 0.3, -0.06, 0.34], [0.6, 0.28, -0.06, 0.3]], pole = [[0.26, -14, -6], [0.46, 122, -14], [0.6, 118, -14], [0.85, 20]],
+			body = [[0.26, -2, 22, 4, -0.04], [0.46, 8, -12, 8, -0.1], [0.6, 7, -10, 8, -0.1]],
+			leg_l = [[0.26, 8, 0, 0, 24], [0.46, 34, 0, 0, 36], [0.62, 32, 0, 0, 34]], leg_r = [[0.46, -28, 0, 0, 4], [0.62, -26, 0, 0, 4]],
+		},
+	},
 	push = { # both hands drive the point forward, the shaft level
 		id = 59, rig = "man", length = 0.75, land = 0.44, loop = false, then = "guard", arm = "pole", swings = {},
 		keys = {
@@ -3769,7 +3885,7 @@ const ANIM := {
 		},
 	},
 	cleave = { # a great sword from behind the head
-		id = 60, rig = "man", length = 0.65, land = 0.48, loop = false, then = "guard", alts = ["cleave_2"], arm = "great", swings = {},
+		id = 60, rig = "man", length = 0.65, land = 0.48, loop = false, then = "guard", alts = ["cleave_2", "cleave_3"], arm = "great", swings = {},
 		keys = {
 			hand_r = [[0.28, 0.46, 0.0, -0.2], [0.48, 0.04, 0.04, 0.16], [0.62, -0.06, 0.04, 0.12]], pole = [[0.28, 66, 0], [0.48, -72, 8], [0.62, -92, 8], [0.84, -20]],
 			body = [[0.28, -5, -12, -12, 0.04], [0.48, 6, 10, 24, -0.08], [0.62, 6, 8, 26, -0.09]],
@@ -3782,6 +3898,14 @@ const ANIM := {
 			hand_r = [[0.28, 0.22, -0.16, -0.14], [0.48, 0.06, 0.02, 0.16], [0.64, 0.08, 0.16, 0.04]], pole = [[0.28, -10, -80, 60], [0.48, -66, 0, 90], [0.64, -58, 70, 90], [0.86, -10, 20]],
 			body = [[0.28, -2, -38, 0, 0.0], [0.48, 5, 20, 14, -0.07], [0.64, 4, 42, 12, -0.06]],
 			leg_l = [[0.48, 26, 0, 0, 26], [0.65, 26, 0, 0, 26]], leg_r = [[0.28, -6, 0, 0, 20], [0.48, -22, 0, 0, 14], [0.65, -20, 0, 0, 14]],
+		},
+	},
+	cleave_3 = { # from low on the left, rising through him to the right shoulder
+		id = 214, rig = "man", length = 0.7, land = 0.48, loop = false, then = "guard", arm = "great", swings = {},
+		keys = {
+			hand_r = [[0.28, -0.14, 0.16, 0.0], [0.48, 0.06, 0.06, 0.18], [0.64, 0.3, -0.12, 0.04]], pole = [[0.28, -104, 64, -60], [0.48, -54, 4, -90], [0.64, 6, -62, -60], [0.86, 4, -20]],
+			body = [[0.28, 2, 36, 20, -0.12], [0.48, 4, -6, 8, -0.05], [0.64, 0, -36, -4, 0.02]],
+			leg_l = [[0.28, 20, 0, 0, 42], [0.48, 28, 0, 0, 24], [0.65, 26, 0, 0, 20]], leg_r = [[0.28, -10, 0, 0, 36], [0.48, -24, 0, 0, 10], [0.65, -24, 0, 0, 6]],
 		},
 	},
 	# A flail: the whole body whips round and folds down over the front leg; the ball comes a quarter of the blow behind the hand.

@@ -110,6 +110,8 @@ func test_their_blows_and_shots_are_seen() -> void:
 		var ids := [want]
 		for alt: String in GameData.ANIM[want].get("alts", []):
 			ids.append(alt)
+		if want == "sword":
+			ids.append("strike_up") # the foe here is a giant (note 203)
 		var seen := false
 		for i in 900:
 			s.step()

@@ -106,8 +106,7 @@ func _strip(key: String, body: String, model: String, what: String) -> void:
 		for i in n:
 			mm.set_instance_transform(i, Transform3D(facing, Vector3((i + 0.5 - n / 2.0) * cell, 0, 0)))
 			mm.set_instance_color(i, Color.WHITE)
-			var roll := 16 * (i * MenView.TURN / n) if not post and GameData.CREEP.has(GameData.bones_of(body)) else 0
-			mm.set_instance_custom_data(i, Color(0, 2 + roll, clip.id, clip.length * i / (n - 1 if rise else n)))
+			mm.set_instance_custom_data(i, Color(0, UnitRenderer.looks(body, clip.id, 0.0 if post else i / float(n)), clip.id, clip.length * i / (n - 1 if rise else n)))
 		var px := roundi(TownPicture.CELL * cell / 2.4)
 		_vp.size = Vector2i(px * n, px) * FINE
 		_cam.size = cell

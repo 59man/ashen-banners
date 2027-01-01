@@ -28,6 +28,7 @@ If the same fault comes back, do not add a second line: the old one was not chec
 | Seen | What happened | Instead |
 |---|---|---|
 | 2026-12-22 | Archers stood frozen in battle although every test and picture passed: the view held the hit back until the arrow landed, so the clip never started. The tests had posed the clip directly | One test sends the event through `view.sync`; then look at a battle, frame by frame |
+| 2027-01-01 | Snakes glided along stiff for two days and no test failed: the men's second page of clips took over the number that carried their creep (found by us, in a film strip) | Before a number per man gets a new meaning, search for everybody who reads it; `test_a_snake_creeps_while_it_moves_and_while_it_strikes`. Pose a figure by hand only with `UnitRenderer.looks` |
 | 2026-12-22 | Whole numbers per man over 2048 are not exact: the Compatibility renderer keeps them in half precision | Keep every packed number under 2048, or make it a value of the material |
 | 2026-12-27 | The spear wall gave its bonuses, but the men stood as always: nothing in the renderer knew the formation (owner, note 132) | A rule the player orders (a formation, bracing, a stance) needs its own visible pose; check that the renderer gets to know it |
 

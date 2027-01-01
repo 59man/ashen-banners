@@ -49,8 +49,7 @@ func _initialize() -> void:
 			mm.set_instance_transform(i, Transform3D(Basis(), view * Vector3((i - (COLS - 1) / 2.0) * step, -at, 0)))
 			mm.set_instance_color(i, Color.WHITE)
 			var t: float = a.length * i / (COLS if a.loop else COLS - 1.0)
-			var roll := 16 * (i * MenView.TURN / COLS) if GameData.CREEP.has(GameData.bones_of(key)) else 0 # one turn of a snake or spider
-			mm.set_instance_custom_data(i, Color(0, 2 + roll + (16 if a.id > GameData.CLIP_PAGE_MORE else 0), -a.id if rows[r].get_slice(":", 2) == "armed" else a.id, t))
+			mm.set_instance_custom_data(i, Color(0, UnitRenderer.looks(key, a.id, i / float(COLS)), -a.id if rows[r].get_slice(":", 2) == "armed" else a.id, t))
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		node.material_override = mat.duplicate()

@@ -19,7 +19,7 @@ const TINTS := 5 # shared materials per side, evenly from 1 - TINT_JITTER to 1 +
 
 const FIELDS := 18 # numbers a man in _state: rust/src/men.rs, FIELDS
 ## Blows that a man also strikes hand to hand; with any other one (a shot, a spell) he has `near` for that.
-const MELEE: Array[String] = ["strike", "thrust", "chop", "cleave", "lash", "ram", "fire"]
+const MELEE: Array[String] = ["strike", "claw", "sword", "staff", "duel", "thrust", "chop", "cleave", "lash", "ram", "fire"]
 
 
 ## One look of one troop of one side.
@@ -203,7 +203,7 @@ func _add(u: SimUnit) -> void:
 		shot = _clip(rig, attack),
 		near = _clip(rig, near),
 		melee = attack in MELEE,
-		strike = _clip(rig, "strike"),
+		strike = _clip(rig, attack if rig == "man" and g.arm == "" and attack in MELEE else "strike"), # the blow he changes for strike_up at a giant
 		aim = GameData.ANIM[GameData.ANIM[shot].aim].id if u.ranged and shot != "" and GameData.ANIM[shot].get("aim", "") != "" else 0,
 		guarded = _clip(rig, "block" if shield and rig == "man" else "flinch"),
 		flinch = _clip(rig, "flinch"),
@@ -245,6 +245,15 @@ func _defence(u: SimUnit, arm: String, shield: bool) -> String:
 	if arm in ["spear", "pole", "great"]:
 		return "parry_" + arm
 	return "parry" if arm == "" and u.armour >= PARRY_ARMOUR and not u.ranged else "dodge"
+
+
+## INSTANCE_CUSTOM.g for a figure posed by hand, as MenView packs it: the plain tint, the page of clip `id`, and for a body that creeps
+## (GameData.CREEP) how far it is through its turn, 0 to 1.
+static func looks(key: String, id: int, turn := 0.0) -> int:
+	var creeps := GameData.CREEP.has(GameData.bones_of(key))
+	if GameData.rig_of(key) != "man":
+		return 2 + 16 * (int(turn * MenView.TURN) % MenView.TURN if creeps else 0)
+	return 2 + 16 * (int(id > GameData.CLIP_PAGE_MORE) + (4 * (MenView.CREEP_FROM + int(turn * MenView.CREEP_TURN) % MenView.CREEP_TURN) if creeps else 0))
 
 
 ## The ANIM id of the one-shot clip `base` in that rig, 0 when it has none.

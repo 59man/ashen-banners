@@ -37,6 +37,8 @@ const MORE: usize = 192; // GameData.CLIP_PAGE_MORE: the ids of the men's second
 const PIECE_LIES: f32 = 0.09; // metres from the ground to a head or arm that lies there
 const CLOSE_TIME: f64 = 2.5; // seconds after his last blow a shooter keeps his side arm in hand
 const ROLL_STEPS: f64 = 128.0; // of a wheel's turn
+const CREEP_CODE: usize = 5; // a snake on the men's rig has its creep where others have what is cut off them (1 to 4), from here on
+const CREEP_STEPS: usize = 27; // 2 + 4 x (5 + 26) + 1 is the last number that fits
 const AIM_WAIT: f64 = 0.3; // seconds a shooter keeps his bow drawn when the shot does not come
 const FADE_TIME: f64 = 0.12; // seconds one clip takes to go over into the next
 const STANCE_TIME: f64 = 0.5; // and a man into or out of his stance in a wall
@@ -378,6 +380,10 @@ impl MenView {
     const BODY: i64 = BODY_TINT;
     #[constant]
     const TURN: i64 = ROLL_STEPS as i64;
+    #[constant]
+    const CREEP_FROM: i64 = CREEP_CODE as i64;
+    #[constant]
+    const CREEP_TURN: i64 = CREEP_STEPS as i64;
 
     /// `anim`: GameData.ANIM. `d`: gaits (GameData.GAITS), rise_keys, clip_page, height_ease, wheel, climb_time, stair_time, wall_height.
     #[func]
@@ -1448,7 +1454,8 @@ impl MenView {
         let code = (m.clip % self.clip_page + 64 * ((other * 32.0) as usize % 32)) as f32;
         let more = if m.rig == Rig::Man { // no wheels: his second page of clips, and what is cut off him
             let last = if m.under > 0 { m.under } else { m.last_clip };
-            (m.clip >= MORE) as i64 + 2 * (last >= MORE) as i64 + 4 * m.cut as i64
+            let over = if m.cut == 0 && m.creep > 0.0 { CREEP_CODE + (m.roll * CREEP_STEPS as f64) as usize % CREEP_STEPS } else { m.cut };
+            (m.clip >= MORE) as i64 + 2 * (last >= MORE) as i64 + 4 * over as i64
         } else {
             (m.roll * ROLL_STEPS) as i64 % ROLL_STEPS as i64
         };

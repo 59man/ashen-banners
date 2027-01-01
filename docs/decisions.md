@@ -2055,3 +2055,16 @@ A battle's men think, walk, choose their foes and are drawn in Rust; the rules a
 - **At first sight the rough size, after one turn in sight the troop types, after two the exact men** (`CampaignData.SCOUTED`); a turn out of sight and it starts anew. The count is `watched` in `last_seen`, which the save holds already; an older save counts from 0.
 - **The computer knows no more:** it weighs the rough size as the foe's first troop, then the types with the size shared out a regiment each (`Campaign.known_army`). Before, it knew every man of an army in sight.
 - Not changed: the question before an attack and the strip of battles on the left still reckon the chance with the true numbers.
+
+## Men answer each other's blows (notes 201, 202, 203), 2026-12-30 to 2027-01-01
+
+Looks only: the simulation does a blow in an instant, the view shows it as an exchange (he chose this over blocks and dodges as rules, which would have meant balancing every troop anew). `test_classes.gd` and `test_effects.gd` keep their fingerprints.
+
+- **Turns:** 96 to 98 % of the blows shown get their answer in the frame they land (wanted: 90 %); 53 to 60 % of the calculated blows are seen as swings, the others as a threat; from swing to swing 1.0 s (median), one in ten waits longer than 2.6 to 2.8 s.
+- **Kills:** a finishing blow lasts at most 0.8 s, because the killer's next blow comes 0.75 s later (median of 996 kills). One kill in ten by a sword or an axe takes off the head, or in one of four the left arm (`CUT_SHARE`, `CUTTERS`); options, "Heads and limbs cut off".
+- **Giants:** men strike up at them and dive from their blows; a giant falls at about half the speed.
+- **Own blows by what the fist holds** (`attack_clip` of a block): claws and two knives `claw` (3 ways), sword and shield `sword` (2, and the wide cut), a caster's staff `staff` (3), the heroes who fight with one hand `duel` (2, and the stab). Poles and great swords have one way more (`chop_3`, `cleave_3`).
+  Recruits, Brutes, Zealots, Drowned Brothers and Horn Callers (axes, clubs, tools) keep `strike`.
+- **Clip ids:** men have two pages of 63 (ids 1 to 63 and 193 to 255); 41 are free, from 215 on. A split by weapon was not needed.
+- **Frame rate** of turns, defences and kills, old and new back to back: 98 to 102 % on the big card, no loss on the small one.
+

@@ -161,7 +161,7 @@ func _run() -> void:
 		var n := ceili((length + (0.0 if a.loop else REST)) / speed * FPS)
 		frames = maxi(frames, n)
 		list.store_line("\t".join([clip, str(n), str(px.x), str(px.y)]))
-		cells.append({ clip = clip, rig = a.rig, troop = GameData.UNITS[key].name, length = length, parts = parts })
+		cells.append({ key = key, clip = clip, rig = a.rig, troop = GameData.UNITS[key].name, length = length, parts = parts })
 		i += 1
 	list.close()
 	FileAccess.open(args.out + "/index.md", FileAccess.WRITE).store_string(_page(cells, args.speed))
@@ -177,7 +177,7 @@ func _run() -> void:
 			while k < c.parts.size() - 1 and t >= GameData.ANIM[c.parts[k]].length:
 				t -= GameData.ANIM[c.parts[k]].length
 				k += 1
-			shown[i].set_instance_custom_data(0, Color(0, 2, GameData.ANIM[c.parts[k]].id, t))
+			shown[i].set_instance_custom_data(0, Color(0, UnitRenderer.looks(c.key, GameData.ANIM[c.parts[k]].id), GameData.ANIM[c.parts[k]].id, t))
 			i += 1
 		await process_frame
 		await RenderingServer.frame_post_draw
