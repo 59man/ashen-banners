@@ -48,7 +48,8 @@ var _options: OptionsScreen # the Options screen over the pause panel, while it 
 var _leave_ask: ConfirmDialog # "Leave the battle?" over the pause panel
 var _result: Control
 var _result_head: Label
-var _result_label: Label
+var _result_plate: PanelContainer
+var _result_time: HBoxContainer
 var _result_back: Button
 var end_banner: EndBanner # over the field before the result panel shows (note 31); freed when it has gone
 var _deploy: Control
@@ -735,15 +736,10 @@ func show_result(r: BattleResult) -> void:
 		head = "%s win" % _faction_name(r.winner)
 	else:
 		head = "VICTORY" if r.winner == h else "DEFEAT"
-	var t := ""
-	if _battle.sim.sides.size() == 2:
-		t += "%s against %s\n" % [_faction_name(0), _faction_name(1)]
-	t += "Battle time %s\n" % _clock(r.duration)
 	_result_head.text = head
-	_result_head.add_theme_color_override("font_color", UiTheme.GOLD.darkened(0.35) if head == "VICTORY" else UiTheme.BLOOD)
-	_result_label.text = t
-	if not Battle.in_campaign(): # the campaign's own panel comes next, with the regiments, the plunder and the experience
-		_fill_result_cards(r)
+	BattleReport.tone_plate(_result_plate, _result_head, { VICTORY = "victory", DEFEAT = "defeat" }.get(head, "draw"))
+	BattleReport.fill_time(_result_time, _clock(r.duration))
+	_fill_result_cards(r, not Battle.in_campaign()) # the campaign's own panel comes next, with the regiments, the plunder and the experience
 	_result_back.text = "Back to the campaign" if Battle.in_campaign() else "Back to the menu"
 	_result.visible = true
 	_result.modulate.a = 1.0
@@ -766,27 +762,30 @@ func _unroll_banner(won: bool) -> void:
 	add_child(end_banner)
 
 
-## Per side its name and loss, and a card for every regiment that fought, the hero too: its picture, the men left, and "-n" for the ones
+## Per side its line of numbers (BattleReport), and with `with_cards` a card for every regiment that fought, the hero too: its picture, the men left, and "-n" for the ones
 ## lost (a fled or routed man survives, as in the result). A long list scrolls (owner note 134).
-func _fill_result_cards(r: BattleResult) -> void:
+func _fill_result_cards(r: BattleResult, with_cards := true) -> void:
 	for c in _result_rows.get_children():
 		_result_rows.remove_child(c)
 		c.queue_free()
 	_result_side_cards.clear()
 	for i in r.regiments.size():
 		var regs: Array = r.regiments[i]
-		var men: int = regs.reduce(func(n: int, g: Dictionary) -> int: return n + g.men, 0)
-		var lost: int = regs.reduce(func(n: int, g: Dictionary) -> int: return n + g.lost, 0)
-		var kills: int = regs.reduce(func(n: int, g: Dictionary) -> int: return n + g.kills, 0)
-		UiTheme.label(_result_rows, "%s: lost %d of %d, killed %d" % [_faction_name(i), lost, men, kills], FONT)
+		var is_hero := func(g: Dictionary) -> bool: return GameData.UNITS[g.key].cls == "hero"
+		var head := HBoxContainer.new()
+		_result_rows.add_child(head)
+		BattleReport.fill_head(head, "", _faction_name(i), _battle.view.side_colour(i), regs.filter(func(g: Dictionary) -> bool: return not is_hero.call(g)), regs.filter(is_hero))
+		if not with_cards:
+			continue
 		var flow := HFlowContainer.new()
 		flow.custom_minimum_size.x = RESULT_W
 		flow.add_theme_constant_override("h_separation", 6)
 		flow.add_theme_constant_override("v_separation", 6)
 		_result_rows.add_child(flow)
 		var cards: Array[UnitCard] = []
-		for g: Dictionary in regs:
-			var c := UnitCard.of_result(g, _battle.view.side_colour(i), regs.size())
+		var shown := BattleReport.shown(regs)
+		for g: Dictionary in shown:
+			var c := UnitCard.of_result(g, _battle.view.side_colour(i), shown.size())
 			flow.add_child(c)
 			cards.append(c)
 		_result_side_cards.append(cards)
@@ -799,7 +798,8 @@ func result_cards(side: int) -> Array[UnitCard]:
 
 ## What the result panel says now, for tests.
 func result_text() -> String:
-	return "%s\n%s\n%s" % [_result_head.text, _result_label.text, _result_back.text]
+	var heads := _result_rows.get_children().filter(func(c: Node) -> bool: return c is HBoxContainer)
+	return "\n".join([_result_head.text] + heads.map(func(h: Control) -> String: return h.tooltip_text) + [_result_back.text])
 
 
 ## What the top bar shows now, for TopBar.update (see there for the keys).
@@ -1685,8 +1685,12 @@ func _open_options() -> void:
 func _build_result() -> void:
 	_result = _centred_panel()
 	var v: VBoxContainer = _result.get_meta("box")
-	_result_head = UiTheme.heading(v, "")
-	_result_label = UiTheme.label(v, "", FONT + 2)
+	_result_plate = PanelContainer.new()
+	v.add_child(_result_plate)
+	_result_head = UiTheme.heading(_result_plate, "")
+	_result_head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_result_time = HBoxContainer.new()
+	v.add_child(_result_time)
 	_result_rows = VBoxContainer.new()
 	_result_rows.add_theme_constant_override("separation", 6)
 	_result_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL

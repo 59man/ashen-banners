@@ -213,7 +213,7 @@ func test_the_result_panel_tells_plunder_experience_and_losses() -> void:
 	c = _field()
 	_fight_result(c, 0.5, 1)
 	s = _scene(c)
-	T.ok("of your men are lost, " in s.flow_text() and not "Plunder" in s.flow_text(), "a defeat: " + s.flow_text())
+	T.ok(": lost " in s.flow_text() and not "Plunder" in s.flow_text(), "a defeat: " + s.flow_text())
 
 
 func test_the_heading_is_gold_for_a_victory_and_blood_for_a_defeat() -> void:
@@ -306,3 +306,29 @@ func test_a_fitted_scroll_box_leaves_room_for_the_last_buttons_frame() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	T.ok(s.size.y >= b.get_rect().end.y + 4.0, "box %s, button ends at %s" % [s.size.y, b.get_rect().end.y])
+
+
+## Owner note 204: what was won is a row of symbols with a number each, one chip for all experience; a dozen guns share one card.
+func test_the_result_speaks_in_symbols() -> void:
+	var row := HBoxContainer.new()
+	var gains := [
+		Campaign.gain("gold", 60, "Plunder: %d gold."),
+		Campaign.gain("xp", 16, "Sexton Grael: %d experience."),
+		Campaign.gain("xp", 40, "For the camp: %d experience."),
+		Campaign.gain("weapon", 1, "Item: Rusted Falchion", { word = "Rusted Falchion" }),
+	]
+	BattleReport.fill_gains(row, gains)
+	T.eq(row.get_child_count(), 3, "gold, experience, the item")
+	T.eq((row.get_child(1).get_child(1) as Label).text, "+56", "both lots of experience in one")
+	T.ok("16 experience" in row.get_child(1).tooltip_text and "40 experience" in row.get_child(1).tooltip_text, "and both named: " + row.get_child(1).tooltip_text)
+	BattleReport.fill_gains(row, [])
+	T.ok(not row.visible, "nothing won, no row")
+	row.free()
+	for g: String in ["gold", "xp", "scattered", "recruits", "bones", "coal", "captives", "meat", "converts", "grain", "weapon", "armour", "helmet", "shield", "banner", "trinket"]:
+		T.ok(BattleReport.symbol_of(g) == "coin" or InkIcons.has(BattleReport.symbol_of(g)), "a symbol for " + g)
+	var regs: Array = [{ key = "recruit", men = 60, lost = 5 }, { key = "recruit", men = 60, lost = 0 }]
+	for i in 13:
+		regs.append({ key = "ribauldequin", men = 1, lost = i % 2 })
+	var shown := BattleReport.shown(regs)
+	T.eq(shown.map(func(g: Dictionary) -> String: return g.key), ["recruit", "recruit", "ribauldequin"], "every regiment of men, the guns together")
+	T.eq([shown[2].men, shown[2].lost], [13, 6], "added up")

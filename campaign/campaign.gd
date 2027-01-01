@@ -1975,7 +1975,7 @@ func _walk(army: int, to: Vector2i, foe: int) -> Dictionary:
 			_sight_step(a.faction)
 		var place := camp_at(cell)
 		if place >= 0 and state.camps[place].regiments.is_empty(): # treasure without guards: whoever comes by takes it (owner note 176)
-			found.append_array(_camp_loot([{ armies = [a.id], faction = a.faction }], place, 0, false))
+			found.append_array(_camp_loot([{ armies = [a.id], faction = a.faction }], place, 0, false).map(func(g: Dictionary) -> String: return g.text))
 		if at:
 			break
 		var now := _seen_foes(a.faction)
@@ -2829,30 +2829,29 @@ func apply_result(setup: BattleSetup, r: BattleResult) -> Dictionary:
 			for id: int in pb.get("points", { }):
 				if army_index(id) >= 0:
 					state.armies[army_index(id)].points = maxf(0.0, pb.points[id] - CampaignData.ATTACK_POINTS)
-	var gains: Array[String] = [] # what the winner has of it, for the result panel
+	var gains: Array[Dictionary] = [] # what the winner has of it, for the result panel (gain)
 	if scattered:
-		gains.append("The horde is scattered: its army is gone.")
+		gains.append(gain("scattered", 0, "The horde is scattered: its army is gone."))
 	if winner_faction >= 0 and not pb.has("camp"): # a camp's gold is its rolled loot, not the loser's losses
 		var value := 0
 		for key: String in lost[1 - r.winner]:
 			value += lost[1 - r.winner][key] * unit_value(key)
 		state.factions[winner_faction].gold += floori(value * CampaignData.LOOT_SHARE)
 		if value * CampaignData.LOOT_SHARE >= 1.0:
-			gains.append("Plunder: %d gold." % floori(value * CampaignData.LOOT_SHARE))
+			gains.append(gain("gold", floori(value * CampaignData.LOOT_SHARE), "Plunder: %d gold."))
 	var beaten_men := 0 # the beaten side's men lost: the winners' experience (Task 8: linear, not the squared strength)
 	if r.winner >= 0:
 		for key: String in lost[1 - r.winner]:
 			beaten_men += int(lost[1 - r.winner][key])
 	gains.append_array(_award_heroes(parts, r.winner, beaten_men, spoils))
 	if converts_of(winner_faction) > stores[0]:
-		gains.append("%d converts: Place converts, in your own land." % (converts_of(winner_faction) - stores[0]))
+		gains.append(gain("converts", converts_of(winner_faction) - stores[0], "%d converts: Place converts, in your own land."))
 	if bones(winner_faction) > stores[1]:
-		gains.append("Bones: %d." % (bones(winner_faction) - stores[1]))
+		gains.append(gain("bones", bones(winner_faction) - stores[1], "Bones: %d."))
 	if resource_key(winner_faction) == "captives" and store(winner_faction) > stores[2]:
-		gains.append("%d captives." % (store(winner_faction) - stores[2]))
-	var loot: Array[String] = []
+		gains.append(gain("captives", store(winner_faction) - stores[2], "%d captives."))
 	if pb.has("camp"):
-		loot = _camp_loot(parts, int(pb.camp), r.winner)
+		gains.append_array(_camp_loot(parts, int(pb.camp), r.winner))
 	state.pending_battle = { }
 	_sync_sieges()
 	return {
@@ -2862,9 +2861,14 @@ func apply_result(setup: BattleSetup, r: BattleResult) -> Dictionary:
 		regiments = rows,
 		heroes = heroes,
 		city_taken = taken,
-		loot = loot,
 		gains = gains,
 	}
+
+
+## One thing won, for the result panel: its `kind` (gold, xp, a resource key, an item's slot, recruits, scattered), the number `n` and the sentence, which may hold `n`.
+## `more` may add `word` (shown instead of the number) or `unit` (the troop whose picture stands for the symbol).
+static func gain(kind: String, n: int, text: String, more := { }) -> Dictionary:
+	return { kind = kind, n = n, text = text % n if "%d" in text else text }.merged(more)
 
 
 ## BUG-21: `n` men of `key` into a regiment list: first the partial regiments of that key up to Regiments.size_of, then new
@@ -2888,8 +2892,8 @@ func _add_raised(pool: Array, key: String, n: int, limit: int) -> void:
 ## faction (times `1 + loot`), experience and the item to its hero (Heroes.wear), the recruits as new regiments while the
 ## army has room (CampaignData.ARMY_CAP; the rest are lost). A camp that held keeps its loot (nothing happens). `guarded` false: a treasure
 ## found on the way, no camp whose herd a horde drives off.
-func _camp_loot(parts: Array[Dictionary], camp: int, winner: int, guarded := true) -> Array[String]:
-	var lines: Array[String] = []
+func _camp_loot(parts: Array[Dictionary], camp: int, winner: int, guarded := true) -> Array[Dictionary]:
+	var lines: Array[Dictionary] = []
 	if winner != 0:
 		return lines
 	var ct: Dictionary = state.camps[camp]
@@ -2912,28 +2916,28 @@ func _camp_loot(parts: Array[Dictionary], camp: int, winner: int, guarded := tru
 	var gold := roundi(float(loot.get("gold", 0)) * (1.0 + bonus))
 	if gold > 0 and parts[0].faction >= 0:
 		state.factions[parts[0].faction].gold += gold
-		lines.append("Gold: +%d" % gold)
+		lines.append(gain("gold", gold, "The camp's gold: %d."))
 	var goods := resource_key(parts[0].faction)
 	if goods != "" and int(loot.get("store", 0)) > 0:
 		state.factions[parts[0].faction][goods] = store(parts[0].faction) + int(loot.store)
-		lines.append("%s: +%d" % [goods.capitalize(), loot.store])
+		lines.append(gain(goods, int(loot.store), "The camp's " + goods + ": %d."))
 	if guarded and parts[0].faction >= 0 and CampaignData.economy(faction_kind(parts[0].faction)).get("meat", false):
 		state.factions[parts[0].faction].meat = meat(parts[0].faction) + CampaignData.CAMP_MEAT # a horde takes the camp's meat too
-		lines.append("Meat: +%d" % CampaignData.CAMP_MEAT)
+		lines.append(gain("meat", CampaignData.CAMP_MEAT, "The camp's herd: %d meat."))
 	if not rec.is_empty():
 		var xp := int(loot.get("xp", 0))
 		_hero_xp(rec, float(xp))
 		if xp > 0:
-			lines.append("Experience: +%d" % xp)
+			lines.append(gain("xp", xp, "For the camp: %d experience."))
 		var item: String = String(loot.get("item", ""))
 		if item != "":
 			Heroes.wear(rec, item)
-			lines.append("Item: %s" % GameData.ITEMS[item].name)
+			lines.append(gain(GameData.ITEMS[item].slot, 1, "Item: %s" % GameData.ITEMS[item].name, { word = GameData.ITEMS[item].name }))
 		_level_up(army_id, rec)
 	var recruits: Dictionary = loot.get("recruits", { })
 	var got := _camp_recruits(army_id, recruits)
 	if got > 0:
-		lines.append("Recruits: %d %s" % [got, GameData.UNITS[String(recruits.get("key", ""))].name])
+		lines.append(gain("recruits", got, "Recruits: %%d %s." % GameData.UNITS[recruits.key].name, { unit = recruits.key }))
 	return lines
 
 
@@ -2966,8 +2970,8 @@ func _camp_recruits(army: int, recruits: Dictionary) -> int:
 ## adds to `champion.pending`. A human hero keeps its offer for the level-up panel (Campaign.level_offer), a computer hero
 ## picks at once (CampaignAI.pick_skill). A beaten hero's gear (`spoils`) goes to the winning hero (Heroes.wear; no
 ## winning hero, or a full pack, loses it).
-func _award_heroes(parts: Array[Dictionary], winner: int, beaten_men: int, spoils: Array[String]) -> Array[String]:
-	var said: Array[String] = []
+func _award_heroes(parts: Array[Dictionary], winner: int, beaten_men: int, spoils: Array[String]) -> Array[Dictionary]:
+	var said: Array[Dictionary] = []
 	if winner < 0:
 		return said
 	var armies: Array = parts[winner].armies
@@ -2988,7 +2992,7 @@ func _award_heroes(parts: Array[Dictionary], winner: int, beaten_men: int, spoil
 		var before := int(rec.get("xp", 0))
 		_hero_xp(rec, CampaignData.HERO_XP_PER_MAN * beaten_men * mine)
 		if int(rec.get("xp", 0)) > before:
-			said.append("%s: %d experience." % [army_name(id), int(rec.xp) - before])
+			said.append(gain("xp", int(rec.xp) - before, army_name(id) + ": %d experience."))
 		_level_up(id, rec)
 	if spoils.is_empty():
 		return said

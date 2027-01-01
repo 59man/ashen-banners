@@ -20,7 +20,6 @@ const BATTLE_SCENE := "res://game/battle.tscn"
 const SHOT_SAVES := "user://shot_saves"
 const SLOT_ROWS: Array[String] = ["slot1", "slot2", "slot3"]
 
-const MAX_CARDS := 200 # regiments a side lists one by one (12 000 men); past it they share a card per type: thousands of cards flood the engine
 const CARDS_WIDTH := 800.0 # a row of cards wraps at this width
 const PERF_FILE := "res://build/perf/game.txt" # same file the battle's --measure appends to
 const MAP_PERF_WARMUP := 2.0 # seconds of panning skipped before --map-perf records
@@ -51,8 +50,8 @@ var _ground_icon: GroundIcon
 var _flow_weather: HBoxContainer # the battle's weather: glyph, name and its desc (phase 10 Part 3)
 var _weather_icon: Ink.Symbol
 var _flow_sides: VBoxContainer # per side a heading and a flow of UnitCards; the balance bar sits between them
-var _side_heads: Array[Label] = []
-var _side_swatches: Array[ColorRect] = []
+var _side_heads: Array[HBoxContainer] = []
+var _flow_gains: HBoxContainer # what a won battle brought (BattleReport)
 var _side_cards: Array[HFlowContainer] = []
 var _balance_row: HBoxContainer
 var _forecast: Label # what calculating the battle would bring (Campaign.forecast)
@@ -448,57 +447,28 @@ func flow_panel_rect() -> Rect2:
 
 ## Fills both sides' heading and cards from `info`; with a result `res` the cards show the survivors and their losses.
 func _fill_sides(info: Dictionary, res: Variant) -> void:
+	BattleReport.fill_gains(_flow_gains, res.gains if res != null and res.winner_side >= 0 and res.winner_faction == info.mine else [])
 	for i in 2:
-		var lost := 0
 		var row := _side_cards[i]
 		for c in row.get_children():
 			row.remove_child(c)
 			c.queue_free()
+		var col := _colour(info.factions[i])
+		var name := _faction_name(info.factions[i])
 		# phase E Task 16: one card per regiment (a result has them from apply_result, with the men lost); a long list scrolls (note 134)
 		var regs: Array = res.regiments[i] if res != null else info.regiments[i]
-		if regs.size() > MAX_CARDS:
-			regs = _by_type(regs)
-		var kills := 0
-		for g: Dictionary in res.get("heroes", [[], []])[i] if res != null else []: # the heroes first; they are no troops and count in no sum of men
-			row.add_child(UnitCard.of_result(g, _colour(info.factions[i]), regs.size()))
-			kills += g.kills
-		for g: Dictionary in regs:
-			kills += g.get("kills", 0)
-			var gone: int = g.get("lost", 0) if res != null else 0
-			lost += gone
-			var card := UnitCard.of_result(g.merged({ lost = gone }, true), _colour(info.factions[i]), regs.size())
+		var heroes: Array = res.get("heroes", [[], []])[i] if res != null else [] # the heroes first; they are no troops and count in no sum of men
+		var shown := BattleReport.shown(regs)
+		for g: Dictionary in heroes + shown:
+			var card := UnitCard.of_result({ lost = 0 }.merged(g, true), col, shown.size())
 			if res == null:
 				card.set_loss(-1)
 				card.tooltip_text = "%s: %d" % [GameData.UNITS[g.key].name, g.men]
 			row.add_child(card)
-		var head := "%s: %s, " % [info.roles[i], _faction_name(info.factions[i])]
-		if res == null:
-			head += "%d troops" % info.troops[i]
+		if res != null:
+			BattleReport.fill_head(_side_heads[i], info.roles[i], name, col, regs, heroes)
 		else:
-			head += "lost %s" % ("%d of %d troops" % [lost, info.troops[i]] if lost > 0 else "nobody")
-			if kills > 0:
-				head += ", killed %d" % kills
-		_side_heads[i].text = head
-		_side_swatches[i].color = _colour(info.factions[i])
-
-
-## `regs` ({key, men, lost?}) with the regiments of one type added up, in the order of GameData.UNITS.
-static func _by_type(regs: Array) -> Array:
-	var out: Array = []
-	for k: String in GameData.UNITS:
-		var sum := { key = k, men = 0, lost = 0 }
-		if regs.any(func(g: Dictionary) -> bool: return g.has("damage")):
-			sum.merge({ damage = 0.0, kills = 0 })
-		for g: Dictionary in regs:
-			if g.key == k:
-				sum.men += g.men
-				sum.lost += g.get("lost", 0)
-				if sum.has("damage"):
-					sum.damage += g.get("damage", 0.0)
-					sum.kills += g.get("kills", 0)
-		if sum.men > 0:
-			out.append(sum)
-	return out
+			BattleReport.fill_strength(_side_heads[i], info.roles[i], name, col, info.troops[i])
 
 
 ## What the panel says now, title then body then each side's heading, for tests.
@@ -506,7 +476,9 @@ func flow_text() -> String:
 	var t := _flow_title.text + "\n" + _flow_body.text
 	if _flow_sides.visible:
 		for h in _side_heads:
-			t += "\n" + h.text
+			t += "\n" + h.tooltip_text
+		for g in _flow_gains.get_children():
+			t += "\n" + (g as Control).tooltip_text
 	if _flow_ground.visible:
 		t += "\n" + (_flow_ground.get_child(1) as Label).text
 	if _flow_weather.visible:
@@ -551,21 +523,7 @@ func _show_summary(info: Dictionary, res: Dictionary) -> void:
 	_show_flow("summary", "%s  -  %s" % [title, info.kind], body, "Continue", "", tone)
 	_flow_sides.visible = true
 	_fill_sides(info, res)
-	var more := PackedStringArray([body] if body != "" else [])
-	if res.winner_side >= 0 and res.winner_faction == info.mine:
-		if not res.gains.is_empty():
-			more.append("  ".join(PackedStringArray(res.gains))) # plunder and experience
-	else:
-		var men := 0
-		var dead := 0
-		for g: Dictionary in res.regiments[info.factions.find(info.mine)] if info.mine in info.factions else []:
-			men += g.men
-			dead += g.lost
-		if men > 0:
-			more.append("%d of your men are lost, %d got away." % [dead, men - dead])
-	more.append_array(PackedStringArray(res.get("loot", []))) # a beaten camp's: gold, experience, item, recruits (phase D Part 2 Task 7)
-	_flow_body.text = "\n".join(more)
-	_flow_body.visible = not more.is_empty()
+	_flow_body.visible = body != ""
 	_offer_level_up()
 
 
@@ -763,21 +721,15 @@ func _build_flow() -> void:
 	_flow_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_flow_body.custom_minimum_size.x = 720
 	_flow_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flow_gains = HBoxContainer.new()
+	box.add_child(_flow_gains)
 	_flow_sides = VBoxContainer.new()
 	_flow_sides.add_theme_constant_override("separation", 10)
 	box.add_child(_flow_sides)
 	for i in 2:
 		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 10)
 		_flow_sides.add_child(head)
-		var sw := ColorRect.new()
-		sw.custom_minimum_size = Vector2(20, 20)
-		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(sw)
-		_side_swatches.append(sw)
-		var l := UiTheme.label(head, "")
-		l.add_theme_font_override("font", UiTheme.font("bold"))
-		_side_heads.append(l)
+		_side_heads.append(head)
 		var row := HFlowContainer.new()
 		row.custom_minimum_size.x = CARDS_WIDTH
 		row.add_theme_constant_override("h_separation", 8)
@@ -823,21 +775,7 @@ func _show_flow(
 	_flow_body.text = body
 	_flow_body.visible = body != ""
 	_flow_tone = tone
-	var plate := UiTheme.box(Color.TRANSPARENT, Color.TRANSPARENT, 0, false)
-	var ink := UiTheme.BLOOD
-	match tone:
-		"victory":
-			plate = UiTheme.box(TopBar.IRON, UiTheme.GOLD, 3)
-			ink = UiTheme.GOLD
-		"defeat":
-			plate = UiTheme.box(UiTheme.BLOOD, UnitCard.RED, 3)
-			ink = UiTheme.TEXT
-		"draw":
-			plate = UiTheme.box(TopBar.IRON, TopBar.IRON_EDGE, 3)
-			ink = UiTheme.TEXT
-	plate.set_content_margin_all(8)
-	_flow_plate.add_theme_stylebox_override(&"panel", plate)
-	_flow_title.add_theme_color_override(&"font_color", ink)
+	BattleReport.tone_plate(_flow_plate, _flow_title, tone)
 	_flow_sides.visible = false
 	_flow_ground.visible = false
 	_flow_weather.visible = false

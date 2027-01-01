@@ -67,7 +67,7 @@ func test_won_battle_gives_converts() -> void:
 		"15 per cent of the 60 beaten men",
 	)
 	T.eq(c.converts_of(1 - cult), 0, "the beaten side takes none")
-	T.ok(gains.any(func(g: String) -> bool: return g.begins_with("%d converts" % c.converts_of(cult))), "and the result says so: %s" % [gains])
+	T.ok(gains.any(func(g: Dictionary) -> bool: return g.text.begins_with("%d converts" % c.converts_of(cult))), "and the result says so: %s" % [gains])
 
 
 func test_lost_or_draw_gives_none() -> void:
