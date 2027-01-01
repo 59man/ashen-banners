@@ -198,4 +198,5 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 211 routing men run to the nearest edge that is free.
 - [x] 212 better tiers recruited directly.
 - [x] 213 a besieged town without food is dead after two turns; the computer sallies before that.
+- [ ] 214 the towns' buildings checked for faults; every regiment refills in any town with a keep (2027-01-01, "continue until everything is finished").
 - [ ] 210 a thorough check: old notes against the game, the interface, the campaign; two independent agents play a campaign each and report (**last of all**, when every other note here and the animations are built: owner, 2026-12-30).
