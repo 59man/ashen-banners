@@ -11,7 +11,7 @@ const CELL := Vector2i(240, 240) # px
 const WORLD := 4.0 # metres a cell is wide and high; a bigger model is drawn smaller
 const REST := 0.4 # s a blow waits before it comes round again
 const SHOWN_BY := { man = "swordsman", mount = "knight", rider = "squire", beast = "war_hound", giant = "colossus", engine = "mangonel" }
-const SHOWN_BY_CLIP := { switch = "archer", rider_switch = "centaur_bow", engine_push = "ram", cleave = "hero", cleave_2 = "hero", cleave_3 = "hero", claw = "swarm", claw_2 = "swarm", claw_3 = "swarm", staff = "ash_prophet", staff_2 = "ash_prophet", staff_3 = "ash_prophet", duel = "marshal", duel_2 = "marshal" }
+const SHOWN_BY_CLIP := { switch = "archer", rider_switch = "centaur_bow", engine_push = "ram", cleave = "sun_guard", cleave_2 = "sun_guard", cleave_3 = "sun_guard", claw = "swarm", claw_2 = "swarm", claw_3 = "swarm", staff = "ash_prophet", staff_2 = "ash_prophet", staff_3 = "ash_prophet", duel = "marshal", duel_2 = "marshal" }
 
 
 func _initialize() -> void:
