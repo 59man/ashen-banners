@@ -249,3 +249,35 @@ func test_a_lost_town_is_known_as_lost() -> void:
 	var known := c.known_city(0, town)
 	T.eq(known.get("owner", -1), 1, "the faction knows it lost the town")
 	T.eq(known.get("garrison", { }), mine, "the taker's garrison is not known")
+
+
+## Owner note 208: at first sight the rough size, after a turn in sight the types, after two the men; lost for a turn it starts anew.
+func test_a_foe_army_is_known_in_steps() -> void:
+	var c := _bare("plain")
+	var at := c.grid.town_cell(c.map(), 0)
+	_army(c, 0, at)
+	var near := at + Vector2i(2, 0)
+	var home := at + Vector2i(30, 0)
+	var foe: Dictionary = _at(c, _army(c, 1, near))
+	foe.regiments = c.state.new_regiments({ recruit = 47, archer = 36 })
+	foe.cell = near
+	c._sight_step(0)
+	T.eq(Campaign.men(c.known_army(0, foe).units), 80, "83 men look like 80")
+	T.eq(c.known_army(0, foe).units.size(), 1, "of no known type")
+	c._sight_step(0)
+	T.eq(c.known_army(0, foe).watched, 0, "a second look in the same turn tells no more")
+	c.state.turn += 1
+	c._sight_step(0)
+	T.eq(c.known_army(0, foe).units, { recruit = 40, archer = 40 }, "the types, the size shared out")
+	c.state.turn += 1
+	c._sight_step(0)
+	T.eq(c.known_army(0, foe).units, { recruit = 47, archer = 36 }, "the men")
+	T.eq(CampaignAI._known_army(c, 0, foe).units, c.known_army(0, foe).units, "the computer knows the same")
+	foe.cell = home
+	c.state.turn += 1
+	c._sight_step(0)
+	foe.cell = near
+	c.state.turn += 1
+	c._sight_step(0)
+	T.eq(c.known_army(0, foe).watched, 0, "lost for a turn: anew")
+	T.eq(c.known_army(foe.faction, foe).units, { recruit = 47, archer = 36 }, "its own faction always knows it")

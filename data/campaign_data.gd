@@ -119,6 +119,9 @@ const WEATHER_ODDS := {
 ## Turns a computer faction keeps a foe army in mind after it leaves sight (CampaignAI): it may still march at where it
 ## was seen, no longer.
 const AI_MEMORY := 2
+## Turns in a row a foe army must be in sight until its troop types are known, and until its exact numbers are (owner note 208).
+## Before that only its rough size is known, to the computer as well (Campaign.known_army).
+const SCOUTED := { kinds = 1, numbers = 2 }
 ## What one turn of marching costs an exploring computer army's score (CampaignAI.explore): a cell must hold this many
 ## more unseen cells per turn of the walk to be worth going to.
 const AI_EXPLORE_COST := 4.0

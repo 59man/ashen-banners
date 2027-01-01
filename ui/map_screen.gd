@@ -74,6 +74,7 @@ var _plates := { } # city index -> TownPlate
 var _plate_size := { } # city index -> the town's size (where its plate hangs)
 var _hint_city := -1 # the town whose plate shows the right-click hint
 var _focus_cell := NO_CELL # the cell the bottom panel describes
+var _foe := -1 # the foe army on that cell the panel tells about, -1 for the town or nothing
 var _hover_cell := NO_CELL # the cell whose plan is drawn (planned once per cell)
 var _hover_said := "" # PLAY-16: the reason the last hover said, so only that line is cleared
 var _plan: Dictionary = { } # the plan drawn now ({cells, ends} or {})
@@ -589,6 +590,8 @@ func _update_panels() -> void:
 		_army_panel.show_army(c, selected, city)
 		Tips.done(self, "select_army")
 		_next_tip()
+	elif _foe in _foes_on(_focus_cell):
+		_army_panel.show_foe(c, _foe, viewer())
 	elif city >= 0:
 		_army_panel.show_town(c, city, viewer())
 	else:
@@ -688,7 +691,7 @@ func _ribbon_battle(o: Dictionary) -> void:
 	focus_on_cell(o.cell)
 	ask(
 		"%s?" % c.option_name(o),
-		"%d men against about %d. If calculated: %s." % [o.men[0], ArmyPanel.rough(o.men[1]), ArmyPanel.forecast_text(o.forecast)],
+		"%d men against about %d. If calculated: %s." % [o.men[0], Campaign.rough(o.men[1]), ArmyPanel.forecast_text(o.forecast)],
 		"Attack",
 		"Wait",
 		func() -> void:
@@ -1260,7 +1263,7 @@ func _army_model(a: Dictionary) -> String:
 ## The men on an army's shield: the exact number for the viewer's own, "~" and rounded (`_rough`) for a foe's.
 func _men_text(a: Dictionary, v: int) -> String:
 	var n := Regiments.men(a.regiments)
-	return str(n) if a.faction == v else "~%d" % _rough(n) # rounded as in the army panel
+	return str(n) if a.faction == v or int(c.known_army(v, a).get("watched", 0)) >= CampaignData.SCOUTED.numbers else "~%d" % _rough(n) # as in the army panel
 
 
 ## One plate per town the viewer knows: its name and owner's colour, the garrison (a foe's as last seen, "~" and `_rough`;
@@ -1459,6 +1462,7 @@ func _click_map(local: Vector2, double: bool) -> void:
 	var cell: Vector2i = _view.pick(local, _pick_order()).cell
 	if cell == NO_CELL:
 		return
+	var again := cell == _focus_cell and selected < 0
 	_focus_cell = cell
 	var own := _own_army_at_cell(cell)
 	var city := c.state.city_at_cell(cell)
@@ -1474,6 +1478,10 @@ func _click_map(local: Vector2, double: bool) -> void:
 			selected = own
 	else:
 		selected = -1
+		var here := _foes_on(cell)
+		if city >= 0:
+			here.push_front(-1) # the town first, its armies with the next clicks
+		_foe = -1 if here.is_empty() else here[(here.find(_foe) + 1) % here.size() if again else 0]
 		if double and city < 0:
 			_rig.focus = c.grid.centre(cell) # a double click on empty ground centres the camera
 	_clear_plan()
@@ -1514,7 +1522,7 @@ func hover_action(local: Vector2, picked := { }) -> String:
 	var own := _own_army_at_cell(cell)
 	var city := c.state.city_at_cell(cell)
 	if selected < 0 or (own >= 0 and own != selected):
-		if own >= 0 or (city >= 0 and c.state.cities[city].owner == c.state.current):
+		if own >= 0 or (city >= 0 and c.state.cities[city].owner == c.state.current) or _is_foe_army(hit.army):
 			return "select"
 		return ""
 	if _is_foe_army(hit.army):
@@ -2092,6 +2100,17 @@ func _own_ids_on(cell: Vector2i) -> Array[int]:
 	return out
 
 
+## The other factions' armies the viewer sees on `cell`.
+func _foes_on(cell: Vector2i) -> Array[int]:
+	var out: Array[int] = []
+	var v := viewer()
+	if cell != NO_CELL and v >= 0:
+		for id in c.state.armies_on(cell):
+			if c.state.armies[c.army_index(id)].faction != v and c.sees_army(v, id):
+				out.append(id)
+	return out
+
+
 ## Army ids a click on a stacked cell prefers: the selected army, then the viewer's own.
 func _pick_order() -> Array:
 	var out: Array = [selected] if selected >= 0 else []
@@ -2115,4 +2134,4 @@ func _faction_name(faction: int) -> String:
 
 
 func _rough(n: int) -> int:
-	return ArmyPanel.rough(n)
+	return Campaign.rough(n)

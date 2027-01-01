@@ -193,7 +193,7 @@ Each is too big for a note task: a short design with his answers (in `docs/notes
 - [x] 205 the hero moves and attacks by click, like a regiment.
 - [x] 206 the Dead's riders no longer count as breaking walls: ladders or an engine for a walled town.
 - [x] 207 bug: besiegers inside the town take the stairs onto the wall when ordered.
-- [ ] 208 a click on an enemy army shows what scouting knows of it (steps to settle with him).
+- [x] 208 a click on an enemy army shows what scouting knows of it.
 - [x] 209 a horse as the icon of "select all cavalry".
 - [x] 211 routing men run to the nearest edge that is free.
 - [x] 212 better tiers recruited directly.

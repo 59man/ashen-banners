@@ -185,9 +185,43 @@ func show_town(camp: Campaign, city: int, viewer := -1) -> void:
 			_c.faction_name(known.owner),
 			"" if int(known.get("turn", _c.state.turn)) >= _c.state.turn else " (seen on turn %d)" % int(known.turn),
 		]
-		_chip(_cards, "helm", "about %d" % rough(g), "Garrison, about %d troops" % rough(g), "Troops")
+		_chip(_cards, "helm", "about %d" % Campaign.rough(g), "Garrison, about %d troops" % Campaign.rough(g), "Troops")
 	_open_town.visible = own
 	_siege(city, v)
+
+
+## Shows the foe army `id` as `viewer` knows it (`Campaign.known_army`): its rough size, after a turn in sight its troop types,
+## after two the exact numbers (owner note 208).
+func show_foe(camp: Campaign, id: int, viewer: int) -> void:
+	_c = camp
+	_stop_exchange()
+	_id = -1
+	_city = -1
+	_hide_orders()
+	_clear(_cards)
+	_clear(_chips)
+	_chips.visible = false
+	var a: Dictionary = _c.state.armies[_c.army_index(id)]
+	var known := _c.known_army(viewer, a)
+	var watched := int(known.watched)
+	_title.text = _c.army_name(id)
+	_line.text = _c.faction_name(a.faction)
+	var n := Campaign.men(known.units)
+	if watched >= CampaignData.SCOUTED.numbers:
+		_line.text += ", %d men" % n
+		_fill_cards(a.regiments, _c.faction_colour(a.faction))
+		return
+	var wait: int = (CampaignData.SCOUTED.numbers if watched >= CampaignData.SCOUTED.kinds else CampaignData.SCOUTED.kinds) - watched
+	var next := "%s after %s more in sight" % ["Exact numbers" if watched >= CampaignData.SCOUTED.kinds else "Troop types", UiTheme.turns(wait)]
+	_chip(_cards, "helm", "about %d" % Campaign.rough(n) if n > 0 else "0", "About %d men. %s" % [Campaign.rough(n), next] if n > 0 else "No troops", "Troops")
+	if watched >= CampaignData.SCOUTED.kinds:
+		for key: String in known.units:
+			var card := _regiment_card(key, Regiments.size_of(key), _c.faction_colour(a.faction))
+			card.count_label().text = "?"
+			card.tooltip_text = "%s: number not known. %s" % [GameData.UNITS[key].name, next]
+			_cards.add_child(card)
+	if n > 0:
+		_chip(_cards, "eye", UiTheme.turns(wait), next, "Scouting", UiTheme.DIM)
 
 
 ## Shows a camp as `viewer` knows it (`Campaign.known_camp`): its guards as last seen and the kinds of loot it guards,
@@ -300,12 +334,6 @@ static func forecast_text(f: Dictionary) -> String:
 	var few: int = f.lost[0]
 	var many: int = f.lost[1]
 	return "win %d%%, lose %s" % [roundi(f.win * 100.0), "%d men" % many if few == many else "%d to %d men" % [few, many]]
-
-
-## Another faction's men as one sees them from afar: to the nearest ten below 200, to the nearest hundred above.
-static func rough(n: int) -> int:
-	var step := 10 if n < 200 else 100
-	return maxi(step, roundi(n / float(step)) * step)
 
 
 ## `own` = the faction whose regiments these are when it is the one playing: its cards show what each gains next turn.

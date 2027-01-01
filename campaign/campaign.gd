@@ -1475,7 +1475,9 @@ func update_sight(faction: int) -> void:
 	var last: Dictionary = state.last_seen[faction]
 	for a: Dictionary in state.armies:
 		if a.faction != faction and _in_view(faction, a):
-			last[a.id] = army_seen(a)
+			var was: Dictionary = last.get(a.id, { })
+			var age: int = state.turn - int(was.get("turn", -9)) # 1: in sight last turn too; more: lost in between, so it starts anew
+			last[a.id] = army_seen(a, int(was.get("watched", 0)) + age if age <= 1 else 0)
 	for id: int in last.keys(): # BUG-24: a remembered army whose cell is in sight with nobody there (or that is gone) is forgotten
 		var at: Vector2i = last[id].cell
 		if grid.inside(at) and sight[grid.idx(at)] != 0:
@@ -1485,15 +1487,49 @@ func update_sight(faction: int) -> void:
 
 
 ## A foe army as a faction in sight of it sees it: {cell, turn, units (troop key -> men), hero, armour (its gear)}. The computer weighs an
-## army it no longer sees by this.
-func army_seen(a: Dictionary) -> Dictionary:
+## army it no longer sees by this. `watched` is the turns in a row it has been in sight; known_army blurs `units` by it.
+func army_seen(a: Dictionary, watched: int = CampaignData.SCOUTED.numbers) -> Dictionary:
 	return {
+		watched = watched,
 		cell = a.cell,
 		turn = state.turn,
 		units = Regiments.counts(a.regiments),
 		hero = a.hero,
 		armour = armour(a.faction),
 	}
+
+
+## What `faction` knows of army `a` (army_seen): its own as it is, a foe in sight by the turns it has been watched, one out of
+## sight as last seen, { } when never seen. `units` holds no more than the faction knows: the rough size as the foe's first
+## troop, then its types with that size shared out a regiment each, then the exact men (CampaignData.SCOUTED).
+func known_army(faction: int, a: Dictionary) -> Dictionary:
+	if a.faction == faction:
+		return army_seen(a)
+	_ensure_fog(faction)
+	var known: Dictionary = state.last_seen[faction].get(a.id, { })
+	if _in_view(faction, a):
+		known = army_seen(a, int(known.get("watched", 0)))
+	if known.is_empty() or int(known.get("watched", 0)) >= CampaignData.SCOUTED.numbers:
+		return known
+	known = known.duplicate()
+	var kinds: Array = known.units.keys()
+	var about := rough(men(known.units)) if not kinds.is_empty() else 0
+	if int(known.get("watched", 0)) < CampaignData.SCOUTED.kinds and not kinds.is_empty():
+		var recruits: Array = GameData.FACTIONS[faction_kind(a.faction)].recruits
+		kinds = [recruits[0][0]]
+	var full := 0
+	for key: String in kinds:
+		full += Regiments.size_of(key)
+	known.units = { }
+	for key: String in kinds:
+		known.units[key] = maxi(1, roundi(about * Regiments.size_of(key) / float(full)))
+	return known
+
+
+## Another faction's men as one sees them from afar: to the nearest ten below 200, to the nearest hundred above.
+static func rough(n: int) -> int:
+	var step := 10 if n < 200 else 100
+	return maxi(step, roundi(n / float(step)) * step)
 
 
 ## A city as a faction in sight of it sees it: {owner, size, turn, garrison (troop key -> men), wall, towers, gate_hp,

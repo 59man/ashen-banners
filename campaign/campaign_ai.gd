@@ -667,14 +667,10 @@ static func _known_cell(c: Campaign, faction: int, a: Dictionary) -> Vector2i:
 	return _known_army(c, faction, a).get("cell", Campaign.NO_CELL)
 
 
-## What the faction knows of foe army `a` (Campaign.army_seen: cell, units, hero): as it stands when in sight, as last
-## seen within AI_MEMORY turns, else { }.
+## What the faction knows of foe army `a` (Campaign.known_army: cell, units, hero) while it is in sight or was within
+## AI_MEMORY turns, else { }.
 static func _known_army(c: Campaign, faction: int, a: Dictionary) -> Dictionary:
-	if c.sees_army(faction, a.id):
-		return c.army_seen(a)
-	if _remembered(c, faction, a.id):
-		return c.state.last_seen[faction][a.id]
-	return { }
+	return c.known_army(faction, a) if c.sees_army(faction, a.id) or _remembered(c, faction, a.id) else { }
 
 
 ## Chebyshev cells to turns of marching: a cheap estimate for ranking explore candidates before a real path is run.
@@ -1498,8 +1494,9 @@ static func sortie_odds(
 	var held_hero := ""
 	for a: Dictionary in c.state.armies:
 		if a.cell == ct.cell and a.faction != faction and c.sees_army(viewer, a.id):
-			for g: Dictionary in a.regiments:
-				held[g.key] = held.get(g.key, 0) + g.men
+			var inside: Dictionary = c.known_army(viewer, a).units
+			for key: String in inside:
+				held[key] = held.get(key, 0) + inside[key]
 			held_hero = held_hero if held_hero != "" else a.hero
 	st.sides = [
 		{ units = units, hero = hero, smithy = armour },

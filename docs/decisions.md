@@ -1144,7 +1144,7 @@ Total War rules on the campaign map (phase 9 UI Task 2, design `git show 08fc173
 selects, the right button orders.
 
 - Left click: one of your armies (again on the same cell: the next army there), a town (the panel describes it; a double
-  click opens your own), or nothing (any other cell, a foe army, a foe town: the selection is dropped). A double click
+  click opens your own), or nothing (any other cell, a foe army, a foe town: the selection is dropped; a foe army is described in the panel since note 208). A double click
   on empty ground centres the camera. Left never marches or attacks.
 - Right click with an army selected: one click marches (a foe or neutral town is besieged on arrival; leaving a siege
   asks first), on a foe army you can see it attacks. With nothing selected it does nothing; with no moves left it says
@@ -2049,3 +2049,9 @@ A battle's men think, walk, choose their foes and are drawn in Rust; the rules a
 
 - Every troop reached by promotion can be hired where the building of its first type stands and the promoting building (barracks and the like) has the level of its tier. Price a man: all prices on the way and 10 % (`CampaignData.DIRECT_HIRE`, `Campaign.hire_price`); promoting stays cheaper, and the computer still promotes.
 - **With it, promoted regiments refill.** A town refills what it hires, so until now a Spearman regiment never got a man back. It pays by the same hire price (`REFILL_GOLD`), the computer's too.
+
+## What scouting knows of a foe army (note 208), 2027-01-01
+
+- **At first sight the rough size, after one turn in sight the troop types, after two the exact men** (`CampaignData.SCOUTED`); a turn out of sight and it starts anew. The count is `watched` in `last_seen`, which the save holds already; an older save counts from 0.
+- **The computer knows no more:** it weighs the rough size as the foe's first troop, then the types with the size shared out a regiment each (`Campaign.known_army`). Before, it knew every man of an army in sight.
+- Not changed: the question before an attack and the strip of battles on the left still reckon the chance with the true numbers.

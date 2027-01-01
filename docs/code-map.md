@@ -71,7 +71,7 @@ What each file and system does. Moved from `CLAUDE.md` on 2026-12-22; the rules 
   (`ARMY_POINTS`), `plan` / `move_army` / `move_to_node` / `take_moves`, held ground round armies (`JOIN_REACH`),
   `attack_army` (an army follows a foe army and attacks; who joins), the battle ground from the cell, `move_log`, and the
   fog: `update_sight`, `in_sight`, `sees_cell`, `has_seen`, `sees_army`, `known_city` / `city_seen` (a town as last seen:
-  owner, size, garrison, wall, towers, gate, armour) and `state.last_seen` / `army_seen`. The computer (`campaign_ai.gd`)
+  owner, size, garrison, wall, towers, gate, armour) and `state.last_seen` / `army_seen` / `known_army` (blurred by the turns in sight, `SCOUTED`; `ArmyPanel.show_foe` shows it). The computer (`campaign_ai.gd`)
   reads foes only through these and explores unseen land (`explore`, `AI_MEMORY`, `AI_EXPLORE_COST`). The 3D map:
   `view/map_view.gd` (`MapView`: terrain mesh, river ribbons, one stone bridge for each crossing of a road (`bridges`, `_find_bridges`, `_deck_height`; `ground_height_at` answers with the deck, `spot(cell)` says where an army on a river cell stands), fords, trees, towns (`set_towns` entries carry the owner's `style`: the keep comes from `assets/models/city/<style>/`), armies, path and reach marks,
   `pick`, `walk`) with `map_terrain.gdshader` (reads two pictures made once by `MapView`: `_kinds_image`, the share of hills, forest and marsh, and `_roads_image`, roads as line segments, `ROAD_TEXELS` to a cell), `map_prop.gdshader` and the fog `map_fog.gdshaderinc`.

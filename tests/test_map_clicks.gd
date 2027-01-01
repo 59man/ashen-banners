@@ -204,7 +204,7 @@ func test_hover_action() -> void:
 	var m := _map(c)
 	m.focus_on_cell(foe_cell)
 	T.eq(m.hover_action(_local(m, a0.cell)), "select", "an own army selects")
-	T.eq(m.hover_action(_local(m, foe_cell)), "", "nothing selected: a foe army is not an action")
+	T.eq(m.hover_action(_local(m, foe_cell)), "select", "nothing selected: a click on a foe army tells about it")
 	T.eq(m.hover_action(_local(m, land)), "", "nothing selected: land is not an action")
 	T.eq(m.hover_action(Vector2(-50, -50)), "", "off the map nothing")
 	m.select_army(a0.id)
@@ -595,3 +595,27 @@ func test_an_order_without_the_moves_for_a_step_says_so() -> void:
 	m._do_move(a0.id, _cell_near(c, from, 3))
 	m.skip_playback()
 	T.ok(a0.cell != from and not ("next turn" in m._msg.text), "with moves it goes, without a word: " + m._msg.text)
+
+
+## Owner note 208: a left click on a foe army shows what the scouts know of it: rough size, then the types, then the numbers.
+func test_a_click_on_a_foe_army_shows_what_scouting_knows() -> void:
+	var c := Campaign.create(1)
+	var at := _cell_near(c, c.state.armies[0].cell, 4)
+	c.state.add_army({ faction = 1, cell = at, units = { recruit = 47, archer = 36 }, hero = "" })
+	var foe: Dictionary = c.state.armies[-1]
+	var m := _map(c)
+	m.focus_on_cell(at)
+	c._sight_step(c.state.current)
+	m.refresh()
+	var words: Array[String] = []
+	for turn in 3:
+		_click(m.screen_of(at))
+		var panel: ArmyPanel = m.find_child("ArmyPanel", true, false)
+		var cards := panel.find_children("*", "UnitCard", true, false).map(func(u: UnitCard) -> String: return u.count_text())
+		words.append(panel._title.text)
+		T.eq(cards, [[], ["?", "?"], ["47", "36"]][turn], "turn %d in sight" % turn)
+		T.eq(m.selected, -1, "a foe army is never selected")
+		c.state.turn += 1
+		c._sight_step(c.state.current)
+		m.refresh()
+	T.eq(words[0], c.army_name(foe.id), "the panel names the army")

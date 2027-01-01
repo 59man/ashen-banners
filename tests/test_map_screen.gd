@@ -282,7 +282,7 @@ func test_rough_strength_of_other_factions() -> void:
 	var m := _map(c)
 	T.eq(m.marker_text(dead), "about 700", "a Dead army of 663 reads about 700")
 	T.eq(m.marker_text(c.state.armies[0].id), "230", "own army is exact")
-	T.eq([ArmyPanel.rough(60), ArmyPanel.rough(3), ArmyPanel.rough(196), ArmyPanel.rough(260)], [60, 10, 200, 300], "tens for a small troop, hundreds above")
+	T.eq([Campaign.rough(60), Campaign.rough(3), Campaign.rough(196), Campaign.rough(260)], [60, 10, 200, 300], "tens for a small troop, hundreds above")
 
 
 ## A new campaign opens with the goal, the rivals and the nearest unclaimed town, known through the fog (playtest choice B).

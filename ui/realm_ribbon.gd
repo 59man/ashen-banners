@@ -32,7 +32,7 @@ func show_realm(c: Campaign, selected: int) -> void:
 	var battles := c.battle_options()
 	for i in battles.size():
 		var o: Dictionary = battles[i]
-		var state := "%d v ~%d, win %d%%" % [o.men[0], ArmyPanel.rough(o.men[1]), roundi(o.forecast.win * 100.0)] # the question's own number
+		var state := "%d v ~%d, win %d%%" % [o.men[0], Campaign.rough(o.men[1]), roundi(o.forecast.win * 100.0)] # the question's own number
 		var b := _row("Battle%d" % i, null, "sword", c.option_name(o), state, false, UiTheme.DIM if o.forecast.win >= 0.5 else UiTheme.BAR_WARN)
 		b.pressed.connect(func() -> void: battle_picked.emit(o))
 	for i in c.state.cities.size(): # his sieges before they can be stormed: when that will be (owner note 180); after that they are among the battles
