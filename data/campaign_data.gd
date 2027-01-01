@@ -410,6 +410,7 @@ const QUICK_LADDER_PRICE := 40
 const GATE_REPAIR := 5000.0 # gate hit points a city repairs each round, up to its wall level's maximum
 # A siege: the army stands on the city's node, rounds pass, the assault comes when it likes.
 const FOOD := { "village": 4, "town": 6, "city": 8 } # rounds of food a city holds; a siege uses one per round, no siege refills one
+const DIRECT_HIRE := 1.1 # a better troop hired at once costs its base troop and every promotion on the way, times this (owner note 212, Campaign.hire_price)
 const STARVE_SHARE := 0.5 # the first round without food everyone in the city loses this share of each troop type (at least one man each) ...
 const STARVE_ROUNDS := 2 # ... and in this round the rest is dead (owner note 213)
 const SIEGE_ATTRITION := 0.03 # the besieger loses this share of each troop type per round (rounded: small groups lose none)

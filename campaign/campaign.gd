@@ -672,18 +672,55 @@ func _hires(city: int, key: String) -> String:
 ## "" when a faction of `kind` whose `buildings` stand may hire `key` (the faction's recruits list holds it and the
 ## building it needs is level enough), else the reason. Shared by a town (can_recruit) and a horde's camp (can_recruit_camp).
 func _hires_in(kind: String, buildings: Dictionary, key: String) -> String:
+	var base := base_troop(key)
 	var hired := false
 	for tier: Array in GameData.FACTIONS[kind].recruits:
-		hired = hired or key in tier
-	var need: Dictionary = GameData.UNITS[key].get("recruit", { })
+		hired = hired or base in tier
+	var need: Dictionary = GameData.UNITS[base].get("recruit", { })
 	if not hired or need.is_empty():
 		return "Not available here"
-	if int(buildings.get(need.building, 0)) < need.level:
-		return "Needs %s level %d" % [
-			String(CampaignData.building(kind, need.building).name).to_lower(),
-			need.level,
-		]
+	var needs := { need.building: int(need.level) }
+	if base != key: # a better troop at once: what its base troop needs, and the building that promotes at its tier
+		var promoter := CampaignData.promotes_key(kind)
+		if promoter == "":
+			return "Not available here"
+		needs[promoter] = maxi(int(needs.get(promoter, 0)), int(GameData.UNITS[key].tier))
+	for b: String in needs:
+		if int(buildings.get(b, 0)) < needs[b]:
+			return "Needs %s level %d" % [String(CampaignData.building(kind, b).name).to_lower(), needs[b]]
 	return ""
+
+
+## The hired troop that `key` is promoted from in the end; `key` itself when no troop lists it in its `next`.
+static func base_troop(key: String) -> String:
+	for k: String in GameData.UNITS:
+		if key in GameData.UNITS[k].get("next", []):
+			return base_troop(k)
+	return key
+
+
+## The troops a faction of `kind` reaches by promotion, tier by tier: what can be hired at once besides its recruits (owner note 212).
+static func better_troops(kind: String) -> Array[String]:
+	var out: Array[String] = []
+	var from: Array = []
+	for tier: Array in GameData.FACTIONS[kind].recruits:
+		from.append_array(tier)
+	while not from.is_empty():
+		var next: Array = []
+		for k: String in from:
+			for n: String in GameData.UNITS[k].get("next", []):
+				if n not in out:
+					out.append(n)
+					next.append(n)
+		from = next
+	return out
+
+
+## Gold a man of `key` costs to hire; a better troop its value and CampaignData.DIRECT_HIRE on it.
+static func hire_price(key: String) -> int:
+	if GameData.UNITS[key].has("cost"):
+		return GameData.UNITS[key].cost
+	return ceili(unit_value(key) * CampaignData.DIRECT_HIRE)
 
 
 ## "" when one regiment of this troop may be hired here, else the reason: the buildings, then a bones faction's bones
@@ -703,7 +740,7 @@ func can_recruit(city: int, key: String, men := 0) -> String:
 			return "Binding full"
 	if store(c.owner) < store_price(c.owner, key, n):
 		return "Not enough %s" % resource_key(c.owner)
-	if state.factions[c.owner].gold < GameData.UNITS[key].cost * n:
+	if state.factions[c.owner].gold < hire_price(key) * n:
 		return "Not enough gold"
 	return ""
 
@@ -744,7 +781,7 @@ func recruit(city: int, key: String, men := 0) -> bool:
 		return false
 	var c: Dictionary = state.cities[city]
 	var n := men if men > 0 else Regiments.size_of(key)
-	state.factions[c.owner].gold -= GameData.UNITS[key].cost * n
+	state.factions[c.owner].gold -= hire_price(key) * n
 	if CampaignData.economy(faction_kind(c.owner)).get("bones", false):
 		state.factions[c.owner].bones = bones(c.owner) - bone_price(key, n)
 	if store_price(c.owner, key, n) > 0:
@@ -924,7 +961,7 @@ func can_recruit_camp(army: int, key: String, men := 0) -> String:
 		return why
 	if a.regiments.size() >= CampaignData.ARMY_LIMIT:
 		return "The camp is full"
-	if state.factions[a.faction].gold < GameData.UNITS[key].cost * (men if men > 0 else Regiments.size_of(key)):
+	if state.factions[a.faction].gold < hire_price(key) * (men if men > 0 else Regiments.size_of(key)):
 		return "Not enough gold"
 	return ""
 
@@ -936,7 +973,7 @@ func recruit_camp(army: int, key: String, men := 0) -> bool:
 		return false
 	var a: Dictionary = state.armies[army_index(army)]
 	var n := men if men > 0 else Regiments.size_of(key)
-	state.factions[a.faction].gold -= GameData.UNITS[key].cost * n
+	state.factions[a.faction].gold -= hire_price(key) * n
 	a.regiments.append_array(state.new_regiments({ key: n }))
 	recruited[a.faction] = recruited.get(a.faction, 0) + n
 	return true
@@ -1163,8 +1200,8 @@ func refill_plan(faction: int, gold: int, in_store: int) -> Dictionary:
 			row.why = "Troops of another faction do not refill"
 		if row.why != "":
 			continue
-		var price: float = GameData.UNITS[reg.key].cost * CampaignData.REFILL_GOLD
-		var share_of: float = GameData.UNITS[reg.key].get(key, 0) + GameData.UNITS[reg.key].cost * per_gold
+		var price: float = hire_price(reg.key) * CampaignData.REFILL_GOLD
+		var share_of: float = GameData.UNITS[reg.key].get(key, 0) + hire_price(reg.key) * per_gold
 		var men := mini(share, full - reg.men)
 		if price > 0.0 and floori(gold / price) < men:
 			men = maxi(floori(gold / price), 0)

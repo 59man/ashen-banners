@@ -2044,3 +2044,8 @@ A battle's men think, walk, choose their foes and are drawn in Rust; the rules a
 - **Stays in GDScript, measured at 1200 to 1300 men:** blows 0.07 to 0.41 ms a step, `_march` 0.17 to 0.30, `_update_up` and `_seek_way` 0.2 each in a siege, ladders, gates and `lay_bands` 0.03 and less. None gains 0.1 ms a frame.
 - **What can still be felt:** the computer's planning once a second (`SideAI.think`): with 2000 men that frame takes 17 to 18 ms instead of 6. Taking it out needs a snapshot for `SideAI` (OPT-08, a big rebuild): only if he sees a stutter.
 - Battles larger than x3.0: only if he asks.
+
+## Better troops hired at once (note 212), 2026-12-30
+
+- Every troop reached by promotion can be hired where the building of its first type stands and the promoting building (barracks and the like) has the level of its tier. Price a man: all prices on the way and 10 % (`CampaignData.DIRECT_HIRE`, `Campaign.hire_price`); promoting stays cheaper, and the computer still promotes.
+- **With it, promoted regiments refill.** A town refills what it hires, so until now a Spearman regiment never got a man back. It pays by the same hire price (`REFILL_GOLD`), the computer's too.

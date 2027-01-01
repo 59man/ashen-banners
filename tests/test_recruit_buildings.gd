@@ -215,3 +215,23 @@ func test_a_small_purse_hires_part_of_a_regiment() -> void:
 	T.eq(c.state.cities[0].garrison_regiments.size(), before + 1, "one regiment more")
 	T.eq(c.state.cities[0].garrison_regiments[-1].men, 20, "of twenty men")
 	T.eq(c.hire_men(0, "recruit"), 0, "for five: none")
+
+
+## Owner note 212: a better troop is hired at once where its base troop is and the barracks promotes to its tier, for more than promoting costs.
+func test_better_troops_are_hired_at_once() -> void:
+	var c := _rich({ barracks = 1, range = 1, stable = 2 })
+	T.eq(c.can_recruit(0, "spearman"), "Needs barracks level 2", "tier 2 needs barracks 2")
+	T.eq(c.can_recruit(0, "ossuary_guard"), "Not available here", "another faction's stays its own")
+	T.eq(c.can_recruit(0, "ash_fiend"), "Not available here", "nor a called creature")
+	c.state.cities[0].buildings = { barracks = 2, range = 0, stable = 2 }
+	T.eq(c.can_recruit(0, "archer"), "Needs range level 1", "and the base troop's own building")
+	T.eq(c.can_recruit(0, "halberdier"), "Needs barracks level 3", "tier 3 needs barracks 3")
+	var gold: int = c.state.factions[0].gold
+	T.ok(c.recruit(0, "spearman", 60), "hired")
+	var recruit: Dictionary = GameData.UNITS.recruit
+	T.eq(gold - c.state.factions[0].gold, ceili((recruit.cost + recruit.up) * CampaignData.DIRECT_HIRE) * 60, "recruit, promotion and a tenth more")
+	T.eq(_counts(c.state.cities[0].garrison_regiments).get("spearman"), 60, "they stand in the garrison")
+	for f: String in GameData.FACTIONS:
+		for k in Campaign.better_troops(f):
+			T.ok(Campaign.hire_price(k) > Campaign.unit_value(k), "%s is dearer hired at once" % k)
+			T.ok(GameData.UNITS[k].tier > 1 and GameData.UNITS[k].faction == f, "%s is a better troop of the %s" % [k, f])

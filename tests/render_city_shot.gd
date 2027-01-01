@@ -2,7 +2,7 @@ extends SceneTree
 ## Dev picture of the city screen, not a test: any layout size, optionally fully built. Run on a virtual display:
 ## xvfb-run -a -s "-screen 0 1280x800x24" godot --path . -s tests/render_city_shot.gd -- --out=build/shots/t4/town.png
 ##   [--hour=21] [--weather=rain] [--winter] [--work=<building key>] [--open=<building key>|list] [--hover=<building key>] [--kind=dead|cult|beasts (a camp)] [--wait=2]
-##   [--size=village|town|city] [--have=barracks,market] [--built] [--focus=<building key>] [--city=<index>] [--gold=N] [--panel [--full] [--mauled]]
+##   [--size=village|town|city] [--have=barracks,market] [--built] [--focus=<building key>] [--city=<index>] [--gold=N] [--panel [--full] [--mauled] [--better]]
 ## --panel opens the garrison and recruits panel; --full puts every troop type at 4 digits in the garrison and the army.
 ## --have=a,b keeps the keep and the wall and gives exactly these buildings level 1 (empty places stay empty).
 ## --built gives every building its highest level (and the faction's gold), --focus puts the cursor on that place.
@@ -18,6 +18,7 @@ func _initialize() -> void:
 	var idx := 0
 	var gold := -1
 	var panel := false
+	var better := false
 	var full := false
 	var mauled := false
 	var opt := { hour = "", weather = "", work = "", open = "", hover = "", kind = "", wait = "0" }
@@ -41,6 +42,8 @@ func _initialize() -> void:
 			winter = true
 		elif a == "--built":
 			built = true
+		elif a == "--better":
+			better = true
 		elif a == "--panel":
 			panel = true
 		elif a == "--mauled":
@@ -117,6 +120,8 @@ func _initialize() -> void:
 			screen._toggle_recruits()
 		else:
 			screen.open_panel()
+		if better:
+			(screen.find_child("Better", true, false) as Button).button_pressed = true
 	if opt.hover != "":
 		await create_timer(0.3).timeout
 		screen._hovered(opt.hover)

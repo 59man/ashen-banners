@@ -667,7 +667,9 @@ func _add_camp_recruits() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	p.add_child(box)
-	UiTheme.heading(box, "The horde: recruits")
+	var hire := HBoxContainer.new()
+	box.add_child(hire)
+	UiTheme.heading(hire, "The horde: recruits").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 8)
 	box.add_child(flow)
@@ -675,6 +677,7 @@ func _add_camp_recruits() -> void:
 	for tier: Array in GameData.FACTIONS[_kind()].recruits:
 		for key: String in tier:
 			_add_recruit(flow, key, fac)
+	_add_better(hire, flow, fac)
 	var own := HBoxContainer.new()
 	box.add_child(own)
 	UiTheme.heading(own, "Its regiments").size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1035,12 +1038,9 @@ func _build_panel_body() -> void:
 	_place.name = "PlaceConverts"
 	_place.pressed.connect(_place_pressed)
 	_add_refill_button(head)
-	UiTheme.label(
-		_panel_box,
-		"Recruit a whole regiment, or a part that fills up turn by turn",
-		UiTheme.FONT,
-		UiTheme.INK_DIM,
-	)
+	var hire := HBoxContainer.new()
+	_panel_box.add_child(hire)
+	UiTheme.label(hire, "Recruit a whole regiment, or a part that fills up turn by turn", UiTheme.FONT, UiTheme.INK_DIM).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var recruits := HFlowContainer.new()
 	recruits.add_theme_constant_override("h_separation", 8)
 	_panel_box.add_child(recruits)
@@ -1049,6 +1049,7 @@ func _build_panel_body() -> void:
 		for tier: Array in fac.recruits:
 			for key: String in tier:
 				_add_recruit(recruits, key, c.faction_colour(ct.owner))
+		_add_better(hire, recruits, c.faction_colour(ct.owner))
 	var strips := HBoxContainer.new()
 	strips.name = "Strips"
 	strips.add_theme_constant_override("separation", 24)
@@ -1355,6 +1356,26 @@ func _add_recruit(parent: Control, key: String, colour: Color) -> void:
 	_recruit_buttons[key] = [whole, part]
 
 
+## The better troops, hired at once instead of promoted (owner note 212): a button in `head` puts their cards in the place of the recruits' (`plain`).
+func _add_better(head: Control, plain: Control, colour: Color) -> void:
+	var swap := UiTheme.button(head, "Better troops", Vector2(200, 40))
+	swap.name = "Better"
+	swap.toggle_mode = true
+	swap.tooltip_text = "Hire troops of a higher tier at once: dearer than promoting recruits, but ready this turn"
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 2) # nine of them in a row
+	flow.visible = false
+	plain.add_sibling(flow)
+	swap.toggled.connect(
+		func(on: bool) -> void:
+			flow.visible = on
+			plain.visible = not on
+			swap.text = "Recruits" if on else "Better troops"
+	)
+	for key in Campaign.better_troops(_kind()):
+		_add_recruit(flow, key, colour)
+
+
 ## The figures and words of one hiring card and its buttons, from the gold and the store of this moment.
 func _show_recruit(key: String) -> void:
 	var card: UnitCard = _recruit[key]
@@ -1366,9 +1387,9 @@ func _show_recruit(key: String) -> void:
 	var bones: int = c.bone_price(key, full) if _bones() >= 0 else -1
 	card.set_hire(full)
 	if own > 0:
-		card.set_price(GameData.UNITS[key].cost * full, why == "", own, "captive" if c.resource_key(_owner()) == "captives" else "coal")
+		card.set_price(Campaign.hire_price(key) * full, why == "", own, "captive" if c.resource_key(_owner()) == "captives" else "coal")
 	else:
-		card.set_price(GameData.UNITS[key].cost * full, why == "", bones if bones > 0 else -1)
+		card.set_price(Campaign.hire_price(key) * full, why == "", bones if bones > 0 else -1)
 	card.disabled = why != ""
 	card.modulate = DIM if why != "" and why_part != "" else Color.WHITE
 	card.tooltip_text = "%s: %s" % [GameData.UNITS[key].name, why if why != "" else "hire %s" % _hired_words(key, full, _price_words(key, full))]
@@ -1379,14 +1400,14 @@ func _show_recruit(key: String) -> void:
 	whole.tooltip_text = card.tooltip_text
 	var some: Button = _recruit_buttons[key][1]
 	some.visible = part > 0
-	some.text = "%d for %d" % [part, GameData.UNITS[key].cost * part]
+	some.text = "%d for %d" % [part, Campaign.hire_price(key) * part]
 	some.disabled = why_part != ""
 	some.tooltip_text = "%s: %s" % [GameData.UNITS[key].name, why_part if why_part != "" else "hire %s" % _hired_words(key, part, _price_words(key, part))]
 
 
 ## "360 gold", with the bones, the coal or the captives they cost besides.
 func _price_words(key: String, men: int) -> String:
-	var gold := "%d gold" % (GameData.UNITS[key].cost * men)
+	var gold := "%d gold" % (Campaign.hire_price(key) * men)
 	if _bones() >= 0 and c.bone_price(key, men) > 0:
 		return "%d bones and %s" % [c.bone_price(key, men), gold]
 	var own: int = c.store_price(_owner(), key, men) if _owner() >= 0 and not is_camp() else 0
