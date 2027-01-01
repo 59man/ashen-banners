@@ -85,3 +85,6 @@ old b2b	2026-12-30	fd15bded	AMD Ryzen 5 7600X 6-Core Processor	strong	siege 1500
 old b2b	2026-12-30	fd15bded	AMD Ryzen 5 7600X 6-Core Processor	strong	all troops 2000	2072	1959	6.00	1.00	142.9	45.8	4.18	0.88	1.38	2.42	6.09
 old b2b	2026-12-30	fd15bded	AMD Ryzen 5 7600X 6-Core Processor	weak	field 1000	877	807	6.01	1.00	56.1	38.4	2.21	1.18	1.35	2.89	17.53
 old b2b	2026-12-30	fd15bded	AMD Ryzen 5 7600X 6-Core Processor	weak	field 2000	1879	1762	6.00	1.00	38.7	25.5	3.47	2.69	3.22	6.44	25.55
+own blows	2027-01-01	cccd608f	AMD Ryzen 5 7600X 6-Core Processor	strong	field 2000	1879	1762	6.00	1.00	168.3	56.8	2.92	0.52	1.06	1.70	5.53
+own blows	2027-01-01	cccd608f	AMD Ryzen 5 7600X 6-Core Processor	strong	all troops 2000	2072	1959	5.99	1.00	148.7	47.1	3.86	0.78	1.32	2.25	6.10
+own blows	2027-01-01	cccd608f	AMD Ryzen 5 7600X 6-Core Processor	weak	field 2000	1879	1762	6.00	1.00	38.3	24.7	3.08	2.41	3.08	5.97	25.80
